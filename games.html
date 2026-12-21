@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oyun Merkezi — hakanastily.com</title>
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --glass-bg: rgba(16, 12, 26, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top center, rgba(var(--accent-rgb), 0.24) 0%, var(--bg) 68%);
+    color: #f8fafc;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.4s ease;
+  }
+
+  /* Ambient Orbs */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(115px);
+    transition: background-color 0.45s ease;
+  }
+  .orb-1 {
+    width: 480px;
+    height: 480px;
+    background: var(--accent);
+    opacity: 0.18;
+    top: -160px;
+    left: -120px;
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  .orb-2 {
+    width: 460px;
+    height: 460px;
+    background: var(--accent2);
+    opacity: 0.13;
+    bottom: -160px;
+    right: -120px;
+    animation: drift 28s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(50px, 35px) scale(1.1); }
+  }
+
+  /* Light Precipitation Canvas */
+  #rainCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.45s ease;
+  }
+  #rainCanvas.off { opacity: 0; }
+
+  /* Liquid Glass Surfaces */
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), var(--specular);
+    transition: border-color 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  }
+
+  .game-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .game-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.08) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+  }
+  .game-card:hover::after { transform: translateX(130%); }
+  .game-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(var(--accent2-rgb), 0.52);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--accent-rgb), 0.22), var(--specular);
+  }
+
+  .theme-badge {
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent2-rgb), 0.42);
+    color: var(--accent2);
+  }
+  .theme-btn-primary {
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.78));
+    border: 1px solid rgba(var(--accent2-rgb), 0.52);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.36), var(--specular);
+  }
+  .theme-btn-primary:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Filter Pills */
+  .filter-pill {
+    padding: 7px 14px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-pill:hover {
+    color: #fff;
+    border-color: rgba(var(--accent2-rgb), 0.45);
+  }
+  .filter-pill.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.6);
+  }
+
+  /* Top Nav Icon Buttons & Popovers */
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover {
+    color: #fff;
+    border-color: rgba(var(--accent2-rgb), 0.55);
+    background: rgba(var(--accent-rgb), 0.2);
+  }
+  .icon-btn.active {
+    color: var(--accent2);
+    border-color: rgba(var(--accent2-rgb), 0.65);
+    background: rgba(var(--accent-rgb), 0.26);
+  }
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .popover {
+    position: fixed;
+    top: 66px;
+    right: 16px;
+    width: 296px;
+    max-width: calc(100vw - 32px);
+    border-radius: 18px;
+    padding: 15px 16px;
+    z-index: 70;
+    background: rgba(var(--bg-rgb), 0.84);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), var(--specular);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .popover.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .pop-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+  }
+  .pop-tab {
+    padding: 6px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pop-tab.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.5);
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 7px;
+    font-size: 0.76rem;
+  }
+  .color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .preset-dot {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition: transform 0.16s, border-color 0.2s;
+  }
+  .preset-dot:hover { transform: scale(1.16); border-color: #fff; }
+  .vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent2);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7);
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.92);
+    border: 1px solid rgba(var(--accent2-rgb), 0.5);
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .fade-in {
+    animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body class="flex flex-col">
+
+<div class="ambient">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+</div>
+
+<!-- Light Precipitation Canvas -->
+<canvas id="rainCanvas"></canvas>
+
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-40 border-b border-white/[0.06]" style="background:rgba(var(--bg-rgb), 0.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);">
+  <div class="max-w-5xl mx-auto h-14 px-4 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <a href="index.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Ana Sayfa</span>
+      </a>
+      <span class="theme-badge text-[11px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full">Oyun Merkezi</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" class="icon-btn active" id="rainBtn" title="Hafif Yağışı Aç/Kapat" aria-label="Yağış">
+        <i class="fa-solid fa-cloud-rain"></i>
+      </button>
+      <button type="button" class="icon-btn" id="themeBtn" title="Tema Özelleştir" aria-label="Tema">
+        <svg viewBox="0 0 24 24">
+          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+          <path d="M14.5 17.5 4.5 15"/>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses">🔊</button>
+    </div>
+  </div>
+</header>
+
+<!-- Theme Popover -->
+<div id="themePopover" class="popover">
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="text-sm font-bold">Tema Özelleştir</h3>
+    <button type="button" class="icon-btn" id="closeThemeBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="pop-tabs">
+    <button type="button" class="pop-tab active" id="tabOrig">Orijinal</button>
+    <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
+  </div>
+  <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
+    Varsayılan <b class="text-white">Dark Liquid Glass</b> teması aktif.
+  </div>
+  <div id="themeCustControls" class="hidden">
+    <div class="color-row">
+      <label for="pickAccent">Ana Vurgu</label>
+      <div class="flex items-center gap-2">
+        <span id="hexAccent" class="text-[11px] font-mono text-slate-400">#9333EA</span>
+        <input type="color" id="pickAccent" class="color-input" value="#9333ea">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickAccent2">İkincil Parlama</label>
+      <div class="flex items-center gap-2">
+        <span id="hexAccent2" class="text-[11px] font-mono text-slate-400">#C084FC</span>
+        <input type="color" id="pickAccent2" class="color-input" value="#c084fc">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickBg">Arka Plan Tonu</label>
+      <div class="flex items-center gap-2">
+        <span id="hexBg" class="text-[11px] font-mono text-slate-400">#07050C</span>
+        <input type="color" id="pickBg" class="color-input" value="#07050c">
+      </div>
+    </div>
+    <div class="flex items-center justify-between my-3">
+      <span class="text-xs text-slate-400 font-medium">Hızlı Temalar</span>
+      <div class="flex gap-2">
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
+      </div>
+    </div>
+    <button type="button" id="resetThemeBtn" class="w-full py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">Orijinale Dön</button>
+  </div>
+</div>
+
+<!-- Sound Settings Popover -->
+<div id="soundPopover" class="popover">
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="text-sm font-bold">Ses Ayarları</h3>
+    <button type="button" class="icon-btn" id="closeSoundBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 mb-3">
+    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+      <span>Tıklama & Efekt Sesi</span>
+      <b id="volLabel" class="text-white tabular-nums">80%</b>
+    </div>
+    <input type="range" id="volRange" class="vol-slider" min="0" max="100" value="80">
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <button type="button" id="muteInnerBtn" class="py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">🔇 Sessize Al</button>
+    <button type="button" id="testSoundBtn" class="py-2 rounded-lg text-xs font-semibold theme-btn-primary text-white transition">🔔 Test Et</button>
+  </div>
+</div>
+
+<!-- Main Games Hub Content -->
+<main class="relative z-10 max-w-5xl w-full mx-auto px-4 py-10 flex-1 flex flex-col gap-8">
+  <section class="text-center max-w-xl mx-auto fade-in">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full theme-badge text-[11px] font-bold uppercase tracking-widest mb-3">
+      <i class="fa-solid fa-gamepad"></i> hakanastily.com Arcade
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Oyun Seç &amp; Masaya Katıl</h1>
+    <p class="mt-2.5 text-sm text-slate-400">Arkadaşlarınla çevrimiçi kapış, botlara karşı strateji kur veya aynı cihazda oyna. Seçtiğin tema ve ses ayarları tüm oyunlarda otomatik uygulanır.</p>
+    <div class="flex flex-wrap items-center justify-center gap-2 mt-6" id="filterBar">
+      <button type="button" class="filter-pill active" data-cat="all">Tümü</button>
+      <button type="button" class="filter-pill" data-cat="board">Masa Oyunu</button>
+      <button type="button" class="filter-pill" data-cat="3d">3D</button>
+      <button type="button" class="filter-pill" data-cat="multi">Çok Oyunculu</button>
+    </div>
+  </section>
+
+  <section id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- Card 1: Mülk Kralı (2D) -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" data-tags="board multi">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.42), rgba(10, 7, 18, 0.92));">
+          <span class="text-5xl drop-shadow-[0_0_20px_rgba(255,255,255,0.28)]">🎲</span>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1–4 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Mülk Kralı</h2>
+        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Türkiye şehirlerini topla, 1. turdan sonra ev ve otel dik, tatil bölgeleriyle kiraları katla. Anlık oda sohbeti ve 3D cüzdan animasyonlarıyla tam sürüm.</p>
+        <div class="flex flex-wrap gap-1.5 mt-3.5">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Bot Modu</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Oda Sohbeti</span>
+        </div>
+      </div>
+      <a href="oyun.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
+    <!-- Card 2: Mülk Kralı 3D (Prototip) -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.08s;" data-tags="board 3d multi">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.36), rgba(10, 7, 18, 0.94));">
+          <span class="text-5xl drop-shadow-[0_0_24px_rgba(192,132,252,0.55)]">🏰</span>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full theme-badge">3D Prototip</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">Three.js</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Mülk Kralı 3D</h2>
+        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Döndürülebilir 3D masa, fiziksel zıplayan 3D zarlar, parabolik atlayan 3D piyonlar ve şehrin üstünden yükselen 3D ev &amp; otellerle yeni nesil deneyim.</p>
+        <div class="flex flex-wrap gap-1.5 mt-3.5">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">3D Masa</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Serbest Kamera</span>
+        </div>
+      </div>
+      <a href="oyun3d.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-cubes"></i> 3D Masaya Gir
+      </a>
+    </article>
+
+    <!-- Card 3: Coming Soon Slot -->
+    <article class="liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 opacity-75 fade-in" style="animation-delay:0.16s;border-style:dashed;" data-tags="all">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10 bg-black/35">
+          <span class="text-4xl opacity-60">✨</span>
+          <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">Yakında</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-slate-200">Yeni Oyunlar Yolda</h2>
+        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Oyun merkezine yakında yeni mini oyunlar ve arkadaşlarınla oynayabileceğin çevrimiçi modlar eklenecek.</p>
+      </div>
+      <button type="button" disabled class="w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed">
+        Hazırlanıyor...
+      </button>
+    </article>
+  </section>
+</main>
+
+<footer class="relative z-10 text-center py-5 text-xs text-slate-500">
+  hakanastily.com · Tüm oyunlarda ortak tema &amp; ses ayarları aktiftir.
+</footer>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const THEME_KEY = 'hakanastily_theme_v1';
+const SOUND_KEY = 'hakanastily_sound_v1';
+const RAIN_KEY  = 'hakanastily_rain_v1';
+const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const THEME_PRESETS = {
+  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
+  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
+  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
+  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
+};
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#07050c').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+let currentAccent2Rgb = [192, 132, 252];
+
+function applyTheme(t, save = false) {
+  const th = { ...DEFAULT_THEME, ...t };
+  const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+  currentAccent2Rgb = acc2Rgb;
+
+  root.style.setProperty('--bg', th.bg);
+  root.style.setProperty('--bg-rgb', bgRgb.join(', '));
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 12)}, ${Math.min(255, bgRgb[1] + 9)}, ${Math.min(255, bgRgb[2] + 18)}, 0.62)`);
+
+  const isCust = th.mode === 'custom';
+  $('tabOrig').classList.toggle('active', !isCust);
+  $('tabCust').classList.toggle('active', isCust);
+  $('themeOrigNote').classList.toggle('hidden', isCust);
+  $('themeCustControls').classList.toggle('hidden', !isCust);
+
+  $('pickAccent').value = th.accent;
+  $('hexAccent').textContent = th.accent.toUpperCase();
+  $('pickAccent2').value = th.accent2;
+  $('hexAccent2').textContent = th.accent2.toUpperCase();
+  $('pickBg').value = th.bg;
+  $('hexBg').textContent = th.bg.toUpperCase();
+
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) return applyTheme(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTheme(DEFAULT_THEME, false);
+}
+
+// Web Audio SFX
+const SFX = {
+  ctx: null,
+  muted: false,
+  volume: 0.8,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(Math.max(0.0009, vol * this.volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    } catch (e) {}
+  },
+  click() {
+    this.tone(640, 0.04, 'sine', 0.055, 0);
+    this.tone(920, 0.035, 'triangle', 0.03, 0.015);
+  },
+  chime() {
+    this.tone(740, 0.1, 'sine', 0.07, 0);
+    this.tone(1108, 0.16, 'sine', 0.07, 0.07);
+  }
+};
+
+function saveSoundSettings() {
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
+}
+
+function updateSoundUI() {
+  const pct = Math.round(SFX.volume * 100);
+  $('volRange').value = pct;
+  $('volLabel').textContent = SFX.muted ? 'Sessiz' : pct + '%';
+  $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
+  $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessize Al';
+}
+
+function loadSoundSettings() {
+  try {
+    const raw = localStorage.getItem(SOUND_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (typeof d.muted === 'boolean') SFX.muted = d.muted;
+      if (typeof d.volume === 'number') SFX.volume = Math.max(0, Math.min(1, d.volume));
+    }
+  } catch (e) {}
+  updateSoundUI();
+}
+
+// Ambient Light Precipitation Canvas
+let rainEnabled = true;
+let rainDrops = [];
+let rainRaf = null;
+const rainCanvas = $('rainCanvas');
+const rainCtx = rainCanvas.getContext('2d');
+
+function resizeRain() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  rainCanvas.width = Math.floor(window.innerWidth * dpr);
+  rainCanvas.height = Math.floor(window.innerHeight * dpr);
+  rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const count = Math.min(95, Math.max(38, Math.floor(window.innerWidth / 17)));
+  rainDrops = Array.from({ length: count }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    len: 9 + Math.random() * 14,
+    vy: 2.2 + Math.random() * 2.8,
+    vx: -0.45 - Math.random() * 0.4,
+    alpha: 0.1 + Math.random() * 0.24,
+    tint: Math.random() < 0.45
+  }));
+}
+
+function drawRainFrame() {
+  if (!rainEnabled) { rainRaf = null; return; }
+  const w = window.innerWidth, h = window.innerHeight;
+  rainCtx.clearRect(0, 0, w, h);
+  const [r, g, b] = currentAccent2Rgb;
+  rainCtx.lineCap = 'round';
+  for (let i = 0; i < rainDrops.length; i++) {
+    const d = rainDrops[i];
+    d.x += d.vx;
+    d.y += d.vy;
+    if (d.y > h + 20) {
+      d.y = -20 - Math.random() * 30;
+      d.x = Math.random() * (w + 60);
+    }
+    if (d.x < -30) d.x = w + 20;
+    rainCtx.strokeStyle = d.tint
+      ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
+      : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+    rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
+    rainCtx.beginPath();
+    rainCtx.moveTo(d.x, d.y);
+    rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len);
+    rainCtx.stroke();
+  }
+  rainRaf = requestAnimationFrame(drawRainFrame);
+}
+
+function setRainState(on, save = false, notify = false) {
+  rainEnabled = !!on;
+  $('rainBtn').classList.toggle('active', rainEnabled);
+  rainCanvas.classList.toggle('off', !rainEnabled);
+  if (rainEnabled) {
+    if (!rainRaf) rainRaf = requestAnimationFrame(drawRainFrame);
+  } else {
+    if (rainRaf) { cancelAnimationFrame(rainRaf); rainRaf = null; }
+    rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+  if (save) {
+    try { localStorage.setItem(RAIN_KEY, rainEnabled ? '1' : '0'); } catch (e) {}
+  }
+  if (notify) showToast(rainEnabled ? '🌧️ Hafif yağış açıldı' : 'Yağış kapatıldı');
+}
+
+function loadRainSetting() {
+  let on = true;
+  try {
+    if (localStorage.getItem(RAIN_KEY) === '0') on = false;
+  } catch (e) {}
+  setRainState(on, false, false);
+}
+
+// Category Filter
+$('filterBar').onclick = e => {
+  const btn = e.target.closest('.filter-pill');
+  if (!btn) return;
+  const cat = btn.dataset.cat;
+  $('filterBar').querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === btn));
+  $('gamesGrid').querySelectorAll('article').forEach(card => {
+    const tags = (card.dataset.tags || '').split(' ');
+    const show = cat === 'all' || tags.includes(cat);
+    card.style.display = show ? 'flex' : 'none';
+  });
+};
+
+// Popovers & Controls
+$('rainBtn').onclick = () => setRainState(!rainEnabled, true, true);
+
+$('themeBtn').onclick = e => {
+  e.stopPropagation();
+  $('soundPopover').classList.remove('open');
+  $('soundBtn').classList.remove('active');
+  const open = $('themePopover').classList.toggle('open');
+  $('themeBtn').classList.toggle('active', open);
+};
+$('closeThemeBtn').onclick = () => { $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active'); };
+$('tabOrig').onclick = () => applyTheme(DEFAULT_THEME, true);
+$('tabCust').onclick = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
+  $(id).oninput = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+});
+document.querySelectorAll('.preset-dot').forEach(btn => {
+  btn.onclick = () => { const p = THEME_PRESETS[btn.dataset.preset]; if (p) applyTheme(p, true); };
+});
+$('resetThemeBtn').onclick = () => applyTheme(DEFAULT_THEME, true);
+
+$('soundBtn').onclick = e => {
+  e.stopPropagation();
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
+  const open = $('soundPopover').classList.toggle('open');
+  $('soundBtn').classList.toggle('active', open);
+};
+$('closeSoundBtn').onclick = () => { $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active'); };
+$('volRange').oninput = e => {
+  SFX.volume = Number(e.target.value) / 100;
+  SFX.muted = SFX.volume === 0;
+  updateSoundUI();
+  saveSoundSettings();
+};
+$('muteInnerBtn').onclick = () => {
+  SFX.muted = !SFX.muted;
+  if (!SFX.muted && SFX.volume === 0) SFX.volume = 0.6;
+  updateSoundUI();
+  saveSoundSettings();
+};
+$('testSoundBtn').onclick = () => {
+  if (SFX.muted) { SFX.muted = false; if (SFX.volume === 0) SFX.volume = 0.8; updateSoundUI(); saveSoundSettings(); }
+  SFX.chime();
+};
+
+document.addEventListener('click', e => {
+  if (!$('themePopover').contains(e.target) && !e.target.closest('#themeBtn')) {
+    $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active');
+  }
+  if (!$('soundPopover').contains(e.target) && !e.target.closest('#soundBtn')) {
+    $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active');
+  }
+  const hit = e.target.closest('button, a');
+  if (hit && !hit.disabled && hit.id !== 'testSoundBtn') SFX.click();
+});
+
+window.addEventListener('resize', resizeRain);
+window.addEventListener('storage', e => {
+  if (e.key === THEME_KEY && e.newValue) {
+    try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
+  }
+  if (e.key === SOUND_KEY) loadSoundSettings();
+  if (e.key === RAIN_KEY) loadRainSetting();
+});
+
+window.onload = function () {
+  loadTheme();
+  loadSoundSettings();
+  resizeRain();
+  loadRainSetting();
+};
+</script>
+</body>
+</html>
