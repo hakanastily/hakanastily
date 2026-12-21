@@ -30,14 +30,19 @@
 
   * { box-sizing: border-box; }
 
+  html {
+    background-color: var(--bg);
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
     color: #f8fafc;
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
-    transition: background 0.4s ease;
+    transition: background-color 0.4s ease;
   }
 
   /* Light Precipitation Canvas */
@@ -310,7 +315,8 @@
       r.setProperty('--accent-rgb', accRgb.join(', '));
       r.setProperty('--accent2', acc2);
       r.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-      r.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.14)`);
+      const centerRgb = [0, 1, 2].map(i => Math.round(bgRgb[i] * 0.82 + accRgb[i] * 0.18));
+      r.setProperty('--bg-center', `rgb(${centerRgb.join(', ')})`);
       r.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
       r.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
     } catch (e) {}
@@ -524,7 +530,8 @@ function applyTheme(t, save = false) {
     root.style.setProperty('--accent-rgb', accRgb.join(', '));
     root.style.setProperty('--accent2', th.accent2);
     root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-    root.style.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.14)`);
+    const centerRgb = [0, 1, 2].map(i => Math.round(bgRgb[i] * 0.82 + accRgb[i] * 0.18));
+    root.style.setProperty('--bg-center', `rgb(${centerRgb.join(', ')})`);
     root.style.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
     root.style.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
   } else {
