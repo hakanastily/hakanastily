@@ -1,634 +1,193 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <!-- Google tag (gtag.js) - Analytics Kurulumu -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-XXXXXXX'); // Buradaki G-XXXXXXX kısmını kendi Measurement ID'niz ile değiştirin
-    </script>
-    <!-- Analytics Kurulumu Sonu -->
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>hakanastily</title>
-    <link rel="icon" href="logo.png" type="image/jpeg">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <style>
-        body {
-            background: radial-gradient(circle at center, #3b0764 0%, #000000 80%);
-            color: #ffffff;
-            overflow-x: hidden;
-        }
-
-        .glass-card {
-            background-color: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(147, 51, 234, 0.2);
-            box-shadow: 0 0 50px rgba(147, 51, 234, 0.15);
-        }
-
-        .purple-glow:hover {
-            text-shadow: 0 0 15px rgba(168, 85, 247, 0.8);
-        }
-
-        .cursor {
-            display: inline-block;
-            width: 2px;
-            background-color: #a855f7;
-            animation: blink 1s infinite;
-        }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        /* Özel Mor Scrollbar */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(168, 85, 247, 0.5);
-            border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: rgba(168, 85, 247, 0.8);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hakanastily</title>
+<link rel="icon" href="logo.png" type="image/png">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-XXXXXXX');</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body{background:radial-gradient(circle at center,#3b0764 0%,#000 80%);color:#fff;overflow-x:hidden}
+.glass-card{background:rgba(0,0,0,.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(147,51,234,.2);box-shadow:0 0 50px rgba(147,51,234,.15)}
+.cursor{display:inline-block;width:2px;background:#a855f7;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+.custom-scrollbar::-webkit-scrollbar{width:6px}
+.custom-scrollbar::-webkit-scrollbar-thumb{background:rgba(168,85,247,.5);border-radius:10px}
+</style>
 </head>
-<body class="h-screen w-full flex items-center justify-center overflow-hidden font-sans">
-    
-    <!-- SOL TARAF: HOVER İLE YANINDAN FOTOĞRAFLAR ÇIKAN ANA GÖRSEL -->
-    <div class="hidden md:flex absolute left-10 top-1/2 -translate-y-1/2 items-center gap-3 group z-0">
-        <img src="hxh.png" class="w-64 h-auto rounded-2xl opacity-60 group-hover:opacity-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.3)] object-cover cursor-pointer" alt="HXH">
-        
-        <div class="flex items-center gap-3 opacity-0 translate-x-[-20px] group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto">
-            <img src="foto1.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-105 transition duration-300" alt="Ekstra 1">
-            <img src="foto2.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-105 transition duration-300" alt="Ekstra 2">
-            <img src="foto3.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-105 transition duration-300" alt="Ekstra 3">
-        </div>
+<body class="min-h-screen w-full flex items-center justify-center py-4 font-sans">
+<div id="sides"></div>
+<div class="glass-card p-8 rounded-3xl max-w-sm w-full text-center transform transition duration-500 hover:scale-[1.02] z-10 relative">
+    <div class="relative w-32 h-32 mx-auto mb-6">
+        <div class="absolute -inset-1.5 rounded-full border-2 border-purple-500 animate-ping opacity-50 pointer-events-none"></div>
+        <div class="absolute -inset-1.5 rounded-full border-2 border-purple-500 pointer-events-none shadow-[0_0_20px_rgba(168,85,247,0.8)]"></div>
+        <img src="avatar.jpeg" alt="Profil" class="relative w-full h-full rounded-full object-cover border-[3px] border-purple-900/50 shadow-xl ring-2 ring-purple-500/20 z-10">
     </div>
-
-    <!-- SAĞ TARAF: HOVER İLE YANINDAN FOTOĞRAFLAR ÇIKAN ANA GÖRSEL -->
-    <div class="hidden md:flex absolute right-10 top-1/2 -translate-y-1/2 items-center flex-row-reverse gap-3 group z-0">
-        <img src="toji.png" class="w-64 h-auto rounded-2xl opacity-60 group-hover:opacity-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.3)] object-cover cursor-pointer" alt="Toji">
-        
-        <div class="flex items-center flex-row-reverse gap-3 opacity-0 translate-x-[20px] group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto">
-            <img src="foto4.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-105 transition duration-300" alt="Ekstra 4">
-            <img src="foto5.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-105 transition duration-300" alt="Ekstra 5">
-            <img src="foto6.png" class="w-36 h-auto rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] object-cover border border-purple-500/30 transform hover:scale-110 transition duration-300" alt="Ekstra 6">
-        </div>
-    </div>
-    
-    <div class="glass-card p-8 rounded-3xl max-w-sm w-full text-center transform transition duration-500 hover:scale-[1.02] z-10 relative">
-        
-        <!-- Profil Fotoğrafı -->
-        <div class="relative w-32 h-32 mx-auto mb-6">
-            <div class="absolute -inset-1.5 rounded-full border-2 border-purple-500 animate-ping opacity-50 z-0 pointer-events-none"></div>
-            <div class="absolute -inset-1.5 rounded-full border-2 border-purple-500 z-0 pointer-events-none shadow-[0_0_20px_rgba(168,85,247,0.8)]"></div>
-            
-            <img id="profile-pic" src="avatar.jpeg" alt="Profil" class="relative w-full h-full rounded-full object-cover border-[3px] border-purple-900/50 shadow-xl ring-2 ring-purple-500/20 z-10 transition-all duration-500">
-        </div>
-
-        <h1 class="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-purple-200">
-            Hakan
-            <i class="fa-solid fa-circle-check text-purple-500 text-xl"></i>
-        </h1>
-
-        <div class="h-6 mt-3 text-purple-300/80 font-mono text-sm tracking-wider uppercase">
-            <span id="typewriter"></span><span class="cursor">&nbsp;</span>
-        </div>
-
-        <!-- SOSYAL MEDYA İKONLARI SATIRI -->
-        <div class="flex justify-center gap-4 mt-8">
-            <div class="relative flex flex-col items-center">
-                <span class="absolute -top-4 bg-[#8b5cf6] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-[0_0_8px_rgba(139,92,246,0.8)] animate-pulse tracking-wider z-10">LIVE</span>
-                <a href="https://kick.com/hakanastily" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl flex items-center justify-center">
-                    <svg class="h-[1em] w-[1em] fill-current translate-y-[3px]" viewBox="2 2 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M 2 2 H 8 V 8 H 14 V 2 H 22 V 10 H 18 V 14 H 22 V 22 H 14 V 16 H 8 V 22 H 2 Z"/></svg>
-                </a>
-            </div>
-            <div class="relative flex flex-col items-center">
-                <span class="absolute -top-4 bg-[#8b5cf6] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-[0_0_8px_rgba(139,92,246,0.8)] animate-pulse tracking-wider z-10">LIVE</span>
-                <a href="https://youtube.com/@hakanastily" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl">
-                    <i class="fa-brands fa-youtube"></i>
-                </a>
-            </div>
-            <div class="relative flex flex-col items-center">
-                <a href="https://discord.gg/nuhungemisi" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl">
-                    <i class="fa-brands fa-discord"></i>
-                </a>
-            </div>
-            <div class="relative flex flex-col items-center">
-                <a href="https://open.spotify.com/user/niog6niq1svjh8r5t6w60963r?si=e4175e15cb994f29" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl">
-                    <i class="fa-brands fa-spotify"></i>
-                </a>
-            </div>
-            <div class="relative flex flex-col items-center">
-                <a href="https://instagram.com/hakanastily" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl">
-                    <i class="fa-brands fa-instagram"></i>
-                </a>
-            </div>
-            <div class="relative flex flex-col items-center">
-                <span class="absolute -top-4 bg-[#8b5cf6] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow-[0_0_8px_rgba(139,92,246,0.8)] animate-pulse tracking-wider z-10">LIVE</span>
-                <a href="https://tiktok.com/@hakntechs" target="_blank" class="text-gray-400 hover:text-purple-500 transition-colors duration-300 transform hover:scale-110 text-2xl">
-                    <i class="fa-brands fa-tiktok"></i>
-                </a>
+    <h1 class="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-purple-200">Hakan <i class="fa-solid fa-circle-check text-purple-500 text-xl"></i></h1>
+    <div class="h-6 mt-3 text-purple-300/80 font-mono text-sm tracking-wider uppercase"><span id="typewriter"></span><span class="cursor">&nbsp;</span></div>
+    <div id="socials" class="flex justify-center gap-4 mt-8"></div>
+    <a href="https://www.youtube.com/@hakanastily/" class="group flex items-center justify-center w-full mt-8 py-3 px-4 rounded-xl bg-black/40 hover:bg-purple-900/20 transition border border-purple-500/10 hover:border-purple-500/40 text-sm font-medium"><i class="fa-solid fa-rocket mr-3 text-purple-500"></i>YouTube</a>
+    <div class="flex flex-col gap-3 mt-6">
+        <div id="spotify-card" class="hidden p-4 rounded-xl bg-black/40 border border-purple-500/30 flex items-center gap-4">
+            <i class="fa-brands fa-spotify text-purple-500 text-3xl animate-pulse"></i>
+            <div class="text-left w-full overflow-hidden">
+                <p class="text-[10px] text-purple-300/60 uppercase tracking-widest mb-1">Şu an Spotify'da</p>
+                <p id="song-name" class="font-bold text-sm truncate"></p>
+                <p id="artist-name" class="text-xs text-purple-400 truncate"></p>
             </div>
         </div>
-
-        <div class="mt-8 space-y-3">
-            <a href="https://www.youtube.com/@hakanastily/" class="group flex items-center justify-center w-full py-3 px-4 rounded-xl bg-black/40 hover:bg-purple-900/20 transition duration-300 border border-purple-500/10 hover:border-purple-500/40 text-sm font-medium">
-                <i class="fa-solid fa-rocket mr-3 text-purple-500 group-hover:text-purple-300 transition"></i> 
-                <span class="group-hover:text-purple-100 transition">YouTube</span>
-            </a>
-        </div>
-
-        <div class="w-full flex flex-col gap-3 mt-6">
-            <div id="spotify-card" class="p-4 rounded-xl bg-black/40 border border-purple-500/30 hidden flex items-center gap-4 backdrop-blur-md transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)]">
-                <i class="fa-brands fa-spotify text-purple-500 text-3xl animate-pulse drop-shadow-[0_0_8px_rgba(168,85,247,0.6)]"></i>
-                <div class="text-left w-full overflow-hidden">
-                    <p class="text-[10px] text-purple-300/60 uppercase tracking-widest mb-1">Şu an Spotify'da</p>
-                    <p id="song-name" class="font-bold text-white text-sm truncate">Şarkı Adı</p>
-                    <p id="artist-name" class="text-xs text-purple-400 truncate">Sanatçı</p>
-                </div>
-            </div>
-
-            <div id="game-card" class="p-4 rounded-xl bg-black/40 border border-purple-500/30 hidden flex items-center gap-4 backdrop-blur-md transition-all shadow-[0_0_15px_rgba(168,85,247,0.1)]">
-                <i class="fa-solid fa-gamepad text-purple-500 text-3xl animate-pulse drop-shadow-[0_0_8px_rgba(168,85,247,0.6)]"></i>
-                <div class="text-left w-full overflow-hidden">
-                    <p class="text-[10px] text-purple-300/60 uppercase tracking-widest mb-1">Şu an Oynuyor</p>
-                    <p id="game-name" class="font-bold text-white text-sm truncate">Oyun Adı</p>
-                    <p id="game-details" class="text-xs text-purple-400 truncate">Oyunda</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="mt-6 pt-4 border-t border-purple-500/20 flex justify-center items-center gap-2 text-xs text-purple-300/60 font-mono">
-            <i class="fa-solid fa-eye animate-pulse"></i>
-            <span>PROFILE VIEWS:</span>
-            <img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Sayaç" class="h-4 opacity-80 rounded">
-        </div>
-
-        <div class="mt-4">
-            <button onclick="toggleEquipmentModal()" class="group flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-purple-900/10 hover:bg-purple-900/30 transition duration-300 border border-purple-500/20 hover:border-purple-500/50 text-xs font-medium text-purple-200 shadow-[0_0_10px_rgba(168,85,247,0.05)]">
-                <i class="fa-solid fa-microchip mr-2 text-purple-400 group-hover:text-purple-300 transition animate-pulse"></i> 
-                <span class="tracking-wider uppercase">Sistem & Ekipmanlar</span>
-            </button>
-        </div>
-
-    </div>
-
-    <!-- POPUP (MODAL) EKRANI (DEVASA VİTRİN) -->
-    <div id="equipment-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
-        <!-- Arka Plan Blur -->
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer transition-opacity" onclick="toggleEquipmentModal()"></div>
-        
-        <!-- Ana Popup Kutusu -->
-        <div class="glass-card relative w-full max-w-3xl p-6 rounded-2xl shadow-[0_0_40px_rgba(168,85,247,0.4)] transform transition-all border border-purple-500/30 overflow-hidden max-h-[85vh] overflow-y-auto custom-scrollbar z-10">
-            
-            <button onclick="toggleEquipmentModal()" class="absolute top-4 right-4 text-gray-400 hover:text-purple-500 transition-colors bg-black/40 rounded-full w-8 h-8 flex items-center justify-center border border-purple-500/20 hover:border-purple-500/50 z-20">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-
-            <h2 class="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white to-purple-300 mb-6 flex items-center gap-2">
-                <i class="fa-solid fa-computer text-purple-500"></i> Setup Vitrini
-            </h2>
-
-            <!-- SETUP ANA FOTOĞRAFI (DİNAMİK BOYUTLU KAYDIRMALI GALERİ) -->
-            <div id="carousel-wrapper" class="w-full mb-8 rounded-xl overflow-hidden border border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.2)] relative group transition-[height] duration-500 ease-in-out bg-black/20">
-                
-                <div id="setup-carousel" class="flex transition-transform duration-700 ease-in-out w-full items-start">
-                    <img src="setup1.png" class="w-full h-auto flex-shrink-0" alt="Setup 1">
-                    <img src="setup2.png" class="w-full h-auto flex-shrink-0" alt="Setup 2">
-                    <img src="setup3.png" class="w-full h-auto flex-shrink-0" alt="Setup 3">
-                    <img src="setup4.png" class="w-full h-auto flex-shrink-0" alt="Setup 4">
-                    <img src="setup5.png" class="w-full h-auto flex-shrink-0" alt="Setup 5">
-                </div>
-
-                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"></div>
-                <div class="absolute bottom-4 left-4 pointer-events-none">
-                    <span class="text-purple-300 font-mono text-sm tracking-wider drop-shadow-md"><i class="fa-solid fa-moon"></i> Midnight Purple Setup</span>
-                </div>
-
-                <button onclick="prevSlide()" class="absolute left-0 top-0 h-full w-1/4 flex items-center justify-start pl-4 cursor-pointer opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-gradient-to-r hover:from-black/50 hover:to-transparent z-10 outline-none">
-                    <i class="fa-solid fa-chevron-left text-3xl text-purple-400 drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]"></i>
-                </button>
-                
-                <button onclick="nextSlide()" class="absolute right-0 top-0 h-full w-1/4 flex items-center justify-end pr-4 cursor-pointer opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-gradient-to-l hover:from-black/50 hover:to-transparent z-10 outline-none">
-                    <i class="fa-solid fa-chevron-right text-3xl text-purple-400 drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]"></i>
-                </button>
-            </div>
-
-            <!-- TÜM İÇERİKLER -->
-            <div class="space-y-10 text-left">
-                
-                <!-- PC BİLEŞENLERİ KATEGORİSİ -->
-                <div>
-                    <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-purple-500/20 pb-2">
-                        <i class="fa-solid fa-server"></i> Kasa & Donanım
-                    </h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                        <!-- İŞLEMCİ -->
-                        <a href="https://www.akakce.com/islemci/en-ucuz-amd-ryzen-7-7800x3d-sekiz-cekirdek-4-2-ghz-fiyati,334009206.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="islemci_foto.png" alt="CPU" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">İşlemci</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">AMD Ryzen 7<br>7800X3D</span>
-                        </a>
-                        <!-- EKRAN KARTI -->
-                        <a href="https://www.akakce.com/ekran-karti/en-ucuz-sapphire-rx-9070-xt-pulse-11348-03-20g-256-bit-gddr6-16-gb-fiyati,965200325.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="ekrankarti_foto.png" alt="GPU" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ekran Kartı</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Sapphire Pulse<br>RX 9070 XT</span>
-                        </a>
-                        <!-- ANAKART -->
-                        <a href="https://www.akakce.com/anakart/en-ucuz-gigabyte-x870-gaming-wifi6-amd-am5-ddr5-atx-fiyati,812619459.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="anakart_foto.png" alt="Anakart" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Anakart</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Gigabyte X870<br>GAMING WIFI6</span>
-                        </a>
-                        <!-- RAM -->
-                        <a href="https://www.akakce.com/ram/en-ucuz-corsair-vengeance-rgb-32-gb-2x16-6000-mhz-cl36-cmh32gx5m2e6000z36-ddr5-fiyati,488657384.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="ram_foto.png" alt="RAM" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">RAM</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">32 GB<br>DDR5 Bellek</span>
-                        </a>
-                        <!-- SOĞUTUCU -->
-                        <a href="https://www.akakce.com/islemci-sogutucu/en-ucuz-deepcool-le360-v2-rgb-360-mm-islemci-sivi-sogutucu-fiyati,1165291865.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="sogutucu_foto.png" alt="Soğutucu" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Sıvı Soğutma</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">DeepCool<br>LE360 V2</span>
-                        </a>
-                        <!-- M.2 SSD 1 -->
-                        <a href="https://www.akakce.com/ssd/en-ucuz-crucial-1-tb-p3-plus-3d-nand-m-2-ct1000p3p8-pci-express-4-0-fiyati,206171049.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="ssd_foto.png" alt="SSD 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">M.2 SSD 1</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">1TB Crucial P3<br>Plus PCIe 4.0</span>
-                        </a>
-                        <!-- M.2 SSD 2 -->
-                        <a href="https://www.hepsiburada.com/lexar-1tb-nm610pro-m-2-ssd-3300mb-okuma-2600mb-yazma-lnm610p001t-rnnng-p-HBCV000063U32I?magaza=Fikirsahibiyiz&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.49.1" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="ssd2_foto.png" alt="SSD 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">M.2 SSD 2</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">1TB Lexar NM610<br>PRO PCIe 3.0</span>
-                        </a>
-                        <!-- PSU -->
-                        <a href="https://www.akakce.com/power-supply/en-ucuz-high-power-performance-hp1-s21000gd-f12s-gen5-1-1000-w-fiyati,989419218.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="psu_foto.png" alt="PSU" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Güç Kaynağı</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">High Power<br>1000W 80+ Gold</span>
-                        </a>
-                        <!-- KASA -->
-                        <a href="https://www.akakce.com/bilgisayar-kasasi/en-ucuz-nzxt-h6-flow-cc-h61fb-01-3-fanli-siyah-atx-oyuncu-kasasi-fiyati,568909468.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="kasa_foto.png" alt="Kasa" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Kasa</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">NZXT<br>H6 Flow</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- ÇEVRE BİRİMLERİ KATEGORİSİ -->
-                <div>
-                    <!-- BAŞLIK VE TELEGRAM BUTONU -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-purple-500/20 pb-3 mb-4">
-                        <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest flex items-center gap-2 m-0">
-                            <i class="fa-solid fa-gamepad"></i> Çevre Birimleri
-                        </h3>
-                        
-                        <div class="flex bg-black/40 rounded-lg p-1 border border-purple-500/20">
-                            <span class="flex-1 px-4 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 border border-purple-500/60 text-purple-300 cursor-default text-center">
-                                Aktif Kullanılanlar
-                            </span>
-                            <a href="https://t.me/hakanflix" target="_blank" class="flex-1 px-4 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-purple-300 transition-all duration-300 border border-transparent text-center flex items-center justify-center gap-2">
-                                <i class="fa-brands fa-telegram"></i> Tüm Kullandıklarım
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                        <!-- KLAVYE 1 -->
-                        <a href="https://wraithesports.com/products/atk-rs7-v2-aluminyum-klavye-manyetik-switch-he?variant=49595024736449" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="klavye_foto.png" alt="Klavye 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ana Klavye</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">ATK<br>RS7 V2 Ultra</span>
-                        </a>
-                        <!-- KLAVYE 2 -->
-                        <a href="https://wraithesports.com/products/pwnage-zenblade-65-klavye-manyetik-switch-he?_pos=1&_sid=8a0f4cc38&_ss=r&variant=49296558325953" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="klavye2_foto.png" alt="Klavye 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Klavye 2</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Pwnage<br>Zenblade V2 Nyomi</span>
-                        </a>
-                        <!-- KLAVYE 3 -->
-                        <a href="https://wraithesports.com/products/atk-rs6-aluminyum-klavye-manyetik-switch-he?_pos=2&_sid=2e84abe1a&_ss=r" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="klavye3_foto.png" alt="Klavye 3" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Klavye 3</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">ATK<br>RS6</span>
-                        </a>
-
-                        <!-- MOUSE 1 -->
-                        <a href="https://wraithesports.com/products/wlmouse-beast-x-max?_pos=2&_sid=5a48737ef&_ss=r" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mouse_foto.png" alt="Mouse 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ana Mouse</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">WLMouse<br>Beast X Max</span>
-                        </a>
-                        <!-- MOUSE 2 -->
-                        <a href="https://www.gaming.gen.tr/urun/1018355/logitech-g-pro-x2-superstrike-ultra-hafif-hero-2-lightspeed-kablosuz-gaming-mouse-910-007777/?ref=akakce" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mouse2_foto.png" alt="Mouse 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mouse 2</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Logitech G Pro X2<br>Superstrike</span>
-                        </a>
-                        <!-- MOUSE 3 -->
-                        <a href="https://wraithesports.com/products/atk-dragonfly-a9-air-wireless-mouse?_pos=1&_sid=23d138e56&_ss=r&variant=49917857956033" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mouse3_foto.png" alt="Mouse 3" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mouse 3</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">ATK<br>Dragonfly A9 Air</span>
-                        </a>
-                        <!-- MOUSE 4 -->
-                        <a href="https://wraithesports.com/products/teevolution-terra-pro-wireless-mouse?_pos=1&_sid=40a8decb4&_ss=r&variant=49358385479873" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mouse4_foto.png" alt="Mouse 4" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mouse 4</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Teevolution<br>Terra Pro</span>
-                        </a>
-
-                        <!-- MOUSEPAD 1 -->
-                        <a href="https://wraithesports.com/products/spirit-of-aim-pro-mousepad?variant=48788247544001" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mousepad1_foto.png" alt="Mousepad 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mousepad 1</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Wraith<br>Spirit of Aim Pro</span>
-                        </a>
-                        <!-- MOUSEPAD 2 -->
-                        <a href="https://ulugames.com.tr/products/ulugames-cam-mousepad?variant=45657297715309" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mousepad2_foto.png" alt="Mousepad 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mousepad 2</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Ulugames<br>ONYX GlassPad</span>
-                        </a>
-                        
-                        <!-- KULAKLIK 1 -->
-                        <a href="https://www.hepsiburada.com/hyperx-cloud-iii-s-kablosuz-oyuncu-kulakligi-siyah-kirmizi-mikrofonlu-kulakustu-tam-boy-a59z0aa-p-HBCV00009HSBNQ?magaza=Hepsiburada&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.40.4" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="kulaklik1_foto.png" alt="Kulaklık 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Kulaküstü Kulaklık</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">HyperX<br>Cloud III S Wireless</span>
-                        </a>
-                        <!-- KULAKLIK 2 -->
-                        <a href="https://wraithesports.com/products/wraith-evox-iem-kulaklik?_pos=2&_sid=c79774b7e&_ss=r" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="kulaklik2_foto.png" alt="Kulaklık 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Kulakiçi Kulaklık</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Wraith<br>evoX IEM</span>
-                        </a>
-
-                        <!-- MİKROFON 1 -->
-                        <a href="https://www.akakce.com/profesyonel-mikrofon/en-ucuz-havit-gamenote-gk60-pro-rgb-profesyonel-oyuncu-ve-yayinci-mikrofonu-fiyati,1062213963.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mikrofon_foto.png" alt="Mikrofon 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mikrofon 1</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Havit<br>GK60 PRO</span>
-                        </a>
-                        <!-- MİKROFON 2 -->
-                        <a href="https://www.amazon.com.tr/dp/B09L7ZS5GM?psc=1&language=tr_TR&psc=1" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="mikrofon2_foto.png" alt="Mikrofon 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Yaka Mikrofonu</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Maono<br>AU-WM820</span>
-                        </a>
-
-                        <!-- MİKROFON KOLU -->
-                        <a href="https://hakanastily.com" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="boomarm_foto.png" alt="Boom Arm" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Mikrofon Standı</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Amortisörlü<br>Mikrofon Kolu</span>
-                        </a>
-                        <!-- SES KARTI -->
-                        <a href="https://wraithesports.com/products/nicehck-nk1-max-dac-amp-ses-karti?variant=49936440492225" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="seskarti_foto.png" alt="Ses Kartı" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ses Kartı</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">NICEHCK<br>NK1 Max</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- MONİTÖRLER & STANTLAR -->
-                <div>
-                    <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-purple-500/20 pb-2">
-                        <i class="fa-solid fa-desktop"></i> Monitörler & Stant
-                    </h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                        <!-- ANA MONİTÖR -->
-                        <a href="https://www.akakce.com/monitor/en-ucuz-james-donkey-ravel-q70-27-1-ms-2k-pivot-ips-210-hz-oyuncu-u-fiyati,1666877363.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="monitor1_foto.png" alt="Ana Monitör" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ana Monitör</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">James Donkey Q70<br>2K 210Hz</span>
-                        </a>
-                        <!-- YAN MONİTÖR -->
-                        <a href="https://www.akakce.com/monitor/en-ucuz-msi-mag-244f-23-8-0-5-ms-full-hd-ips-200-hz-oyuncu-u-fiyati,1046764760.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="monitor2_foto.png" alt="Yan Monitör" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Yan Monitör</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">MSI MAG 244F<br>200Hz</span>
-                        </a>
-                        <!-- YAN MONİTÖR 2 -->
-                        <a href="https://www.akakce.com/monitor/en-ucuz-aoc-24g50z2-23-8-0-3-ms-full-hd-ips-200-hz-260-hz-oc-oyuncu-u-fiyati,1663833714.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="monitor3_foto.png" alt="Yan Monitör 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Yan Monitör</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">AOC<br>24G50Z2</span>
-                        </a>
-                        <!-- MONİTÖR KOLLARI -->
-                        <a href="https://www.akakce.com/monitor-standi/en-ucuz-north-bayou-h100-17-32-inc-tek-kollu-amortisorlu-fiyati,1333995384.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="monitorkolu_foto.png" alt="Monitör Kolları" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Monitör Standı</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">3 Adet<br>Amortisörlü Kol</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- YAYIN, AKSESUAR & DEKOR -->
-                <div>
-                    <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-purple-500/20 pb-2">
-                        <i class="fa-solid fa-camera"></i> Yayın, Aksesuar & Dekor
-                    </h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                        <!-- SOUNDBAR -->
-                        <a href="https://www.hepsiburada.com/throne-harmony-5w-2-chromatic-rgb-50mm-suruculu-premium-soundbar-speaker-bluetooth-v5-3-type-c-cift-mod-pm-HBC00006XWM23" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="soundbar_foto.png" alt="Soundbar" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Ses Sistemi</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Throne Harmony<br>RGB Soundbar</span>
-                        </a>
-                        <!-- GAMEPAD 1 -->
-                        <a href="https://secuzi.com.tr/ces/product/15904&name=wireless-oyun-kolu-siyah&c=125" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="gamepad1_foto.png" alt="Gamepad 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Kontrolcü 1</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Secuzi<br>LIG-3603S</span>
-                        </a>
-                        <!-- GAMEPAD 2 -->
-                        <a href="https://www.akakce.com/oyun-kolu/en-ucuz-secuzi-lig-3601-kablolu-kablosuz-fiyati,1261449885.html" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="gamepad2_foto.png" alt="Gamepad 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Kontrolcü 2</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Secuzi<br>LIG-3601</span>
-                        </a>
-                        <!-- PIXEL EKRAN -->
-                        <a href="https://www.amazon.com/dp/B0CGJ57Y9M?plpRedirect=mhFallback" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="pixelscreen_foto.png" alt="Pixel Ekran" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Dekoratif Işık</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Pixel<br>Ekran (Akıllı)</span>
-                        </a>
-                        <!-- KATANA -->
-                        <a href="https://kilicustasi.com/products/katana-kilici" target="_blank" class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
-                            <div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3 flex items-center justify-center"><img src="katana_foto.png" alt="Katana" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-                            <span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">Dekorasyon</span>
-                            <span class="text-[11px] text-gray-200 font-mono leading-tight">Eskitme Siyah<br>Katana Kılıç</span>
-                        </a>
-                    </div>
-                </div>
-
+        <div id="game-card" class="hidden p-4 rounded-xl bg-black/40 border border-purple-500/30 flex items-center gap-4">
+            <i class="fa-solid fa-gamepad text-purple-500 text-3xl animate-pulse"></i>
+            <div class="text-left w-full overflow-hidden">
+                <p class="text-[10px] text-purple-300/60 uppercase tracking-widest mb-1">Şu an Oynuyor</p>
+                <p id="game-name" class="font-bold text-sm truncate"></p>
+                <p id="game-details" class="text-xs text-purple-400 truncate"></p>
             </div>
         </div>
     </div>
+    <div class="mt-6 pt-4 border-t border-purple-500/20 flex justify-center items-center gap-2 text-xs text-purple-300/60 font-mono">
+        <i class="fa-solid fa-eye animate-pulse"></i><span>PROFILE VIEWS:</span>
+        <img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Sayaç" class="h-4 opacity-80 rounded">
+    </div>
+    <a href="oyun.html" target="_blank" rel="noopener" class="flex items-center justify-center w-full mt-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 transition text-xs font-bold uppercase tracking-wider"><i class="fa-solid fa-dice mr-2"></i>Mülk Kralı Oyna</a>
+    <button onclick="toggleModal()" class="w-full mt-2 py-2.5 rounded-xl bg-purple-900/10 hover:bg-purple-900/30 transition border border-purple-500/20 hover:border-purple-500/50 text-xs font-medium text-purple-200 uppercase tracking-wider"><i class="fa-solid fa-microchip mr-2 text-purple-400 animate-pulse"></i>Sistem & Ekipmanlar</button>
+</div>
 
-    <!-- SCRIPT: LANYARD (DISCORD & SPOTIFY) -->
-    <script>
-        const discordId = "425665649260363786";
+<div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onclick="toggleModal()"></div>
+    <div class="glass-card relative w-full max-w-3xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
+        <button onclick="toggleModal()" aria-label="Kapat" class="absolute top-4 right-4 text-gray-400 hover:text-purple-500 bg-black/40 rounded-full w-8 h-8 border border-purple-500/20 z-20"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h2 class="text-2xl font-extrabold text-purple-200 mb-6 flex items-center gap-2"><i class="fa-solid fa-computer text-purple-500"></i> Setup Vitrini</h2>
+        <div id="wrapper" class="w-full mb-8 rounded-xl overflow-hidden border border-purple-500/30 relative group transition-[height] duration-500 bg-black/20">
+            <div id="track" class="flex transition-transform duration-700 ease-in-out w-full items-start"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"></div>
+            <span class="absolute bottom-4 left-4 text-purple-300 font-mono text-sm tracking-wider pointer-events-none"><i class="fa-solid fa-moon"></i> Midnight Purple Setup</span>
+            <button onclick="go(slide-1)" aria-label="Önceki" class="absolute left-0 top-0 h-full w-1/4 text-left pl-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-r hover:from-black/50"><i class="fa-solid fa-chevron-left text-3xl text-purple-400"></i></button>
+            <button onclick="go(slide+1)" aria-label="Sonraki" class="absolute right-0 top-0 h-full w-1/4 text-right pr-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-l hover:from-black/50"><i class="fa-solid fa-chevron-right text-3xl text-purple-400"></i></button>
+        </div>
+        <div id="gear" class="space-y-10 text-left"></div>
+    </div>
+</div>
 
-        function updateActivities() {
-            fetch(`https://api.lanyard.rest/v1/users/${discordId}`)
-                .then(res => res.json())
-                .then(data => {
-                    if (!data.success) return;
+<script>
+const $=id=>document.getElementById(id);
+const EXT='target="_blank" rel="noopener noreferrer"';
+const AK='https://www.akakce.com/',WR='https://wraithesports.com/products/';
 
-                    const spotifyCard = document.getElementById('spotify-card');
-                    if (data.data.spotify) {
-                        document.getElementById('song-name').textContent = data.data.spotify.song;
-                        document.getElementById('artist-name').textContent = data.data.spotify.artist;
-                        spotifyCard.classList.remove('hidden');
-                    } else {
-                        spotifyCard.classList.add('hidden');
-                    }
+$('sides').innerHTML=[['left-10','','translate-x-[-20px]','hxh',1],['right-10','flex-row-reverse','translate-x-[20px]','toji',4]].map(([pos,dir,move,main,n])=>`
+<div class="hidden md:flex absolute ${pos} top-1/2 -translate-y-1/2 items-center gap-3 group ${dir}">
+<img src="${main}.png" alt="${main}" class="w-64 rounded-2xl opacity-60 group-hover:opacity-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.3)] cursor-pointer">
+<div class="flex items-center gap-3 ${dir} opacity-0 ${move} group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto">
+${[n,n+1,n+2].map(i=>`<img src="foto${i}.png" alt="Ekstra ${i}" class="w-36 rounded-xl border border-purple-500/30 hover:scale-105 transition duration-300">`).join('')}
+</div></div>`).join('');
 
-                    const gameCard = document.getElementById('game-card');
-                    const gameActivity = data.data.activities.find(activity => activity.type === 0);
-                    
-                    if (gameActivity) {
-                        document.getElementById('game-name').textContent = gameActivity.name;
-                        document.getElementById('game-details').textContent = gameActivity.details || "Oyun Oynuyor";
-                        gameCard.classList.remove('hidden');
-                    } else {
-                        gameCard.classList.add('hidden');
-                    }
-                })
-                .catch(err => console.log("Veri çekilemedi:", err));
-        }
+const kick='<svg class="h-[1em] w-[1em] fill-current translate-y-[3px]" viewBox="2 2 20 20"><path d="M2 2H8V8H14V2H22V10H18V14H22V22H14V16H8V22H2Z"/></svg>';
+const brand=n=>`<i class="fa-brands fa-${n}"></i>`;
+$('socials').innerHTML=[
+['https://kick.com/hakanastily',kick,1,'Kick'],
+['https://youtube.com/@hakanastily',brand('youtube'),1,'YouTube'],
+['https://discord.gg/nuhungemisi',brand('discord'),0,'Discord'],
+['https://open.spotify.com/user/niog6niq1svjh8r5t6w60963r?si=e4175e15cb994f29',brand('spotify'),0,'Spotify'],
+['https://instagram.com/hakanastily',brand('instagram'),0,'Instagram'],
+['https://tiktok.com/@hakntechs',brand('tiktok'),1,'TikTok']
+].map(([url,icon,live,name])=>`<div class="relative flex flex-col items-center">${live?'<span class="absolute -top-4 bg-[#8b5cf6] text-[9px] font-extrabold px-1.5 py-0.5 rounded animate-pulse tracking-wider">LIVE</span>':''}<a href="${url}" ${EXT} aria-label="${name}" class="text-gray-400 hover:text-purple-500 transition hover:scale-110 text-2xl">${icon}</a></div>`).join('');
 
-        updateActivities();
-        setInterval(updateActivities, 5000);
-    </script>
-    
-    <!-- SCRIPT: YAZI EFEKTİ, MODAL TOGGLE & CAROUSEL -->
-    <script>
-        // --- 1. YAZI EFEKTİ ---
-        const texts = ["Not Zenin?, Huh!"];
-        let count = 0;
-        let index = 0;
-        let currentText = "";
-        let letter = "";
+const GEAR=[
+['server','Kasa & Donanım',[
+['islemci','İşlemci','AMD Ryzen 7<br>7800X3D',AK+'islemci/en-ucuz-amd-ryzen-7-7800x3d-sekiz-cekirdek-4-2-ghz-fiyati,334009206.html'],
+['ekrankarti','Ekran Kartı','Sapphire Pulse<br>RX 9070 XT',AK+'ekran-karti/en-ucuz-sapphire-rx-9070-xt-pulse-11348-03-20g-256-bit-gddr6-16-gb-fiyati,965200325.html'],
+['anakart','Anakart','Gigabyte X870<br>GAMING WIFI6',AK+'anakart/en-ucuz-gigabyte-x870-gaming-wifi6-amd-am5-ddr5-atx-fiyati,812619459.html'],
+['ram','RAM','32 GB<br>DDR5 Bellek',AK+'ram/en-ucuz-corsair-vengeance-rgb-32-gb-2x16-6000-mhz-cl36-cmh32gx5m2e6000z36-ddr5-fiyati,488657384.html'],
+['sogutucu','Sıvı Soğutma','DeepCool<br>LE360 V2',AK+'islemci-sogutucu/en-ucuz-deepcool-le360-v2-rgb-360-mm-islemci-sivi-sogutucu-fiyati,1165291865.html'],
+['ssd','M.2 SSD 1','1TB Crucial P3<br>Plus PCIe 4.0',AK+'ssd/en-ucuz-crucial-1-tb-p3-plus-3d-nand-m-2-ct1000p3p8-pci-express-4-0-fiyati,206171049.html'],
+['ssd2','M.2 SSD 2','1TB Lexar NM610<br>PRO PCIe 3.0','https://www.hepsiburada.com/lexar-1tb-nm610pro-m-2-ssd-3300mb-okuma-2600mb-yazma-lnm610p001t-rnnng-p-HBCV000063U32I?magaza=Fikirsahibiyiz&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.49.1'],
+['psu','Güç Kaynağı','High Power<br>1000W 80+ Gold',AK+'power-supply/en-ucuz-high-power-performance-hp1-s21000gd-f12s-gen5-1-1000-w-fiyati,989419218.html'],
+['kasa','Kasa','NZXT<br>H6 Flow',AK+'bilgisayar-kasasi/en-ucuz-nzxt-h6-flow-cc-h61fb-01-3-fanli-siyah-atx-oyuncu-kasasi-fiyati,568909468.html']]],
+['gamepad','Çevre Birimleri',[
+['klavye','Ana Klavye','ATK<br>RS7 V2 Ultra',WR+'atk-rs7-v2-aluminyum-klavye-manyetik-switch-he?variant=49595024736449'],
+['klavye2','Klavye 2','Pwnage<br>Zenblade V2 Nyomi',WR+'pwnage-zenblade-65-klavye-manyetik-switch-he?_pos=1&_sid=8a0f4cc38&_ss=r&variant=49296558325953'],
+['klavye3','Klavye 3','ATK<br>RS6',WR+'atk-rs6-aluminyum-klavye-manyetik-switch-he?_pos=2&_sid=2e84abe1a&_ss=r'],
+['mouse','Ana Mouse','WLMouse<br>Beast X Max',WR+'wlmouse-beast-x-max?_pos=2&_sid=5a48737ef&_ss=r'],
+['mouse2','Mouse 2','Logitech G Pro X2<br>Superstrike','https://www.gaming.gen.tr/urun/1018355/logitech-g-pro-x2-superstrike-ultra-hafif-hero-2-lightspeed-kablosuz-gaming-mouse-910-007777/?ref=akakce'],
+['mouse3','Mouse 3','ATK<br>Dragonfly A9 Air',WR+'atk-dragonfly-a9-air-wireless-mouse?_pos=1&_sid=23d138e56&_ss=r&variant=49917857956033'],
+['mouse4','Mouse 4','Teevolution<br>Terra Pro',WR+'teevolution-terra-pro-wireless-mouse?_pos=1&_sid=40a8decb4&_ss=r&variant=49358385479873'],
+['mousepad1','Mousepad 1','Wraith<br>Spirit of Aim Pro',WR+'spirit-of-aim-pro-mousepad?variant=48788247544001'],
+['mousepad2','Mousepad 2','Ulugames<br>ONYX GlassPad','https://ulugames.com.tr/products/ulugames-cam-mousepad?variant=45657297715309'],
+['kulaklik1','Kulaküstü Kulaklık','HyperX<br>Cloud III S Wireless','https://www.hepsiburada.com/hyperx-cloud-iii-s-kablosuz-oyuncu-kulakligi-siyah-kirmizi-mikrofonlu-kulakustu-tam-boy-a59z0aa-p-HBCV00009HSBNQ?magaza=Hepsiburada&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.40.4'],
+['kulaklik2','Kulakiçi Kulaklık','Wraith<br>evoX IEM',WR+'wraith-evox-iem-kulaklik?_pos=2&_sid=c79774b7e&_ss=r'],
+['mikrofon','Mikrofon 1','Havit<br>GK60 PRO',AK+'profesyonel-mikrofon/en-ucuz-havit-gamenote-gk60-pro-rgb-profesyonel-oyuncu-ve-yayinci-mikrofonu-fiyati,1062213963.html'],
+['mikrofon2','Yaka Mikrofonu','Maono<br>AU-WM820','https://www.amazon.com.tr/dp/B09L7ZS5GM?psc=1&language=tr_TR'],
+['boomarm','Mikrofon Standı','Amortisörlü<br>Mikrofon Kolu','https://hakanastily.com'],
+['seskarti','Ses Kartı','NICEHCK<br>NK1 Max',WR+'nicehck-nk1-max-dac-amp-ses-karti?variant=49936440492225']]],
+['desktop','Monitörler & Stant',[
+['monitor1','Ana Monitör','James Donkey Q70<br>2K 210Hz',AK+'monitor/en-ucuz-james-donkey-ravel-q70-27-1-ms-2k-pivot-ips-210-hz-oyuncu-u-fiyati,1666877363.html'],
+['monitor2','Yan Monitör','MSI MAG 244F<br>200Hz',AK+'monitor/en-ucuz-msi-mag-244f-23-8-0-5-ms-full-hd-ips-200-hz-oyuncu-u-fiyati,1046764760.html'],
+['monitor3','Yan Monitör','AOC<br>24G50Z2',AK+'monitor/en-ucuz-aoc-24g50z2-23-8-0-3-ms-full-hd-ips-200-hz-260-hz-oc-oyuncu-u-fiyati,1663833714.html'],
+['monitorkolu','Monitör Standı','3 Adet<br>Amortisörlü Kol',AK+'monitor-standi/en-ucuz-north-bayou-h100-17-32-inc-tek-kollu-amortisorlu-fiyati,1333995384.html']]],
+['camera','Yayın, Aksesuar & Dekor',[
+['soundbar','Ses Sistemi','Throne Harmony<br>RGB Soundbar','https://www.hepsiburada.com/throne-harmony-5w-2-chromatic-rgb-50mm-suruculu-premium-soundbar-speaker-bluetooth-v5-3-type-c-cift-mod-pm-HBC00006XWM23'],
+['gamepad1','Kontrolcü 1','Secuzi<br>LIG-3603S','https://secuzi.com.tr/ces/product/15904&name=wireless-oyun-kolu-siyah&c=125'],
+['gamepad2','Kontrolcü 2','Secuzi<br>LIG-3601',AK+'oyun-kolu/en-ucuz-secuzi-lig-3601-kablolu-kablosuz-fiyati,1261449885.html'],
+['pixelscreen','Dekoratif Işık','Pixel<br>Ekran (Akıllı)','https://www.amazon.com/dp/B0CGJ57Y9M?plpRedirect=mhFallback'],
+['katana','Dekorasyon','Eskitme Siyah<br>Katana Kılıç','https://kilicustasi.com/products/katana-kilici']]]
+];
+const telegram=`<a href="https://t.me/hakanflix" ${EXT} class="ml-auto text-[10px] text-gray-400 hover:text-purple-300"><i class="fa-brands fa-telegram"></i> Tüm Kullandıklarım</a>`;
+$('gear').innerHTML=GEAR.map(([icon,title,items])=>`<div>
+<h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-purple-500/20 pb-2"><i class="fa-solid fa-${icon}"></i> ${title}${icon==='gamepad'?telegram:''}</h3>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${items.map(([img,tag,name,url])=>`
+<a href="${url}" ${img==='boomarm'?'':EXT} class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border border-purple-500/20 hover:border-purple-500/60 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all duration-300 text-center">
+<div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3"><img src="${img}_foto.png" alt="${tag}" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
+<span class="text-[10px] text-purple-400 font-bold uppercase tracking-widest mb-1">${tag}</span>
+<span class="text-[11px] text-gray-200 font-mono leading-tight">${name}</span></a>`).join('')}</div></div>`).join('');
 
-        (function type() {
-            if (count === texts.length) {
-                count = 0;
-            }
-            currentText = texts[count];
-            letter = currentText.slice(0, ++index);
+const modal=$('modal'),track=$('track');
+track.innerHTML=[1,2,3,4,5].map(i=>`<img src="setup${i}.png" alt="Setup ${i}" loading="lazy" class="w-full h-auto flex-shrink-0">`).join('');
+let slide=0,timer;
+function fit(){const h=track.children[slide].clientHeight;if(h)$('wrapper').style.height=h+'px'}
+function play(){clearInterval(timer);timer=setInterval(()=>go(slide+1),5000)}
+function go(n){slide=(n+5)%5;track.style.transform=`translateX(-${slide*100}%)`;fit();play()}
+function toggleModal(){
+    const open=!modal.classList.toggle('hidden');
+    modal.classList.toggle('flex',open);
+    if(open){play();setTimeout(fit,10)}else clearInterval(timer);
+}
+track.addEventListener('load',fit,true);
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{
+    if(modal.classList.contains('hidden'))return;
+    if(e.key==='Escape')toggleModal();
+    if(e.key==='ArrowRight')go(slide+1);
+    if(e.key==='ArrowLeft')go(slide-1);
+});
 
-            document.getElementById("typewriter").textContent = letter;
+const text='Not Zenin?, Huh!';
+let letters=0;
+(function type(){
+    $('typewriter').textContent=text.slice(0,++letters);
+    if(letters<text.length)setTimeout(type,100);
+    else setTimeout(()=>{letters=0;type()},2000);
+})();
 
-            if (letter.length === currentText.length) {
-                setTimeout(() => {
-                    count++;
-                    index = 0;
-                }, 2000);
-            }
-            
-            setTimeout(type, 100);
-        })();
-
-        // --- 2. CAROUSEL (FOTOĞRAF KAYDIRICI) MANTIĞI ---
-        let currentSlide = 0;
-        const totalSlides = 5; 
-        let slideInterval;
-
-        function updateCarouselHeight() {
-            const wrapper = document.getElementById('carousel-wrapper');
-            const slides = document.querySelectorAll('#setup-carousel img');
-            if(slides[currentSlide] && slides[currentSlide].clientHeight > 0) {
-                wrapper.style.height = slides[currentSlide].clientHeight + 'px';
-            }
-        }
-
-        function updateCarousel() {
-            const container = document.getElementById('setup-carousel');
-            container.style.transform = `translateX(-${currentSlide * 100}%)`;
-            updateCarouselHeight();
-        }
-
-        function nextSlide() {
-            currentSlide = (currentSlide + 1) % totalSlides;
-            updateCarousel();
-            resetInterval();
-        }
-
-        function prevSlide() {
-            currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-            updateCarousel();
-            resetInterval();
-        }
-
-        function startInterval() {
-            slideInterval = setInterval(nextSlide, 5000); 
-        }
-
-        function resetInterval() {
-            clearInterval(slideInterval);
-            startInterval();
-        }
-
-        window.addEventListener('resize', () => {
-            const modal = document.getElementById('equipment-modal');
-            if (!modal.classList.contains('hidden')) {
-                updateCarouselHeight();
-            }
-        });
-
-        window.addEventListener('load', () => {
-            const slides = document.querySelectorAll('#setup-carousel img');
-            slides.forEach(img => {
-                img.addEventListener('load', () => {
-                    const modal = document.getElementById('equipment-modal');
-                    if (!modal.classList.contains('hidden')) {
-                        updateCarouselHeight();
-                    }
-                });
-            });
-            startInterval();
-        });
-
-        // --- 3. MODAL AÇ/KAPAT ---
-        function toggleEquipmentModal() {
-            const modal = document.getElementById('equipment-modal');
-            if (modal.classList.contains('hidden')) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                
-                setTimeout(() => {
-                    updateCarouselHeight();
-                }, 10);
-            } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
-    </script>
+function updateActivities(){
+    if(document.hidden)return;
+    fetch('https://api.lanyard.rest/v1/users/425665649260363786')
+        .then(r=>r.json())
+        .then(({success,data})=>{
+            if(!success)return;
+            const s=data.spotify,g=data.activities.find(a=>a.type===0);
+            $('spotify-card').classList.toggle('hidden',!s);
+            $('game-card').classList.toggle('hidden',!g);
+            if(s){$('song-name').textContent=s.song;$('artist-name').textContent=s.artist}
+            if(g){$('game-name').textContent=g.name;$('game-details').textContent=g.details||'Oyun Oynuyor'}
+        })
+        .catch(e=>console.log('Veri çekilemedi:',e));
+}
+updateActivities();
+setInterval(updateActivities,5000);
+document.addEventListener('visibilitychange',updateActivities);
+</script>
 </body>
 </html>
