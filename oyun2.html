@@ -1,0 +1,3677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mülk Kralı 3D — Prototip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --glass-bg: rgba(16, 12, 26, 0.64);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --border-hover: rgba(var(--accent-rgb), 0.5);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --mint: #6ee7b7;
+    --rose: #fda4af;
+    --radius-xl: 20px;
+    --radius-lg: 15px;
+    --radius-md: 11px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Full-screen Three.js Canvas */
+  #canvasWrap {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    touch-action: none;
+    background: radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb), 0.14) 0%, var(--bg) 72%);
+  }
+  #sceneCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #sceneCanvas:active { cursor: grabbing; }
+
+  /* Floating 3D-projected FX Layer */
+  #fxOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    overflow: hidden;
+  }
+  .proj-delta {
+    position: absolute;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(10px);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    animation: floatUp 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .proj-delta.pos {
+    background: rgba(16, 185, 129, 0.25);
+    border: 1px solid rgba(110, 231, 183, 0.55);
+    color: var(--mint);
+  }
+  .proj-delta.neg {
+    background: rgba(244, 63, 94, 0.25);
+    border: 1px solid rgba(253, 164, 175, 0.55);
+    color: var(--rose);
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); }
+    18% { opacity: 1; transform: translate(-50%, -26px) scale(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
+  }
+
+  /* Liquid Glass Surface */
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), var(--specular);
+  }
+
+  /* ==================== TOP FLOATING NAV ==================== */
+  .topnav {
+    position: fixed;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .nav-group {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 14px;
+  }
+  .nav-back {
+    color: var(--muted);
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 9px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-back:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+  .nav-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent2-rgb), 0.42);
+    color: var(--accent2);
+  }
+  .cam-btn {
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cam-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+  .cam-btn.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.48);
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.18);
+  }
+  .icon-btn.active {
+    color: var(--accent2);
+    border-color: rgba(var(--accent-rgb), 0.65);
+    background: rgba(var(--accent-rgb), 0.25);
+  }
+  .icon-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ==================== BUTTONS & INPUTS ==================== */
+  .btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 15px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--specular);
+    transition: transform 0.15s, border-color 0.2s, background 0.2s, opacity 0.2s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.2);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.32; cursor: not-allowed; box-shadow: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.9), rgba(var(--accent2-rgb), 0.68));
+    border-color: rgba(var(--accent2-rgb), 0.55);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.36), var(--specular);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 1), rgba(var(--accent2-rgb), 0.85));
+  }
+  .btn-aura:not(:disabled) {
+    animation: auraPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes auraPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.45), var(--specular); }
+    50% { box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0), var(--specular); }
+  }
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: rgba(253, 164, 175, 0.36);
+    color: var(--rose);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.3); }
+  .btn-sm { padding: 5px 10px; font-size: 0.73rem; border-radius: var(--radius-sm); }
+
+  .input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: rgba(var(--bg-rgb), 0.74);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus {
+    border-color: rgba(var(--accent-rgb), 0.65);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+  }
+  .field-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  /* ==================== THEME & SOUND POPOVERS ==================== */
+  .popover {
+    position: fixed;
+    top: 64px;
+    right: 14px;
+    width: 290px;
+    max-width: calc(100vw - 28px);
+    border-radius: var(--radius-lg);
+    padding: 15px;
+    z-index: 60;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 11px;
+  }
+  .pop-head h3 { font-size: 0.86rem; font-weight: 700; }
+  .theme-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(var(--bg-rgb), 0.72);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 12px;
+  }
+  .theme-tab {
+    padding: 6px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .theme-tab.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.45);
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 7px;
+    font-size: 0.76rem;
+  }
+  .color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .preset-dots { display: flex; gap: 8px; }
+  .preset-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    cursor: pointer;
+  }
+  .vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent2);
+    border: 2px solid #fff;
+  }
+
+  /* ==================== LOBBY OVERLAY ==================== */
+  #lobbyOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 68px 14px 18px;
+    background: radial-gradient(circle at 50% 50%, rgba(var(--bg-rgb), 0.25), rgba(var(--bg-rgb), 0.76));
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+    overflow-y: auto;
+  }
+  #lobbyOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .lobby-card {
+    width: 100%;
+    max-width: 410px;
+    border-radius: var(--radius-xl);
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin: auto;
+  }
+  .lobby-title {
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-align: center;
+    text-shadow: 0 0 28px rgba(var(--accent-rgb), 0.55);
+  }
+  .lobby-sub {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .seg-2 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(var(--bg-rgb), 0.74);
+    border: 1px solid var(--glass-border);
+  }
+  .seg-btn {
+    padding: 8px 4px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .seg-btn.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.48);
+  }
+  .pawn-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .pawn-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .pawn-opt span { font-size: 1.15rem; }
+  .pawn-opt.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.65);
+  }
+  .pill-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .pill-opt {
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .pill-opt.active {
+    color: var(--text);
+    border-color: rgba(var(--accent2-rgb), 0.6);
+    background: rgba(var(--accent-rgb), 0.24);
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.72rem;
+    color: rgba(148, 163, 184, 0.65);
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .online-msg {
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--rose);
+    min-height: 16px;
+  }
+
+  /* ==================== FLOATING HUD LAYER ==================== */
+  #hudLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  #hudLayer.active { opacity: 1; visibility: visible; }
+
+  .hud-panel {
+    pointer-events: auto;
+    border-radius: var(--radius-lg);
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 2px;
+  }
+
+  #playersPanel {
+    position: fixed;
+    top: 66px;
+    left: 14px;
+    width: 262px;
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+  }
+  #rightPanel {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    width: 252px;
+    max-height: calc(100vh - 190px);
+    overflow: hidden;
+  }
+  .room-mini-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent2-rgb), 0.38);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .room-mini-bar b { color: var(--text); letter-spacing: 0.06em; }
+
+  /* Player Cards + Mini 3D Wallet */
+  .p-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.22s;
+  }
+  .p-card.active {
+    background: rgba(var(--accent-rgb), 0.18);
+    border-color: rgba(var(--accent2-rgb), 0.55);
+  }
+  .p-card.wallet-open, .p-card:hover { z-index: 25; }
+  .p-card.out { opacity: 0.35; }
+  .p-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .p-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    background: rgba(var(--bg-rgb), 0.72);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .p-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-sub { font-size: 0.65rem; color: var(--muted); }
+  .p-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .p-money { font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .p-money.neg { color: var(--rose); }
+
+  /* Mini Interactive Wallet */
+  .wallet-wrap {
+    position: relative;
+    width: 32px;
+    height: 22px;
+    cursor: pointer;
+    perspective: 220px;
+    flex-shrink: 0;
+  }
+  .w-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 5px 5px 7px 7px;
+    background: linear-gradient(155deg, rgba(40, 28, 66, 0.96), rgba(14, 10, 24, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    z-index: 1;
+  }
+  .w-front {
+    position: absolute;
+    left: 0; right: 0; top: 3px; bottom: 0;
+    border-radius: 4px 4px 7px 7px;
+    background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.45), rgba(18, 13, 30, 0.96));
+    border: 1px solid rgba(var(--accent2-rgb), 0.45);
+    transform-origin: bottom center;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 3px;
+  }
+  .w-clasp {
+    width: 8px;
+    height: 6px;
+    border-radius: 3px;
+    background: #fef08a;
+    opacity: 0.85;
+  }
+  .wallet-wrap:hover .w-front, .wallet-wrap.open .w-front {
+    transform: rotateX(-40deg) translateY(2px);
+  }
+  .w-bills {
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 0;
+    height: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .w-bill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 19px;
+    height: 30px;
+    border-radius: 3px;
+    transform-origin: bottom center;
+    transform: translateX(-50%) translateY(-2px) rotate(var(--rr, 0deg)) scale(0.7);
+    opacity: 0.8;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 2px;
+    font-size: 0.42rem;
+    font-weight: 800;
+    color: #fff;
+    transition: transform 0.4s cubic-bezier(0.34, 1.48, 0.64, 1), opacity 0.22s;
+  }
+  .w-bill.d-200 { background: linear-gradient(160deg, #a855f7, #581c87); }
+  .w-bill.d-100 { background: linear-gradient(160deg, #38bdf8, #0369a1); }
+  .w-bill.d-50  { background: linear-gradient(160deg, #f59e0b, #92400e); }
+  .w-bill.d-20  { background: linear-gradient(160deg, #10b981, #065f46); }
+  .wallet-wrap:hover .w-bill, .wallet-wrap.open .w-bill {
+    transform: translateX(-50%) translateY(var(--oy, -22px)) rotate(var(--or, 0deg)) scale(1);
+    opacity: 1;
+  }
+
+  /* Owned chips & Log */
+  .props-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 118px;
+    overflow-y: auto;
+  }
+  .prop-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--glass-border);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .prop-chip:hover { border-color: var(--border-hover); background: rgba(var(--accent-rgb), 0.18); }
+  .chip-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .chip-x {
+    border: none;
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    font-size: 0.66rem;
+    cursor: pointer;
+  }
+  .chip-x:disabled { opacity: 0.25; cursor: not-allowed; }
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .log-item {
+    font-size: 0.7rem;
+    line-height: 1.34;
+    color: var(--muted);
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.025);
+    border-left: 2px solid rgba(var(--accent-rgb), 0.45);
+  }
+  .log-item.good { color: #d1fae5; border-left-color: var(--mint); }
+  .log-item.bad { color: #ffe4e6; border-left-color: var(--rose); }
+
+  /* Bottom Control Dock */
+  #bottomDock {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    border-radius: 18px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: min(94vw, 390px);
+    max-width: 96vw;
+  }
+  .dock-status {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .turn-ind { display: inline-flex; align-items: center; gap: 7px; }
+  .turn-dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+  .timer-strip {
+    width: 100%;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+  .timer-strip.show { display: flex; }
+  .timer-track {
+    flex: 1;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.12s linear;
+  }
+  .timer-strip.urgent .timer-fill { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+  .timer-strip.urgent #timerTxt { color: var(--rose); }
+  .dock-btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+  }
+  .dock-btns .btn { flex: 1 1 110px; padding: 9px 12px; font-size: 0.8rem; }
+
+  /* Hint pill */
+  .hint-pill {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 15;
+    padding: 6px 11px;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* ==================== MODALS & TOAST ==================== */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 10, 0.72);
+    backdrop-filter: blur(10px);
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal-box {
+    width: 100%;
+    max-width: 380px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    transform: scale(0.94) translateY(10px);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-bg.open .modal-box { transform: scale(1) translateY(0); }
+  .deed-bar { height: 4px; width: 100%; }
+  .modal-top {
+    padding: 14px 18px 10px;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-tag {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .modal-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .deed-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 5px 8px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+  .deed-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .deed-row.hl {
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent2-rgb), 0.42);
+    color: var(--text);
+  }
+  .bal-preview {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--glass-border);
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .bal-preview b { color: var(--text); }
+
+  /* 3D Flip Luck Card */
+  .luck-scene { perspective: 900px; width: 100%; height: 164px; cursor: pointer; }
+  .luck-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .luck-card.flipped { transform: rotateY(180deg); }
+  .luck-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    gap: 8px;
+    border: 1px solid rgba(var(--accent2-rgb), 0.38);
+  }
+  .luck-front {
+    background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.34), rgba(var(--bg-rgb), 0.94));
+  }
+  .luck-back {
+    background: rgba(var(--bg-rgb), 0.95);
+    transform: rotateY(180deg);
+  }
+  .ev-val {
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .ev-val.pos { background: rgba(110, 231, 183, 0.16); color: var(--mint); border: 1px solid rgba(110, 231, 183, 0.4); }
+  .ev-val.neg { background: rgba(253, 164, 175, 0.16); color: var(--rose); border: 1px solid rgba(253, 164, 175, 0.4); }
+
+  .travel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .travel-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .travel-btn:hover { border-color: var(--border-hover); background: rgba(var(--accent-rgb), 0.2); }
+
+  #toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.92);
+    border: 1px solid rgba(var(--accent2-rgb), 0.55);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px) {
+    .cam-pills, .hint-pill { display: none; }
+    #playersPanel {
+      top: 60px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      max-height: 112px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 7px;
+    }
+    #playersPanel .panel-title { display: none; }
+    #playersPanel .room-mini-bar { width: 100%; }
+    #playersPanel .p-card { flex: 1 1 44%; padding: 5px 7px; }
+    #rightPanel { display: none; }
+    #bottomDock { bottom: 8px; padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Fullscreen 3D Canvas -->
+<div id="canvasWrap">
+  <canvas id="sceneCanvas"></canvas>
+</div>
+<div id="fxOverlay"></div>
+
+<!-- ==================== TOP FLOATING NAV ==================== -->
+<header class="topnav">
+  <div class="nav-group liquid-glass">
+    <button type="button" class="nav-back" id="backMenuBtn">← Menü</button>
+    <span class="nav-badge">Mülk Kralı 3D</span>
+  </div>
+
+  <div class="nav-group liquid-glass cam-pills" id="camBar">
+    <button type="button" class="cam-btn active" data-cam="iso">İzometrik</button>
+    <button type="button" class="cam-btn" data-cam="top">Üstten</button>
+    <button type="button" class="cam-btn" data-cam="follow">Takip</button>
+    <button type="button" class="cam-btn" data-cam="cinema">Sinematik</button>
+  </div>
+
+  <div class="nav-group liquid-glass">
+    <button type="button" class="btn btn-sm" id="lobbyBtn" style="display:none;">Lobi</button>
+    <button type="button" class="icon-btn" id="themeBtn" title="Tema">
+      <svg viewBox="0 0 24 24">
+        <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+        <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+        <path d="M14.5 17.5 4.5 15"/>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları">🔊</button>
+    <button type="button" class="icon-btn" id="rulesBtn" title="Kurallar">?</button>
+  </div>
+</header>
+
+<!-- ==================== THEME POPOVER ==================== -->
+<div id="themePopover" class="popover liquid-glass">
+  <div class="pop-head">
+    <h3>Tema Özelleştir</h3>
+    <button type="button" class="icon-btn" id="closeThemeBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="theme-tabs">
+    <button type="button" class="theme-tab active" id="tabOrig">Orijinal</button>
+    <button type="button" class="theme-tab" id="tabCust">Özelleştir</button>
+  </div>
+  <div id="themeOrigNote" style="font-size:0.74rem;color:var(--muted);line-height:1.45;">
+    Varsayılan <b style="color:var(--text);">Dark Liquid Glass</b> 3D teması aktif.
+  </div>
+  <div id="themeCustControls" style="display:none;">
+    <div class="color-row"><label for="pickAccent">Ana Vurgu</label><input type="color" id="pickAccent" class="color-input" value="#9333ea"></div>
+    <div class="color-row"><label for="pickAccent2">İkincil Parlama</label><input type="color" id="pickAccent2" class="color-input" value="#c084fc"></div>
+    <div class="color-row"><label for="pickBg">Arka Plan</label><input type="color" id="pickBg" class="color-input" value="#07050c"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0;">
+      <span style="font-size:0.72rem;color:var(--muted);">Hızlı</span>
+      <div class="preset-dots">
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm" id="resetThemeBtn" style="width:100%;">Orijinale Dön</button>
+  </div>
+</div>
+
+<!-- ==================== SOUND POPOVER ==================== -->
+<div id="soundPopover" class="popover liquid-glass">
+  <div class="pop-head">
+    <h3>Ses Ayarları</h3>
+    <button type="button" class="icon-btn" id="closeSoundBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--muted);">
+      <span>Efekt Sesi</span><b id="volLabel" style="color:var(--text);">80%</b>
+    </div>
+    <input type="range" id="volRange" class="vol-slider" min="0" max="100" value="80">
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+    <button type="button" class="btn btn-sm" id="muteInnerBtn">🔇 Sessiz</button>
+    <button type="button" class="btn btn-sm btn-primary" id="testSoundBtn">🔔 Test</button>
+  </div>
+</div>
+
+<!-- ==================== LOBBY OVERLAY ==================== -->
+<div id="lobbyOverlay">
+  <div class="lobby-card liquid-glass">
+    <div>
+      <h1 class="lobby-title">Mülk Kralı 3D</h1>
+      <p class="lobby-sub">Canlı 3D masa · Döndürülebilir kamera · Çevrimiçi & Bot modu</p>
+    </div>
+
+    <div class="seg-2" id="modeSeg">
+      <button type="button" class="seg-btn active" data-mode="online">Çevrimiçi</button>
+      <button type="button" class="seg-btn" data-mode="ai">Botlara Karşı</button>
+      <button type="button" class="seg-btn" data-mode="local">Aynı Cihazda</button>
+    </div>
+
+    <div id="profileSetup" style="display:flex;flex-direction:column;gap:11px;">
+      <div>
+        <label class="field-label" for="playerName">Adın</label>
+        <input id="playerName" class="input" maxlength="14" value="Oyuncu" placeholder="Adını yaz...">
+      </div>
+      <div>
+        <span class="field-label">3D Piyon Şekli</span>
+        <div class="pawn-row" id="pawnRow">
+          <button type="button" class="pawn-opt active" data-shape="crown"><span>👑</span>Taç</button>
+          <button type="button" class="pawn-opt" data-shape="rocket"><span>🚀</span>Roket</button>
+          <button type="button" class="pawn-opt" data-shape="diamond"><span>💎</span>Elmas</button>
+          <button type="button" class="pawn-opt" data-shape="tower"><span>🏰</span>Kule</button>
+          <button type="button" class="pawn-opt" data-shape="star"><span>⭐</span>Yıldız</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="onlineSetup" style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" id="createRoomBtn" class="btn btn-primary btn-aura" style="padding:11px;">🌐 Yeni 3D Oda Kur</button>
+      <div class="divider">veya odaya katıl</div>
+      <div style="display:flex;gap:8px;">
+        <input id="roomCodeInput" class="input" placeholder="Oda kodu" style="text-transform:lowercase;">
+        <button type="button" id="joinRoomBtn" class="btn" style="flex-shrink:0;">Katıl</button>
+      </div>
+      <div id="onlineMsg" class="online-msg"></div>
+    </div>
+
+    <div id="aiSetup" style="display:none;flex-direction:column;gap:10px;">
+      <div>
+        <span class="field-label">Bot Sayısı</span>
+        <div class="pill-row" id="botCountRow">
+          <button type="button" class="pill-opt" data-n="1">1 Bot</button>
+          <button type="button" class="pill-opt active" data-n="2">2 Bot</button>
+          <button type="button" class="pill-opt" data-n="3">3 Bot</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="localSetup" style="display:none;flex-direction:column;gap:9px;">
+      <div>
+        <span class="field-label">Oyuncu Sayısı</span>
+        <div class="pill-row" id="localCountRow">
+          <button type="button" class="pill-opt active" data-n="2">2 Oyuncu</button>
+          <button type="button" class="pill-opt" data-n="3">3 Oyuncu</button>
+          <button type="button" class="pill-opt" data-n="4">4 Oyuncu</button>
+        </div>
+      </div>
+      <div id="localInputs" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+
+    <div>
+      <span class="field-label">Zar Sonrası Oynama Süresi</span>
+      <div class="pill-row" id="timerRow">
+        <button type="button" class="pill-opt" data-sec="20">20 sn</button>
+        <button type="button" class="pill-opt active" data-sec="30">30 sn</button>
+        <button type="button" class="pill-opt" data-sec="0">Sınırsız</button>
+      </div>
+    </div>
+
+    <button type="button" id="startGameBtn" class="btn btn-primary btn-aura" style="display:none;padding:12px;">🎲 3D Masaya Gir</button>
+  </div>
+</div>
+
+<!-- ==================== FLOATING GAME HUD ==================== -->
+<div id="hudLayer">
+  <aside id="playersPanel" class="hud-panel liquid-glass"></aside>
+  <aside id="rightPanel" class="hud-panel liquid-glass"></aside>
+  <div id="bottomDock" class="liquid-glass">
+    <div class="dock-status">
+      <span class="turn-ind"><span class="turn-dot" id="turnDot"></span><span id="turnLabel">Hazır</span></span>
+      <span id="diceReadout" style="color:var(--accent2);">🎲 Hazır</span>
+    </div>
+    <div class="timer-strip" id="timerStrip">
+      <span>⏱</span>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <span id="timerTxt">30 sn</span>
+    </div>
+    <div class="dock-btns" id="dockBtns"></div>
+  </div>
+  <div class="hint-pill liquid-glass">🖱️ Sürükle: Döndür · Tekerlek: Yakınlaş · Şehir tıkla: Tapu</div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div id="actionModal" class="modal-bg">
+  <div class="modal-box liquid-glass" id="actionBox"></div>
+</div>
+
+<div id="deedModal" class="modal-bg">
+  <div class="modal-box liquid-glass" id="deedBox"></div>
+</div>
+
+<div id="rulesModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="max-width:400px;">
+    <div class="modal-top">
+      <span class="modal-tag">3D OYUN KURALLARI</span>
+      <button type="button" class="icon-btn" onclick="closeModal('rulesModal')" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+    </div>
+    <div class="modal-body" style="font-size:0.8rem;color:var(--muted);line-height:1.55;">
+      <p>• <b style="color:var(--text);">Kamera:</b> Masayı fareyle sürükleyerek döndürebilir, tekerlekle yakınlaşabilir veya üst bardan kamera modlarını seçebilirsin.</p>
+      <p>• <b style="color:var(--text);">Ev & Otel Kuralı:</b> 1. turu tamamlamadan ev dikilemez. 1. turdan sonra sadece kendi sırasında şehrin üzerine gelince en fazla 2 ev dikebilir, bir sonraki gelişinde 3D otel kurabilirsin.</p>
+      <p>• <b style="color:var(--text);">Tatil & Seyahat:</b> 4 Tatil Bölgesi biriktikçe kira katlanır (₺50 → ₺400). Seyahat köşesinden istediğin şehre uçabilirsin.</p>
+      <button type="button" class="btn" onclick="closeModal('rulesModal')">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div id="winModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="text-align:center;padding:24px 20px;">
+    <div style="font-size:2.4rem;margin-bottom:6px;">👑</div>
+    <h2 id="winTitle" style="font-size:1.4rem;font-weight:800;"></h2>
+    <p style="font-size:0.8rem;color:var(--muted);margin:6px 0 14px;">3D masanın tek hakimi oldu!</p>
+    <div id="winStats" style="display:flex;flex-direction:column;gap:4px;margin-bottom:16px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="btn btn-primary" id="replayBtn">Yeni Oyun</button>
+      <button type="button" class="btn" onclick="returnToLobby()">Menüye Dön</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// =========================================================================
+// 1. CONSTANTS, BOARD DATA & SHARED THEME / AUDIO
+// =========================================================================
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtMoney = n => (n < 0 ? '-₺' : '₺') + Math.abs(Math.round(n)).toLocaleString('tr-TR');
+
+const THEME_KEY = 'hakanastily_theme_v1';
+const SOUND_KEY = 'hakanastily_sound_v1';
+const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const THEME_PRESETS = {
+  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
+  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
+  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
+  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
+};
+
+const GROUP_COLORS = ['#c084fc', '#818cf8', '#38bdf8', '#34d399', '#facc15', '#fb923c', '#f472b6'];
+const RESORT_COLOR = '#2dd4bf';
+const PC = ['#a855f7', '#38bdf8', '#f59e0b', '#f472b6'];
+const SHAPE_ICONS = { crown: '👑', rocket: '🚀', diamond: '💎', tower: '🏰', star: '⭐' };
+const SHAPE_LIST = ['crown', 'rocket', 'diamond', 'tower', 'star'];
+
+const CITIES = [
+  'Kars', 'Van', 'Erzurum',
+  'Sivas', 'Konya', 'Kayseri',
+  'Samsun', 'Trabzon', 'Ordu',
+  'Gaziantep', 'Adana', 'Mersin',
+  'Eskişehir', 'Edirne', 'Kocaeli',
+  'Denizli', 'Aydın', 'İzmir',
+  'Bursa', 'Ankara', 'İstanbul'
+];
+const RESORTS = ['Antalya', 'Bodrum', 'Çeşme', 'Kapadokya'];
+const TAXES = [
+  { n: 'Gelir Vergisi', p: 100 },
+  { n: 'Belediye Vergisi', p: 100 },
+  { n: 'Lüks Vergisi', p: 150 }
+];
+
+const SQ = [];
+let cityIdx = 0, resortIdx = 0, taxIdx = 0;
+['Başlangıç', 'Nezaret', 'Seyahat', 'Nezarete Git'].forEach((corner, side) => {
+  SQ.push({ n: corner, t: ['start', 'jail', 'travel', 'gojail'][side] });
+  for (const c of ['PPRPSPPV', 'PPRPSPPP', 'PVPRPSPP', 'PPRSPVPP'][side]) {
+    if (c === 'P') {
+      SQ.push({ n: CITIES[cityIdx], t: 'prop', p: 60 + cityIdx * 20, g: (cityIdx / 3) | 0 });
+      cityIdx++;
+    } else if (c === 'R') {
+      SQ.push({ n: RESORTS[resortIdx], t: 'resort', p: 200 });
+      resortIdx++;
+    } else if (c === 'S') {
+      SQ.push({ n: 'Şans', t: 'luck' });
+    } else {
+      const tx = TAXES[taxIdx % TAXES.length];
+      SQ.push({ n: tx.n, t: 'tax', p: tx.p });
+      taxIdx++;
+    }
+  }
+});
+const JAIL_IDX = SQ.findIndex(q => q.t === 'jail');
+const TRAVEL_IDX = SQ.findIndex(q => q.t === 'travel');
+
+const LUCK = [
+  { t: 'Yayından büyük bağış geldi!', kind: 'money', v: 150 },
+  { t: 'Turnuva şampiyonu oldun!', kind: 'money', v: 220 },
+  { t: 'Sponsorluk anlaşması imzaladın!', kind: 'money', v: 180 },
+  { t: 'Eski bilgisayar kasanı sattın.', kind: 'money', v: 100 },
+  { t: 'Kira iadesi hesabına yattı.', kind: 'money', v: 120 },
+  { t: 'Kısa video viral oldu, gelir geldi!', kind: 'money', v: 160 },
+  { t: 'Vergi iadesi kazandın!', kind: 'money', v: 90 },
+  { t: 'Çekilişten nakit ödül çıktı!', kind: 'money', v: 250 },
+  { t: 'E-ticaret mağazan rekor kırdı!', kind: 'money', v: 140 },
+  { t: 'Gece indirimiyle ucuza malzeme buldun.', kind: 'money', v: 75 },
+  { t: 'Ekran kartı yandı, yenisini aldın.', kind: 'money', v: -130 },
+  { t: 'Elektrik faturası kabarık geldi.', kind: 'money', v: -80 },
+  { t: 'Hız sınırını aştın, trafik cezası!', kind: 'money', v: -60 },
+  { t: 'Fiber internet yıllık yenileme.', kind: 'money', v: -70 },
+  { t: 'Telefonunun ekranı kırıldı.', kind: 'money', v: -110 },
+  { t: 'Araba bakım zamanı geldi.', kind: 'money', v: -95 },
+  { t: 'Acil kargo ve gümrük ücreti.', kind: 'money', v: -50 },
+  { t: 'Tatil rezervasyonu iptal kesintisi.', kind: 'money', v: -120 },
+  { t: 'Başlangıç karesine uç ve +₺200 kazan!', kind: 'move', target: 0, v: 200 },
+  { t: 'Ücretsiz uçak bileti! Seyahat karesine git.', kind: 'move', target: TRAVEL_IDX, v: 0 },
+  { t: 'Rüzgar arkandan esiyor: 3 kare ileri zıpla!', kind: 'step', steps: 3, v: 0 },
+  { t: 'Yol çalışması var: 2 kare geri git!', kind: 'step', steps: -2, v: 0 },
+  { t: 'Doğum günün! Her oyuncudan ₺50 hediye al.', kind: 'collectAll', v: 50 },
+  { t: 'Takıma yemek ısmarladın! Her oyuncuya ₺40 öde.', kind: 'payAll', v: -40 },
+  { t: 'Emlak teşviki: sahip olduğun her mülk için +₺40!', kind: 'perProp', v: 40 },
+  { t: 'Bina tadilatı: her binan için ₺35 öde.', kind: 'perHouse', v: -35 }
+];
+
+const SFX = {
+  ctx: null,
+  muted: false,
+  volume: 0.8,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(Math.max(0.0009, vol * this.volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    } catch (e) {}
+  },
+  tap() { this.tone(620, 0.04, 'sine', 0.05); },
+  dice() { for (let i = 0; i < 4; i++) this.tone(250 + Math.random() * 220, 0.045, 'triangle', 0.065, i * 0.07); },
+  hop(step) { this.tone(380 + (step % 5) * 44, 0.055, 'sine', 0.065); },
+  chime() { this.tone(740, 0.1, 'sine', 0.075, 0); this.tone(1108, 0.18, 'sine', 0.075, 0.075); },
+  thud() { this.tone(165, 0.14, 'triangle', 0.08, 0); this.tone(115, 0.2, 'triangle', 0.07, 0.08); },
+  card() { this.tone(480, 0.09, 'sine', 0.05, 0); this.tone(640, 0.12, 'sine', 0.05, 0.05); },
+  tick() { this.tone(880, 0.035, 'sine', 0.055); },
+  wallet() { this.tone(540, 0.04, 'triangle', 0.04, 0); this.tone(840, 0.06, 'sine', 0.04, 0.04); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.09, i * 0.1)); }
+};
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#07050c').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+let accentLight = null;
+let boardRimMat = null;
+
+function applyTheme(t, save = false) {
+  const th = { ...DEFAULT_THEME, ...t };
+  const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+
+  root.style.setProperty('--bg', th.bg);
+  root.style.setProperty('--bg-rgb', bgRgb.join(', '));
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 12)}, ${Math.min(255, bgRgb[1] + 9)}, ${Math.min(255, bgRgb[2] + 18)}, 0.64)`);
+
+  const isCust = th.mode === 'custom';
+  $('tabOrig').classList.toggle('active', !isCust);
+  $('tabCust').classList.toggle('active', isCust);
+  $('themeOrigNote').style.display = isCust ? 'none' : 'block';
+  $('themeCustControls').style.display = isCust ? 'block' : 'none';
+  $('pickAccent').value = th.accent;
+  $('pickAccent2').value = th.accent2;
+  $('pickBg').value = th.bg;
+
+  if (scene) {
+    scene.fog = new THREE.FogExp2(th.bg, 0.018);
+  }
+  if (accentLight) accentLight.color.set(th.accent);
+  if (boardRimMat) {
+    boardRimMat.color.set(th.accent);
+    boardRimMat.emissive.set(th.accent);
+  }
+
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) return applyTheme(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTheme(DEFAULT_THEME, false);
+}
+
+function saveSoundSettings() {
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
+}
+
+function updateSoundUI() {
+  const pct = Math.round(SFX.volume * 100);
+  $('volRange').value = pct;
+  $('volLabel').textContent = SFX.muted ? 'Sessiz' : pct + '%';
+  $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
+  $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessiz';
+}
+
+function loadSoundSettings() {
+  try {
+    const raw = localStorage.getItem(SOUND_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (typeof d.muted === 'boolean') SFX.muted = d.muted;
+      if (typeof d.volume === 'number') SFX.volume = Math.max(0, Math.min(1, d.volume));
+    }
+  } catch (e) {}
+  updateSoundUI();
+}
+
+// =========================================================================
+// 2. THREE.JS 3D SCENE, BOARD, DICE, PAWNS & BUILDINGS
+// =========================================================================
+const TILE_STEP = 1.65;
+const TILE_SIZE = 1.54;
+const TILE_H = 0.24;
+
+let scene = null;
+let camera = null;
+let renderer = null;
+let clock = null;
+let raycaster = null;
+let pointer = new THREE.Vector2();
+
+let tileMeshes = [];
+let tileOwnerRings = [];
+let pawnMeshes = [];
+let buildingGroups = {};
+let diceMeshes = [];
+let ripples3D = [];
+let starField = null;
+
+// Orbit Camera State
+let camPreset = 'iso';
+const camState = {
+  theta: 0.72,
+  phi: 0.88,
+  radius: 21.5,
+  targetTheta: 0.72,
+  targetPhi: 0.88,
+  targetRadius: 21.5,
+  lookAt: new THREE.Vector3(0, 0, 0),
+  targetLookAt: new THREE.Vector3(0, 0, 0)
+};
+
+// Active Animations
+let diceAnim = null;
+let hopAnim = null;
+
+function getTileWorldPos(idx) {
+  const side = (idx / 9) | 0;
+  const k = idx % 9;
+  let gx = 0, gz = 0;
+  if (side === 0) { gx = 9 - k; gz = 9; }
+  else if (side === 1) { gx = 0; gz = 9 - k; }
+  else if (side === 2) { gx = k; gz = 0; }
+  else { gx = 9; gz = k; }
+  return {
+    x: (gx - 4.5) * TILE_STEP,
+    z: (gz - 4.5) * TILE_STEP,
+    side
+  };
+}
+
+function makeTileTexture(q, idx) {
+  const cv = document.createElement('canvas');
+  cv.width = 256;
+  cv.height = 256;
+  const ctx = cv.getContext('2d');
+
+  // Obsidian glass tile background
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  if (q.t === 'resort') {
+    grad.addColorStop(0, '#133138');
+    grad.addColorStop(1, '#0d1420');
+  } else if (idx % 9 === 0) {
+    grad.addColorStop(0, '#1b1430');
+    grad.addColorStop(1, '#0d0918');
+  } else {
+    grad.addColorStop(0, '#181229');
+    grad.addColorStop(1, '#0e0a1a');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle border
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 250, 250);
+
+  // Colored top band
+  const barCol = q.t === 'prop' ? GROUP_COLORS[q.g % GROUP_COLORS.length]
+    : q.t === 'resort' ? RESORT_COLOR
+    : q.t === 'luck' ? '#c084fc'
+    : q.t === 'tax' ? '#fb7185'
+    : '#9333ea';
+  ctx.fillStyle = barCol;
+  ctx.fillRect(6, 6, 244, 34);
+
+  // Icon
+  const icon = q.t === 'start' ? '🚩' : q.t === 'jail' ? '⛓️' : q.t === 'travel' ? '✈️'
+    : q.t === 'gojail' ? '🚔' : q.t === 'resort' ? '🏖️' : q.t === 'luck' ? '✨'
+    : q.t === 'tax' ? '🏛️' : '';
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (icon) {
+    ctx.font = '60px Inter, sans-serif';
+    ctx.fillText(icon, 128, 108);
+  }
+
+  // City / Tile Name
+  ctx.fillStyle = '#f8fafc';
+  const fontSize = q.n.length > 10 ? 30 : 35;
+  ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
+  ctx.fillText(q.n, 128, icon ? 174 : 118);
+
+  // Price
+  if (q.p) {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 32px Inter, system-ui, sans-serif';
+    ctx.fillText('₺' + q.p, 128, icon ? 222 : 196);
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeCenterTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 260);
+  g.addColorStop(0, '#1e1338');
+  g.addColorStop(1, '#090612');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = 'rgba(192,132,252,0.22)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 20, 472, 472);
+
+  ctx.beginPath();
+  ctx.arc(256, 256, 155, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(147,51,234,0.28)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(248,250,252,0.12)';
+  ctx.font = '800 44px Inter, sans-serif';
+  ctx.fillText('MÜLK KRALI', 256, 232);
+  ctx.font = '700 22px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(192,132,252,0.28)';
+  ctx.fillText('3D PROTOTİP', 256, 282);
+
+  return new THREE.CanvasTexture(cv);
+}
+
+function makeDieFaceTexture(val) {
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 128, 128);
+  g.addColorStop(0, '#2a1e47');
+  g.addColorStop(1, '#100b1e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 120, 120);
+
+  const pos = {
+    1: [[64, 64]],
+    2: [[34, 34], [94, 94]],
+    3: [[34, 34], [64, 64], [94, 94]],
+    4: [[34, 34], [94, 34], [34, 94], [94, 94]],
+    5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]],
+    6: [[34, 30], [94, 30], [34, 64], [94, 64], [34, 98], [94, 98]]
+  }[val];
+
+  pos.forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.arc(x, y, val === 1 ? 15 : 11.5, 0, Math.PI * 2);
+    ctx.fillStyle = val === 1 ? '#c084fc' : '#f8fafc';
+    ctx.shadowColor = val === 1 ? '#c084fc' : '#ffffff';
+    ctx.shadowBlur = 10;
+    ctx.fill();
+  });
+
+  return new THREE.CanvasTexture(cv);
+}
+
+function createDieMesh() {
+  // BoxGeometry material order: +X(2), -X(5), +Y(1), -Y(6), +Z(3), -Z(4)
+  const vals = [2, 5, 1, 6, 3, 4];
+  const mats = vals.map(v => new THREE.MeshStandardMaterial({
+    map: makeDieFaceTexture(v),
+    roughness: 0.25,
+    metalness: 0.25
+  }));
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), mats);
+  mesh.rotation.order = 'YXZ';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+const DIE_TOP_ROT = {
+  1: { x: 0, z: 0 },
+  2: { x: 0, z: Math.PI / 2 },
+  3: { x: -Math.PI / 2, z: 0 },
+  4: { x: Math.PI / 2, z: 0 },
+  5: { x: 0, z: -Math.PI / 2 },
+  6: { x: Math.PI, z: 0 }
+};
+
+function create3DPawn(shape, colorHex) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.25,
+    roughness: 0.22,
+    metalness: 0.55
+  });
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: '#181228',
+    roughness: 0.35,
+    metalness: 0.6
+  });
+
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 20), baseMat);
+  ped.position.y = 0.08;
+  ped.castShadow = true;
+  g.add(ped);
+
+  if (shape === 'rocket') {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.62, 16), mat);
+    body.position.y = 0.46;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 16), mat);
+    nose.position.y = 0.92;
+    g.add(body, nose);
+  } else if (shape === 'diamond') {
+    const oct = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), mat);
+    oct.position.y = 0.58;
+    oct.scale.set(0.85, 1.35, 0.85);
+    g.add(oct);
+  } else if (shape === 'tower') {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.68, 8), mat);
+    col.position.y = 0.48;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.18, 8), mat);
+    top.position.y = 0.88;
+    g.add(col, top);
+  } else if (shape === 'star') {
+    const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), mat);
+    ico.position.y = 0.56;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 24), mat);
+    ring.position.y = 0.56;
+    ring.rotation.x = Math.PI / 3;
+    g.add(ico, ring);
+  } else {
+    // crown
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.46, 16), mat);
+    stem.position.y = 0.38;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 12, 20), mat);
+    ring.position.y = 0.68;
+    ring.rotation.x = Math.PI / 2;
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), mat);
+    gem.position.y = 0.84;
+    g.add(stem, ring, gem);
+  }
+
+  g.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
+  return g;
+}
+
+function createHouse3D(isHotel) {
+  const g = new THREE.Group();
+  if (isHotel) {
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.92, 0.56),
+      new THREE.MeshStandardMaterial({ color: '#f43f5e', emissive: '#9f1239', emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.4 })
+    );
+    body.position.y = 0.46;
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.64, 0.12, 0.64),
+      new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#ca8a04', emissiveIntensity: 0.4, roughness: 0.2 })
+    );
+    cap.position.y = 0.96;
+    g.add(body, cap);
+  } else {
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.34, 0.36),
+      new THREE.MeshStandardMaterial({ color: '#34d399', emissive: '#065f46', emissiveIntensity: 0.3, roughness: 0.35 })
+    );
+    body.position.y = 0.17;
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(0.3, 0.26, 4),
+      new THREE.MeshStandardMaterial({ color: '#a7f3d0', roughness: 0.4 })
+    );
+    roof.position.y = 0.46;
+    roof.rotation.y = Math.PI / 4;
+    g.add(body, roof);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+function initThreeScene() {
+  const canvas = $('sceneCanvas');
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch (e) {
+    $('canvasWrap').innerHTML = `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#fda4af;padding:20px;text-align:center;">Tarayıcında WebGL başlatılamadı.</div>`;
+    return;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2('#07050c', 0.018);
+
+  camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 140);
+  raycaster = new THREE.Raycaster();
+
+  // Lighting
+  scene.add(new THREE.AmbientLight('#e2e8f0', 0.68));
+  const dirLight = new THREE.DirectionalLight('#ffffff', 0.95);
+  dirLight.position.set(14, 24, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.left = -12;
+  dirLight.shadow.camera.right = 12;
+  dirLight.shadow.camera.top = 12;
+  dirLight.shadow.camera.bottom = -12;
+  scene.add(dirLight);
+
+  accentLight = new THREE.PointLight('#9333ea', 1.4, 34);
+  accentLight.position.set(0, 7.5, 0);
+  scene.add(accentLight);
+
+  const rimLight = new THREE.PointLight('#38bdf8', 0.85, 36);
+  rimLight.position.set(-14, 8, -12);
+  scene.add(rimLight);
+
+  // Subtle ambient particles
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(220 * 3);
+  for (let i = 0; i < 220; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 48;
+    pPos[i * 3 + 1] = 1 + Math.random() * 16;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  starField = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: '#c084fc', size: 0.14, transparent: true, opacity: 0.5 }));
+  scene.add(starField);
+
+  // Board Base Platform
+  const boardSpan = 10 * TILE_STEP + 0.6;
+  const baseGeo = new THREE.BoxGeometry(boardSpan, 0.55, boardSpan);
+  const baseMat = new THREE.MeshStandardMaterial({ color: '#0c0816', roughness: 0.5, metalness: 0.45 });
+  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+  baseMesh.position.y = -0.3;
+  baseMesh.receiveShadow = true;
+  scene.add(baseMesh);
+
+  // Glowing perimeter rim
+  const rimGeo = new THREE.BoxGeometry(boardSpan + 0.18, 0.12, boardSpan + 0.18);
+  boardRimMat = new THREE.MeshStandardMaterial({ color: '#9333ea', emissive: '#9333ea', emissiveIntensity: 0.65, roughness: 0.25 });
+  const rimMesh = new THREE.Mesh(rimGeo, boardRimMat);
+  rimMesh.position.y = -0.54;
+  scene.add(rimMesh);
+
+  // Center Deck
+  const centerSpan = 8 * TILE_STEP - 0.14;
+  const centerMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(centerSpan, centerSpan),
+    new THREE.MeshStandardMaterial({ map: makeCenterTexture(), roughness: 0.45, metalness: 0.25 })
+  );
+  centerMesh.rotation.x = -Math.PI / 2;
+  centerMesh.position.y = 0.01;
+  centerMesh.receiveShadow = true;
+  scene.add(centerMesh);
+
+  // 36 Perimeter 3D Tiles
+  tileMeshes = [];
+  tileOwnerRings = [];
+  const sideMat = new THREE.MeshStandardMaterial({ color: '#140f24', roughness: 0.55, metalness: 0.3 });
+
+  SQ.forEach((q, idx) => {
+    const pos = getTileWorldPos(idx);
+    const topMat = new THREE.MeshStandardMaterial({
+      map: makeTileTexture(q, idx),
+      roughness: 0.35,
+      metalness: 0.15
+    });
+    const mats = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, TILE_H, TILE_SIZE), mats);
+    mesh.position.set(pos.x, TILE_H / 2, pos.z);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    mesh.userData = { tileIdx: idx };
+    scene.add(mesh);
+    tileMeshes.push(mesh);
+
+    // Ownership neon outline
+    const ringGeo = new THREE.RingGeometry(TILE_SIZE * 0.46, TILE_SIZE * 0.53, 4);
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#a855f7', side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.rotation.z = Math.PI / 4;
+    ring.position.set(pos.x, TILE_H + 0.02, pos.z);
+    ring.visible = false;
+    scene.add(ring);
+    tileOwnerRings.push(ring);
+  });
+
+  // Two 3D Dice on center deck
+  diceMeshes = [createDieMesh(), createDieMesh()];
+  diceMeshes[0].position.set(-1.1, 0.48, 0.2);
+  diceMeshes[1].position.set(1.1, 0.48, -0.2);
+  scene.add(diceMeshes[0], diceMeshes[1]);
+
+  setupOrbitAndClickControls(canvas);
+}
+
+function setupOrbitAndClickControls(canvas) {
+  let dragging = false;
+  let moved = 0;
+  let lastX = 0, lastY = 0;
+
+  const onDown = (x, y) => {
+    dragging = true;
+    moved = 0;
+    lastX = x;
+    lastY = y;
+  };
+  const onMove = (x, y) => {
+    if (!dragging) return;
+    const dx = x - lastX;
+    const dy = y - lastY;
+    moved += Math.hypot(dx, dy);
+    lastX = x;
+    lastY = y;
+    camState.targetTheta -= dx * 0.007;
+    camState.targetPhi = Math.max(0.28, Math.min(1.36, camState.targetPhi - dy * 0.006));
+  };
+  const onUp = (x, y) => {
+    if (dragging && moved < 7 && S && !$('lobbyOverlay').classList.contains('open')) {
+      handleBoardClick(x, y);
+    }
+    dragging = false;
+  };
+
+  canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', e => onUp(e.clientX, e.clientY));
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    camState.targetRadius = Math.max(10, Math.min(34, camState.targetRadius + e.deltaY * 0.014));
+  }, { passive: false });
+
+  let pinchDist = 0;
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+    else if (e.touches.length === 2) {
+      dragging = false;
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    else if (e.touches.length === 2) {
+      const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      camState.targetRadius = Math.max(10, Math.min(34, camState.targetRadius - (nd - pinchDist) * 0.04));
+      pinchDist = nd;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', e => {
+    if (e.changedTouches.length) onUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    if (!camera || !renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function handleBoardClick(clientX, clientY) {
+  if (!camera || !raycaster || !S) return;
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(tileMeshes);
+  if (hits.length) {
+    const idx = hits[0].object.userData.tileIdx;
+    const q = SQ[idx];
+    if (q && (q.t === 'prop' || q.t === 'resort')) {
+      openDeed(idx);
+      SFX.tap();
+    }
+  }
+}
+
+function applyCamPreset(preset) {
+  camPreset = preset;
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
+  if (preset === 'iso') {
+    camState.targetTheta = 0.72;
+    camState.targetPhi = 0.88;
+    camState.targetRadius = 21.5;
+    camState.targetLookAt.set(0, 0, 0);
+  } else if (preset === 'top') {
+    camState.targetTheta = 0;
+    camState.targetPhi = 0.29;
+    camState.targetRadius = 23.5;
+    camState.targetLookAt.set(0, 0, 0);
+  } else if (preset === 'follow') {
+    camState.targetPhi = 0.94;
+    camState.targetRadius = 12.5;
+  } else if (preset === 'cinema') {
+    camState.targetPhi = 0.96;
+    camState.targetRadius = 22.5;
+    camState.targetLookAt.set(0, 0, 0);
+  }
+}
+
+function spawn3DRipple(tileIdx, colorHex = '#c084fc', big = false) {
+  if (!scene) return;
+  const pos = getTileWorldPos(tileIdx);
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.42, 24), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(pos.x, TILE_H + 0.05, pos.z);
+  scene.add(mesh);
+  ripples3D.push({ mesh, age: 0, maxAge: big ? 0.75 : 0.45, maxScale: big ? 3.2 : 2.1 });
+}
+
+function spawnProjectedDelta(tileIdx, amount) {
+  if (!camera || !amount) return;
+  const pos = getTileWorldPos(tileIdx);
+  const v = new THREE.Vector3(pos.x, TILE_H + 1.1, pos.z).project(camera);
+  const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  const el = document.createElement('div');
+  el.className = 'proj-delta ' + (amount > 0 ? 'pos' : 'neg');
+  el.textContent = (amount > 0 ? '+₺' : '-₺') + Math.abs(Math.round(amount));
+  el.style.left = sx + 'px';
+  el.style.top = sy + 'px';
+  $('fxOverlay').appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+function rebuild3DPawns() {
+  pawnMeshes.forEach(m => m && scene && scene.remove(m));
+  pawnMeshes = [];
+  if (!S || !scene) return;
+  S.p.forEach((p, idx) => {
+    const m = create3DPawn(p.shape || 'crown', PC[idx % PC.length]);
+    scene.add(m);
+    pawnMeshes.push(m);
+  });
+  sync3DPawnPositions(-1);
+}
+
+function sync3DPawnPositions(skipPid = -1) {
+  if (!S) return;
+  const groups = {};
+  S.p.forEach((p, idx) => {
+    if (p.out) return;
+    if (!groups[p.pos]) groups[p.pos] = [];
+    groups[p.pos].push(idx);
+  });
+  S.p.forEach((p, idx) => {
+    const mesh = pawnMeshes[idx];
+    if (!mesh) return;
+    mesh.visible = !p.out;
+    if (p.out || idx === skipPid) return;
+    const pos = getTileWorldPos(p.pos);
+    const sibs = groups[p.pos] || [idx];
+    const k = sibs.indexOf(idx);
+    let ox = 0, oz = 0;
+    if (sibs.length > 1) {
+      const ang = (Math.PI * 2 * k) / sibs.length;
+      ox = Math.cos(ang) * 0.34;
+      oz = Math.sin(ang) * 0.34;
+    }
+    mesh.position.set(pos.x + ox, TILE_H, pos.z + oz);
+  });
+}
+
+function sync3DBoardOwnershipAndBuildings() {
+  if (!S || !scene) return;
+  SQ.forEach((q, idx) => {
+    const ring = tileOwnerRings[idx];
+    const owner = S.own[idx];
+    if (ring) {
+      ring.visible = owner !== undefined;
+      if (owner !== undefined) ring.material.color.set(PC[owner % PC.length]);
+    }
+
+    const h = S.h[idx] || 0;
+    const existing = buildingGroups[idx];
+    if (!existing || existing.level !== h) {
+      if (existing) {
+        scene.remove(existing.group);
+        delete buildingGroups[idx];
+      }
+      if (h > 0) {
+        const g = new THREE.Group();
+        const pos = getTileWorldPos(idx);
+        // Place buildings neatly along the inner edge of the tile
+        const toCenterX = -Math.sign(pos.x) * (pos.side === 1 || pos.side === 3 ? 0.48 : 0);
+        const toCenterZ = -Math.sign(pos.z) * (pos.side === 0 || pos.side === 2 ? 0.48 : 0);
+        if (h === 3) {
+          const hotel = createHouse3D(true);
+          hotel.position.set(pos.x + toCenterX, TILE_H, pos.z + toCenterZ);
+          g.add(hotel);
+        } else {
+          for (let n = 0; n < h; n++) {
+            const house = createHouse3D(false);
+            const offset = h === 2 ? (n === 0 ? -0.26 : 0.26) : 0;
+            const alongX = (pos.side === 0 || pos.side === 2) ? offset : 0;
+            const alongZ = (pos.side === 1 || pos.side === 3) ? offset : 0;
+            house.position.set(pos.x + toCenterX + alongX, TILE_H, pos.z + toCenterZ + alongZ);
+            g.add(house);
+          }
+        }
+        g.scale.set(1, 0.01, 1);
+        scene.add(g);
+        buildingGroups[idx] = { group: g, level: h, anim: 0 };
+      }
+    }
+  });
+}
+
+function animate3DDice(vals) {
+  return new Promise(resolve => {
+    SFX.dice();
+    const startRots = diceMeshes.map(m => ({ x: m.rotation.x, y: m.rotation.y, z: m.rotation.z }));
+    const targetRots = vals.map(v => {
+      const base = DIE_TOP_ROT[v] || DIE_TOP_ROT[1];
+      return {
+        x: base.x + Math.PI * 2 * (2 + ((Math.random() * 2) | 0)),
+        y: (Math.random() - 0.5) * 1.1 + Math.PI * 2,
+        z: base.z + Math.PI * 2 * (2 + ((Math.random() * 2) | 0))
+      };
+    });
+    diceAnim = { t: 0, dur: 0.85, startRots, targetRots, resolve };
+  });
+}
+
+function animate3DHop(pid, fromPos, steps) {
+  return new Promise(resolve => {
+    const mesh = pawnMeshes[pid];
+    if (!mesh || !steps) return resolve();
+    const dir = steps > 0 ? 1 : -1;
+    const path = [];
+    let cur = fromPos;
+    for (let s = 1; s <= Math.abs(steps); s++) {
+      cur = (cur + dir + SQ.length) % SQ.length;
+      path.push(cur);
+    }
+    hopAnim = {
+      pid,
+      fromTile: fromPos,
+      path,
+      stepIdx: 0,
+      stepT: 0,
+      stepDur: 0.19,
+      dir,
+      resolve
+    };
+  });
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!renderer || !scene || !camera) return;
+  const dt = Math.min(0.05, clock ? clock.getDelta() : 0.016);
+  const elapsed = clock ? clock.getElapsedTime() : 0;
+
+  // Ambient rotation
+  if (starField) starField.rotation.y += dt * 0.03;
+
+  // Camera preset automation
+  if (camPreset === 'cinema' || !$('lobbyOverlay').classList.contains('hidden')) {
+    camState.targetTheta += dt * 0.14;
+  } else if (camPreset === 'follow' && S && S.started && pawnMeshes[S.turn]) {
+    const pMesh = pawnMeshes[S.turn];
+    camState.targetLookAt.lerp(new THREE.Vector3(pMesh.position.x, 0.3, pMesh.position.z), dt * 4);
+  }
+
+  // Smooth camera lerp
+  camState.theta += (camState.targetTheta - camState.theta) * Math.min(1, dt * 7);
+  camState.phi += (camState.targetPhi - camState.phi) * Math.min(1, dt * 7);
+  camState.radius += (camState.targetRadius - camState.radius) * Math.min(1, dt * 7);
+  camState.lookAt.lerp(camState.targetLookAt, Math.min(1, dt * 6));
+
+  camera.position.set(
+    camState.lookAt.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+    camState.lookAt.y + camState.radius * Math.cos(camState.phi),
+    camState.lookAt.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+  );
+  camera.lookAt(camState.lookAt);
+
+  // Subtle idle bob for active player's pawn
+  if (S && S.started && !S.winner && !hopAnim && pawnMeshes[S.turn] && pawnMeshes[S.turn].visible) {
+    pawnMeshes[S.turn].position.y = TILE_H + Math.abs(Math.sin(elapsed * 3.8)) * 0.14;
+    pawnMeshes[S.turn].rotation.y += dt * 1.4;
+  }
+
+  // 3D Dice Animation
+  if (diceAnim) {
+    diceAnim.t += dt;
+    const p = Math.min(1, diceAnim.t / diceAnim.dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const bounce = Math.abs(Math.sin(p * Math.PI * 2.5)) * (1 - p) * 2.8;
+    diceMeshes.forEach((m, i) => {
+      m.position.y = 0.48 + bounce;
+      m.rotation.x = diceAnim.startRots[i].x + (diceAnim.targetRots[i].x - diceAnim.startRots[i].x) * ease;
+      m.rotation.y = diceAnim.startRots[i].y + (diceAnim.targetRots[i].y - diceAnim.startRots[i].y) * ease;
+      m.rotation.z = diceAnim.startRots[i].z + (diceAnim.targetRots[i].z - diceAnim.startRots[i].z) * ease;
+    });
+    if (p >= 1) {
+      diceMeshes.forEach((m, i) => {
+        m.position.y = 0.48;
+        m.rotation.set(diceAnim.targetRots[i].x, diceAnim.targetRots[i].y, diceAnim.targetRots[i].z);
+      });
+      const res = diceAnim.resolve;
+      diceAnim = null;
+      res();
+    }
+  }
+
+  // 3D Parabolic Pawn Hop Animation
+  if (hopAnim) {
+    hopAnim.stepT += dt;
+    const mesh = pawnMeshes[hopAnim.pid];
+    const fromIdx = hopAnim.stepIdx === 0 ? hopAnim.fromTile : hopAnim.path[hopAnim.stepIdx - 1];
+    const toIdx = hopAnim.path[hopAnim.stepIdx];
+    const a = getTileWorldPos(fromIdx);
+    const b = getTileWorldPos(toIdx);
+    const t = Math.min(1, hopAnim.stepT / hopAnim.stepDur);
+    if (mesh) {
+      mesh.position.x = a.x + (b.x - a.x) * t;
+      mesh.position.z = a.z + (b.z - a.z) * t;
+      mesh.position.y = TILE_H + Math.sin(t * Math.PI) * 0.95;
+    }
+    if (t >= 1) {
+      SFX.hop(hopAnim.stepIdx);
+      const isLast = hopAnim.stepIdx === hopAnim.path.length - 1;
+      spawn3DRipple(toIdx, PC[hopAnim.pid % PC.length], isLast);
+      if (hopAnim.dir > 0 && toIdx === 0 && !isLast) {
+        spawnProjectedDelta(0, 200);
+        SFX.chime();
+      }
+      hopAnim.stepIdx++;
+      hopAnim.stepT = 0;
+      if (hopAnim.stepIdx >= hopAnim.path.length) {
+        if (mesh) mesh.position.y = TILE_H;
+        const res = hopAnim.resolve;
+        hopAnim = null;
+        res();
+      }
+    }
+  }
+
+  // Building Pop-In Elastic Scale
+  Object.values(buildingGroups).forEach(b => {
+    if (b.anim < 1) {
+      b.anim = Math.min(1, b.anim + dt * 3.2);
+      const s = 1 - Math.pow(1 - b.anim, 3);
+      b.group.scale.set(1, Math.max(0.01, s), 1);
+    }
+  });
+
+  // 3D Ripple Effects
+  for (let i = ripples3D.length - 1; i >= 0; i--) {
+    const r = ripples3D[i];
+    r.age += dt;
+    const p = r.age / r.maxAge;
+    if (p >= 1) {
+      scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      r.mesh.material.dispose();
+      ripples3D.splice(i, 1);
+    } else {
+      const sc = 0.6 + p * r.maxScale;
+      r.mesh.scale.set(sc, sc, 1);
+      r.mesh.material.opacity = (1 - p) * 0.9;
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+// =========================================================================
+// 3. GAME STATE & RULES ENGINE (Online + Bot + Local)
+// =========================================================================
+let S = null;
+let lobbyMode = 'online';
+let me = 0;
+let host = false;
+let peer = null;
+let conn = null;
+let conns = [];
+let roomCode = '';
+let rollSeq = 0;
+let lastClientRollSeq = 0;
+let pendingSync = null;
+let pendingFxQueue = [];
+let pendingRollAnim = null;
+let turnFx = [];
+
+let botCount = 2;
+let localCount = 2;
+let selectedShape = 'crown';
+let selectedTurnSec = 30;
+let isAnimating = false;
+let timerInterval = null;
+let lastTickSec = -1;
+let botTimeout = null;
+let toastTimeout = null;
+let lastActionKey = '';
+let lastWinnerShown = null;
+
+const emitFx = fx => {
+  if (lobbyMode === 'online' && host && fx) turnFx.push(fx);
+};
+
+function showToast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function openModal(id) { $(id)?.classList.add('open'); }
+function closeModal(id) { $(id)?.classList.remove('open'); }
+
+function copyTextFallback(str) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('Davet linki kopyalandı!');
+  } catch (e) {
+    showToast('Link kopyalanamadı.');
+  }
+}
+
+const say = (t, tone = '') => {
+  if (!S) return;
+  S.log.unshift({ t, tone });
+  if (S.log.length > 35) S.log.length = 35;
+};
+
+const fullSet = (i, pid) => {
+  const q = SQ[i];
+  if (!q || q.t !== 'prop') return false;
+  return SQ.every((t, j) => t.t !== 'prop' || t.g !== q.g || S.own[j] === pid);
+};
+const resortCount = pid => SQ.reduce((acc, q, j) => acc + (q.t === 'resort' && S.own[j] === pid ? 1 : 0), 0);
+const calcRent = (i, ownerId) => {
+  const q = SQ[i];
+  if (!q) return 0;
+  if (q.t === 'resort') return [0, 50, 100, 200, 400][Math.max(1, Math.min(4, resortCount(ownerId)))];
+  const h = S.h[i] || 0;
+  const base = Math.round(q.p / 8);
+  return h ? base * [0, 5, 12, 25][h] : base * (fullSet(i, ownerId) ? 2 : 1);
+};
+
+function clearTurnTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  lastTickSec = -1;
+  $('timerStrip')?.classList.remove('show', 'urgent');
+}
+
+function startTurnTimer() {
+  clearTurnTimer();
+  if (!S || !S.started || S.winner || !S.turnSec || !S.turnDeadline) return;
+  const tick = () => {
+    if (!S || !S.started || S.winner || !S.turnDeadline) return clearTurnTimer();
+    const leftMs = Math.max(0, S.turnDeadline - Date.now());
+    const leftSec = Math.ceil(leftMs / 1000);
+    const pct = Math.max(0, Math.min(100, (leftMs / (S.turnSec * 1000)) * 100));
+    const urgent = leftSec <= 5 && leftSec > 0;
+    const strip = $('timerStrip');
+    if (strip) {
+      strip.classList.add('show');
+      strip.classList.toggle('urgent', urgent);
+      $('timerFill').style.width = pct + '%';
+      $('timerTxt').textContent = leftSec + ' sn';
+    }
+    if (urgent && leftSec !== lastTickSec) {
+      lastTickSec = leftSec;
+      SFX.tick();
+    }
+    if (leftMs <= 0) {
+      clearTurnTimer();
+      const canEnforce = lobbyMode !== 'online' || host;
+      if (canEnforce && !isAnimating) handleTurnTimeout();
+    }
+  };
+  tick();
+  timerInterval = setInterval(tick, 120);
+}
+
+async function handleTurnTimeout() {
+  if (!S || !S.started || S.winner) return;
+  const pid = S.turn;
+  const p = S.p[pid];
+  if (!p || p.out) return;
+  say(`⏱ ${p.n} için süre doldu`, 'bad');
+  if (S.pending) {
+    if (S.pending.type === 'luck' && !S.pending.revealed) await act(pid, 'luckOpen');
+    else if (S.pending.type === 'tax') await act(pid, 'payTax');
+    else { S.pending = null; S.canBuy = false; }
+  }
+  if (S && !S.winner && S.turn === pid) {
+    S.rolled = true;
+    await act(pid, 'end');
+  }
+}
+
+function applyLuckEffect(p, pid, card) {
+  let delta = 0, badge = '', moveTarget = null, stepCount = 0;
+  if (card.kind === 'money') {
+    delta = card.v; p.m += delta;
+    badge = (delta > 0 ? '+₺' : '-₺') + Math.abs(delta);
+  } else if (card.kind === 'move') {
+    moveTarget = card.target;
+    if (card.v) { delta = card.v; p.m += delta; badge = '+₺' + delta; }
+    else badge = '✈️ Seyahat';
+  } else if (card.kind === 'step') {
+    stepCount = card.steps;
+    badge = (stepCount > 0 ? '+' : '') + stepCount + ' Kare';
+  } else if (card.kind === 'collectAll') {
+    let total = 0;
+    S.p.forEach((o, j) => { if (j !== pid && !o.out) { o.m -= card.v; total += card.v; } });
+    delta = total; p.m += total; badge = '+₺' + total;
+  } else if (card.kind === 'payAll') {
+    const amt = Math.abs(card.v); let total = 0;
+    S.p.forEach((o, j) => { if (j !== pid && !o.out) { o.m += amt; total += amt; } });
+    delta = -total; p.m -= total; badge = '-₺' + total;
+  } else if (card.kind === 'perProp') {
+    const cnt = Object.keys(S.own).filter(k => S.own[k] === pid).length;
+    delta = cnt * card.v; p.m += delta; badge = '+₺' + delta;
+  } else if (card.kind === 'perHouse') {
+    const cnt = Object.keys(S.own).filter(k => S.own[k] === pid).reduce((a, k) => a + (S.h[k] || 0), 0);
+    delta = cnt * card.v; p.m += delta; badge = delta < 0 ? '-₺' + Math.abs(delta) : '₺0';
+  }
+  return { delta, badge, moveTarget, stepCount };
+}
+
+function sendToJail(p) {
+  p.pos = JAIL_IDX;
+  p.jail = 1;
+  S.rolled = true;
+  S.doubles = 0;
+  S.canBuy = false;
+  S.pending = null;
+  say(`⛓️ ${p.n} nezarete gitti!`, 'bad');
+  SFX.thud();
+  spawn3DRipple(JAIL_IDX, '#fda4af', true);
+  emitFx({ type: 'jail', toast: `${p.n} nezarete gönderildi!` });
+  showToast(`${p.n} nezarete gönderildi!`);
+}
+
+function resolveLanding(p, pid) {
+  const i = p.pos;
+  const q = SQ[i];
+  const o = S.own[i];
+  S.canBuy = false;
+  S.pending = null;
+
+  if (q.t === 'prop' || q.t === 'resort') {
+    if (o === undefined) {
+      S.canBuy = true;
+      S.pending = { type: 'buy', tile: i };
+    } else if (o === pid) {
+      const h = S.h[i] || 0;
+      if (q.t === 'prop' && h < 3) {
+        if ((p.laps || 0) >= 1) S.pending = { type: 'build', tile: i, canHotel: h === 2 };
+        else say(`${p.n}, 1. turu tamamlamadan ${q.n} üzerine ev dikemez.`);
+      }
+    } else {
+      const rent = calcRent(i, o);
+      p.m -= rent;
+      S.p[o].m += rent;
+      say(`${p.n} → ${S.p[o].n} ₺${rent} kira (${q.n})`, 'bad');
+      spawnProjectedDelta(i, -rent);
+      SFX.thud();
+      const msg = `${p.n}, ${S.p[o].n} oyuncusuna ₺${rent} kira ödedi`;
+      emitFx({ type: 'delta', tile: i, val: -rent, toast: msg });
+      showToast(msg);
+    }
+  } else if (q.t === 'tax') {
+    S.pending = { type: 'tax', tile: i, amount: q.p || 100 };
+    SFX.card();
+  } else if (q.t === 'luck') {
+    S.pending = { type: 'luck', tile: i, cardIdx: (Math.random() * LUCK.length) | 0, revealed: false };
+    SFX.card();
+  } else if (q.t === 'travel') {
+    S.pending = { type: 'travel', tile: i };
+    SFX.chime();
+  } else if (q.t === 'gojail') {
+    sendToJail(p);
+  }
+}
+
+function nextTurn() {
+  clearTurnTimer();
+  let guard = 0;
+  do {
+    S.turn = (S.turn + 1) % S.p.length;
+    guard++;
+  } while (S.p[S.turn].out && guard <= S.p.length);
+  S.rolled = false;
+  S.canBuy = false;
+  S.pending = null;
+  S.doubles = 0;
+  S.turnDeadline = 0;
+}
+
+function removePlayer(id) {
+  const p = S.p[id];
+  if (!p || p.out) return;
+  p.out = true;
+  for (const k in S.own) {
+    if (S.own[k] === id) { delete S.own[k]; delete S.h[k]; }
+  }
+  say(`${p.n} elendi!`, 'bad');
+  SFX.thud();
+  const left = S.p.filter(x => !x.out);
+  if (left.length === 1) {
+    S.winner = left[0].n;
+    S.pending = null;
+    S.turnDeadline = 0;
+    clearTurnTimer();
+    say(`👑 ${left[0].n} Mülk Kralı oldu!`, 'good');
+  } else if (S.turn === id) {
+    nextTurn();
+  }
+}
+
+async function act(id, a, i) {
+  if (!S) return;
+  if (a === 'start') {
+    if (id === 0 && S.p.length > 1 && !S.started) {
+      S.started = true;
+      say('3D Mülk Kralı oyunu başladı! İyi şanslar 🎲', 'good');
+      SFX.chime();
+      sync();
+    }
+    return;
+  }
+  if (!S.started || S.winner || S.turn !== id || isAnimating) return;
+  const p = S.p[id];
+  if (!p || p.out) return;
+  turnFx = [];
+
+  if (a === 'roll' && !S.rolled && !S.pending && p.m >= 0) {
+    isAnimating = true;
+    try {
+      const x = 1 + ((Math.random() * 6) | 0);
+      const y = 1 + ((Math.random() * 6) | 0);
+      const isDouble = x === y;
+      S.dice = [x, y];
+      S.canBuy = false;
+      S.pending = null;
+      say(`${p.n} zar attı: ${x} + ${y}${isDouble ? ' (Çift!)' : ''}`);
+      $('diceReadout').textContent = `🎲 ${x} + ${y} = ${x + y}`;
+
+      let willMove = true;
+      const fromPos = p.pos;
+      const steps = x + y;
+      let tripleDoubleJail = false;
+
+      if (p.jail) {
+        if (!isDouble && p.jail < 3) {
+          p.jail++;
+          S.rolled = true;
+          willMove = false;
+          say(`${p.n} nezarette kaldı (${p.jail}/3).`, 'bad');
+        } else {
+          if (!isDouble) { p.m -= 50; say(`${p.n} ₺50 ödeyerek nezaretten çıktı.`); }
+          else say(`${p.n} çift zarla nezaretten kurtuldu!`, 'good');
+          p.jail = 0;
+          S.rolled = true;
+        }
+      } else {
+        S.doubles = isDouble ? S.doubles + 1 : 0;
+        if (S.doubles === 3) { tripleDoubleJail = true; willMove = false; }
+        else S.rolled = !isDouble;
+      }
+
+      if (lobbyMode === 'online' && host) {
+        rollSeq++;
+        const pkt = {
+          rollAnim: {
+            seq: rollSeq,
+            pid: id,
+            dice: [x, y],
+            from: fromPos,
+            steps: willMove ? steps : 0,
+            isDouble: isDouble && !tripleDoubleJail && !p.jail
+          }
+        };
+        conns.forEach(c => c.open && c.send(pkt));
+      }
+
+      await animate3DDice([x, y]);
+
+      if (tripleDoubleJail) {
+        sendToJail(p);
+        sync3DPawnPositions(-1);
+        if (S.turnSec > 0) S.turnDeadline = Date.now() + S.turnSec * 1000;
+        sync();
+        return;
+      }
+
+      if (isDouble && willMove) showToast('Çift zar! Tekrar oynama hakkı!');
+
+      if (willMove) {
+        const passedStart = fromPos + steps >= SQ.length;
+        await animate3DHop(id, fromPos, steps);
+        if (passedStart) {
+          p.m += 200;
+          p.laps = (p.laps || 0) + 1;
+          say(`${p.n} Başlangıç'tan geçti (+₺200)`, 'good');
+        }
+        p.pos = (fromPos + steps) % SQ.length;
+        sync3DPawnPositions(-1);
+        resolveLanding(p, id);
+      }
+
+      if (S.turnSec > 0 && !S.winner) S.turnDeadline = Date.now() + S.turnSec * 1000;
+      sync();
+    } finally {
+      isAnimating = false;
+    }
+    return;
+  }
+
+  if (a === 'bail' && p.jail && !S.rolled && p.m >= 50) {
+    p.m -= 50; p.jail = 0;
+    say(`${p.n} ₺50 kefalet ödedi.`, 'good');
+    spawnProjectedDelta(JAIL_IDX, -50);
+    SFX.chime();
+    emitFx({ type: 'delta', tile: JAIL_IDX, val: -50 });
+    sync();
+    return;
+  }
+
+  if (a === 'buy' && S.pending && S.pending.type === 'buy') {
+    const tile = S.pending.tile;
+    const q = SQ[tile];
+    if (q && S.own[tile] === undefined && p.m >= q.p) {
+      p.m -= q.p;
+      S.own[tile] = id;
+      S.canBuy = false;
+      const canBuildAfter = q.t === 'prop' && (p.laps || 0) >= 1 && p.m >= Math.round(q.p / 2);
+      S.pending = canBuildAfter ? { type: 'build', tile, canHotel: false } : null;
+      say(`${p.n}, ${q.n} satın aldı (₺${q.p})`, 'good');
+      SFX.chime();
+      spawn3DRipple(tile, PC[id % PC.length], true);
+      spawnProjectedDelta(tile, -q.p);
+      emitFx({ type: 'buy', tile, val: -q.p, col: PC[id % PC.length] });
+      sync();
+    }
+    return;
+  }
+
+  if (a === 'skipPending' && S.pending && ['buy', 'build', 'travel'].includes(S.pending.type)) {
+    S.pending = null; S.canBuy = false;
+    SFX.tap();
+    sync();
+    return;
+  }
+
+  if (a === 'payTax' && S.pending && S.pending.type === 'tax') {
+    const { tile, amount } = S.pending;
+    p.m -= amount;
+    S.pending = null;
+    say(`${p.n} ₺${amount} vergi ödedi.`, 'bad');
+    SFX.thud();
+    spawnProjectedDelta(tile, -amount);
+    emitFx({ type: 'delta', tile, val: -amount });
+    sync();
+    return;
+  }
+
+  if (a === 'luckOpen' && S.pending && S.pending.type === 'luck' && !S.pending.revealed) {
+    const card = LUCK[S.pending.cardIdx];
+    const res = applyLuckEffect(p, id, card);
+    S.pending.revealed = true;
+    S.pending.badge = res.badge;
+    S.pending.delta = res.delta;
+    say(`${p.n} Şans: ${card.t} (${res.badge})`, res.delta >= 0 ? 'good' : 'bad');
+    if (res.delta > 0) {
+      SFX.chime();
+      spawnProjectedDelta(p.pos, res.delta);
+      emitFx({ type: 'delta', tile: p.pos, val: res.delta });
+    } else if (res.delta < 0) {
+      SFX.thud();
+      spawnProjectedDelta(p.pos, res.delta);
+      emitFx({ type: 'delta', tile: p.pos, val: res.delta });
+    } else SFX.card();
+
+    if (res.moveTarget !== null || res.stepCount !== 0) {
+      sync();
+      isAnimating = true;
+      try {
+        await sleep(900);
+        const from = p.pos;
+        const steps = res.moveTarget !== null ? ((res.moveTarget - from + SQ.length) % SQ.length) : res.stepCount;
+        if (steps !== 0) {
+          if (lobbyMode === 'online' && host) {
+            rollSeq++;
+            conns.forEach(c => c.open && c.send({ rollAnim: { seq: rollSeq, pid: id, dice: null, from, steps, isDouble: false } }));
+          }
+          await animate3DHop(id, from, steps);
+          if (res.moveTarget === 0) p.laps = (p.laps || 0) + 1;
+          else if (res.stepCount > 0 && from + res.stepCount >= SQ.length) {
+            p.m += 200; p.laps = (p.laps || 0) + 1;
+          }
+          p.pos = (from + steps + SQ.length) % SQ.length;
+          sync3DPawnPositions(-1);
+        }
+        S.pending = null;
+        if (p.pos !== 0) resolveLanding(p, id);
+      } finally {
+        isAnimating = false;
+      }
+      sync();
+      return;
+    }
+
+    sync();
+    return;
+  }
+
+  if (a === 'luckDone' && S.pending && S.pending.type === 'luck' && S.pending.revealed) {
+    S.pending = null;
+    SFX.tap();
+    sync();
+    return;
+  }
+
+  if (a === 'travelTo' && S.pending && S.pending.type === 'travel') {
+    const target = Number(i);
+    if (!Number.isInteger(target) || target < 0 || target >= SQ.length || target === TRAVEL_IDX) return;
+    isAnimating = true;
+    try {
+      const from = p.pos;
+      const steps = (target - from + SQ.length) % SQ.length;
+      const hopSteps = Math.min(steps, 10);
+      S.pending = null;
+      say(`✈️ ${p.n}, ${SQ[target].n} karesine uçtu!`, 'good');
+      SFX.chime();
+      if (lobbyMode === 'online' && host) {
+        rollSeq++;
+        conns.forEach(c => c.open && c.send({ rollAnim: { seq: rollSeq, pid: id, dice: null, from, steps: hopSteps, isDouble: false } }));
+      }
+      await animate3DHop(id, from, hopSteps);
+      if (target < from) p.laps = (p.laps || 0) + 1;
+      p.pos = target;
+      sync3DPawnPositions(-1);
+      resolveLanding(p, id);
+    } finally {
+      isAnimating = false;
+    }
+    sync();
+    return;
+  }
+
+  if ((a === 'build' || a === 'build2' || a === 'sell') && S.own[i] === id) {
+    const q = SQ[i];
+    const h = S.h[i] || 0;
+    const cost = Math.round(q.p / 2);
+    const onBuildPending = S.pending && S.pending.type === 'build' && S.pending.tile === i && p.pos === i && (p.laps || 0) >= 1;
+
+    if (a === 'build2' && q.t === 'prop' && onBuildPending && h === 0 && p.m >= cost * 2) {
+      p.m -= cost * 2;
+      S.h[i] = 2;
+      S.pending = null;
+      say(`🏗️ ${p.n}, ${q.n} üzerine 2 ev dikti (-₺${cost * 2})`, 'good');
+      SFX.chime();
+      spawn3DRipple(i, '#34d399', true);
+      spawnProjectedDelta(i, -cost * 2);
+      emitFx({ type: 'buy', tile: i, val: -cost * 2, col: '#34d399' });
+    } else if (a === 'build' && q.t === 'prop' && onBuildPending && p.m >= cost) {
+      if (h < 2) {
+        p.m -= cost;
+        S.h[i] = h + 1;
+        if (S.h[i] >= 2 || p.m < cost) S.pending = null;
+        say(`🏗️ ${p.n}, ${q.n} üzerine ev dikti (${S.h[i]}/2)`, 'good');
+        SFX.chime();
+        spawn3DRipple(i, '#34d399', true);
+        spawnProjectedDelta(i, -cost);
+        emitFx({ type: 'buy', tile: i, val: -cost, col: '#34d399' });
+      } else if (h === 2 && S.pending.canHotel) {
+        p.m -= cost;
+        S.h[i] = 3;
+        S.pending = null;
+        say(`🏨 ${p.n}, ${q.n} üzerine 3D otel dikti (-₺${cost})`, 'good');
+        SFX.chime();
+        spawn3DRipple(i, '#f43f5e', true);
+        spawnProjectedDelta(i, -cost);
+        emitFx({ type: 'buy', tile: i, val: -cost, col: '#f43f5e' });
+      }
+    } else if (a === 'sell') {
+      if (h > 0) {
+        S.h[i] = h - 1;
+        const ref = Math.round(cost / 2);
+        p.m += ref;
+        say(`${p.n}, ${q.n} 1 bina sattı (+₺${ref})`);
+        spawnProjectedDelta(i, ref);
+        SFX.tap();
+        emitFx({ type: 'delta', tile: i, val: ref });
+      } else {
+        delete S.own[i];
+        const ref = Math.round(q.p / 2);
+        p.m += ref;
+        say(`${p.n}, ${q.n} sattı (+₺${ref})`);
+        spawnProjectedDelta(i, ref);
+        SFX.tap();
+        emitFx({ type: 'delta', tile: i, val: ref });
+      }
+    }
+    sync();
+    return;
+  }
+
+  if (a === 'end' && (S.rolled || p.m < 0)) {
+    if (S.pending && (S.pending.type === 'tax' || (S.pending.type === 'luck' && !S.pending.revealed))) {
+      return showToast('Önce açık penceredeki işlemi tamamla.');
+    }
+    S.pending = null;
+    S.canBuy = false;
+    if (p.m < 0) removePlayer(id);
+    else nextTurn();
+    SFX.tap();
+    sync();
+  }
+}
+
+function applyRemoteFx(fxList) {
+  if (!Array.isArray(fxList)) return;
+  fxList.forEach(fx => {
+    if (!fx) return;
+    if (fx.type === 'jail') {
+      SFX.thud();
+      spawn3DRipple(JAIL_IDX, '#fda4af', true);
+      if (fx.toast) showToast(fx.toast);
+    } else if (fx.type === 'buy') {
+      SFX.chime();
+      spawn3DRipple(fx.tile, fx.col || '#c084fc', true);
+      spawnProjectedDelta(fx.tile, fx.val);
+    } else if (fx.type === 'delta') {
+      spawnProjectedDelta(fx.tile, fx.val);
+      if (fx.val > 0) SFX.chime();
+      else SFX.thud();
+      if (fx.toast) showToast(fx.toast);
+    }
+  });
+}
+
+async function playClientRollAnim(anim) {
+  if (!anim || anim.seq <= lastClientRollSeq) return;
+  lastClientRollSeq = anim.seq;
+  isAnimating = true;
+  try {
+    if (anim.dice) {
+      $('diceReadout').textContent = `🎲 ${anim.dice[0]} + ${anim.dice[1]} = ${anim.dice[0] + anim.dice[1]}`;
+      await animate3DDice(anim.dice);
+    }
+    if (anim.isDouble) showToast('Çift zar! Tekrar oynama hakkı!');
+    if (anim.steps) {
+      await animate3DHop(anim.pid, anim.from, anim.steps);
+    }
+  } finally {
+    isAnimating = false;
+  }
+  if (pendingSync) {
+    const snap = pendingSync;
+    pendingSync = null;
+    S = snap.s;
+    me = snap.me;
+    drawUI();
+    applyRemoteFx(pendingFxQueue);
+    pendingFxQueue = [];
+  }
+  if (pendingRollAnim) {
+    const nextA = pendingRollAnim;
+    pendingRollAnim = null;
+    playClientRollAnim(nextA);
+  }
+}
+
+function sync() {
+  if (lobbyMode === 'online' && host) {
+    const fxPayload = turnFx.slice();
+    turnFx = [];
+    conns.forEach((c, k) => {
+      if (c.open) c.send({ s: S, me: k + 1, fx: fxPayload });
+    });
+  }
+  drawUI();
+  scheduleBot();
+}
+
+function sendAction(a, i) {
+  if (!S) return;
+  if (lobbyMode === 'online' && !host) {
+    if (conn && conn.open) conn.send({ a, i });
+  } else {
+    act(getViewer(), a, i);
+  }
+}
+
+function scheduleBot() {
+  clearTimeout(botTimeout);
+  if (!S || !S.started || S.winner || lobbyMode !== 'ai') return;
+  const bp = S.p[S.turn];
+  if (!bp || !bp.bot || bp.out) return;
+
+  botTimeout = setTimeout(async () => {
+    if (!S || !S.started || S.winner || isAnimating) return scheduleBot();
+    const pid = S.turn;
+    const p = S.p[pid];
+    if (!p || !p.bot || p.out) return;
+
+    if (S.pending) {
+      const pend = S.pending;
+      if (pend.type === 'luck') return act(pid, pend.revealed ? 'luckDone' : 'luckOpen');
+      if (pend.type === 'tax') return act(pid, 'payTax');
+      if (pend.type === 'buy') return act(pid, p.m - SQ[pend.tile].p >= 180 ? 'buy' : 'skipPending');
+      if (pend.type === 'build') {
+        const q = SQ[pend.tile], h = S.h[pend.tile] || 0, cost = Math.round(q.p / 2);
+        if (h === 0 && p.m - cost * 2 >= 360) return act(pid, 'build2', pend.tile);
+        if ((h < 2 || (h === 2 && pend.canHotel)) && p.m - cost >= 260) return act(pid, 'build', pend.tile);
+        return act(pid, 'skipPending');
+      }
+      if (pend.type === 'travel') {
+        const unowned = SQ.map((q, idx) => ({ q, idx })).filter(x => (x.q.t === 'prop' || x.q.t === 'resort') && S.own[x.idx] === undefined && p.m >= x.q.p + 120);
+        return act(pid, 'travelTo', unowned.length ? unowned[unowned.length - 1].idx : 0);
+      }
+    }
+    if (p.m < 0) {
+      const owned = Object.keys(S.own).filter(k => S.own[k] === pid).map(Number);
+      return owned.length ? act(pid, 'sell', owned[0]) : act(pid, 'end');
+    }
+    if (p.jail && !S.rolled && p.m >= 300) return act(pid, 'bail');
+    if (!S.rolled) return act(pid, 'roll');
+    act(pid, 'end');
+  }, 650);
+}
+
+// =========================================================================
+// 4. HUD, MINI WALLET, MODALS & LOBBY FLOW
+// =========================================================================
+function getViewer() {
+  return lobbyMode === 'local' ? S.turn : (lobbyMode === 'online' ? me : 0);
+}
+
+function renderMiniWallet(money) {
+  const val = Math.round(money || 0);
+  const bills = [];
+  let rem = Math.max(0, val);
+  for (const d of [200, 100, 50, 20]) {
+    while (rem >= d && bills.length < 7) { bills.push(d); rem -= d; }
+  }
+  const n = bills.length;
+  const billsHtml = bills.map((d, idx) => {
+    const ratio = n === 1 ? 0 : (idx / (n - 1)) * 2 - 1;
+    const or = (ratio * 32).toFixed(1);
+    const rr = (ratio * 6).toFixed(1);
+    const oy = (-18 - Math.round((1 - Math.abs(ratio)) * 8)).toFixed(0);
+    return `<div class="w-bill d-${d}" style="--rr:${rr}deg;--or:${or}deg;--oy:${oy}px;">₺${d}</div>`;
+  }).join('');
+  return `<div class="wallet-wrap" title="Cüzdan (${fmtMoney(val)})">
+    <div class="w-back"></div>
+    <div class="w-bills">${billsHtml}</div>
+    <div class="w-front"><div class="w-clasp"></div></div>
+  </div>`;
+}
+
+function drawUI() {
+  if (!S) return;
+  if (pawnMeshes.length !== S.p.length) rebuild3DPawns();
+  sync3DBoardOwnershipAndBuildings();
+  if (!hopAnim) sync3DPawnPositions(-1);
+
+  const viewer = getViewer();
+  const p = S.p[viewer] || S.p[0];
+  const mine = S.started && !S.winner && S.turn === viewer && p && !p.bot && !p.out;
+
+  const roomHeader = lobbyMode === 'online'
+    ? `<div class="room-mini-bar"><span>Oda: <b>${esc(roomCode)}</b></span><button type="button" class="btn btn-sm" id="copyRoomLinkBtn">Linki Kopyala</button></div>`
+    : '';
+  $('playersPanel').innerHTML = `${roomHeader}<div class="panel-title"><span>Oyuncular (${S.p.length})</span><span>3D Masa</span></div>` + S.p.map((x, j) => {
+    const active = S.started && !S.winner && S.turn === j;
+    const col = PC[j % PC.length];
+    const cnt = Object.keys(S.own).filter(k => S.own[k] === j).length;
+    const lapTxt = (x.laps || 0) < 1 ? '1. Tur' : `${x.laps + 1}. Tur`;
+    const meTag = lobbyMode === 'online' && j === me ? ' (sen)' : '';
+    return `<div class="p-card${active ? ' active' : ''}${x.out ? ' out' : ''}">
+      <div class="p-left">
+        <span class="p-dot" style="color:${col};">${SHAPE_ICONS[x.shape] || '👑'}</span>
+        <div style="min-width:0;">
+          <div class="p-name">${esc(x.n)}${meTag}${x.jail ? ' ⛓️' : ''}</div>
+          <div class="p-sub">${x.out ? 'Elendi' : `${cnt} mülk · ${lapTxt}`}</div>
+        </div>
+      </div>
+      <div class="p-right">
+        ${x.out ? '' : `<span class="p-money${x.m < 0 ? ' neg' : ''}">${fmtMoney(x.m)}</span>${renderMiniWallet(x.m)}`}
+      </div>
+    </div>`;
+  }).join('');
+
+  const myProps = Object.keys(S.own).filter(k => S.own[k] === viewer).map(Number);
+  const propsHtml = myProps.length
+    ? myProps.map(idx => {
+        const q = SQ[idx], h = S.h[idx] || 0;
+        const col = q.t === 'resort' ? RESORT_COLOR : GROUP_COLORS[q.g % GROUP_COLORS.length];
+        const b = h === 3 ? ' 🏨' : h ? ' ' + '🏠'.repeat(h) : '';
+        return `<div class="prop-chip" data-deed="${idx}">
+          <span class="chip-dot" style="background:${col};"></span>
+          <span>${esc(q.n)}${b}</span>
+          <button type="button" class="chip-x" data-a="sell" data-i="${idx}" ${mine ? '' : 'disabled'}>✕</button>
+        </div>`;
+      }).join('')
+    : `<span style="font-size:0.72rem;color:var(--muted);">Henüz mülkün yok.</span>`;
+
+  const logsHtml = S.log.map(it => `<div class="log-item${it.tone ? ' ' + it.tone : ''}">${esc(it.t)}</div>`).join('');
+  $('rightPanel').innerHTML = `
+    <div class="panel-title"><span>Mülklerin (${myProps.length})</span><span>Tapu</span></div>
+    <div class="props-list">${propsHtml}</div>
+    <div class="panel-title" style="margin-top:4px;"><span>Oyun Günlüğü</span><span>Canlı</span></div>
+    <div class="log-list">${logsHtml}</div>`;
+
+  const curP = S.p[S.turn];
+  const dot = $('turnDot');
+  if (S.winner) {
+    dot.style.background = '#facc15';
+    dot.style.color = '#facc15';
+    $('turnLabel').textContent = `👑 ${S.winner} Kazandı!`;
+  } else if (!S.started) {
+    dot.style.background = 'var(--accent2)';
+    dot.style.color = 'var(--accent2)';
+    $('turnLabel').textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
+  } else {
+    const col = PC[S.turn % PC.length];
+    dot.style.background = col;
+    dot.style.color = col;
+    $('turnLabel').textContent = `Sıra: ${curP.n}${curP.jail ? ' (Nezaret)' : ''}`;
+  }
+  $('diceReadout').textContent = S.dice ? `🎲 ${S.dice[0]} + ${S.dice[1]} = ${S.dice[0] + S.dice[1]}` : '🎲 Hazır';
+
+  const mustResolve = S.pending && (S.pending.type === 'tax' || (S.pending.type === 'luck' && !S.pending.revealed));
+  const canRoll = mine && !S.rolled && !S.pending && p.m >= 0 && !isAnimating;
+  const canEnd = mine && (S.rolled || p.m < 0) && !mustResolve && !isAnimating;
+
+  let btns = '';
+  if (!S.started) {
+    btns = host
+      ? `<button type="button" class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>🎲 Oyunu Başlat (${S.p.length}/4)</button>`
+      : `<span style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Oda kurucusu oyunu başlatmayı bekliyor...</span>`;
+  } else if (S.winner) {
+    btns = `<button type="button" class="btn btn-primary" onclick="openModal('winModal')">👑 Sonuçları Gör</button>`;
+  } else {
+    btns = `
+      <button type="button" class="btn btn-primary${canRoll ? ' btn-aura' : ''}" data-a="roll" ${canRoll ? '' : 'disabled'}>🎲 Zar At</button>
+      <button type="button" class="btn${p.m < 0 ? ' btn-danger' : ''}" data-a="end" ${canEnd ? '' : 'disabled'}>${p.m < 0 ? '🏳️ İflas Et' : '⏭️ Turu Bitir'}</button>`;
+    if (mine && p.jail && !S.rolled && p.m >= 50) {
+      btns += `<button type="button" class="btn" data-a="bail">⛓️ Kefalet (₺50)</button>`;
+    }
+    if (mine && S.pending) {
+      btns += `<button type="button" class="btn btn-primary" data-a="reopenPending">📋 Pencereyi Aç</button>`;
+    }
+  }
+  $('dockBtns').innerHTML = btns;
+
+  if (S.started && !S.winner && S.turnSec > 0 && S.turnDeadline) startTurnTimer();
+  else clearTurnTimer();
+
+  syncActionPopup();
+
+  if (S.winner && lastWinnerShown !== S.winner) {
+    lastWinnerShown = S.winner;
+    $('winTitle').textContent = S.winner + ' Kazandı!';
+    $('winStats').innerHTML = S.p.map((x, j) => {
+      const cnt = Object.keys(S.own).filter(k => S.own[k] === j).length;
+      return `<div class="deed-row"><span>${esc(x.n)}</span><b>${x.out ? 'Elendi' : `${fmtMoney(x.m)} · ${cnt} mülk`}</b></div>`;
+    }).join('');
+    openModal('winModal');
+    SFX.win();
+  }
+}
+
+function syncActionPopup(force = false) {
+  if (!S) return closeModal('actionModal');
+  const viewer = getViewer();
+  const p = S.p[viewer];
+  const mine = S.started && !S.winner && S.turn === viewer && p && !p.bot && !p.out;
+  if (!mine || !S.pending) {
+    lastActionKey = '';
+    return closeModal('actionModal');
+  }
+  const pend = S.pending;
+  const hNow = pend.tile !== undefined ? (S.h[pend.tile] || 0) : 0;
+  const key = JSON.stringify({ ...pend, m: p.m, h: hNow });
+  if (!force && key === lastActionKey && $('actionModal').classList.contains('open')) return;
+  lastActionKey = key;
+
+  let html = '';
+  if (pend.type === 'buy') {
+    const q = SQ[pend.tile];
+    const barCol = q.t === 'resort' ? RESORT_COLOR : GROUP_COLORS[q.g % GROUP_COLORS.length];
+    const canAfford = p.m >= q.p;
+    html = `
+      <div class="deed-bar" style="background:${barCol};"></div>
+      <div class="modal-top"><span class="modal-tag">${q.t === 'resort' ? '🏖️ TATİL BÖLGESİ' : '🏙️ MÜLK SATIN AL'}</span></div>
+      <div class="modal-body">
+        <div style="text-align:center;">
+          <div style="font-size:1.25rem;font-weight:800;">${esc(q.n)}</div>
+          <div style="font-size:0.8rem;color:var(--muted);">Fiyat: <b style="color:var(--text);">₺${q.p}</b></div>
+        </div>
+        <div class="bal-preview">
+          <span>Mevcut: <b>${fmtMoney(p.m)}</b></span>
+          <span>Sonrası: <b style="color:${canAfford ? 'var(--mint)' : 'var(--rose)'};">${fmtMoney(p.m - q.p)}</b></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-primary" data-a="buy" ${canAfford ? '' : 'disabled'}>Satın Al (₺${q.p})</button>
+          <button type="button" class="btn" data-a="skipPending">Pas Geç</button>
+        </div>
+      </div>`;
+  } else if (pend.type === 'build') {
+    const q = SQ[pend.tile], h = S.h[pend.tile] || 0, cost = Math.round(q.p / 2);
+    const barCol = GROUP_COLORS[q.g % GROUP_COLORS.length];
+    const isHotelTurn = h === 2 && pend.canHotel;
+    let btns = '';
+    if (isHotelTurn) {
+      btns = `<button type="button" class="btn btn-primary" data-a="build" data-i="${pend.tile}" ${p.m >= cost ? '' : 'disabled'}>🏨 3D Otel Dik (₺${cost})</button>
+              <button type="button" class="btn" data-a="skipPending">Pas Geç</button>`;
+    } else if (h === 0) {
+      btns = `<button type="button" class="btn btn-primary" data-a="build" data-i="${pend.tile}" ${p.m >= cost ? '' : 'disabled'}>🏠 1 Ev (₺${cost})</button>
+              <button type="button" class="btn btn-primary" data-a="build2" data-i="${pend.tile}" ${p.m >= cost * 2 ? '' : 'disabled'}>🏠🏠 2 Ev (₺${cost * 2})</button>
+              <button type="button" class="btn" style="grid-column:span 2;" data-a="skipPending">Pas Geç</button>`;
+    } else {
+      btns = `<button type="button" class="btn btn-primary" data-a="build" data-i="${pend.tile}" ${p.m >= cost ? '' : 'disabled'}>🏠 2. Evi Dik (₺${cost})</button>
+              <button type="button" class="btn" data-a="skipPending">Pas Geç</button>`;
+    }
+    html = `
+      <div class="deed-bar" style="background:${barCol};"></div>
+      <div class="modal-top"><span class="modal-tag">${isHotelTurn ? '🏨 3D OTEL İNŞAATI' : '🏗️ 3D EV İNŞAATI'}</span></div>
+      <div class="modal-body">
+        <div style="text-align:center;">
+          <div style="font-size:1.22rem;font-weight:800;">${esc(q.n)}</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Mevcut: <b style="color:var(--text);">${h}/2 Ev</b></div>
+        </div>
+        <div class="bal-preview"><span>Bakiyen: <b>${fmtMoney(p.m)}</b></span><span>Birim: <b>₺${cost}</b></span></div>
+        ${!isHotelTurn ? `<div style="font-size:0.72rem;color:var(--muted);text-align:center;">2 evi tamamladıktan sonra bir sonraki gelişinde 3D otel dikebilirsin.</div>` : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${btns}</div>
+      </div>`;
+  } else if (pend.type === 'tax') {
+    const q = SQ[pend.tile], amt = pend.amount || 100;
+    html = `
+      <div class="deed-bar" style="background:var(--rose);"></div>
+      <div class="modal-top"><span class="modal-tag" style="color:var(--rose);">🏛️ VERGİ DAİRESİ</span></div>
+      <div class="modal-body">
+        <div style="text-align:center;padding:10px;border-radius:12px;background:rgba(244,63,94,0.12);">
+          <div style="font-size:0.84rem;color:var(--muted);">${esc(q.n)}</div>
+          <div style="font-size:1.9rem;font-weight:800;color:var(--rose);">-₺${amt}</div>
+        </div>
+        <button type="button" class="btn btn-danger" data-a="payTax">Vergiyi Öde (₺${amt})</button>
+      </div>`;
+  } else if (pend.type === 'luck') {
+    const card = LUCK[pend.cardIdx] || LUCK[0];
+    const rev = !!pend.revealed;
+    const isPos = (pend.delta ?? card.v ?? 0) >= 0;
+    html = `
+      <div class="deed-bar" style="background:var(--accent2);"></div>
+      <div class="modal-top"><span class="modal-tag">✨ ŞANS KARTI</span></div>
+      <div class="modal-body">
+        <div class="luck-scene" data-a="${rev ? 'luckDone' : 'luckOpen'}">
+          <div class="luck-card${rev ? ' flipped' : ''}">
+            <div class="luck-face luck-front">
+              <div style="font-size:2.2rem;">✨</div>
+              <div style="font-size:0.92rem;font-weight:700;">Şans Kartını Aç</div>
+              <div style="font-size:0.72rem;color:var(--muted);">Dokunarak çevir</div>
+            </div>
+            <div class="luck-face luck-back">
+              <div style="font-size:0.88rem;font-weight:700;line-height:1.4;">${esc(card.t)}</div>
+              <div class="ev-val ${isPos ? 'pos' : 'neg'}">${esc(pend.badge || '')}</div>
+            </div>
+          </div>
+        </div>
+        ${rev ? `<button type="button" class="btn btn-primary" data-a="luckDone">Tamam</button>`
+              : `<button type="button" class="btn btn-primary btn-aura" data-a="luckOpen">Kartı Aç</button>`}
+      </div>`;
+  } else if (pend.type === 'travel') {
+    const items = SQ.map((q, idx) => ({ q, idx })).filter(x => x.idx !== TRAVEL_IDX && (x.q.t === 'prop' || x.q.t === 'resort'))
+      .map(({ q, idx }) => {
+        const o = S.own[idx];
+        const sub = o === undefined ? `Boş · ₺${q.p}` : (o === viewer ? 'Senin' : `${S.p[o].n} · ₺${calcRent(idx, o)}`);
+        return `<button type="button" class="travel-btn" data-a="travelTo" data-i="${idx}">
+          <b style="font-size:0.76rem;">${esc(q.n)}</b>
+          <span style="font-size:0.66rem;color:var(--muted);">${esc(sub)}</span>
+        </button>`;
+      }).join('');
+    html = `
+      <div class="deed-bar" style="background:var(--accent2);"></div>
+      <div class="modal-top"><span class="modal-tag">✈️ SEYAHAT ACENTASI</span></div>
+      <div class="modal-body">
+        <div class="travel-grid">${items}</div>
+        <button type="button" class="btn" data-a="skipPending">Burada Kal</button>
+      </div>`;
+  }
+
+  $('actionBox').innerHTML = html;
+  openModal('actionModal');
+}
+
+function openDeed(idx) {
+  if (!S) return;
+  const q = SQ[idx];
+  if (!q || (q.t !== 'prop' && q.t !== 'resort')) return;
+  const viewer = getViewer();
+  const p = S.p[viewer];
+  const mine = S.started && !S.winner && S.turn === viewer && p && !p.bot && !p.out;
+  const owner = S.own[idx];
+  const h = S.h[idx] || 0;
+  const barCol = q.t === 'resort' ? RESORT_COLOR : GROUP_COLORS[q.g % GROUP_COLORS.length];
+
+  let rows = '';
+  if (q.t === 'resort') {
+    [50, 100, 200, 400].forEach((r, k) => {
+      rows += `<div class="deed-row"><span>${k + 1} Tatil Bölgesi Kirası</span><b>₺${r}</b></div>`;
+    });
+  } else {
+    const base = Math.round(q.p / 8);
+    rows += `<div class="deed-row${owner !== undefined && h === 0 ? ' hl' : ''}"><span>Normal / Tam Set Kirası</span><b>₺${base} / ₺${base * 2}</b></div>`;
+    rows += `<div class="deed-row${h === 1 ? ' hl' : ''}"><span>🏠 1 Ev Kirası</span><b>₺${base * 5}</b></div>`;
+    rows += `<div class="deed-row${h === 2 ? ' hl' : ''}"><span>🏠🏠 2 Ev Kirası</span><b>₺${base * 12}</b></div>`;
+    rows += `<div class="deed-row${h === 3 ? ' hl' : ''}"><span>🏨 3D Otel Kirası</span><b>₺${base * 25}</b></div>`;
+    rows += `<div class="deed-row"><span>Ev / Otel Maliyeti</span><b>₺${Math.round(q.p / 2)}</b></div>`;
+  }
+
+  let footer = '';
+  if (owner === viewer) {
+    footer += `<button type="button" class="btn btn-danger" onclick="closeModal('deedModal');sendAction('sell',${idx});" ${mine ? '' : 'disabled'}>${h > 0 ? '1 Bina Sat' : 'Mülkü Sat'}</button>`;
+  }
+  $('deedBox').innerHTML = `
+    <div class="deed-bar" style="background:${barCol};"></div>
+    <div class="modal-top">
+      <span class="modal-tag">${q.t === 'resort' ? 'TATİL TAPUSU' : 'TAPU SENEDİ'}</span>
+      <button type="button" class="icon-btn" onclick="closeModal('deedModal')" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align:center;">
+        <div style="font-size:1.25rem;font-weight:800;">${esc(q.n)}</div>
+        <div style="font-size:0.78rem;color:var(--muted);">Değer: <b style="color:var(--text);">₺${q.p}</b> · Sahip: <b style="color:${owner !== undefined ? PC[owner % PC.length] : 'var(--muted)'};">${owner !== undefined ? esc(S.p[owner].n) : 'Satılık'}</b></div>
+      </div>
+      <div>${rows}</div>
+      ${footer}
+      <button type="button" class="btn" onclick="closeModal('deedModal')">Kapat</button>
+    </div>`;
+  openModal('deedModal');
+}
+
+function renderLocalInputs() {
+  const wrap = $('localInputs');
+  let html = '';
+  for (let i = 0; i < localCount; i++) {
+    html += `<div style="display:flex;gap:6px;align-items:center;">
+      <input class="input" data-li="${i}" value="Oyuncu ${i + 1}" maxlength="14" style="padding:8px 10px;font-size:0.8rem;">
+      <span style="font-size:1.1rem;width:28px;text-align:center;">${SHAPE_ICONS[SHAPE_LIST[i % SHAPE_LIST.length]]}</span>
+    </div>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function startNewGame() {
+  clearTurnTimer();
+  clearTimeout(botTimeout);
+  closeModal('winModal');
+  closeModal('actionModal');
+  closeModal('deedModal');
+  isAnimating = false;
+  lastWinnerShown = null;
+  lastActionKey = '';
+  host = true;
+  me = 0;
+
+  Object.values(buildingGroups).forEach(b => scene && scene.remove(b.group));
+  buildingGroups = {};
+  tileOwnerRings.forEach(r => { if (r) r.visible = false; });
+
+  let players = [];
+  if (lobbyMode === 'ai') {
+    const nm = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+    players.push({ n: nm, shape: selectedShape, m: 1500, pos: 0, laps: 0, jail: 0, out: false, bot: false });
+    const botNames = ['Atlas Bot', 'Nova Bot', 'Vega Bot'];
+    const botShapes = SHAPE_LIST.filter(s => s !== selectedShape);
+    for (let i = 0; i < botCount; i++) {
+      players.push({ n: botNames[i], shape: botShapes[i % botShapes.length], m: 1500, pos: 0, laps: 0, jail: 0, out: false, bot: true });
+    }
+  } else {
+    const inps = Array.from($('localInputs').querySelectorAll('input'));
+    players = inps.map((inp, idx) => ({
+      n: (inp.value || `Oyuncu ${idx + 1}`).trim().slice(0, 14),
+      shape: SHAPE_LIST[idx % SHAPE_LIST.length],
+      m: 1500, pos: 0, laps: 0, jail: 0, out: false, bot: false
+    }));
+  }
+
+  S = {
+    p: players,
+    own: {},
+    h: {},
+    turn: 0,
+    started: true,
+    rolled: false,
+    canBuy: false,
+    pending: null,
+    doubles: 0,
+    dice: [1, 1],
+    winner: null,
+    turnSec: selectedTurnSec,
+    turnDeadline: 0,
+    log: [{ t: '3D Mülk Kralı masası kuruldu! İyi şanslar 🎲', tone: 'good' }]
+  };
+
+  $('lobbyOverlay').classList.add('hidden');
+  $('hudLayer').classList.add('active');
+  $('lobbyBtn').style.display = 'inline-flex';
+  applyCamPreset('iso');
+  rebuild3DPawns();
+  SFX.chime();
+  drawUI();
+}
+
+function createOnlineRoom() {
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+  clearTurnTimer();
+  clearTimeout(botTimeout);
+  closeModal('winModal');
+  closeModal('actionModal');
+  closeModal('deedModal');
+  Object.values(buildingGroups).forEach(b => scene && scene.remove(b.group));
+  buildingGroups = {};
+  tileOwnerRings.forEach(r => { if (r) r.visible = false; });
+
+  lobbyMode = 'online';
+  host = true;
+  me = 0;
+  conns = [];
+  rollSeq = 0;
+  lastClientRollSeq = 0;
+  pendingSync = null;
+  pendingFxQueue = [];
+  pendingRollAnim = null;
+  lastWinnerShown = null;
+  lastActionKey = '';
+  roomCode = Math.random().toString(36).slice(2, 7);
+
+  $('onlineMsg').textContent = '3D oda kuruluyor...';
+  $('createRoomBtn').disabled = true;
+  $('joinRoomBtn').disabled = true;
+
+  try {
+    peer = new Peer('mulkkrali3d-' + roomCode);
+    peer.on('error', err => {
+      $('onlineMsg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
+      $('createRoomBtn').disabled = false;
+      $('joinRoomBtn').disabled = false;
+    });
+    peer.on('open', () => {
+      $('onlineMsg').textContent = '';
+      const nm = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+      S = {
+        p: [{ n: nm, shape: selectedShape, m: 1500, pos: 0, laps: 0, jail: 0, out: false, bot: false }],
+        own: {},
+        h: {},
+        turn: 0,
+        started: false,
+        rolled: false,
+        canBuy: false,
+        pending: null,
+        doubles: 0,
+        dice: [1, 1],
+        winner: null,
+        turnSec: selectedTurnSec,
+        turnDeadline: 0,
+        log: [{ t: `3D oda kuruldu (${roomCode}). Oyuncular bekleniyor...`, tone: 'good' }]
+      };
+      $('lobbyOverlay').classList.add('hidden');
+      $('hudLayer').classList.add('active');
+      $('lobbyBtn').style.display = 'inline-flex';
+      applyCamPreset('iso');
+      rebuild3DPawns();
+      SFX.chime();
+      drawUI();
+      showToast('3D Oda kuruldu: ' + roomCode);
+    });
+    peer.on('connection', c => {
+      let pid;
+      c.on('data', d => {
+        if (!d || !S) return;
+        if (d.join !== undefined && pid === undefined) {
+          if (S.started || S.p.length >= 4) return c.close();
+          conns.push(c);
+          const nm = String(d.join || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+          const shp = SHAPE_ICONS[d.shape] ? d.shape : 'rocket';
+          pid = S.p.push({ n: nm, shape: shp, m: 1500, pos: 0, laps: 0, jail: 0, out: false, bot: false }) - 1;
+          say(`${S.p[pid].n} 3D masaya katıldı!`, 'good');
+          SFX.chime();
+          sync();
+        } else if (pid !== undefined && d.a && d.a !== 'start') {
+          act(pid, d.a, d.i);
+        }
+      });
+      c.on('close', () => {
+        if (pid !== undefined && S && S.p[pid] && !S.p[pid].out && !S.winner) {
+          removePlayer(pid);
+          sync();
+        }
+      });
+    });
+  } catch (e) {
+    $('onlineMsg').textContent = 'PeerJS başlatılamadı.';
+    $('createRoomBtn').disabled = false;
+    $('joinRoomBtn').disabled = false;
+  }
+}
+
+function joinOnlineRoom() {
+  const targetCode = $('roomCodeInput').value.trim().toLowerCase();
+  if (!targetCode) {
+    $('onlineMsg').textContent = 'Lütfen oda kodunu yaz.';
+    return;
+  }
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+  clearTurnTimer();
+  clearTimeout(botTimeout);
+  closeModal('winModal');
+  closeModal('actionModal');
+  closeModal('deedModal');
+  Object.values(buildingGroups).forEach(b => scene && scene.remove(b.group));
+  buildingGroups = {};
+  tileOwnerRings.forEach(r => { if (r) r.visible = false; });
+
+  lobbyMode = 'online';
+  host = false;
+  me = 0;
+  roomCode = targetCode;
+  rollSeq = 0;
+  lastClientRollSeq = 0;
+  pendingSync = null;
+  pendingFxQueue = [];
+  pendingRollAnim = null;
+  lastWinnerShown = null;
+  lastActionKey = '';
+
+  $('onlineMsg').textContent = '3D odaya bağlanılıyor...';
+  $('createRoomBtn').disabled = true;
+  $('joinRoomBtn').disabled = true;
+
+  try {
+    peer = new Peer();
+    peer.on('error', err => {
+      $('onlineMsg').textContent = 'Bağlanılamadı (' + err.type + '). Kodu kontrol et.';
+      $('createRoomBtn').disabled = false;
+      $('joinRoomBtn').disabled = false;
+    });
+    peer.on('open', () => {
+      conn = peer.connect('mulkkrali3d-' + roomCode, { reliable: true });
+      conn.on('open', () => {
+        $('onlineMsg').textContent = '';
+        const nm = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+        conn.send({ join: nm, shape: selectedShape });
+      });
+      conn.on('data', d => {
+        if (!d) return;
+        if (d.rollAnim) {
+          if (isAnimating) pendingRollAnim = d.rollAnim;
+          else playClientRollAnim(d.rollAnim);
+          return;
+        }
+        if (d.s) {
+          if (isAnimating) {
+            pendingSync = { s: d.s, me: d.me };
+            if (Array.isArray(d.fx) && d.fx.length) pendingFxQueue.push(...d.fx);
+          } else {
+            const firstJoin = !S;
+            S = d.s;
+            me = d.me;
+            if (firstJoin) {
+              $('lobbyOverlay').classList.add('hidden');
+              $('hudLayer').classList.add('active');
+              $('lobbyBtn').style.display = 'inline-flex';
+              applyCamPreset('iso');
+              SFX.chime();
+            }
+            drawUI();
+            applyRemoteFx(d.fx);
+          }
+        }
+      });
+      conn.on('close', () => {
+        showToast('Oda bağlantısı kesildi.');
+        returnToLobby();
+      });
+    });
+  } catch (e) {
+    $('onlineMsg').textContent = 'Bağlantı kurulamadı.';
+    $('createRoomBtn').disabled = false;
+    $('joinRoomBtn').disabled = false;
+  }
+}
+
+function returnToLobby() {
+  clearTurnTimer();
+  clearTimeout(botTimeout);
+  closeModal('winModal');
+  closeModal('actionModal');
+  closeModal('deedModal');
+  closeModal('rulesModal');
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
+  $('soundPopover').classList.remove('open');
+  $('soundBtn').classList.remove('active');
+  if (peer) {
+    try { peer.destroy(); } catch (e) {}
+    peer = null;
+  }
+  conn = null;
+  conns = [];
+  host = false;
+  me = 0;
+  isAnimating = false;
+  pendingSync = null;
+  pendingFxQueue = [];
+  pendingRollAnim = null;
+  S = null;
+  pawnMeshes.forEach(m => m && scene && scene.remove(m));
+  pawnMeshes = [];
+  Object.values(buildingGroups).forEach(b => scene && scene.remove(b.group));
+  buildingGroups = {};
+  tileOwnerRings.forEach(r => { if (r) r.visible = false; });
+
+  $('createRoomBtn').disabled = false;
+  $('joinRoomBtn').disabled = false;
+  $('onlineMsg').textContent = '';
+  $('hudLayer').classList.remove('active');
+  $('lobbyBtn').style.display = 'none';
+  $('lobbyOverlay').classList.remove('hidden');
+  applyCamPreset('iso');
+}
+
+// =========================================================================
+// 5. EVENT BINDINGS & STARTUP
+// =========================================================================
+function bindEvents() {
+  // Camera Presets
+  $('camBar').onclick = e => {
+    const b = e.target.closest('.cam-btn');
+    if (b) { applyCamPreset(b.dataset.cam); SFX.tap(); }
+  };
+
+  // Theme Popover
+  $('themeBtn').onclick = e => {
+    e.stopPropagation();
+    $('soundPopover').classList.remove('open');
+    $('soundBtn').classList.remove('active');
+    const open = $('themePopover').classList.toggle('open');
+    $('themeBtn').classList.toggle('active', open);
+    SFX.tap();
+  };
+  $('closeThemeBtn').onclick = () => { $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active'); };
+  $('tabOrig').onclick = () => { applyTheme(DEFAULT_THEME, true); SFX.tap(); };
+  $('tabCust').onclick = () => {
+    applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+    SFX.tap();
+  };
+  ['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
+    $(id).oninput = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+  });
+  document.querySelectorAll('.preset-dot').forEach(b => {
+    b.onclick = () => { const p = THEME_PRESETS[b.dataset.preset]; if (p) applyTheme(p, true); SFX.tap(); };
+  });
+  $('resetThemeBtn').onclick = () => { applyTheme(DEFAULT_THEME, true); SFX.tap(); };
+
+  // Sound Popover
+  $('soundBtn').onclick = e => {
+    e.stopPropagation();
+    $('themePopover').classList.remove('open');
+    $('themeBtn').classList.remove('active');
+    const open = $('soundPopover').classList.toggle('open');
+    $('soundBtn').classList.toggle('active', open);
+  };
+  $('closeSoundBtn').onclick = () => { $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active'); };
+  $('volRange').oninput = e => {
+    SFX.volume = Number(e.target.value) / 100;
+    SFX.muted = SFX.volume === 0;
+    updateSoundUI();
+    saveSoundSettings();
+  };
+  $('muteInnerBtn').onclick = () => {
+    SFX.muted = !SFX.muted;
+    if (!SFX.muted && SFX.volume === 0) SFX.volume = 0.6;
+    updateSoundUI();
+    saveSoundSettings();
+    if (!SFX.muted) SFX.tap();
+  };
+  $('testSoundBtn').onclick = () => {
+    if (SFX.muted) { SFX.muted = false; if (SFX.volume === 0) SFX.volume = 0.8; updateSoundUI(); saveSoundSettings(); }
+    SFX.chime();
+  };
+
+  document.addEventListener('click', e => {
+    if (!$('themePopover').contains(e.target) && e.target !== $('themeBtn')) {
+      $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active');
+    }
+    if (!$('soundPopover').contains(e.target) && e.target !== $('soundBtn')) {
+      $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active');
+    }
+  });
+
+  $('rulesBtn').onclick = () => { openModal('rulesModal'); SFX.tap(); };
+  $('lobbyBtn').onclick = () => { returnToLobby(); SFX.tap(); };
+  $('backMenuBtn').onclick = () => { returnToLobby(); SFX.tap(); };
+  ['deedModal', 'rulesModal', 'winModal'].forEach(id => {
+    $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
+  });
+
+  // Lobby Controls
+  $('modeSeg').onclick = e => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    lobbyMode = b.dataset.mode;
+    $('modeSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    $('profileSetup').style.display = lobbyMode === 'local' ? 'none' : 'flex';
+    $('onlineSetup').style.display = lobbyMode === 'online' ? 'flex' : 'none';
+    $('aiSetup').style.display = lobbyMode === 'ai' ? 'flex' : 'none';
+    $('localSetup').style.display = lobbyMode === 'local' ? 'flex' : 'none';
+    $('startGameBtn').style.display = lobbyMode === 'online' ? 'none' : 'inline-flex';
+    SFX.tap();
+  };
+  $('pawnRow').onclick = e => {
+    const b = e.target.closest('.pawn-opt');
+    if (!b) return;
+    selectedShape = b.dataset.shape;
+    $('pawnRow').querySelectorAll('.pawn-opt').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+  $('botCountRow').onclick = e => {
+    const b = e.target.closest('.pill-opt');
+    if (!b) return;
+    botCount = Number(b.dataset.n);
+    $('botCountRow').querySelectorAll('.pill-opt').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+  $('localCountRow').onclick = e => {
+    const b = e.target.closest('.pill-opt');
+    if (!b) return;
+    localCount = Number(b.dataset.n);
+    $('localCountRow').querySelectorAll('.pill-opt').forEach(x => x.classList.toggle('active', x === b));
+    renderLocalInputs();
+    SFX.tap();
+  };
+  $('timerRow').onclick = e => {
+    const b = e.target.closest('.pill-opt');
+    if (!b) return;
+    selectedTurnSec = Number(b.dataset.sec);
+    $('timerRow').querySelectorAll('.pill-opt').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+
+  $('createRoomBtn').onclick = createOnlineRoom;
+  $('joinRoomBtn').onclick = joinOnlineRoom;
+  $('startGameBtn').onclick = startNewGame;
+  $('replayBtn').onclick = () => {
+    if (lobbyMode === 'online') returnToLobby();
+    else startNewGame();
+  };
+
+  // Dock, Action Modal & Side Panels
+  $('dockBtns').onclick = e => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled || !S) return;
+    if (b.dataset.a === 'reopenPending') return syncActionPopup(true);
+    sendAction(b.dataset.a);
+  };
+  $('actionBox').onclick = e => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled || !S) return;
+    const i = b.dataset.i !== undefined && b.dataset.i !== '' ? Number(b.dataset.i) : undefined;
+    sendAction(b.dataset.a, i);
+  };
+  $('rightPanel').onclick = e => {
+    const sellBtn = e.target.closest('[data-a="sell"]');
+    if (sellBtn && !sellBtn.disabled && S) return sendAction('sell', Number(sellBtn.dataset.i));
+    const chip = e.target.closest('[data-deed]');
+    if (chip) openDeed(Number(chip.dataset.deed));
+  };
+  $('playersPanel').onclick = e => {
+    if (e.target.closest('#copyRoomLinkBtn')) {
+      copyTextFallback(location.href.split('?')[0] + '?oda=' + roomCode);
+      SFX.tap();
+      return;
+    }
+    const w = e.target.closest('.wallet-wrap');
+    if (!w) return;
+    const isOpen = w.classList.toggle('open');
+    w.closest('.p-card')?.classList.toggle('wallet-open', isOpen);
+    SFX.wallet();
+  };
+}
+
+// Start Three.js & Animation Loop after window.onload
+window.onload = function () {
+  initThreeScene();
+  loadTheme();
+  loadSoundSettings();
+  renderLocalInputs();
+  bindEvents();
+  const roomFromUrl = new URLSearchParams(location.search).get('oda');
+  if (roomFromUrl) $('roomCodeInput').value = roomFromUrl;
+  clock = new THREE.Clock();
+  animate();
+};
+</script>
+</body>
+</html>
