@@ -12,64 +12,32 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
   :root {
-    --bg: #07050c;
-    --bg-rgb: 7, 5, 12;
+    --bg: #000000;
+    --bg-rgb: 0, 0, 0;
     --accent: #9333ea;
     --accent-rgb: 147, 51, 234;
     --accent2: #c084fc;
     --accent2-rgb: 192, 132, 252;
-    --glass-bg: rgba(16, 12, 26, 0.62);
-    --glass-border: rgba(255, 255, 255, 0.09);
-    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+    --bg-center: #1c0430;
+    --glass-bg: rgba(8, 6, 14, 0.74);
+    --glass-border: rgba(var(--accent-rgb), 0.24);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  html.no-trans, html.no-trans * {
+    transition: none !important;
   }
 
   * { box-sizing: border-box; }
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at top center, rgba(var(--accent-rgb), 0.24) 0%, var(--bg) 68%);
+    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
     color: #f8fafc;
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     transition: background 0.4s ease;
-  }
-
-  /* Ambient Orbs */
-  .ambient {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-  }
-  .orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(115px);
-    transition: background-color 0.45s ease;
-  }
-  .orb-1 {
-    width: 480px;
-    height: 480px;
-    background: var(--accent);
-    opacity: 0.18;
-    top: -160px;
-    left: -120px;
-    animation: drift 24s ease-in-out infinite alternate;
-  }
-  .orb-2 {
-    width: 460px;
-    height: 460px;
-    background: var(--accent2);
-    opacity: 0.13;
-    bottom: -160px;
-    right: -120px;
-    animation: drift 28s ease-in-out infinite alternate-reverse;
-  }
-  @keyframes drift {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(50px, 35px) scale(1.1); }
   }
 
   /* Light Precipitation Canvas */
@@ -84,13 +52,13 @@
   }
   #rainCanvas.off { opacity: 0; }
 
-  /* Liquid Glass Surfaces */
+  /* Dark Liquid Glass Surfaces (No Glaring Center Sheen) */
   .liquid-glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--glass-border);
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), var(--specular);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), var(--specular);
     transition: border-color 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
   }
 
@@ -98,34 +66,33 @@
     position: relative;
     overflow: hidden;
   }
-  .game-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.08) 50%, transparent 75%);
-    transform: translateX(-130%);
-    transition: transform 0.7s ease;
-    pointer-events: none;
-  }
-  .game-card:hover::after { transform: translateX(130%); }
   .game-card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(var(--accent2-rgb), 0.52);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--accent-rgb), 0.22), var(--specular);
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent2-rgb), 0.45);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 24px rgba(var(--accent-rgb), 0.16), var(--specular);
   }
 
   .theme-badge {
-    background: rgba(var(--accent-rgb), 0.2);
-    border: 1px solid rgba(var(--accent2-rgb), 0.42);
+    background: rgba(var(--accent-rgb), 0.18);
+    border: 1px solid rgba(var(--accent2-rgb), 0.36);
     color: var(--accent2);
   }
   .theme-btn-primary {
-    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.78));
-    border: 1px solid rgba(var(--accent2-rgb), 0.52);
-    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.36), var(--specular);
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.72));
+    border: 1px solid rgba(var(--accent2-rgb), 0.45);
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.32);
   }
   .theme-btn-primary:hover {
     filter: brightness(1.08);
+  }
+  .theme-btn-secondary {
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    color: #f3e8ff;
+  }
+  .theme-btn-secondary:hover {
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.55);
   }
 
   /* Filter Pills */
@@ -315,13 +282,42 @@
     to { opacity: 1; transform: translateY(0); }
   }
 </style>
+<script>
+  // Apply saved theme from main page synchronously before first paint
+  (function () {
+    document.documentElement.classList.add('no-trans');
+    try {
+      const raw = localStorage.getItem('hakanastily_theme_v1');
+      if (!raw) return;
+      const th = JSON.parse(raw);
+      if (!th || th.mode !== 'custom') return;
+      const toRgb = hex => {
+        const c = String(hex || '#07050c').replace('#', '');
+        const f = c.length === 3 ? c.split('').map(x => x + x).join('') : c;
+        const n = parseInt(f, 16);
+        return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const bg = th.bg || '#07050c';
+      const acc = th.accent || '#9333ea';
+      const acc2 = th.accent2 || '#c084fc';
+      const bgRgb = toRgb(bg);
+      const accRgb = toRgb(acc);
+      const acc2Rgb = toRgb(acc2);
+      const r = document.documentElement.style;
+      r.setProperty('--bg', bg);
+      r.setProperty('--bg-rgb', bgRgb.join(', '));
+      r.setProperty('--accent', acc);
+      r.setProperty('--accent-rgb', accRgb.join(', '));
+      r.setProperty('--accent2', acc2);
+      r.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+      r.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.14)`);
+      r.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
+      r.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body class="flex flex-col">
-
-<div class="ambient">
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-</div>
 
 <!-- Light Precipitation Canvas -->
 <canvas id="rainCanvas"></canvas>
@@ -420,14 +416,10 @@
 </div>
 
 <!-- Main Games Hub Content -->
-<main class="relative z-10 max-w-5xl w-full mx-auto px-4 py-10 flex-1 flex flex-col gap-8">
+<main class="relative z-10 max-w-4xl w-full mx-auto px-4 py-10 flex-1 flex flex-col gap-8">
   <section class="text-center max-w-xl mx-auto fade-in">
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full theme-badge text-[11px] font-bold uppercase tracking-widest mb-3">
-      <i class="fa-solid fa-gamepad"></i> hakanastily.com Arcade
-    </div>
     <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Oyun Seç &amp; Masaya Katıl</h1>
-    <p class="mt-2.5 text-sm text-slate-400">Arkadaşlarınla çevrimiçi kapış, botlara karşı strateji kur veya aynı cihazda oyna. Seçtiğin tema ve ses ayarları tüm oyunlarda otomatik uygulanır.</p>
-    <div class="flex flex-wrap items-center justify-center gap-2 mt-6" id="filterBar">
+    <div class="flex flex-wrap items-center justify-center gap-2 mt-5" id="filterBar">
       <button type="button" class="filter-pill active" data-cat="all">Tümü</button>
       <button type="button" class="filter-pill" data-cat="board">Masa Oyunu</button>
       <button type="button" class="filter-pill" data-cat="3d">3D</button>
@@ -435,58 +427,45 @@
     </div>
   </section>
 
-  <section id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    <!-- Card 1: Mülk Kralı (2D) -->
-    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" data-tags="board multi">
+  <section id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-3xl w-full mx-auto">
+    <!-- Combined Card: FlixPoly (2D Normal + 3D) -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" data-tags="board 3d multi">
       <div>
-        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.42), rgba(10, 7, 18, 0.92));">
-          <span class="text-5xl drop-shadow-[0_0_20px_rgba(255,255,255,0.28)]">🎲</span>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/[0.08]" style="background:linear-gradient(155deg, rgba(var(--accent-rgb), 0.18), rgba(var(--bg-rgb), 0.92));">
+          <div class="flex items-center gap-3 text-5xl">
+            <span>🎲</span>
+            <span class="text-2xl opacity-45">/</span>
+            <span>🏰</span>
+          </div>
           <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
-          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1–4 Oyuncu</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/50 text-slate-200 border border-white/10">1–4 Oyuncu</span>
         </div>
-        <h2 class="text-lg font-extrabold tracking-tight text-white">Mülk Kralı</h2>
-        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Türkiye şehirlerini topla, 1. turdan sonra ev ve otel dik, tatil bölgeleriyle kiraları katla. Anlık oda sohbeti ve 3D cüzdan animasyonlarıyla tam sürüm.</p>
-        <div class="flex flex-wrap gap-1.5 mt-3.5">
+        <h2 class="text-xl font-extrabold tracking-tight text-white">FlixPoly</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D &amp; 3D</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Bot Modu</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Oda Sohbeti</span>
         </div>
       </div>
-      <a href="oyun.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
-        <i class="fa-solid fa-play"></i> Oyna
-      </a>
-    </article>
-
-    <!-- Card 2: Mülk Kralı 3D (Prototip) -->
-    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.08s;" data-tags="board 3d multi">
-      <div>
-        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.36), rgba(10, 7, 18, 0.94));">
-          <span class="text-5xl drop-shadow-[0_0_24px_rgba(192,132,252,0.55)]">🏰</span>
-          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full theme-badge">3D Prototip</span>
-          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">Three.js</span>
-        </div>
-        <h2 class="text-lg font-extrabold tracking-tight text-white">Mülk Kralı 3D</h2>
-        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Döndürülebilir 3D masa, fiziksel zıplayan 3D zarlar, parabolik atlayan 3D piyonlar ve şehrin üstünden yükselen 3D ev &amp; otellerle yeni nesil deneyim.</p>
-        <div class="flex flex-wrap gap-1.5 mt-3.5">
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">3D Masa</span>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Serbest Kamera</span>
-        </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href="oyun.html" class="theme-btn-primary py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-play"></i> Normal (2D)
+        </a>
+        <a href="oyun3d.html" class="theme-btn-secondary py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-cubes"></i> 3D Mod
+        </a>
       </div>
-      <a href="oyun3d.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
-        <i class="fa-solid fa-cubes"></i> 3D Masaya Gir
-      </a>
     </article>
 
-    <!-- Card 3: Coming Soon Slot -->
-    <article class="liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 opacity-75 fade-in" style="animation-delay:0.16s;border-style:dashed;" data-tags="all">
+    <!-- Coming Soon Slot -->
+    <article class="liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 opacity-70 fade-in" style="animation-delay:0.08s;border-style:dashed;" data-tags="all">
       <div>
-        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10 bg-black/35">
-          <span class="text-4xl opacity-60">✨</span>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/[0.08] bg-black/40">
+          <span class="text-4xl opacity-55">✨</span>
           <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">Yakında</span>
         </div>
-        <h2 class="text-lg font-extrabold tracking-tight text-slate-200">Yeni Oyunlar Yolda</h2>
-        <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">Oyun merkezine yakında yeni mini oyunlar ve arkadaşlarınla oynayabileceğin çevrimiçi modlar eklenecek.</p>
+        <h2 class="text-xl font-extrabold tracking-tight text-slate-200">Yeni Oyunlar Yolda</h2>
       </div>
       <button type="button" disabled class="w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed">
         Hazırlanıyor...
@@ -496,7 +475,7 @@
 </main>
 
 <footer class="relative z-10 text-center py-5 text-xs text-slate-500">
-  hakanastily.com · Tüm oyunlarda ortak tema &amp; ses ayarları aktiftir.
+  hakanastily.com
 </footer>
 
 <div id="toast"></div>
@@ -535,21 +514,37 @@ let currentAccent2Rgb = [192, 132, 252];
 
 function applyTheme(t, save = false) {
   const th = { ...DEFAULT_THEME, ...t };
-  const root = document.documentElement;
-  const bgRgb = hexToRgb(th.bg);
-  const accRgb = hexToRgb(th.accent);
-  const acc2Rgb = hexToRgb(th.accent2);
-  currentAccent2Rgb = acc2Rgb;
-
-  root.style.setProperty('--bg', th.bg);
-  root.style.setProperty('--bg-rgb', bgRgb.join(', '));
-  root.style.setProperty('--accent', th.accent);
-  root.style.setProperty('--accent-rgb', accRgb.join(', '));
-  root.style.setProperty('--accent2', th.accent2);
-  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 12)}, ${Math.min(255, bgRgb[1] + 9)}, ${Math.min(255, bgRgb[2] + 18)}, 0.62)`);
-
   const isCust = th.mode === 'custom';
+  const root = document.documentElement;
+
+  if (isCust) {
+    const bgRgb = hexToRgb(th.bg);
+    const accRgb = hexToRgb(th.accent);
+    const acc2Rgb = hexToRgb(th.accent2);
+    currentAccent2Rgb = acc2Rgb;
+
+    root.style.setProperty('--bg', th.bg);
+    root.style.setProperty('--bg-rgb', bgRgb.join(', '));
+    root.style.setProperty('--accent', th.accent);
+    root.style.setProperty('--accent-rgb', accRgb.join(', '));
+    root.style.setProperty('--accent2', th.accent2);
+    root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+    root.style.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.14)`);
+    root.style.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
+    root.style.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
+  } else {
+    currentAccent2Rgb = [192, 132, 252];
+    root.style.setProperty('--bg', '#000000');
+    root.style.setProperty('--bg-rgb', '0, 0, 0');
+    root.style.setProperty('--accent', '#9333ea');
+    root.style.setProperty('--accent-rgb', '147, 51, 234');
+    root.style.setProperty('--accent2', '#c084fc');
+    root.style.setProperty('--accent2-rgb', '192, 132, 252');
+    root.style.setProperty('--bg-center', '#1c0430');
+    root.style.setProperty('--glass-bg', 'rgba(8, 6, 14, 0.74)');
+    root.style.setProperty('--glass-border', 'rgba(147, 51, 234, 0.24)');
+  }
+
   $('tabOrig').classList.toggle('active', !isCust);
   $('tabCust').classList.toggle('active', isCust);
   $('themeOrigNote').classList.toggle('hidden', isCust);
@@ -793,12 +788,14 @@ window.addEventListener('storage', e => {
   if (e.key === RAIN_KEY) loadRainSetting();
 });
 
-window.onload = function () {
-  loadTheme();
-  loadSoundSettings();
-  resizeRain();
-  loadRainSetting();
-};
+// Initialize immediately so theme matches main page with zero flash
+loadTheme();
+loadSoundSettings();
+resizeRain();
+loadRainSetting();
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  document.documentElement.classList.remove('no-trans');
+}));
 </script>
 </body>
 </html>
