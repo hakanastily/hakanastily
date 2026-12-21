@@ -2240,6 +2240,15 @@
   #viewToggle{position:fixed;right:14px;bottom:14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   .v3d #viewToggle{bottom:auto;top:14px;right:auto;left:50%;transform:translateX(-50%)}
   #pawnModal .theme-tabs,#pawnEmojiPane{display:none!important}
+
+  .v3d #gameView[hidden]{display:none}
+  .color-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .color-dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .color-dot.active{border-color:#fff;box-shadow:0 0 12px currentColor}
+  .color-row input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+  .chat-min-btn{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 10px;font-size:1rem}
+  #sideBottom.min{min-height:0!important;max-height:none!important;flex:none!important}
+  #sideBottom.min>:not(.feed-tabs){display:none!important}
 </style>
 </head>
 <body>
@@ -2253,7 +2262,7 @@
 <!-- ==================== TOP HEADER BAR ==================== -->
 <header class="topnav">
   <div class="nav-left">
-    <a class="nav-back" href="games.html">← Oyunlar</a>
+    <a class="nav-back" id="navBack" href="games.html">← Oyunlar</a>
     <span class="nav-badge">Mülk Kralı</span>
   </div>
   <div class="nav-right">
@@ -2358,6 +2367,7 @@
           <span>Piyon</span>
         </button>
       </div>
+      <div class="color-row" id="colorRow"></div>
     </div>
 
     <div class="seg-control" id="modeSeg">
@@ -2442,6 +2452,7 @@
         <button type="button" class="feed-tab" data-feed="log" id="tabFeedLog">
           📜 Günlük
         </button>
+        <button type="button" class="chat-min-btn" id="chatMin" title="Küçült / Büyüt">—</button>
       </div>
       <div id="chatPane" class="chat-pane">
         <div id="chatList" class="chat-list"></div>
@@ -2932,7 +2943,7 @@ const calcRent = (i, ownerId) => {
   const base = Math.round(q.p / 8);
   return h ? base * [0, 5, 12, 25][h] : base * (fullSet(i, ownerId) ? 2 : 1);
 };
-const newPlayer = (name, pawn, bot = false) => ({
+const newPlayer = (name, pawn, bot = false, color = '') => ({
   n: String(name || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu',
   pawn: pawn || { type: 'svg', id: 'crown' },
   m: 1500,
@@ -2940,7 +2951,8 @@ const newPlayer = (name, pawn, bot = false) => ({
   laps: 0,
   jail: 0,
   out: false,
-  bot
+  bot,
+  color
 });
 
 function getSelectedTurnSec() {
@@ -3221,11 +3233,11 @@ function positionTokens(skipPid = -1) {
       tok = document.createElement('div');
       tok.id = 'tok-' + idx;
       tok.className = 'p-token';
-      tok.style.color = PC[idx % PC.length];
+      tok.style.color = pcol(idx);
       tok.innerHTML = renderPawnInner(p.pawn);
       fx.appendChild(tok);
     } else {
-      tok.style.color = PC[idx % PC.length];
+      tok.style.color = pcol(idx);
     }
     tok.classList.toggle('active-turn', S.started && !S.winner && S.turn === idx);
 
@@ -4003,6 +4015,7 @@ function sendAction(a, i) {
     if (a === 'addBot' && S.p.length < 4) {
       const n = S.p.filter(x => x.bot).length;
       S.p.push(newPlayer(BOT_NAMES[n % BOT_NAMES.length], BOT_PAWNS[n % BOT_PAWNS.length], true));
+      fixColors(S.p);
       say(`${S.p[S.p.length - 1].n} odaya katıldı!`, 'good');
     } else if (a === 'delBot' && S.p[S.p.length - 1].bot) S.p.pop();
     sync();
@@ -4091,6 +4104,8 @@ function switchView(showGame) {
   if (v3d) setTimeout(() => { resize3D(); applyCamPreset(showGame ? 'iso' : 'cinema'); }, 30);
   const lv = $('lobbyView');
   const gv = $('gameView');
+  $('navBack').textContent = showGame ? '← Menü' : '← Oyunlar';
+  if (showGame && !(history.state && history.state.fx)) history.pushState({ fx: 1 }, '');
   if (showGame) {
     lv.hidden = true;
     if (gv.hidden) {
@@ -4120,7 +4135,7 @@ function draw() {
     const el = $('sq-' + i);
     if (!el) return;
     const owner = S.own[i];
-    el.style.boxShadow = owner !== undefined ? `inset 0 0 0 2px ${PC[owner % PC.length]}` : '';
+    el.style.boxShadow = owner !== undefined ? `inset 0 0 0 2px ${pcol(owner)}` : '';
     const activeHere = S.started && !S.winner && S.p[S.turn] && !S.p[S.turn].out && S.p[S.turn].pos === i;
     el.classList.toggle('active-tile', !!activeHere);
 
@@ -4150,7 +4165,7 @@ function draw() {
       dot.style.color = 'var(--accent2)';
       label.textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
     } else if (curP) {
-      const col = PC[S.turn % PC.length];
+      const col = pcol(S.turn);
       dot.style.background = col;
       dot.style.color = col;
       label.textContent = `Sıra: ${curP.n}${curP.jail ? ' (Nezaret)' : ''}`;
@@ -4206,7 +4221,7 @@ function draw() {
   sideHtml += '<div class="players-grid">' + S.p.map((x, j) => {
     const active = S.started && !S.winner && S.turn === j;
     const isMe = j === viewer;
-    const col = PC[j % PC.length];
+    const col = pcol(j);
     const lapTag = !x.out && (x.laps || 0) < 1 ? ' <span style="font-size:0.62rem;color:var(--muted);font-weight:500;">(1. Tur)</span>' : '';
     const jailTag = !x.out && x.jail ? ' ⛓️' : '';
     const shownVal = displayedMoney[j] !== undefined ? displayedMoney[j] : x.m;
@@ -4546,7 +4561,7 @@ function openDeed(idx) {
       <div style="font-size:0.7rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);">${q.t === 'resort' ? 'Tatil Bölgesi Tapusu' : 'Tapu Senedi'}</div>
       <h2 style="font-size:1.25rem;font-weight:800;margin-top:4px;">${esc(q.n)}</h2>
       <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">
-        Değer: <b style="color:var(--text);">₺${q.p}</b> · Sahibi: <b style="color:${owner !== undefined ? PC[owner % PC.length] : 'var(--muted)'};">${owner !== undefined ? esc(S.p[owner].n) : 'Satılık'}</b>
+        Değer: <b style="color:var(--text);">₺${q.p}</b> · Sahibi: <b style="color:${owner !== undefined ? pcol(owner) : 'var(--muted)'};">${owner !== undefined ? esc(S.p[owner].n) : 'Satılık'}</b>
       </div>
     </div>
     <div class="deed-body">
@@ -4589,7 +4604,7 @@ function renderChat() {
   list.dataset.cnt = msgs.length;
   list.innerHTML = msgs.map((m, idx) => {
     const isMine = m.pid === viewer;
-    const col = PC[m.pid % PC.length];
+    const col = pcol(m.pid);
     const isNew = idx >= prevCount;
     return `<div class="chat-msg${isMine ? ' mine' : ''}${isNew ? ' pop' : ''}">
       <div class="chat-meta">
@@ -4843,6 +4858,7 @@ function returnToLobby() {
 }
 
 function createInitialState(players, started) {
+  fixColors(players);
   return {
     p: players,
     own: {},
@@ -4867,7 +4883,7 @@ function startAiGame() {
   mode = 'ai';
   host = true;
   me = 0;
-  const players = [newPlayer($('playerName').value, selectedPawn, false)];
+  const players = [newPlayer($('playerName').value, selectedPawn, false, selectedColor)];
   for (let i = 0; i < botCount; i++) {
     players.push(newPlayer(BOT_NAMES[i], BOT_PAWNS[i], true));
   }
@@ -4908,7 +4924,7 @@ function createOnlineRoom() {
     });
     peer.on('open', () => {
       $('msg').textContent = '';
-      S = createInitialState([newPlayer($('playerName').value, selectedPawn, false)], false);
+      S = createInitialState([newPlayer($('playerName').value, selectedPawn, false, selectedColor)], false);
       draw();
       showToast('Oda kuruldu: ' + code);
     });
@@ -4919,8 +4935,9 @@ function createOnlineRoom() {
         if (d.join !== undefined && pid === undefined) {
           if (S.started || S.p.length >= 4) return c.close();
           conns.push(c);
-          pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1;
+          pid = S.p.push(newPlayer(d.join, d.pawn, false, sanitizeColor(d.color))) - 1;
           c.pid = pid;
+          fixColors(S.p);
           say(`${S.p[pid].n} odaya katıldı!`, 'good');
           SFX.chime();
           sync();
@@ -4974,7 +4991,7 @@ function joinOnlineRoom() {
       conn = peer.connect('mulkkrali-' + code, { reliable: true });
       conn.on('open', () => {
         $('msg').textContent = '';
-        conn.send({ join: $('playerName').value, pawn: selectedPawn });
+        conn.send({ join: $('playerName').value, pawn: selectedPawn, color: selectedColor });
       });
       conn.on('data', d => {
         if (!d) return;
@@ -5382,7 +5399,7 @@ function makeTileTexture(q, idx) {
 
   if (icon) {
     ctx.font = '60px Inter, sans-serif';
-    ctx.fillText(icon, 128, 108);
+    
   }
 
   // City / Tile Name
@@ -5565,6 +5582,8 @@ function initThreeScene() {
     mesh.userData = { tileIdx: idx };
     scene.add(mesh);
     tileMeshes.push(mesh);
+    const mdl = makeTileModel(q.t);
+    if (mdl) { mdl.position.set(pos.x, TILE_H, pos.z - 0.2); scene.add(mdl); tileModels.push(mdl); }
 
     // Ownership neon outline
     const ringGeo = new THREE.RingGeometry(TILE_SIZE * 0.46, TILE_SIZE * 0.53, 4);
@@ -5737,7 +5756,7 @@ function sync3DBoardOwnershipAndBuildings() {
     const owner = S.own[idx];
     if (ring) {
       ring.visible = owner !== undefined;
-      if (owner !== undefined) ring.material.color.set(PC[owner % PC.length]);
+      if (owner !== undefined) ring.material.color.set(pcol(owner));
     }
 
     const h = S.h[idx] || 0;
@@ -5891,7 +5910,7 @@ function animate() {
     if (t >= 1) {
       SFX.hop(hopAnim.stepIdx);
       const isLast = hopAnim.stepIdx === hopAnim.path.length - 1;
-      spawn3DRipple(toIdx, PC[hopAnim.pid % PC.length], isLast);
+      spawn3DRipple(toIdx, pcol(hopAnim.pid), isLast);
       if (hopAnim.dir > 0 && toIdx === 0 && !isLast) {
         spawnDelta(0, 200);
         SFX.chime();
@@ -6072,13 +6091,107 @@ function emojiSprite(e) {
   return s;
 }
 
+
+const PALETTE = ['#a855f7', '#38bdf8', '#f59e0b', '#f472b6', '#22c55e', '#ef4444', '#14b8a6', '#eab308'];
+let selectedColor = (() => { try { const c = localStorage.getItem('flixpoly_color'); if (/^#[0-9a-f]{6}$/i.test(c)) return c; } catch (e) {} return PALETTE[0]; })();
+let tileModels = [];
+function sanitizeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : ''; }
+function pcol(i) { return (S && S.p && S.p[i] && S.p[i].color) || PC[i % PC.length]; }
+function fixColors(arr) {
+  const used = new Set();
+  arr.forEach(p => {
+    if (!sanitizeColor(p.color) || used.has(p.color.toLowerCase())) p.color = PALETTE.find(c => !used.has(c)) || '#a855f7';
+    used.add(p.color.toLowerCase());
+  });
+}
+function renderColorRow() {
+  const row = $('colorRow');
+  row.innerHTML = '<span class="field-label" style="margin:0">Renk</span>' + PALETTE.map(c => `<button type="button" class="color-dot${c === selectedColor ? ' active' : ''}" data-c="${c}" style="background:${c};color:${c}"></button>`).join('') + `<input type="color" id="colorCustom" value="${selectedColor}" title="Özel renk">`;
+  $('mainPawnPreview').style.color = selectedColor;
+}
+function setColor(c) {
+  if (!sanitizeColor(c)) return;
+  selectedColor = c;
+  try { localStorage.setItem('flixpoly_color', c); } catch (e) {}
+  renderColorRow();
+}
+
+function makeTileModel(type) {
+  const g = new THREE.Group();
+  const S3 = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.35, metalness: 0.4 }, o));
+  const E = (c, i = 1.3) => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: c, emissiveIntensity: i });
+  const dark = S3('#1b1230', { metalness: 0.7 }), gold = S3('#fbbf24', { metalness: 0.9, roughness: 0.2 }), white = S3('#f8fafc', { metalness: 0.1, roughness: 0.5 });
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  const Cyl = (a, b, h, s = 24) => new THREE.CylinderGeometry(a, b, h, s), Box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  if (type === 'start') {
+    add(Cyl(0.2, 0.24, 0.05, 32), dark, 0, 0.025, 0); add(Cyl(0.018, 0.018, 0.8, 12), gold, -0.12, 0.45, 0);
+    add(new THREE.SphereGeometry(0.035, 12, 12), gold, -0.12, 0.87, 0);
+    const fl = add(new THREE.PlaneGeometry(0.46, 0.28, 12, 2), S3('#22c55e', { side: THREE.DoubleSide, emissive: '#16a34a', emissiveIntensity: 0.4, metalness: 0 }), 0.11, 0.68, 0);
+    fl.userData.ox = Array.from(fl.geometry.attributes.position.array); g.userData.flag = fl;
+  } else if (type === 'jail') {
+    add(Box(0.56, 0.04, 0.44), dark, 0, 0.02, 0); add(Box(0.56, 0.04, 0.44), dark, 0, 0.58, 0);
+    for (let i = 0; i < 6; i++) { const x = -0.24 + i * 0.096; add(Cyl(0.014, 0.014, 0.54, 8), dark, x, 0.3, 0.2); add(Cyl(0.014, 0.014, 0.54, 8), dark, x, 0.3, -0.2); }
+    [-0.26, 0.26].forEach(x => [-0.1, 0, 0.1].forEach(z => add(Cyl(0.014, 0.014, 0.54, 8), dark, x, 0.3, z)));
+    add(new THREE.SphereGeometry(0.05, 12, 12), E('#f97316'), 0, 0.64, 0);
+  } else if (type === 'gojail') {
+    add(Box(0.6, 0.14, 0.28), white, 0, 0.17, 0); add(Box(0.3, 0.12, 0.26), dark, -0.02, 0.29, 0);
+    add(Box(0.07, 0.05, 0.1), E('#ef4444', 1.6), 0, 0.37, -0.06); add(Box(0.07, 0.05, 0.1), E('#3b82f6', 1.6), 0, 0.37, 0.06);
+    [[0.2, 0.15], [0.2, -0.15], [-0.2, 0.15], [-0.2, -0.15]].forEach(q => add(Cyl(0.065, 0.065, 0.05, 16), dark, q[0], 0.08, q[1]).rotation.x = Math.PI / 2);
+  } else if (type === 'travel') {
+    const pl = new THREE.Group(); g.add(pl);
+    const a2 = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; pl.add(o); return o; };
+    a2(Cyl(0.07, 0.07, 0.55, 20), white, 0, 0, 0).rotation.z = Math.PI / 2; a2(new THREE.SphereGeometry(0.07, 16, 12), white, 0.275, 0, 0);
+    a2(new THREE.ConeGeometry(0.07, 0.16, 20), white, -0.34, 0, 0).rotation.z = Math.PI / 2;
+    a2(Box(0.16, 0.015, 0.66), white, 0.02, -0.02, 0); a2(Box(0.07, 0.16, 0.015), S3('#38bdf8'), -0.27, 0.09, 0); a2(Box(0.08, 0.012, 0.24), white, -0.27, 0.0, 0);
+    [-0.2, 0.2].forEach(z => a2(Cyl(0.03, 0.03, 0.12, 12), dark, 0.05, -0.06, z).rotation.z = Math.PI / 2);
+    a2(new THREE.SphereGeometry(0.04, 12, 10), E('#38bdf8'), 0.24, 0.04, 0);
+    pl.position.y = 0.42; pl.rotation.z = 0.12; g.userData.plane = pl;
+    add(Cyl(0.2, 0.2, 0.02, 32), E('#38bdf8', 0.7), 0, 0.01, 0);
+  } else if (type === 'luck') {
+    const pts = [[-0.11, 0.44], [-0.11, 0.54], [-0.03, 0.62], [0.07, 0.6], [0.12, 0.5], [0.08, 0.4], [0, 0.32], [0, 0.24]].map(q => new THREE.Vector3(q[0], q[1], 0));
+    const q = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.04, 12, false), E('#c084fc', 1.1));
+    add(new THREE.SphereGeometry(0.05, 16, 12), E('#fbbf24', 1.2), 0, 0.12, 0); add(Cyl(0.2, 0.2, 0.02, 32), E('#a855f7', 0.7), 0, 0.01, 0);
+    g.userData.spin = 1;
+  } else if (type === 'tax') {
+    add(Box(0.58, 0.05, 0.38), white, 0, 0.025, 0); add(Box(0.5, 0.05, 0.3), white, 0, 0.075, 0);
+    [-0.18, -0.06, 0.06, 0.18].forEach(x => add(Cyl(0.035, 0.035, 0.3, 16), white, x, 0.25, 0));
+    add(Box(0.54, 0.04, 0.32), white, 0, 0.42, 0);
+    const s = new THREE.Shape(); s.moveTo(-0.28, 0); s.lineTo(0.28, 0); s.lineTo(0, 0.16); s.closePath();
+    const r = add(new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }), S3('#fb7185', { metalness: 0.2 }), 0, 0.44, -0.15);
+    add(Cyl(0.05, 0.05, 0.015, 24), gold, 0, 0.6, 0).rotation.x = Math.PI / 2;
+  } else if (type === 'resort') {
+    add(Cyl(0.3, 0.32, 0.04, 40), S3('#fde68a', { metalness: 0, roughness: 0.9 }), 0, 0.02, 0);
+    for (let i = 0; i < 6; i++) add(Cyl(0.026 - i * 0.002, 0.032 - i * 0.002, 0.15, 10), S3('#92400e', { metalness: 0 }), i * 0.022 - 0.06, 0.1 + i * 0.12, 0).rotation.z = -0.15;
+    for (let i = 0; i < 6; i++) {
+      const pv = new THREE.Group(); pv.position.set(0.07, 0.76, 0); pv.rotation.y = i / 6 * Math.PI * 2; g.add(pv);
+      const lf = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.36, 6), S3('#22c55e', { metalness: 0, roughness: 0.6 }));
+      lf.position.x = 0.16; lf.rotation.z = -Math.PI / 2 - 0.35; lf.scale.z = 0.3; lf.castShadow = true; pv.add(lf);
+    }
+    add(new THREE.SphereGeometry(0.03, 8, 8), S3('#78350f'), 0.1, 0.72, 0.03); add(new THREE.SphereGeometry(0.03, 8, 8), S3('#78350f'), 0.06, 0.72, -0.04);
+  } else return null;
+  return g;
+}
+
+function tickModels(dt, el) {
+  tileModels.forEach(m => {
+    if (m.userData.spin) m.rotation.y += dt * 1.3;
+    if (m.userData.plane) { m.userData.plane.position.y = 0.42 + Math.sin(el * 2) * 0.04; m.userData.plane.rotation.y = Math.sin(el * 0.8) * 0.4; }
+    const f = m.userData.flag;
+    if (f) {
+      const pos = f.geometry.attributes.position, o = f.userData.ox;
+      for (let i = 0; i < pos.count; i++) { const w = (o[i * 3] + 0.23) / 0.46; pos.setZ(i, Math.sin(w * 6 - el * 5) * 0.06 * w); }
+      pos.needsUpdate = true;
+    }
+  });
+}
+
 function rebuild3DPawns() {
   pawnMeshes.forEach(m => m && scene && scene.remove(m));
   pawnMeshes = [];
   if (!S || !scene) return;
   S.p.forEach((p, idx) => {
     const pw = p.pawn || {};
-    const m = create3DPawn(pw.type === 'svg' ? pw.id : 'pawn', PC[idx % PC.length]);
+    const m = create3DPawn(pw.type === 'svg' ? pw.id : 'pawn', pcol(idx));
     if (pw.type === 'emoji' && pw.val) { const s = emojiSprite(pw.val); s.position.y = m.userData.top + 0.35; m.add(s); m.userData.top += 0.5; }
     scene.add(m);
     pawnMeshes.push(m);
@@ -6130,7 +6243,8 @@ function show3DBubble(pid, text) {
   setTimeout(() => { if (mesh.userData.bub === spr) { mesh.remove(spr); mesh.userData.bub = null; } }, 3800);
 }
 
-function tickBubbles(dt) {
+function tickBubbles(dt, elapsed) {
+  tickModels(dt, elapsed);
   for (let i = bubbles3D.length - 1; i >= 0; i--) {
     const b = bubbles3D[i]; b.age += dt;
     if (!b.spr.parent) { bubbles3D.splice(i, 1); continue; }
@@ -6178,6 +6292,17 @@ window.onload = function () {
   bindEvents();
   const roomFromUrl = new URLSearchParams(location.search).get('oda');
   if (roomFromUrl) $('codeInput').value = roomFromUrl;
+  renderColorRow();
+  $('colorRow').onclick = e => { const b = e.target.closest('[data-c]'); if (b) setColor(b.dataset.c); };
+  $('colorRow').oninput = e => { if (e.target.id === 'colorCustom') setColor(e.target.value); };
+  $('chatMin').onclick = () => { const m = $('sideBottom').classList.toggle('min'); $('chatMin').textContent = m ? '▢' : '—'; };
+  $('navBack').onclick = e => {
+    if ($('gameView').hidden) return;
+    e.preventDefault();
+    if (S && !S.winner && !confirm('Oyundan çıkıp Flixpoly menüsüne dönülsün mü?')) return;
+    if (history.state && history.state.fx) history.back(); else returnToLobby();
+  };
+  addEventListener('popstate', () => { if (!$('gameView').hidden) returnToLobby(); });
   $('viewToggle').onclick = () => setView(!v3d);
   try { if (localStorage.getItem('flixpoly_view') === '3d') setView(true); } catch (e) {}
 };
