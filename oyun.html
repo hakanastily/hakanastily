@@ -1,0 +1,4645 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mülk Kralı — hakanastily.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --glass-bg: rgba(16, 12, 26, 0.58);
+    --glass-tile: rgba(18, 13, 30, 0.74);
+    --glass-border: rgba(255, 255, 255, 0.085);
+    --border-hover: rgba(var(--accent-rgb), 0.45);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --mint: #6ee7b7;
+    --rose: #fda4af;
+    --radius-xl: 22px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.35s ease;
+  }
+
+  /* Ambient Liquid Orbs */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(115px);
+    will-change: transform;
+    transition: background-color 0.45s ease;
+  }
+  .blob-1 {
+    width: 540px;
+    height: 540px;
+    background: var(--accent);
+    opacity: 0.2;
+    top: -150px;
+    left: -130px;
+    animation: driftA 24s ease-in-out infinite alternate;
+  }
+  .blob-2 {
+    width: 500px;
+    height: 500px;
+    background: var(--accent2);
+    opacity: 0.14;
+    bottom: -170px;
+    right: -110px;
+    animation: driftB 28s ease-in-out infinite alternate;
+  }
+  @keyframes driftA {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(65px, 42px) scale(1.1); }
+  }
+  @keyframes driftB {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-55px, -48px) scale(1.12); }
+  }
+
+  /* Dark Liquid Glass Surface */
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--specular);
+    transition: background-color 0.35s ease, border-color 0.35s ease;
+  }
+
+  /* Top Navigation Header (Visible in Lobby & Game) */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 56px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(var(--bg-rgb), 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: background-color 0.35s ease;
+  }
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-back:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .nav-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    color: var(--accent2);
+    user-select: none;
+  }
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--muted);
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--specular);
+    transition: all 0.2s;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.16);
+    transform: translateY(-1px);
+  }
+  .icon-btn.active {
+    color: var(--accent2);
+    border-color: rgba(var(--accent-rgb), 0.6);
+    background: rgba(var(--accent-rgb), 0.22);
+  }
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Liquid Glass Buttons */
+  .btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 11px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--specular);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, background 0.2s, box-shadow 0.25s, opacity 0.2s;
+    user-select: none;
+  }
+  .btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.55s ease;
+    pointer-events: none;
+  }
+  .btn:hover:not(:disabled)::after { left: 160%; }
+  .btn:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.16);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.88), rgba(var(--accent2-rgb), 0.65));
+    border-color: rgba(var(--accent2-rgb), 0.5);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.35), var(--specular);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 1), rgba(var(--accent2-rgb), 0.82));
+    border-color: rgba(var(--accent2-rgb), 0.75);
+    box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.48), var(--specular);
+  }
+  .btn-aura:not(:disabled) {
+    animation: auraPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes auraPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.42), var(--specular); }
+    50% { box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0), var(--specular); }
+  }
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(253, 164, 175, 0.3);
+    color: var(--rose);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.28);
+    border-color: rgba(253, 164, 175, 0.55);
+  }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: rgba(var(--bg-rgb), 0.72);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input::placeholder { color: rgba(148, 163, 184, 0.55); }
+  .input:focus {
+    border-color: rgba(var(--accent-rgb), 0.65);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
+  }
+
+  /* ==================== THEME CUSTOMIZER POPOVER ==================== */
+  #themePopover {
+    position: fixed;
+    top: 66px;
+    right: 18px;
+    width: 310px;
+    max-width: calc(100vw - 36px);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    z-index: 60;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #themePopover.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .theme-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .theme-head h3 {
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .theme-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 11px;
+    background: rgba(var(--bg-rgb), 0.7);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 14px;
+  }
+  .theme-tab {
+    padding: 7px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .theme-tab.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: rgba(var(--accent-rgb), 0.45);
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 8px;
+  }
+  .color-row label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .color-pick-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hex-code {
+    font-size: 0.72rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+  }
+  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-input::-webkit-color-swatch { border: none; border-radius: 7px; }
+
+  .preset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px 0;
+    padding: 0 2px;
+  }
+  .preset-dots {
+    display: flex;
+    gap: 8px;
+  }
+  .preset-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.2s;
+  }
+  .preset-dot:hover {
+    transform: scale(1.16);
+    border-color: #fff;
+  }
+
+  /* ==================== VIEW TRANSITIONS ==================== */
+  .view {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px;
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .view[hidden] { display: none; }
+  .view.leaving { opacity: 0; transform: scale(0.97); }
+  .view.entering { animation: viewEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes viewEnter {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ==================== LOBBY ==================== */
+  .lobby-card {
+    width: 100%;
+    max-width: 410px;
+    border-radius: var(--radius-xl);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .lobby-head { text-align: center; }
+  .lobby-title {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    text-shadow: 0 0 32px rgba(var(--accent-rgb), 0.5);
+  }
+  .lobby-sub {
+    margin-top: 5px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* Name + Pawn Picker Row */
+  .name-pawn-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .pawn-trigger {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: rgba(var(--bg-rgb), 0.72);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pawn-trigger:hover {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.16);
+  }
+  .pawn-preview-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), 0.18);
+    border: 1.5px solid rgba(var(--accent2-rgb), 0.65);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: var(--text);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.3);
+  }
+  .pawn-preview-circle svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Sliding Pill Segmented Control */
+  .seg-control {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+    border-radius: 13px;
+    background: rgba(var(--bg-rgb), 0.72);
+    border: 1px solid var(--glass-border);
+  }
+  .seg-pill {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: rgba(var(--accent-rgb), 0.24);
+    border: 1px solid rgba(var(--accent-rgb), 0.48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    padding: 8px 4px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .seg-btn.active { color: var(--text); }
+
+  .mode-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mode-panel.active {
+    display: flex;
+    animation: fadeOnly 0.25s ease;
+  }
+  @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+
+  .field-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .pill-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pill-opt {
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill-opt.active {
+    color: var(--text);
+    border-color: rgba(var(--accent-rgb), 0.55);
+    background: rgba(var(--accent-rgb), 0.2);
+  }
+  .timer-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .timer-pill {
+    padding: 7px 4px;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .timer-pill.active {
+    color: var(--text);
+    border-color: rgba(var(--accent-rgb), 0.6);
+    background: rgba(var(--accent-rgb), 0.22);
+  }
+  .custom-timer-row {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .custom-timer-row.show { display: flex; }
+
+  /* Turn Timer Bar & Pill */
+  .timer-box {
+    width: 100%;
+    max-width: 220px;
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 3;
+  }
+  .timer-box.show { display: flex; }
+  .timer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-sec {
+    color: var(--text);
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+  }
+  .timer-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .timer-bar-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.14s linear, background-color 0.25s;
+  }
+  .timer-box.urgent .timer-sec,
+  .popup-timer-badge.urgent {
+    color: var(--rose);
+    background: rgba(244, 63, 94, 0.22);
+    border-color: rgba(253, 164, 175, 0.55);
+    animation: timerPulse 0.75s ease-in-out infinite;
+  }
+  .timer-box.urgent .timer-bar-fill {
+    background: linear-gradient(90deg, #f59e0b, #f43f5e);
+  }
+  @keyframes timerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .popup-timer-badge {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    color: var(--text);
+  }
+  .popup-timer-badge.show { display: inline-flex; }
+
+  /* Interactive Action Popups (Şans / Vergi / Satın Al) */
+  .action-modal-box {
+    width: 100%;
+    max-width: 380px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .action-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px 10px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .action-tag {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .action-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 3D Flip Luck Card */
+  .luck-scene {
+    perspective: 900px;
+    width: 100%;
+    height: 176px;
+    cursor: pointer;
+  }
+  .luck-card-3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .luck-card-3d.flipped { transform: rotateY(180deg); }
+  .luck-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px;
+    border: 1px solid rgba(var(--accent2-rgb), 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  .luck-front {
+    background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.32), rgba(var(--bg-rgb), 0.92));
+    gap: 8px;
+  }
+  .luck-front-icon {
+    font-size: 2.4rem;
+    color: var(--accent2);
+    text-shadow: 0 0 24px rgba(var(--accent-rgb), 0.7);
+  }
+  .luck-back {
+    background: rgba(var(--bg-rgb), 0.94);
+    transform: rotateY(180deg);
+    gap: 10px;
+  }
+
+  /* Tax & Buy Balance Preview */
+  .tax-hero {
+    text-align: center;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(244, 63, 94, 0.1);
+    border: 1px solid rgba(253, 164, 175, 0.25);
+  }
+  .tax-amount {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--rose);
+    font-variant-numeric: tabular-nums;
+  }
+  .balance-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .balance-preview b { color: var(--text); }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.74rem;
+    color: rgba(148, 163, 184, 0.55);
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  #msg {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--rose);
+    min-height: 16px;
+  }
+
+  /* ==================== PAWN PICKER MODAL ==================== */
+  .pawn-modal-box {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86vh;
+    border-radius: var(--radius-xl);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pawn-modal-head {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pawn-modal-body {
+    padding: 14px 18px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .svg-pawn-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 420px) {
+    .svg-pawn-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+  .svg-pawn-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 6px;
+    border-radius: 13px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .svg-pawn-card:hover {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.14);
+    transform: translateY(-2px);
+  }
+  .svg-pawn-card.selected {
+    border-color: var(--accent2);
+    background: rgba(var(--accent-rgb), 0.26);
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.32);
+  }
+  .svg-pawn-card svg {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 0 6px rgba(var(--accent2-rgb), 0.45));
+  }
+  .svg-pawn-card span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+  }
+  .svg-pawn-card.selected span { color: var(--text); }
+
+  .emoji-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .emoji-cat-btn {
+    padding: 5px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .emoji-cat-btn.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+  .emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    gap: 6px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 4px 2px;
+  }
+  .emoji-btn {
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 1.35rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s, border-color 0.18s;
+  }
+  .emoji-btn:hover {
+    transform: scale(1.2);
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: rgba(var(--accent2-rgb), 0.45);
+    z-index: 2;
+  }
+  .emoji-btn.selected {
+    background: rgba(var(--accent-rgb), 0.32);
+    border-color: var(--accent2);
+  }
+
+  /* ==================== GAME VIEW ==================== */
+  #gameView {
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-frame {
+    position: relative;
+    width: min(92vw, 82vh, 720px);
+    aspect-ratio: 1;
+    border-radius: var(--radius-xl);
+    padding: 8px;
+    flex-shrink: 0;
+  }
+
+  #board {
+    position: relative;
+    display: grid;
+    grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Board Tiles */
+  .sq {
+    position: relative;
+    background: var(--glass-tile);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+    padding: 0 2px 4px;
+    user-select: none;
+    min-width: 0;
+    transition: border-color 0.22s, transform 0.2s, box-shadow 0.25s;
+  }
+  .sq.prop-tile { cursor: pointer; }
+  .sq.prop-tile:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    transform: translateY(-1px);
+    z-index: 4;
+  }
+  .sq.active-tile {
+    border-color: rgba(var(--accent-rgb), 0.85);
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.4);
+    z-index: 3;
+  }
+  .sq.buy-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.42) 50%, transparent 80%);
+    transform: translateX(-120%);
+    animation: tileSheen 0.75s ease forwards;
+    pointer-events: none;
+  }
+  @keyframes tileSheen {
+    to { transform: translateX(140%); }
+  }
+
+  .sq-bar {
+    width: 100%;
+    height: 3.5px;
+    flex-shrink: 0;
+  }
+  .sq-corner {
+    background: rgba(var(--bg-rgb), 0.72);
+    justify-content: center;
+    gap: 3px;
+    padding: 4px;
+  }
+  .sq-icon {
+    font-size: clamp(13px, 2.2vw, 20px);
+    line-height: 1;
+    opacity: 0.9;
+  }
+  .sq-name {
+    font-size: clamp(7px, 1.05vw, 10.5px);
+    font-weight: 600;
+    color: rgba(248, 250, 252, 0.92);
+    line-height: 1.15;
+    padding: 3px 2px 0;
+    word-break: break-word;
+  }
+  .sq-houses {
+    display: flex;
+    gap: 1px;
+    align-items: center;
+    justify-content: center;
+    min-height: 12px;
+    font-size: clamp(7px, 1.1vw, 11px);
+    line-height: 1;
+  }
+  .house-pop {
+    display: inline-block;
+    animation: elasticPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes elasticPop {
+    0% { transform: scale(0) translateY(6px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .sq-price {
+    font-size: clamp(6.5px, 0.95vw, 9.5px);
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Center Board Area */
+  #mid {
+    grid-area: 2 / 2 / 8 / 8;
+    border-radius: 15px;
+    background: radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--bg-rgb), 0.7) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    gap: 16px;
+    padding: 16px;
+  }
+  .mid-mark {
+    position: absolute;
+    font-size: clamp(1.3rem, 3.2vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: rgba(255, 255, 255, 0.025);
+    pointer-events: none;
+    user-select: none;
+  }
+  .turn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.76);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--specular);
+    font-size: clamp(0.75rem, 1.3vw, 0.86rem);
+    font-weight: 600;
+    z-index: 2;
+  }
+  .turn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  /* 3D Dark Liquid-Glass Dice */
+  .dice-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 3vw, 28px);
+    perspective: 750px;
+    height: 74px;
+    z-index: 2;
+    position: relative;
+  }
+  .die-wrap {
+    width: 52px;
+    height: 52px;
+    position: relative;
+  }
+  .die-wrap::after {
+    content: '';
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -14px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    filter: blur(5px);
+  }
+  .die-wrap.bouncing {
+    animation: dieSpring 0.68s cubic-bezier(0.28, 0.84, 0.42, 1);
+  }
+  @keyframes dieSpring {
+    0% { transform: translateY(0) scale(1); }
+    32% { transform: translateY(-24px) scale(1.08); }
+    66% { transform: translateY(2px) scale(0.95); }
+    84% { transform: translateY(-5px) scale(1.02); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .die {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.78s cubic-bezier(0.18, 0.92, 0.24, 1.04);
+  }
+  .face {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(36, 26, 62, 0.92), rgba(14, 10, 26, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 14px rgba(var(--accent-rgb), 0.28);
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 7px;
+    gap: 2px;
+    backface-visibility: hidden;
+  }
+  .pip {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #f8fafc;
+    box-shadow: 0 0 6px rgba(248, 250, 252, 0.75);
+  }
+  .pip.accent {
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+  .face-1 { transform: rotateY(0deg) translateZ(26px); }
+  .face-2 { transform: rotateY(90deg) translateZ(26px); }
+  .face-3 { transform: rotateX(90deg) translateZ(26px); }
+  .face-4 { transform: rotateX(-90deg) translateZ(26px); }
+  .face-5 { transform: rotateY(-90deg) translateZ(26px); }
+  .face-6 { transform: rotateY(180deg) translateZ(26px); }
+
+  .doubles-badge {
+    position: absolute;
+    bottom: 20px;
+    padding: 5px 14px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.25);
+    border: 1px solid rgba(var(--accent2-rgb), 0.6);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.45);
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 4;
+  }
+  .doubles-badge.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* 3D Flip-In Şans / Event Card */
+  #eventCard {
+    position: absolute;
+    inset: 16px;
+    border-radius: 16px;
+    background: rgba(var(--bg-rgb), 0.92);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), var(--specular);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 8px;
+    z-index: 15;
+    opacity: 0;
+    transform: perspective(700px) rotateY(-75deg) scale(0.88);
+    pointer-events: none;
+    transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #eventCard.show {
+    opacity: 1;
+    transform: perspective(700px) rotateY(0deg) scale(1);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .ev-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .ev-title { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+  .ev-desc { font-size: 0.84rem; color: var(--muted); max-width: 240px; }
+  .ev-val {
+    margin-top: 4px;
+    padding: 4px 14px;
+    border-radius: 99px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .ev-val.pos { background: rgba(110, 231, 183, 0.14); color: var(--mint); border: 1px solid rgba(110, 231, 183, 0.35); }
+  .ev-val.neg { background: rgba(253, 164, 175, 0.14); color: var(--rose); border: 1px solid rgba(253, 164, 175, 0.35); }
+
+  /* Floating Token & FX Overlay Layer */
+  #fxLayer {
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .p-token {
+    position: absolute;
+    width: clamp(22px, 3.3vw, 30px);
+    height: clamp(22px, 3.3vw, 30px);
+    border-radius: 50%;
+    background: rgba(15, 11, 26, 0.86);
+    backdrop-filter: blur(8px);
+    border: 2px solid currentColor;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 10px currentColor;
+    transform: translate(-50%, -50%);
+    transition: left 0.16s cubic-bezier(0.22, 1, 0.36, 1), top 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(12px, 1.8vw, 16px);
+    line-height: 1;
+    will-change: left, top, transform;
+  }
+  .p-token svg {
+    width: 64%;
+    height: 64%;
+    color: #fff;
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+  .p-token.active-turn {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 0 18px currentColor;
+    z-index: 12;
+  }
+  .p-token.hopping {
+    animation: hopArc 0.16s cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+  @keyframes hopArc {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -95%) scale(1.22); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .tile-ripple {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(var(--accent-rgb), 0.78);
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.9;
+    animation: rippleOut 0.45s ease-out forwards;
+    pointer-events: none;
+  }
+  .tile-ripple.shock {
+    border-width: 2px;
+    border-color: var(--accent2);
+    animation: shockOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes rippleOut {
+    to { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+  }
+  @keyframes shockOut {
+    to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+  }
+
+  .delta-pill {
+    position: absolute;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(10px);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 25;
+    white-space: nowrap;
+    animation: floatDelta 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .delta-pill.pos {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(110, 231, 183, 0.5);
+    color: var(--mint);
+  }
+  .delta-pill.neg {
+    background: rgba(244, 63, 94, 0.22);
+    border: 1px solid rgba(253, 164, 175, 0.5);
+    color: var(--rose);
+  }
+  @keyframes floatDelta {
+    0% { opacity: 0; transform: translate(-50%, -10%) scale(0.8); }
+    18% { opacity: 1; transform: translate(-50%, -60%) scale(1.04); }
+    100% { opacity: 0; transform: translate(-50%, -175%) scale(0.96); }
+  }
+
+  /* ==================== SIDEBAR ==================== */
+  #side {
+    width: 325px;
+    max-width: 92vw;
+    height: min(82vh, 720px);
+    border-radius: var(--radius-xl);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #sideMain {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #sideBottom {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 185px;
+    overflow: hidden;
+  }
+  .room-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .room-bar b { color: var(--text); letter-spacing: 0.06em; }
+
+  .players-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .p-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.25s;
+  }
+  .p-card.active {
+    background: rgba(var(--accent-rgb), 0.14);
+    border-color: rgba(var(--accent-rgb), 0.55);
+    box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.18), var(--specular);
+  }
+  .p-card:hover,
+  .p-card.wallet-active {
+    z-index: 25;
+  }
+  .p-card.out { opacity: 0.35; }
+  .p-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .p-badge-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    background: rgba(var(--bg-rgb), 0.7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .p-badge-icon svg { width: 14px; height: 14px; color: #fff; }
+  .p-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-turn-tag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.28);
+    color: var(--accent2);
+    letter-spacing: 0.04em;
+  }
+  .p-money {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .p-money.neg { color: var(--rose); }
+
+  .p-right {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+
+  /* Interactive 3D Liquid Glass Wallet */
+  .wallet-wrap {
+    position: relative;
+    width: 42px;
+    height: 28px;
+    cursor: pointer;
+    perspective: 260px;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .wallet-wrap.wallet-bump {
+    animation: walletBump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes walletBump {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.16) translateY(-2px); }
+    100% { transform: scale(1); }
+  }
+
+  .w-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px 6px 8px 8px;
+    background: linear-gradient(155deg, rgba(38, 28, 60, 0.96), rgba(14, 10, 24, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.45);
+    z-index: 1;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  .wallet-wrap.mine .w-back {
+    border-color: rgba(var(--accent2-rgb), 0.4);
+  }
+  .wallet-wrap:hover .w-back,
+  .wallet-wrap.open .w-back {
+    border-color: rgba(var(--accent2-rgb), 0.72);
+    box-shadow: inset 0 6px 14px rgba(var(--accent-rgb), 0.42), 0 8px 20px rgba(0, 0, 0, 0.55);
+  }
+  .wallet-wrap.rich:hover .w-back,
+  .wallet-wrap.rich.open .w-back {
+    box-shadow: inset 0 6px 16px rgba(251, 191, 36, 0.35), 0 0 18px rgba(var(--accent-rgb), 0.4);
+  }
+  .wallet-wrap.empty:hover .w-back,
+  .wallet-wrap.empty.open .w-back {
+    border-color: rgba(253, 164, 175, 0.45);
+    box-shadow: inset 0 6px 14px rgba(244, 63, 94, 0.28), 0 6px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  .w-front {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    bottom: 0;
+    border-radius: 4px 4px 8px 8px;
+    background: linear-gradient(145deg, rgba(48, 34, 78, 0.92), rgba(20, 14, 34, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 8px rgba(0, 0, 0, 0.45);
+    transform-origin: bottom center;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4px;
+  }
+  .w-front::before {
+    content: '';
+    position: absolute;
+    inset: 2.5px;
+    border-radius: 3px 3px 6px 6px;
+    border: 1px dashed rgba(255, 255, 255, 0.13);
+    pointer-events: none;
+  }
+  .wallet-wrap.mine .w-front {
+    background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.42), rgba(18, 13, 30, 0.96));
+    border-color: rgba(var(--accent2-rgb), 0.48);
+  }
+  .wallet-wrap:hover .w-front,
+  .wallet-wrap.open .w-front {
+    transform: rotateX(-38deg) translateY(2px);
+    border-color: rgba(var(--accent2-rgb), 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 16px rgba(0, 0, 0, 0.55);
+  }
+
+  .w-clasp {
+    position: relative;
+    width: 11px;
+    height: 8px;
+    border-radius: 4px 2px 2px 4px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(var(--accent-rgb), 0.55));
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .w-clasp::after {
+    content: '';
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fef08a;
+    box-shadow: 0 0 5px #fde047;
+  }
+  .wallet-wrap:hover .w-clasp,
+  .wallet-wrap.open .w-clasp {
+    transform: translateX(3px) rotate(14deg);
+  }
+
+  /* Banknotes Fanned Inside Wallet */
+  .w-bills {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .w-bill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 24px;
+    height: 38px;
+    border-radius: 4px;
+    transform-origin: bottom center;
+    transform: translateX(-50%) translateY(calc(var(--peek, 2px) * -1)) rotate(var(--rest-rot, 0deg)) scale(0.72);
+    opacity: 0.78;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14), 0 3px 10px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 2px;
+    color: #fff;
+    transition: transform 0.44s cubic-bezier(0.34, 1.48, 0.64, 1) var(--delay, 0s), opacity 0.24s ease var(--delay, 0s);
+    will-change: transform, opacity;
+  }
+  .w-bill b {
+    font-size: 0.46rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .w-bill i {
+    font-style: normal;
+    font-size: 0.56rem;
+    font-weight: 800;
+    opacity: 0.45;
+    margin-top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .w-bill.d-200 { background: linear-gradient(160deg, #a855f7, #581c87); border-color: #e9d5ff; }
+  .w-bill.d-100 { background: linear-gradient(160deg, #38bdf8, #0369a1); border-color: #bae6fd; }
+  .w-bill.d-50  { background: linear-gradient(160deg, #f59e0b, #92400e); border-color: #fde68a; }
+  .w-bill.d-20  { background: linear-gradient(160deg, #10b981, #065f46); border-color: #a7f3d0; }
+  .w-bill.d-10  { background: linear-gradient(160deg, #fb7185, #9f1239); border-color: #fecdd3; }
+
+  .wallet-wrap:hover .w-bill,
+  .wallet-wrap.open .w-bill {
+    transform: translateX(-50%) translateY(var(--open-y, -26px)) rotate(var(--open-rot, 0deg)) scale(1);
+    opacity: 1;
+  }
+
+  /* Golden Coins Peeking Out */
+  .w-coins {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .w-coin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 62%, #854d0e);
+    border: 1px solid #fef9c3;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 8px rgba(250, 204, 21, 0.45);
+    color: #713f12;
+    font-size: 0.5rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0;
+    transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) var(--cd, 0.08s), opacity 0.25s ease var(--cd, 0.08s);
+  }
+  .wallet-wrap:hover .w-coin,
+  .wallet-wrap.open .w-coin {
+    transform: translate(calc(-50% + var(--cx, 0px)), calc(-50% + var(--cy, -18px))) scale(1);
+    opacity: 1;
+  }
+
+  /* Empty / Debt Wallet State */
+  .w-empty {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%) translateY(4px) scale(0.75);
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(244, 63, 94, 0.2);
+    border: 1px solid rgba(253, 164, 175, 0.45);
+    color: var(--rose);
+    font-size: 0.62rem;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+    transition: transform 0.35s cubic-bezier(0.34, 1.48, 0.64, 1), opacity 0.25s ease;
+  }
+  .wallet-wrap:hover .w-empty,
+  .wallet-wrap.open .w-empty {
+    transform: translateX(-50%) translateY(-24px) scale(1);
+    opacity: 1;
+  }
+
+  /* Floating Micro Summary Above Opened Wallet */
+  .w-badge {
+    position: absolute;
+    left: 50%;
+    bottom: 68px;
+    transform: translateX(-50%) translateY(6px) scale(0.88);
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.94);
+    border: 1px solid rgba(var(--accent2-rgb), 0.45);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+    font-size: 0.64rem;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0.22s ease 0.08s;
+  }
+  .wallet-wrap:hover .w-badge,
+  .wallet-wrap.open .w-badge {
+    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .actions-grid .span-2 { grid-column: span 2; }
+  .debt-note {
+    grid-column: span 2;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(253, 164, 175, 0.28);
+    color: var(--rose);
+    font-size: 0.74rem;
+    text-align: center;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 2px;
+    user-select: none;
+  }
+  .props-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 82px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .prop-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--glass-border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .prop-chip:hover {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.14);
+  }
+  .chip-bar {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .chip-act {
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chip-act:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.5); }
+  .chip-act:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  .log-wrap {
+    flex: 1;
+    min-height: 90px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 3px;
+    mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  }
+  .log-wrap[hidden] { display: none; }
+  .log-wrap::-webkit-scrollbar, .props-chips::-webkit-scrollbar, .emoji-grid::-webkit-scrollbar, .chat-list::-webkit-scrollbar { width: 4px; }
+  .log-wrap::-webkit-scrollbar-thumb, .props-chips::-webkit-scrollbar-thumb, .emoji-grid::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 99px;
+  }
+  .log-line {
+    font-size: 0.74rem;
+    line-height: 1.38;
+    color: var(--muted);
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 2px solid rgba(var(--accent-rgb), 0.4);
+  }
+  .log-line.good { color: #d1fae5; border-left-color: var(--mint); }
+  .log-line.bad { color: #ffe4e6; border-left-color: var(--rose); }
+
+  /* ==================== REAL-TIME ROOM CHAT ==================== */
+  .feed-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(var(--bg-rgb), 0.68);
+    border: 1px solid var(--glass-border);
+    flex-shrink: 0;
+  }
+  .feed-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .feed-tab.active {
+    color: var(--text);
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: rgba(var(--accent-rgb), 0.45);
+  }
+  .unread-badge {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.64rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7);
+    animation: elasticPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .unread-badge[hidden] { display: none; }
+
+  .chat-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .chat-pane[hidden] { display: none; }
+  .chat-list {
+    flex: 1;
+    min-height: 85px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 3px 4px 1px;
+  }
+  .chat-empty {
+    margin: auto;
+    text-align: center;
+    font-size: 0.74rem;
+    color: rgba(148, 163, 184, 0.65);
+    padding: 14px 8px;
+  }
+  .chat-msg {
+    max-width: 88%;
+    align-self: flex-start;
+    padding: 6px 9px;
+    border-radius: 11px 11px 11px 4px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    word-break: break-word;
+  }
+  .chat-msg.mine {
+    align-self: flex-end;
+    border-radius: 11px 11px 4px 11px;
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: rgba(var(--accent2-rgb), 0.38);
+  }
+  .chat-msg.pop {
+    animation: chatPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes chatPop {
+    from { opacity: 0; transform: translateY(6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .chat-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.66rem;
+    line-height: 1.1;
+  }
+  .chat-author {
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-time {
+    color: rgba(148, 163, 184, 0.65);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .chat-text {
+    font-size: 0.77rem;
+    line-height: 1.35;
+    color: var(--text);
+  }
+  .chat-quick {
+    display: flex;
+    gap: 4px;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .q-emoji {
+    flex: 1;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.16s, background 0.18s, border-color 0.18s;
+  }
+  .q-emoji:hover {
+    transform: translateY(-2px) scale(1.08);
+    background: rgba(var(--accent-rgb), 0.2);
+    border-color: rgba(var(--accent2-rgb), 0.45);
+  }
+  .q-emoji:active { transform: scale(0.94); }
+  .chat-form {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .chat-input {
+    padding: 8px 11px;
+    font-size: 0.79rem;
+    border-radius: 10px;
+  }
+  .chat-send {
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .chat-speech {
+    position: absolute;
+    left: 12px;
+    top: -6px;
+    transform: translateY(-100%);
+    max-width: 210px;
+    padding: 4px 9px;
+    border-radius: 10px 10px 10px 3px;
+    background: rgba(var(--bg-rgb), 0.94);
+    border: 1px solid rgba(var(--accent2-rgb), 0.55);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 35;
+    animation: speechFloat 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes speechFloat {
+    0% { opacity: 0; transform: translateY(-70%) scale(0.9); }
+    12% { opacity: 1; transform: translateY(-105%) scale(1); }
+    82% { opacity: 1; transform: translateY(-105%) scale(1); }
+    100% { opacity: 0; transform: translateY(-125%) scale(0.96); }
+  }
+
+  /* ==================== MODALS & TOAST ==================== */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 10, 0.74);
+    backdrop-filter: blur(10px);
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal-box {
+    width: 100%;
+    max-width: 360px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    transform: scale(0.93) translateY(10px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-bg.open .modal-box { transform: scale(1) translateY(0); }
+
+  .deed-top {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--glass-border);
+    text-align: center;
+  }
+  .deed-bar { height: 4px; width: 100%; }
+  .deed-body {
+    padding: 16px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .deed-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    padding: 5px 8px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+  .deed-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .deed-row.hl {
+    background: rgba(var(--accent-rgb), 0.18);
+    border: 1px solid rgba(var(--accent-rgb), 0.4);
+    color: var(--text);
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(70px);
+    padding: 9px 18px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.92);
+    border: 1px solid rgba(var(--accent-rgb), 0.5);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), var(--specular);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    z-index: 95;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  #confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 80;
+  }
+
+  @media (max-width: 960px) {
+    #side {
+      width: min(92vw, 720px);
+      height: auto;
+    }
+    #sideBottom {
+      min-height: 230px;
+      max-height: 310px;
+    }
+    .log-wrap { max-height: 190px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+</div>
+
+<!-- ==================== TOP HEADER BAR ==================== -->
+<header class="topnav">
+  <div class="nav-left">
+    <a class="nav-back" href="https://www.hakanastily.com/">← hakanastily.com</a>
+    <span class="nav-badge">Mülk Kralı</span>
+  </div>
+  <div class="nav-right">
+    <button class="icon-btn" id="themeBtn" title="Tema">
+      <!-- Crisp SVG Paintbrush Icon (Fırça Logosu) -->
+      <svg viewBox="0 0 24 24">
+        <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+        <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+        <path d="M14.5 17.5 4.5 15"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="muteBtn" title="Sesi Aç/Kapat">🔊</button>
+    <button class="icon-btn" id="rulesBtn" title="Oyun Kuralları">?</button>
+  </div>
+</header>
+
+<!-- ==================== THEME CUSTOMIZER POPOVER ==================== -->
+<div id="themePopover" class="liquid-glass">
+  <div class="theme-head">
+    <h3>Tema Özelleştir</h3>
+    <button class="icon-btn" id="closeThemeBtn" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
+  </div>
+  <div class="theme-tabs">
+    <button class="theme-tab active" id="tabOrig" data-tmode="original">Orijinal</button>
+    <button class="theme-tab" id="tabCust" data-tmode="custom">Özelleştir</button>
+  </div>
+
+  <div id="themeOrigNote" style="font-size:0.76rem;color:var(--muted);line-height:1.45;padding:4px 2px;">
+    hakanastily.com varsayılan <b style="color:var(--text);">Dark Liquid Glass</b> teması aktif.
+  </div>
+
+  <div id="themeCustControls" style="display:none;">
+    <div class="color-row">
+      <label for="pickAccent">Ana Vurgu</label>
+      <div class="color-pick-wrap">
+        <span class="hex-code" id="hexAccent">#9333EA</span>
+        <input type="color" id="pickAccent" class="color-input" value="#9333ea">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickAccent2">İkincil Parlama</label>
+      <div class="color-pick-wrap">
+        <span class="hex-code" id="hexAccent2">#C084FC</span>
+        <input type="color" id="pickAccent2" class="color-input" value="#c084fc">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickBg">Arka Plan Tonu</label>
+      <div class="color-pick-wrap">
+        <span class="hex-code" id="hexBg">#07050C</span>
+        <input type="color" id="pickBg" class="color-input" value="#07050c">
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <span style="font-size:0.72rem;color:var(--muted);font-weight:600;">Hızlı Temalar</span>
+      <div class="preset-dots">
+        <button class="preset-dot" title="Gece Moru (Orijinal)" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
+        <button class="preset-dot" title="Siber Camgöbeği" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
+        <button class="preset-dot" title="Yakut Kırmızı" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
+        <button class="preset-dot" title="Zümrüt Gece" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="resetThemeBtn" style="width:100%;">Orijinale Dön</button>
+  </div>
+</div>
+
+<!-- ==================== LOBBY VIEW ==================== -->
+<main id="lobbyView" class="view entering">
+  <div class="lobby-card liquid-glass">
+    <div class="lobby-head">
+      <h1 class="lobby-title">Mülk Kralı</h1>
+      <p class="lobby-sub">Şehirleri topla, kira imparatorluğunu kur.</p>
+    </div>
+
+    <div id="singlePlayerProfile">
+      <label class="field-label" for="playerName">Oyuncu adın ve piyonun</label>
+      <div class="name-pawn-row">
+        <input id="playerName" class="input" placeholder="Adını yaz..." maxlength="14" value="Oyuncu">
+        <button type="button" class="pawn-trigger" id="mainPawnBtn" title="Piyon Seç / Değiştir">
+          <span class="pawn-preview-circle" id="mainPawnPreview"></span>
+          <span>Piyon</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="seg-control" id="modeSeg">
+      <div class="seg-pill" id="segPill"></div>
+      <button class="seg-btn active" data-mode="online" data-idx="0">Çevrimiçi</button>
+      <button class="seg-btn" data-mode="ai" data-idx="1">Botlara Karşı</button>
+      <button class="seg-btn" data-mode="local" data-idx="2">Aynı Cihazda</button>
+    </div>
+
+    <!-- Post-Roll Turn Timer Selector -->
+    <div>
+      <span class="field-label">Zar sonrası oynama süresi</span>
+      <div class="timer-pills" id="timerPills">
+        <button type="button" class="timer-pill" data-sec="15">15 sn</button>
+        <button type="button" class="timer-pill active" data-sec="30">30 sn</button>
+        <button type="button" class="timer-pill" data-sec="45">45 sn</button>
+        <button type="button" class="timer-pill" data-sec="60">60 sn</button>
+        <button type="button" class="timer-pill" data-sec="0">Sınırsız</button>
+        <button type="button" class="timer-pill" data-sec="custom">Özel</button>
+      </div>
+      <div class="custom-timer-row" id="customTimerRow">
+        <input type="number" id="customTimerInput" class="input" min="5" max="300" value="25" placeholder="Saniye (5-300)" style="padding:8px 12px;font-size:0.82rem;">
+        <span style="font-size:0.78rem;color:var(--muted);flex-shrink:0;">saniye</span>
+      </div>
+    </div>
+
+    <!-- Online Panel -->
+    <div id="panel-online" class="mode-panel active">
+      <button id="createBtn" class="btn btn-primary btn-aura">Yeni Oda Kur</button>
+      <div class="divider">veya odaya katıl</div>
+      <div style="display:flex;gap:8px;">
+        <input id="codeInput" class="input" placeholder="Oda kodu" style="text-transform:lowercase;">
+        <button id="joinBtn" class="btn" style="flex-shrink:0;">Katıl</button>
+      </div>
+    </div>
+
+    <!-- AI Panel -->
+    <div id="panel-ai" class="mode-panel">
+      <div>
+        <span class="field-label">Bot sayısı</span>
+        <div class="pill-row" id="botCountRow">
+          <button class="pill-opt" data-n="1">1 Bot</button>
+          <button class="pill-opt active" data-n="2">2 Bot</button>
+          <button class="pill-opt" data-n="3">3 Bot</button>
+        </div>
+      </div>
+      <button id="startAiBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
+    </div>
+
+    <!-- Local Panel -->
+    <div id="panel-local" class="mode-panel">
+      <div>
+        <span class="field-label">Oyuncu sayısı</span>
+        <div class="pill-row" id="localCountRow">
+          <button class="pill-opt active" data-n="2">2 Oyuncu</button>
+          <button class="pill-opt" data-n="3">3 Oyuncu</button>
+          <button class="pill-opt" data-n="4">4 Oyuncu</button>
+        </div>
+      </div>
+      <div id="localNames" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button id="startLocalBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
+    </div>
+
+    <div id="msg"></div>
+  </div>
+</main>
+
+<!-- ==================== GAME VIEW ==================== -->
+<main id="gameView" class="view" hidden>
+  <div class="board-frame liquid-glass">
+    <div id="board"></div>
+    <div id="fxLayer"></div>
+  </div>
+  <aside id="side" class="liquid-glass">
+    <div id="sideMain"></div>
+    <div id="sideBottom">
+      <div class="feed-tabs">
+        <button type="button" class="feed-tab active" data-feed="chat" id="tabFeedChat">
+          💬 Sohbet <span class="unread-badge" id="chatUnread" hidden>0</span>
+        </button>
+        <button type="button" class="feed-tab" data-feed="log" id="tabFeedLog">
+          📜 Günlük
+        </button>
+      </div>
+      <div id="chatPane" class="chat-pane">
+        <div id="chatList" class="chat-list"></div>
+        <div class="chat-quick" id="chatQuick">
+          <button type="button" class="q-emoji" data-qe="👋" title="Selam">👋</button>
+          <button type="button" class="q-emoji" data-qe="🔥" title="Harika">🔥</button>
+          <button type="button" class="q-emoji" data-qe="😂" title="Haha">😂</button>
+          <button type="button" class="q-emoji" data-qe="💸" title="Paralar">💸</button>
+          <button type="button" class="q-emoji" data-qe="😱" title="Olamaz">😱</button>
+          <button type="button" class="q-emoji" data-qe="👑" title="Kral">👑</button>
+        </div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <input id="chatInput" class="input chat-input" placeholder="Odaya mesaj yaz..." maxlength="160">
+          <button type="submit" class="btn btn-primary btn-sm chat-send" title="Gönder">➤</button>
+        </form>
+      </div>
+      <div id="logPane" class="log-wrap" hidden></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ==================== PAWN PICKER MODAL ==================== -->
+<div id="pawnModal" class="modal-bg">
+  <div class="modal-box pawn-modal-box liquid-glass">
+    <div class="pawn-modal-head">
+      <h3 style="font-size:1rem;font-weight:700;">Piyon Seç</h3>
+      <button class="icon-btn" onclick="closeModal('pawnModal')" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
+    </div>
+    <div class="pawn-modal-body">
+      <div class="theme-tabs" style="margin-bottom:0;">
+        <button class="theme-tab active" id="pTabSvg" onclick="switchPawnTab('svg')">Özel Piyonlar</button>
+        <button class="theme-tab" id="pTabEmoji" onclick="switchPawnTab('emoji')">Emoji Kataloğu</button>
+      </div>
+
+      <!-- Tab 1: Pre-made Custom SVG Pawns -->
+      <div id="pawnSvgPane">
+        <div class="svg-pawn-grid" id="svgPawnGrid"></div>
+      </div>
+
+      <!-- Tab 2: Emoji Catalog -->
+      <div id="pawnEmojiPane" style="display:none;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:7px;">
+          <input id="emojiSearch" class="input" placeholder="Ara (örn: kedi, ateş, taç) veya emoji yapıştır..." style="padding:8px 12px;font-size:0.8rem;">
+          <button type="button" class="btn btn-primary btn-sm" id="useCustomEmojiBtn" style="flex-shrink:0;">Kullan</button>
+        </div>
+        <div class="emoji-cats" id="emojiCats"></div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAPU / RULES / WIN MODALS ==================== -->
+<div id="actionModal" class="modal-bg">
+  <div class="modal-box action-modal-box liquid-glass" id="actionBox"></div>
+</div>
+
+<div id="deedModal" class="modal-bg">
+  <div class="modal-box liquid-glass" id="deedBox"></div>
+</div>
+
+<div id="rulesModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="max-width:400px;">
+    <div class="deed-top">
+      <h2 style="font-size:1.1rem;font-weight:700;">Oyun Kuralları</h2>
+    </div>
+    <div class="deed-body" style="font-size:0.82rem;color:var(--muted);line-height:1.55;">
+      <p>• <b style="color:var(--text);">Başlangıç:</b> Her oyuncu ₺1.500 ile başlar. Başlangıç karesinden her geçişte +₺200 kazanır.</p>
+      <p>• <b style="color:var(--text);">Mülk & Bina:</b> Aynı renk grubundaki 3 şehri toplarsan kira 2 katına çıkar ve her şehre en fazla 3 seviye bina dikebilirsin (1-2: 🏠, 3: 🏨).</p>
+      <p>• <b style="color:var(--text);">Çift Zar & Nezaret:</b> Çift zar tekrar oynama hakkı verir; üst üste 3 çift Nezarete gönderir. Nezaretten ₺50 kefaletle, çift zarla veya 3. turda çıkabilirsin.</p>
+      <p>• <b style="color:var(--text);">İflas:</b> Bakiye eksiye düşerse mülk/bina satarak borcunu kapatabilir veya iflas edebilirsin. Ayakta kalan son oyuncu kazanır.</p>
+      <button class="btn" style="margin-top:6px;" onclick="closeModal('rulesModal')">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div id="winModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="text-align:center;padding:28px 24px;">
+    <div style="font-size:2.4rem;margin-bottom:8px;">👑</div>
+    <h2 id="winTitle" style="font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;"></h2>
+    <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 18px;">Tüm rakipleri geride bırakarak Mülk Kralı oldu.</p>
+    <div id="winStats" style="display:flex;flex-direction:column;gap:5px;margin-bottom:18px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="btn btn-primary" id="replayBtn">Yeni Oyun</button>
+      <button class="btn" onclick="returnToLobby()">Lobiye Dön</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+// ==================== 1. SHARED THEME ENGINE (hakanastily_theme_v1) ====================
+const THEME_KEY = 'hakanastily_theme_v1';
+const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const THEME_PRESETS = {
+  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
+  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
+  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
+  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
+};
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#07050c').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function applyTheme(t, save = false) {
+  const th = { ...DEFAULT_THEME, ...t };
+  const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+
+  root.style.setProperty('--bg', th.bg);
+  root.style.setProperty('--bg-rgb', bgRgb.join(', '));
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+
+  const mixR = Math.min(255, bgRgb[0] + 12);
+  const mixG = Math.min(255, bgRgb[1] + 9);
+  const mixB = Math.min(255, bgRgb[2] + 18);
+  root.style.setProperty('--glass-bg', `rgba(${mixR}, ${mixG}, ${mixB}, 0.58)`);
+  root.style.setProperty('--glass-tile', `rgba(${mixR}, ${mixG}, ${mixB}, 0.74)`);
+  root.style.setProperty('--glass-border', `rgba(255, 255, 255, 0.085)`);
+
+  const isCust = th.mode === 'custom';
+  $('tabOrig').classList.toggle('active', !isCust);
+  $('tabCust').classList.toggle('active', isCust);
+  $('themeOrigNote').style.display = isCust ? 'none' : 'block';
+  $('themeCustControls').style.display = isCust ? 'block' : 'none';
+
+  $('pickAccent').value = th.accent;
+  $('hexAccent').textContent = th.accent.toUpperCase();
+  $('pickAccent2').value = th.accent2;
+  $('hexAccent2').textContent = th.accent2.toUpperCase();
+  $('pickBg').value = th.bg;
+  $('hexBg').textContent = th.bg.toUpperCase();
+
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) return applyTheme(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTheme(DEFAULT_THEME, false);
+}
+
+window.addEventListener('storage', e => {
+  if (e.key === THEME_KEY && e.newValue) {
+    try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
+  }
+});
+
+// ==================== 2. PAWN SYSTEM (10 SVG PAWNS + 120 EMOJI CATALOG) ====================
+const PAWN_KEY = 'hakanastily_pawn_v1';
+
+const SVG_PAWNS = [
+  { id: 'king', name: 'Şah', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M10 4h4"/><path d="M8 9c0-1.5 1.8-2.5 4-2.5s4 1 4 2.5l-1.2 6H9.2L8 9Z"/><path d="M7 18h10l1 3H6l1-3Z"/></svg>` },
+  { id: 'crown', name: 'Taç', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2-10 5 4 2-6 2 6 5-4 2 10H3Z"/><path d="M4 20h16"/></svg>` },
+  { id: 'diamond', name: 'Elmas', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l4 6-10 11L2 10l4-6Z"/><path d="M2 10h20M12 21 8 10l4-6 4 6-4 11Z"/></svg>` },
+  { id: 'rocket', name: 'Roket', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><circle cx="15" cy="9" r="1.3"/></svg>` },
+  { id: 'shield', name: 'Kalkan', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v8M9 11h6"/></svg>` },
+  { id: 'star', name: 'Yıldız', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 14.8 9.2 22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2Z"/></svg>` },
+  { id: 'car', name: 'Spor Araba', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-5h11l4 4v4h-2"/><path d="M3 13v3h2"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M9.5 16.5h5"/></svg>` },
+  { id: 'gamepad', name: 'Gamepad', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>` },
+  { id: 'bolt', name: 'Şimşek', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></svg>` },
+  { id: 'flame', name: 'Anka Alevi', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3.5-2.5-6-3-8-1 2-2.5 2.5-4-2Z"/><path d="M12 18a2 2 0 0 1-2-2c0-1.5 2-3 2-3s2 1.5 2 3a2 2 0 0 1-2 2Z"/></svg>` }
+];
+
+const EMOJI_CATALOG = [
+  { e: '👑', c: 'Popüler', k: 'tac kral altin' }, { e: '🔥', c: 'Popüler', k: 'ates alev sicak' },
+  { e: '⚡', c: 'Popüler', k: 'simsek enerji hiz' }, { e: '💎', c: 'Popüler', k: 'elmas pirlanta zengin' },
+  { e: '🚀', c: 'Popüler', k: 'roket uzay hizli' }, { e: '🦊', c: 'Popüler', k: 'tilki hayvan' },
+  { e: '🐉', c: 'Popüler', k: 'ejderha canavar' }, { e: '👾', c: 'Popüler', k: 'oyun uzayli retro' },
+  { e: '🎯', c: 'Popüler', k: 'hedef ok isabet' }, { e: '🏆', c: 'Popüler', k: 'kupa sampiyon odul' },
+  { e: '💜', c: 'Popüler', k: 'mor kalp sevgi' }, { e: '🌙', c: 'Popüler', k: 'ay gece hilal' },
+  { e: '⭐', c: 'Popüler', k: 'yildiz parlak' }, { e: '🎩', c: 'Popüler', k: 'sapka silindir monopoly' },
+  { e: '💰', c: 'Popüler', k: 'para kese altin' }, { e: '🎲', c: 'Popüler', k: 'zar oyun sans' },
+  { e: '👻', c: 'Popüler', k: 'hayalet ruh' }, { e: '🤖', c: 'Popüler', k: 'robot bot yapay zeka' },
+  { e: '🦄', c: 'Popüler', k: 'tek boynuzlu at unicorn' }, { e: '✨', c: 'Popüler', k: 'parilti yildiz' },
+  { e: '😎', c: 'Yüzler', k: 'gozluklu havali cool' }, { e: '😈', c: 'Yüzler', k: 'seytan mor sinsi' },
+  { e: '🤠', c: 'Yüzler', k: 'kovboy sapka' }, { e: '🥳', c: 'Yüzler', k: 'parti kutlama' },
+  { e: '🤩', c: 'Yüzler', k: 'yildiz gozlu hayran' }, { e: '🤑', c: 'Yüzler', k: 'para gozlu zengin' },
+  { e: '🥸', c: 'Yüzler', k: 'gizli gozluk biyik' }, { e: '🤯', c: 'Yüzler', k: 'sok patlayan kafa' },
+  { e: '🥶', c: 'Yüzler', k: 'soguk buz donmus' }, { e: '🤡', c: 'Yüzler', k: 'palyaco komik' },
+  { e: '💀', c: 'Yüzler', k: 'kurukafa iskelet' }, { e: '👽', c: 'Yüzler', k: 'uzayli alien' },
+  { e: '🥷', c: 'Yüzler', k: 'ninja gizli savasci' }, { e: '🧙', c: 'Yüzler', k: 'buyucu sihirbaz' },
+  { e: '🧛', c: 'Yüzler', k: 'vampir gece' }, { e: '🦸', c: 'Yüzler', k: 'kahraman super' },
+  { e: '😏', c: 'Yüzler', k: 'siritan kurnaz' }, { e: '😤', c: 'Yüzler', k: 'hirsli sinirli' },
+  { e: '🥹', c: 'Yüzler', k: 'duygusal tatli' }, { e: '🫡', c: 'Yüzler', k: 'selam asker' },
+  { e: '🐱', c: 'Hayvanlar', k: 'kedi pisik' }, { e: '🐶', c: 'Hayvanlar', k: 'kopek dost' },
+  { e: '🐺', c: 'Hayvanlar', k: 'kurt bozkurt' }, { e: '🦁', c: 'Hayvanlar', k: 'aslan kral' },
+  { e: '🐯', c: 'Hayvanlar', k: 'kaplan yirtici' }, { e: '🐻', c: 'Hayvanlar', k: 'ayi guclu' },
+  { e: '🐼', c: 'Hayvanlar', k: 'panda tatli' }, { e: '🐨', c: 'Hayvanlar', k: 'koala' },
+  { e: '🐸', c: 'Hayvanlar', k: 'kurbaga' }, { e: '🐵', c: 'Hayvanlar', k: 'maymun' },
+  { e: '🦉', c: 'Hayvanlar', k: 'baykus gece bilge' }, { e: '🦅', c: 'Hayvanlar', k: 'kartal kus' },
+  { e: '🦈', c: 'Hayvanlar', k: 'kopekbaligi deniz' }, { e: '🐙', c: 'Hayvanlar', k: 'ahtapot deniz' },
+  { e: '🦋', c: 'Hayvanlar', k: 'kelebek' }, { e: '🐝', c: 'Hayvanlar', k: 'ari caliskan' },
+  { e: '🐢', c: 'Hayvanlar', k: 'kaplumbaga' }, { e: '🦖', c: 'Hayvanlar', k: 'dinozor trex' },
+  { e: '🐧', c: 'Hayvanlar', k: 'penguen' }, { e: '🦇', c: 'Hayvanlar', k: 'yarasa gece' },
+  { e: '🎮', c: 'Oyun & Teknoloji', k: 'oyun konsol gamepad kol' }, { e: '🕹️', c: 'Oyun & Teknoloji', k: 'joystick atari' },
+  { e: '🎧', c: 'Oyun & Teknoloji', k: 'kulaklik muzik yayin' }, { e: '💻', c: 'Oyun & Teknoloji', k: 'bilgisayar laptop kod' },
+  { e: '🖥️', c: 'Oyun & Teknoloji', k: 'masaustu pc ekran' }, { e: '⌨️', c: 'Oyun & Teknoloji', k: 'klavye oyuncu' },
+  { e: '🖱️', c: 'Oyun & Teknoloji', k: 'fare mouse' }, { e: '📱', c: 'Oyun & Teknoloji', k: 'telefon mobil' },
+  { e: '🎙️', c: 'Oyun & Teknoloji', k: 'mikrofon yayinci podcast' }, { e: '📸', c: 'Oyun & Teknoloji', k: 'kamera fotograf' },
+  { e: '🛸', c: 'Oyun & Teknoloji', k: 'ufo uzay' }, { e: '🛰️', c: 'Oyun & Teknoloji', k: 'uydu teknoloji' },
+  { e: '🔋', c: 'Oyun & Teknoloji', k: 'pil batarya enerji' }, { e: '⚙️', c: 'Oyun & Teknoloji', k: 'disli ayar sistem' },
+  { e: '🔮', c: 'Oyun & Teknoloji', k: 'kure fal mor' }, { e: '🧩', c: 'Oyun & Teknoloji', k: 'yapboz bulmaca' },
+  { e: '♟️', c: 'Oyun & Teknoloji', k: 'satranc piyon' }, { e: '🃏', c: 'Oyun & Teknoloji', k: 'joker kart' },
+  { e: '🎸', c: 'Oyun & Teknoloji', k: 'gitar rock muzik' }, { e: '🎹', c: 'Oyun & Teknoloji', k: 'piyano muzik' },
+  { e: '🍕', c: 'Yemek', k: 'pizza dilim' }, { e: '🍔', c: 'Yemek', k: 'hamburger burger' },
+  { e: '🍟', c: 'Yemek', k: 'patates kizartma' }, { e: '🌮', c: 'Yemek', k: 'taco meksika' },
+  { e: '🍣', c: 'Yemek', k: 'susi japon' }, { e: '🍩', c: 'Yemek', k: 'donut tatli' },
+  { e: '🍪', c: 'Yemek', k: 'kurabiye' }, { e: '🍰', c: 'Yemek', k: 'pasta kek' },
+  { e: '☕', c: 'Yemek', k: 'kahve sicak' }, { e: '🧋', c: 'Yemek', k: 'bubble tea icecek' },
+  { e: '🍓', c: 'Yemek', k: 'cilek meyve' }, { e: '🍒', c: 'Yemek', k: 'kiraz meyve' },
+  { e: '🍉', c: 'Yemek', k: 'karpuz yaz' }, { e: '🥑', c: 'Yemek', k: 'avokado' },
+  { e: '🌶️', c: 'Yemek', k: 'biber aci' }, { e: '🍿', c: 'Yemek', k: 'misir sinema' },
+  { e: '🥐', c: 'Yemek', k: 'kruvasan' }, { e: '🍦', c: 'Yemek', k: 'dondurma' },
+  { e: '🍜', c: 'Yemek', k: 'ramen corba' }, { e: '🥨', c: 'Yemek', k: 'simit pretzel' },
+  { e: '🏎️', c: 'Nesne & Sembol', k: 'yaris arabasi f1 hiz' }, { e: '🏍️', c: 'Nesne & Sembol', k: 'motor motosiklet' },
+  { e: '✈️', c: 'Nesne & Sembol', k: 'ucak seyahat' }, { e: '⛵', c: 'Nesne & Sembol', k: 'yelkenli tekne' },
+  { e: '⚔️', c: 'Nesne & Sembol', k: 'kilic savas' }, { e: '🛡️', c: 'Nesne & Sembol', k: 'kalkan savunma' },
+  { e: '🔑', c: 'Nesne & Sembol', k: 'anahtar kilit' }, { e: '🧭', c: 'Nesne & Sembol', k: 'pusula yon' },
+  { e: '💣', c: 'Nesne & Sembol', k: 'bomba patlama' }, { e: '🧲', c: 'Nesne & Sembol', k: 'miknatis cekim' },
+  { e: '🪐', c: 'Nesne & Sembol', k: 'saturn gezegen uzay' }, { e: '☄️', c: 'Nesne & Sembol', k: 'kuyruklu yildiz meteor' },
+  { e: '🌊', c: 'Nesne & Sembol', k: 'dalga deniz su' }, { e: '🍀', c: 'Nesne & Sembol', k: 'yonca sans' },
+  { e: '🌹', c: 'Nesne & Sembol', k: 'gul cicek' }, { e: '🌵', c: 'Nesne & Sembol', k: 'kaktus' },
+  { e: '❤️', c: 'Nesne & Sembol', k: 'kalp kirmizi' }, { e: '🖤', c: 'Nesne & Sembol', k: 'siyah kalp' },
+  { e: '💯', c: 'Nesne & Sembol', k: 'yuz tam puan' }, { e: '♾️', c: 'Nesne & Sembol', k: 'sonsuzluk' }
+];
+const EMOJI_CATEGORIES = ['Popüler', 'Yüzler', 'Hayvanlar', 'Oyun & Teknoloji', 'Yemek', 'Nesne & Sembol'];
+
+function renderPawnInner(pawn) {
+  if (!pawn) pawn = { type: 'svg', id: 'crown' };
+  if (pawn.type === 'emoji' && pawn.val) return `<span>${esc(pawn.val)}</span>`;
+  const found = SVG_PAWNS.find(p => p.id === pawn.id) || SVG_PAWNS[1];
+  return found.svg;
+}
+
+function loadSavedPawn() {
+  try {
+    const raw = localStorage.getItem(PAWN_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && (p.type === 'svg' || p.type === 'emoji')) return p;
+    }
+  } catch (e) {}
+  return { type: 'svg', id: 'crown' };
+}
+
+function savePawn(pawn) {
+  try { localStorage.setItem(PAWN_KEY, JSON.stringify(pawn)); } catch (e) {}
+}
+
+// ==================== 3. BOARD DATA & CONSTANTS ====================
+const $ = id => document.getElementById(id);
+const GROUP_COLORS = ['#c084fc', '#818cf8', '#7dd3fc', '#6ee7b7', '#fcd34d', '#fda4af'];
+const PC = ['#a855f7', '#38bdf8', '#f59e0b', '#f472b6'];
+const CITIES = 'Kars,Van,Sivas,Konya,Kayseri,Eskişehir,Samsun,Trabzon,Rize,Adana,Mersin,Antalya,Bursa,Muğla,İzmir,Edirne,Ankara,İstanbul'.split(',');
+
+const SQ = [];
+let cityIdx = 0;
+['Başlangıç', 'Nezaret', 'Mola', 'Nezarete git'].forEach((corner, side) => {
+  SQ.push({ n: corner, t: ['start', 'jail', 'free', 'gojail'][side] });
+  for (const c of ['PPPSPP', 'PVPPPS', 'PPPVPP', 'PSPPPV'][side]) {
+    if (c === 'P') {
+      const p = 60 + cityIdx * 20;
+      SQ.push({ n: CITIES[cityIdx], t: 'prop', p, g: (cityIdx / 3) | 0 });
+      cityIdx++;
+    } else {
+      SQ.push({ n: c === 'S' ? 'Şans' : 'Vergi', t: c === 'S' ? 'luck' : 'tax' });
+    }
+  }
+});
+
+const LUCK = [
+  ['Yayından bağış geldi', 150],
+  ['Ekran kartı yandı', -120],
+  ['Turnuva kazandın', 200],
+  ['Elektrik faturası', -80],
+  ['Eski kasanı sattın', 100],
+  ['Trafik cezası', -50],
+  ['Sponsorluk anlaşması', 180],
+  ['Fiber internet faturası', -60]
+];
+
+const BOT_NAMES = ['Atlas Bot', 'Nova Bot', 'Vega Bot'];
+const BOT_PAWNS = [
+  { type: 'svg', id: 'rocket' },
+  { type: 'svg', id: 'diamond' },
+  { type: 'svg', id: 'bolt' }
+];
+const BOT_REPLIES = [
+  'İyi şanslar! 🎲',
+  'Bu şehirleri kimseye bırakmam 😏',
+  'Kira vakti yaklaşıyor 💸',
+  'Zarlar benden yana 🔥',
+  'Büyük oynuyoruz! 👑'
+];
+
+// ==================== 4. WEB AUDIO SFX ====================
+const SFX = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    } catch (e) {}
+  },
+  tap() { this.tone(620, 0.04, 'sine', 0.05); },
+  dice() {
+    for (let i = 0; i < 4; i++) this.tone(260 + Math.random() * 220, 0.04, 'triangle', 0.06, i * 0.065);
+  },
+  hop(step) { this.tone(390 + (step % 5) * 42, 0.055, 'sine', 0.065); },
+  chime() {
+    this.tone(740, 0.1, 'sine', 0.075, 0);
+    this.tone(1108, 0.18, 'sine', 0.075, 0.075);
+  },
+  thud() {
+    this.tone(165, 0.14, 'triangle', 0.08, 0);
+    this.tone(115, 0.2, 'triangle', 0.07, 0.08);
+  },
+  card() { this.tone(480, 0.09, 'sine', 0.05, 0); this.tone(640, 0.12, 'sine', 0.05, 0.05); },
+  tick() { this.tone(880, 0.035, 'sine', 0.055); },
+  chat() { this.tone(680, 0.045, 'sine', 0.045, 0); this.tone(920, 0.06, 'sine', 0.04, 0.04); },
+  wallet(hasMoney = true) {
+    if (this.muted) return;
+    if (hasMoney) {
+      this.tone(520, 0.045, 'triangle', 0.04, 0);
+      this.tone(780, 0.06, 'sine', 0.045, 0.035);
+      this.tone(1040, 0.08, 'sine', 0.035, 0.075);
+    } else {
+      this.tone(220, 0.08, 'triangle', 0.04, 0);
+    }
+  },
+  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.09, i * 0.1)); }
+};
+
+// ==================== 5. STATE & HELPERS ====================
+let S = null;
+let mode = 'online'; // 'online' | 'ai' | 'local'
+let me = 0;
+let host = false;
+let peer = null;
+let conn = null;
+let conns = [];
+let code = '';
+
+let botCount = 2;
+let localCount = 2;
+let selectedTimerMode = '30';
+let selectedPawn = loadSavedPawn();
+let localPawns = [
+  selectedPawn,
+  { type: 'svg', id: 'rocket' },
+  { type: 'svg', id: 'diamond' },
+  { type: 'svg', id: 'flame' }
+];
+let pawnTarget = 'main';
+let activeEmojiCat = 'Popüler';
+
+let isAnimating = false;
+let propsCollapsed = false;
+let activeFeed = 'chat';
+let unreadChat = 0;
+let boardBuilt = false;
+let displayedMoney = [];
+let moneyRaf = {};
+let diceAngles = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+let timerInterval = null;
+let lastTickSec = -1;
+let botTimeout = null;
+let eventCardTimeout = null;
+let toastTimeout = null;
+let confettiRaf = null;
+let lastWinnerShown = null;
+let lastActionKey = '';
+let rollSeq = 0;
+let lastClientRollSeq = 0;
+let pendingSync = null;
+let pendingFxQueue = [];
+let pendingRollAnim = null;
+let turnFx = [];
+
+const emitFx = fx => {
+  if (mode === 'online' && host && fx) turnFx.push(fx);
+};
+
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtMoney = n => (n < 0 ? '-₺' : '₺') + Math.abs(Math.round(n)).toLocaleString('tr-TR');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fullSet = (sqIdx, pid) => SQ.every((q, j) => q.g !== SQ[sqIdx].g || S.own[j] === pid);
+const getViewer = () => (mode === 'local' ? S.turn : me);
+
+function getSelectedTurnSec() {
+  if (selectedTimerMode === 'custom') {
+    const v = parseInt($('customTimerInput').value, 10);
+    if (Number.isNaN(v)) return 25;
+    return Math.max(5, Math.min(300, v));
+  }
+  return parseInt(selectedTimerMode, 10) || 0;
+}
+
+function newPlayer(name, pawn = null, bot = false) {
+  return {
+    n: String(name || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu',
+    m: 1500,
+    pos: 0,
+    jail: 0,
+    out: false,
+    bot: !!bot,
+    pawn: pawn || { type: 'svg', id: 'crown' }
+  };
+}
+
+function createInitialState(players, turnSec, started = false) {
+  return {
+    p: players,
+    own: {},
+    h: {},
+    turn: 0,
+    log: [],
+    chat: [],
+    doubles: 0,
+    rolled: false,
+    canBuy: false,
+    dice: null,
+    started,
+    winner: null,
+    turnSec,
+    deadline: 0,
+    pending: null
+  };
+}
+
+function say(text, kind = '') {
+  if (!S) return;
+  S.log.unshift({ t: text, k: kind });
+  if (S.log.length > 40) S.log.length = 40;
+}
+
+function showToast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function openModal(id) {
+  const el = $(id);
+  if (el) el.classList.add('open');
+}
+
+function closeModal(id) {
+  const el = $(id);
+  if (el) el.classList.remove('open');
+}
+
+function copyLink() {
+  const url = location.href.split('?')[0] + '?oda=' + code;
+  const ta = document.createElement('textarea');
+  ta.value = url;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('Davet linki kopyalandı!');
+  } catch (e) {
+    showToast('Oda kodu: ' + code);
+  }
+  document.body.removeChild(ta);
+  SFX.tap();
+}
+
+// ==================== 6. VIEW SWITCHING & CLEANUP ====================
+function showGameView() {
+  const lobby = $('lobbyView');
+  const game = $('gameView');
+  lobby.classList.add('leaving');
+  setTimeout(() => {
+    lobby.hidden = true;
+    lobby.classList.remove('leaving');
+    game.hidden = false;
+    game.classList.add('entering');
+    if (!boardBuilt) buildBoard();
+    draw();
+    requestAnimationFrame(() => updateTokens(false));
+    setTimeout(() => game.classList.remove('entering'), 420);
+  }, 180);
+}
+
+function returnToLobby() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  clearTimeout(botTimeout);
+  botTimeout = null;
+  clearTimeout(eventCardTimeout);
+  cancelAnimationFrame(confettiRaf);
+  Object.values(moneyRaf).forEach(id => cancelAnimationFrame(id));
+  moneyRaf = {};
+
+  if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+  conns.forEach(c => { try { c.close(); } catch (e) {} });
+  conns = [];
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+
+  S = null;
+  host = false;
+  isAnimating = false;
+  lastWinnerShown = null;
+  lastActionKey = '';
+  rollSeq = 0;
+  lastClientRollSeq = 0;
+  pendingSync = null;
+  pendingFxQueue = [];
+  pendingRollAnim = null;
+  turnFx = [];
+  displayedMoney = [];
+
+  closeModal('winModal');
+  closeModal('actionModal');
+  closeModal('deedModal');
+  const cvs = $('confetti');
+  if (cvs) cvs.getContext('2d').clearRect(0, 0, cvs.width, cvs.height);
+
+  $('createBtn').disabled = false;
+  $('joinBtn').disabled = false;
+  $('gameView').hidden = true;
+  $('lobbyView').hidden = false;
+  $('lobbyView').classList.add('entering');
+  setTimeout(() => $('lobbyView').classList.remove('entering'), 400);
+}
+
+// ==================== 7. BOARD CONSTRUCTION & 3D DICE ====================
+const PIP_MAP = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
+
+function buildDieHtml(id) {
+  const faces = [1, 2, 3, 4, 5, 6].map(num => {
+    const cells = Array.from({ length: 9 }, (_, idx) => {
+      if (!PIP_MAP[num].includes(idx)) return '<span></span>';
+      const isAccent = num === 1 || (num === 5 && idx === 4);
+      return `<i class="pip${isAccent ? ' accent' : ''}"></i>`;
+    }).join('');
+    return `<div class="face face-${num}">${cells}</div>`;
+  }).join('');
+  return `<div class="die-wrap" id="dieWrap${id}"><div class="die" id="die${id}">${faces}</div></div>`;
+}
+
+function buildBoard() {
+  const cornerIcons = { start: '🚀', jail: '🔒', free: '☕', gojail: '🚨' };
+  const tilesHtml = SQ.map((q, i) => {
+    const k = i % 7;
+    const side = (i / 7) | 0;
+    const [r, c] = [[8, 8 - k], [8 - k, 1], [1, 1 + k], [1 + k, 8]][side];
+
+    if (q.t === 'prop') {
+      return `
+        <div class="sq prop-tile" id="sq-${i}" data-sq="${i}" style="grid-area:${r}/${c};">
+          <div class="sq-bar" style="background:${GROUP_COLORS[q.g]};"></div>
+          <div class="sq-name">${esc(q.n)}</div>
+          <div class="sq-houses" id="sq-h-${i}"></div>
+          <div class="sq-price">₺${q.p}</div>
+        </div>`;
+    }
+    const isCorner = ['start', 'jail', 'free', 'gojail'].includes(q.t);
+    const icon = isCorner ? cornerIcons[q.t] : (q.t === 'luck' ? '✦' : '⚖️');
+    return `
+      <div class="sq${isCorner ? ' sq-corner' : ''}" id="sq-${i}" data-sq="${i}" style="grid-area:${r}/${c};">
+        ${!isCorner ? `<div class="sq-bar" style="background:${q.t === 'luck' ? 'var(--accent2)' : 'var(--rose)'};opacity:0.55;"></div>` : ''}
+        <div class="sq-icon">${icon}</div>
+        <div class="sq-name">${esc(q.n)}</div>
+        ${q.t === 'tax' ? '<div class="sq-price">-₺100</div>' : ''}
+      </div>`;
+  }).join('');
+
+  $('board').innerHTML = tilesHtml + `
+    <div id="mid">
+      <div class="mid-mark">MÜLK KRALI</div>
+      <div class="turn-pill" id="midTurnPill">
+        <span class="turn-dot" id="midTurnDot"></span>
+        <span id="midTurnText">Hazırlanıyor...</span>
+      </div>
+      <div class="dice-stage">
+        ${buildDieHtml(0)}
+        ${buildDieHtml(1)}
+      </div>
+      <div class="timer-box" id="midTimerBox">
+        <div class="timer-head">
+          <span>Kalan Süre</span>
+          <span class="timer-sec" id="midTimerSec">30 sn</span>
+        </div>
+        <div class="timer-bar-track">
+          <div class="timer-bar-fill" id="midTimerFill"></div>
+        </div>
+      </div>
+      <div class="doubles-badge" id="doublesBadge">✦ ÇİFT ZAR! TEKRAR AT</div>
+      <div id="eventCard" onclick="this.classList.remove('show')">
+        <span class="ev-tag" id="evTag"></span>
+        <div class="ev-title" id="evTitle"></div>
+        <div class="ev-desc" id="evDesc"></div>
+        <div class="ev-val" id="evVal"></div>
+      </div>
+    </div>`;
+
+  $('board').onclick = e => {
+    const sqEl = e.target.closest('.sq.prop-tile');
+    if (sqEl && S) {
+      SFX.tap();
+      openDeed(+sqEl.dataset.sq);
+    }
+  };
+  boardBuilt = true;
+}
+
+const FACE_ROT = {
+  1: { x: 0, y: 0 },
+  2: { x: 0, y: -90 },
+  3: { x: -90, y: 0 },
+  4: { x: 90, y: 0 },
+  5: { x: 0, y: 90 },
+  6: { x: 0, y: 180 }
+};
+
+async function animateDice(x, y, isDouble) {
+  SFX.dice();
+  const vals = [x, y];
+  vals.forEach((v, idx) => {
+    const die = $('die' + idx);
+    const wrap = $('dieWrap' + idx);
+    if (!die || !wrap) return;
+    const target = FACE_ROT[v] || FACE_ROT[1];
+    const baseX = Math.ceil(diceAngles[idx].x / 360) * 360 + 360 * (2 + idx);
+    const baseY = Math.ceil(diceAngles[idx].y / 360) * 360 + 360 * (2 + (1 - idx));
+    diceAngles[idx] = { x: baseX + target.x, y: baseY + target.y };
+
+    wrap.classList.remove('bouncing');
+    void wrap.offsetWidth;
+    wrap.classList.add('bouncing');
+    die.style.transform = `rotateX(${diceAngles[idx].x}deg) rotateY(${diceAngles[idx].y}deg)`;
+  });
+
+  const db = $('doublesBadge');
+  if (db) {
+    db.classList.toggle('show', !!isDouble);
+    if (isDouble) setTimeout(() => db.classList.remove('show'), 2100);
+  }
+  await sleep(740);
+}
+
+// ==================== 8. TOKENS, RIPPLES & FLOAT DELTAS ====================
+function getTileCenter(sqIdx) {
+  const sqEl = $('sq-' + sqIdx);
+  const layer = $('fxLayer');
+  if (!sqEl || !layer) return { x: 0, y: 0 };
+  const sr = sqEl.getBoundingClientRect();
+  const lr = layer.getBoundingClientRect();
+  return {
+    x: sr.left - lr.left + sr.width / 2,
+    y: sr.top - lr.top + sr.height / 2
+  };
+}
+
+function updateTokens(hopping = false, hopIdx = -1) {
+  const layer = $('fxLayer');
+  if (!layer || !S) return;
+
+  const groups = {};
+  S.p.forEach((p, idx) => {
+    if (p.out) {
+      const old = $('tok-' + idx);
+      if (old) old.remove();
+      return;
+    }
+    if (!groups[p.pos]) groups[p.pos] = [];
+    groups[p.pos].push(idx);
+  });
+
+  const offsets = [
+    [[0, 0]],
+    [[-10, -4], [10, 4]],
+    [[-10, -7], [10, -7], [0, 9]],
+    [[-10, -8], [10, -8], [-10, 8], [10, 8]]
+  ];
+
+  Object.entries(groups).forEach(([posStr, ids]) => {
+    const center = getTileCenter(+posStr);
+    const pat = offsets[Math.min(ids.length, 4) - 1];
+    ids.forEach((pid, k) => {
+      let tok = $('tok-' + pid);
+      if (!tok) {
+        tok = document.createElement('div');
+        tok.id = 'tok-' + pid;
+        tok.className = 'p-token';
+        layer.appendChild(tok);
+      }
+      tok.style.color = PC[pid % PC.length];
+      const inner = renderPawnInner(S.p[pid].pawn);
+      if (tok.dataset.pawnHtml !== inner) {
+        tok.innerHTML = inner;
+        tok.dataset.pawnHtml = inner;
+      }
+      tok.classList.toggle('active-turn', S.started && !S.winner && S.turn === pid);
+      const [ox, oy] = pat[k] || [0, 0];
+      tok.style.left = (center.x + ox) + 'px';
+      tok.style.top = (center.y + oy) + 'px';
+
+      if (hopping && pid === hopIdx) {
+        tok.classList.remove('hopping');
+        void tok.offsetWidth;
+        tok.classList.add('hopping');
+      }
+    });
+  });
+
+  // Highlight active player's current square
+  document.querySelectorAll('.sq.active-tile').forEach(el => el.classList.remove('active-tile'));
+  if (S.started && !S.winner && S.p[S.turn] && !S.p[S.turn].out) {
+    const activeSq = $('sq-' + S.p[S.turn].pos);
+    if (activeSq) activeSq.classList.add('active-tile');
+  }
+}
+
+function spawnRipple(sqIdx, isFinal = false) {
+  const layer = $('fxLayer');
+  if (!layer) return;
+  const { x, y } = getTileCenter(sqIdx);
+  const el = document.createElement('div');
+  el.className = 'tile-ripple' + (isFinal ? ' shock' : '');
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), isFinal ? 680 : 480);
+}
+
+function spawnTileDelta(sqIdx, amount) {
+  const layer = $('fxLayer');
+  if (!layer || !amount) return;
+  const { x, y } = getTileCenter(sqIdx);
+  const el = document.createElement('div');
+  el.className = 'delta-pill ' + (amount > 0 ? 'pos' : 'neg');
+  el.textContent = (amount > 0 ? '+' : '-') + '₺' + Math.abs(Math.round(amount)).toLocaleString('tr-TR');
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1350);
+}
+
+function showEventCard(tag, title, desc, val = 0) {
+  const card = $('eventCard');
+  if (!card) return;
+  $('evTag').textContent = tag;
+  $('evTitle').textContent = title;
+  $('evDesc').textContent = desc;
+  const valEl = $('evVal');
+  if (val) {
+    valEl.style.display = 'inline-block';
+    valEl.className = 'ev-val ' + (val > 0 ? 'pos' : 'neg');
+    valEl.textContent = (val > 0 ? '+' : '-') + '₺' + Math.abs(val).toLocaleString('tr-TR');
+  } else {
+    valEl.style.display = 'none';
+  }
+  card.classList.add('show');
+  clearTimeout(eventCardTimeout);
+  eventCardTimeout = setTimeout(() => card.classList.remove('show'), 2900);
+}
+
+async function animateMove(playerIdx, fromPos, steps) {
+  const p = S && S.p[playerIdx];
+  if (!p || steps <= 0) return;
+  let cur = fromPos;
+  p.pos = cur;
+  updateTokens(false);
+  for (let s = 1; s <= steps; s++) {
+    cur = (cur + 1) % SQ.length;
+    p.pos = cur;
+    SFX.hop(s);
+    updateTokens(true, playerIdx);
+    spawnRipple(cur, s === steps);
+    if (cur === 0) {
+      spawnTileDelta(0, 200);
+    }
+    await sleep(175);
+  }
+}
+
+// ==================== 9. CORE GAMEPLAY LOGIC ====================
+function sendToJail(p) {
+  p.pos = 7;
+  p.jail = 1;
+  S.rolled = true;
+  S.doubles = 0;
+  S.pending = null;
+  SFX.thud();
+  say(p.n + ' nezarete gitti!', 'bad');
+  showEventCard('NEZARET', p.n, 'Doğrudan nezarete gönderildi.', 0);
+  emitFx({ sfx: 'thud', card: ['NEZARET', p.n, 'Doğrudan nezarete gönderildi.', 0] });
+  updateTokens(false);
+}
+
+function landOnTile(p) {
+  const i = p.pos;
+  const q = SQ[i];
+  const o = S.own[i];
+
+  if (q.t === 'prop') {
+    if (o === undefined) {
+      S.canBuy = true;
+      S.pending = { type: 'buy', sq: i };
+    } else if (o !== S.turn) {
+      const h = S.h[i] || 0;
+      const base = Math.round(q.p / 8);
+      const rent = h ? base * [0, 5, 12, 25][h] : base * (fullSet(i, o) ? 2 : 1);
+      p.m -= rent;
+      S.p[o].m += rent;
+      SFX.thud();
+      spawnTileDelta(i, -rent);
+      say(`${p.n}, ${S.p[o].n} oyuncusuna ${fmtMoney(rent)} kira ödedi`, 'bad');
+      showEventCard('KİRA ÖDEMESİ', `${q.n}`, `${S.p[o].n} oyuncusuna ödendi`, -rent);
+      emitFx({ sfx: 'thud', delta: [i, -rent], card: ['KİRA ÖDEMESİ', q.n, `${S.p[o].n} oyuncusuna ödendi`, -rent] });
+    }
+  } else if (q.t === 'tax') {
+    S.pending = { type: 'tax', amount: 100 };
+    SFX.card();
+    emitFx({ sfx: 'card' });
+  } else if (q.t === 'luck') {
+    const card = LUCK[(Math.random() * LUCK.length) | 0];
+    S.pending = { type: 'luck', card, revealed: false };
+    SFX.card();
+    emitFx({ sfx: 'card' });
+  } else if (q.t === 'gojail') {
+    sendToJail(p);
+  }
+}
+
+function startTurnTimer() {
+  if (!S || !S.started || S.winner || !S.turnSec) {
+    if (S) S.deadline = 0;
+    return;
+  }
+  S.deadline = Date.now() + S.turnSec * 1000;
+  lastTickSec = -1;
+}
+
+function nextTurn() {
+  do {
+    S.turn = (S.turn + 1) % S.p.length;
+  } while (S.p[S.turn].out);
+  S.rolled = false;
+  S.canBuy = false;
+  S.doubles = 0;
+  S.pending = null;
+  S.deadline = 0;
+}
+
+function removePlayer(id) {
+  const p = S.p[id];
+  if (!p || p.out) return;
+  p.out = true;
+  for (const k in S.own) {
+    if (S.own[k] === id) {
+      delete S.own[k];
+      delete S.h[k];
+    }
+  }
+  say(p.n + ' oyundan elendi', 'bad');
+  const left = S.p.filter(x => !x.out);
+  if (left.length === 1) {
+    S.winner = left[0].n;
+    S.deadline = 0;
+    S.pending = null;
+    SFX.win();
+    emitFx({ sfx: 'win' });
+    say(left[0].n + ' oyunu kazandı! 👑', 'good');
+  } else if (S.turn === id) {
+    nextTurn();
+  }
+}
+
+async function act(id, a, i) {
+  if (!S || isAnimating) return;
+  if (a === 'start') {
+    if (id === 0 && S.p.length > 1) {
+      S.started = true;
+      SFX.chime();
+      say('Oyun başladı! İyi şanslar.', 'good');
+      sync();
+    }
+    return;
+  }
+
+  const p = S.p[id];
+  if (!S.started || S.winner || S.turn !== id || !p || p.out) return;
+
+  if (a === 'roll' && !S.rolled && p.m >= 0 && !S.pending) {
+    isAnimating = true;
+    S.deadline = 0;
+    try {
+      const x = 1 + ((Math.random() * 6) | 0);
+      const y = 1 + ((Math.random() * 6) | 0);
+      const d = x === y;
+      const fromPos = p.pos;
+      const steps = x + y;
+      const willStayInJail = p.jail > 0 && !d && p.jail < 3;
+      const willTripleDoubleJail = !p.jail && d && S.doubles + 1 === 3;
+      const willMove = !willStayInJail && !willTripleDoubleJail;
+      const seq = ++rollSeq;
+      const animInfo = { seq, id, dice: [x, y], isDouble: d, from: fromPos, steps: willMove ? steps : 0 };
+
+      S.dice = [x, y];
+      S.canBuy = false;
+      say(`${p.n} zar attı: ${x} + ${y}`);
+
+      // Broadcast roll + hop animation immediately so joining clients animate in sync with host
+      if (mode === 'online' && host) {
+        conns.forEach(c => {
+          if (c && c.open) c.send({ rollAnim: animInfo });
+        });
+      }
+
+      await animateDice(x, y, d);
+
+      if (p.jail) {
+        if (!d && p.jail < 3) {
+          p.jail++;
+          S.rolled = true;
+          say(`${p.n} nezarette kaldı (${p.jail}/3)`);
+          startTurnTimer();
+          sync(animInfo);
+          return;
+        }
+        if (!d) {
+          p.m -= 50;
+          say(`${p.n} 3. turda ₺50 ödeyip nezaretten çıktı`, 'bad');
+        } else {
+          say(`${p.n} çift zarla nezaretten çıktı!`, 'good');
+        }
+        p.jail = 0;
+        S.rolled = true;
+      } else {
+        S.doubles = d ? S.doubles + 1 : 0;
+        if (S.doubles === 3) {
+          sendToJail(p);
+          startTurnTimer();
+          sync(animInfo);
+          return;
+        }
+        S.rolled = !d;
+      }
+
+      const passedStart = fromPos + steps >= SQ.length;
+      await animateMove(id, fromPos, steps);
+
+      if (passedStart) {
+        p.m += 200;
+        SFX.chime();
+        emitFx({ sfx: 'chime' });
+        say(p.n + ' başlangıçtan ₺200 aldı', 'good');
+      }
+
+      landOnTile(p);
+      startTurnTimer();
+      sync(animInfo);
+    } finally {
+      isAnimating = false;
+    }
+    return;
+  }
+
+  if (a === 'bail' && p.jail && !S.rolled && p.m >= 50) {
+    p.m -= 50;
+    p.jail = 0;
+    SFX.tap();
+    say(p.n + ' ₺50 kefalet ödeyip çıktı');
+  } else if (a === 'buy' && S.canBuy && p.m >= SQ[p.pos].p) {
+    const sqIdx = p.pos;
+    p.m -= SQ[sqIdx].p;
+    S.own[sqIdx] = id;
+    S.canBuy = false;
+    if (S.pending && S.pending.type === 'buy') S.pending = null;
+    SFX.chime();
+    emitFx({ sfx: 'chime', sheen: sqIdx });
+    say(`${p.n}, ${SQ[sqIdx].n} şehrini satın aldı`, 'good');
+    const sqEl = $('sq-' + sqIdx);
+    if (sqEl) {
+      sqEl.classList.remove('buy-sheen');
+      void sqEl.offsetWidth;
+      sqEl.classList.add('buy-sheen');
+    }
+  } else if (a === 'passBuy' && S.pending && S.pending.type === 'buy') {
+    S.pending = null;
+    SFX.tap();
+  } else if (a === 'payTax' && S.pending && S.pending.type === 'tax') {
+    const amt = S.pending.amount;
+    p.m -= amt;
+    S.pending = null;
+    SFX.thud();
+    spawnTileDelta(p.pos, -amt);
+    emitFx({ sfx: 'thud', delta: [p.pos, -amt] });
+    say(`${p.n} ${fmtMoney(amt)} vergi ödedi`, 'bad');
+  } else if (a === 'revealLuck' && S.pending && S.pending.type === 'luck' && !S.pending.revealed) {
+    const [txt, val] = S.pending.card;
+    S.pending.revealed = true;
+    p.m += val;
+    if (val >= 0) SFX.chime();
+    else SFX.thud();
+    spawnTileDelta(p.pos, val);
+    emitFx({ sfx: val >= 0 ? 'chime' : 'thud', delta: [p.pos, val] });
+    say(`${p.n} (Şans): ${txt} (${val > 0 ? '+' : ''}${fmtMoney(val)})`, val >= 0 ? 'good' : 'bad');
+  } else if (a === 'closeLuck' && S.pending && S.pending.type === 'luck' && S.pending.revealed) {
+    S.pending = null;
+    SFX.tap();
+  } else if ((a === 'build' || a === 'sell') && S.own[i] === id) {
+    const q = SQ[i];
+    const h = S.h[i] || 0;
+    const cost = q.p / 2;
+    if (a === 'build' && fullSet(i, id) && h < 3 && p.m >= cost) {
+      p.m -= cost;
+      S.h[i] = h + 1;
+      SFX.chime();
+      emitFx({ sfx: 'chime' });
+      say(`${p.n}, ${q.n} üzerine bina dikti`, 'good');
+    } else if (a === 'sell') {
+      SFX.tap();
+      if (h > 0) {
+        S.h[i] = h - 1;
+        p.m += cost / 2;
+        say(`${p.n}, ${q.n} binasını sattı (+${fmtMoney(cost / 2)})`);
+      } else {
+        delete S.own[i];
+        p.m += q.p / 2;
+        say(`${p.n}, ${q.n} şehrini sattı (+${fmtMoney(q.p / 2)})`);
+      }
+    }
+  } else if (a === 'end' && (S.rolled || p.m < 0)) {
+    if (S.pending && (S.pending.type === 'tax' || (S.pending.type === 'luck' && !S.pending.revealed))) {
+      showToast('Önce vergi / şans kartını tamamla!');
+      renderActionPopup();
+      return;
+    }
+    S.pending = null;
+    S.deadline = 0;
+    SFX.tap();
+    if (p.m < 0) removePlayer(id);
+    else nextTurn();
+  }
+
+  sync();
+}
+
+function send(a, i) {
+  if (!S || isAnimating) return;
+  if (mode === 'online' && !host) {
+    if (conn && conn.open) conn.send({ a, i });
+  } else {
+    act(getViewer(), a, i);
+  }
+}
+
+function sync(anim = null) {
+  const fx = turnFx.splice(0);
+  if (mode === 'online' && host) {
+    conns.forEach((c, k) => {
+      if (c && c.open) c.send({ s: S, me: k + 1, anim, fx });
+    });
+  }
+  draw();
+  syncTimerLoop();
+  renderActionPopup();
+  scheduleBotIfNeeded();
+}
+
+// ==================== 10. TURN TIMER LOOP ====================
+function handleTimerExpired() {
+  if (!S || !S.started || S.winner || isAnimating) return;
+  if (mode === 'online' && !host) return;
+  const id = S.turn;
+  const p = S.p[id];
+  if (!p || p.out) return;
+
+  if (S.pending) {
+    if (S.pending.type === 'tax') {
+      p.m -= S.pending.amount;
+      say(`${p.n} (Süre doldu): ${fmtMoney(S.pending.amount)} vergi otomatik ödendi`, 'bad');
+    } else if (S.pending.type === 'luck' && !S.pending.revealed) {
+      const [txt, val] = S.pending.card;
+      p.m += val;
+      say(`${p.n} (Şans - otomatik): ${txt} (${val > 0 ? '+' : ''}${fmtMoney(val)})`, val >= 0 ? 'good' : 'bad');
+    }
+    S.pending = null;
+  }
+  S.canBuy = false;
+  S.deadline = 0;
+  say(`${p.n} süresi doldu, tur geçti.`);
+  if (p.m < 0) removePlayer(id);
+  else nextTurn();
+  sync();
+}
+
+function syncTimerLoop() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  const box = $('midTimerBox');
+  const secEl = $('midTimerSec');
+  const fillEl = $('midTimerFill');
+
+  if (!S || !S.started || S.winner || !S.turnSec || !S.deadline) {
+    if (box) box.classList.remove('show', 'urgent');
+    const pb = $('popupTimerBadge');
+    if (pb) pb.classList.remove('show', 'urgent');
+    return;
+  }
+
+  const update = () => {
+    if (!S || !S.deadline) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      return;
+    }
+    const remMs = Math.max(0, S.deadline - Date.now());
+    const remSec = Math.ceil(remMs / 1000);
+    const pct = Math.max(0, Math.min(100, (remMs / (S.turnSec * 1000)) * 100));
+    const urgent = remSec <= 5 && remSec > 0;
+
+    if (box && secEl && fillEl) {
+      box.classList.add('show');
+      box.classList.toggle('urgent', urgent);
+      secEl.textContent = remSec + ' sn';
+      fillEl.style.width = pct + '%';
+    }
+    const pb = $('popupTimerBadge');
+    if (pb) {
+      pb.classList.add('show');
+      pb.classList.toggle('urgent', urgent);
+      pb.textContent = '⏱ ' + remSec + ' sn';
+    }
+    if (urgent && remSec !== lastTickSec) {
+      lastTickSec = remSec;
+      SFX.tick();
+    }
+    if (remMs <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      handleTimerExpired();
+    }
+  };
+
+  update();
+  timerInterval = setInterval(update, 120);
+}
+
+// ==================== 11. 3D LIQUID GLASS WALLET & DRAWING ====================
+function renderWallet(money, isMine) {
+  const rich = money >= 1800;
+  const empty = money <= 0;
+  let inner = '';
+
+  if (empty) {
+    inner = `<div class="w-empty">${money < 0 ? 'Borçta!' : 'Cüzdan Boş'}</div>`;
+  } else {
+    // Proportional banknotes (1 to 12 bills based on balance)
+    const count = Math.max(1, Math.min(12, Math.round(money / 240) + 1));
+    const denoms = [
+      { min: 1500, cls: 'd-200', lbl: '200' },
+      { min: 800,  cls: 'd-100', lbl: '100' },
+      { min: 400,  cls: 'd-50',  lbl: '50' },
+      { min: 150,  cls: 'd-20',  lbl: '20' },
+      { min: 0,    cls: 'd-10',  lbl: '10' }
+    ];
+    let billsHtml = '';
+    for (let i = 0; i < count; i++) {
+      const ratio = count === 1 ? 0 : (i / (count - 1)) * 2 - 1; // -1 to 1
+      const spread = Math.min(48, 12 + count * 3.5);
+      const openRot = (ratio * spread).toFixed(1);
+      const restRot = (ratio * 7).toFixed(1);
+      const openY = (-24 - Math.cos(ratio * 1.1) * 14 - Math.min(8, count * 0.6)).toFixed(1);
+      const peek = (2 + (i % 3) * 1.3).toFixed(1);
+      const delay = (i * 0.022).toFixed(3);
+      const tier = Math.max(0, denoms.length - 1 - Math.floor((money / 2200) * (denoms.length - 1)) + (i % 2));
+      const d = denoms[Math.min(denoms.length - 1, tier)];
+      billsHtml += `<div class="w-bill ${d.cls}" style="--peek:${peek}px;--rest-rot:${restRot}deg;--open-rot:${openRot}deg;--open-y:${openY}px;--delay:${delay}s;"><b>₺${d.lbl}</b><i>₺</i></div>`;
+    }
+
+    const coinCount = Math.min(4, Math.floor(money / 550));
+    const coinCoords = [[-22, -16], [22, -18], [-15, -30], [16, -28]];
+    let coinsHtml = '';
+    for (let c = 0; c < coinCount; c++) {
+      const [cx, cy] = coinCoords[c];
+      coinsHtml += `<div class="w-coin" style="--cx:${cx}px;--cy:${cy}px;--cd:${(0.08 + c * 0.04).toFixed(2)}s;">₺</div>`;
+    }
+
+    inner = `
+      <div class="w-bills">${billsHtml}</div>
+      <div class="w-coins">${coinsHtml}</div>
+      <div class="w-badge">${fmtMoney(money)} • ${count} banknot</div>`;
+  }
+
+  return `
+    <div class="wallet-wrap${isMine ? ' mine' : ''}${rich ? ' rich' : ''}${empty ? ' empty' : ''}" data-money="${money}" title="Cüzdanı açmak için üzerine gel">
+      <div class="w-back"></div>
+      ${inner}
+      <div class="w-front"><div class="w-clasp"></div></div>
+    </div>`;
+}
+
+function animateMoney(idx, target) {
+  const el = $('pm-' + idx);
+  if (!el) return;
+  const from = displayedMoney[idx] !== undefined ? displayedMoney[idx] : target;
+  if (from === target) {
+    el.textContent = fmtMoney(target);
+    return;
+  }
+  const wallet = $('pcard-' + idx)?.querySelector('.wallet-wrap');
+  if (wallet) {
+    wallet.classList.remove('wallet-bump');
+    void wallet.offsetWidth;
+    wallet.classList.add('wallet-bump');
+  }
+  if (moneyRaf[idx]) cancelAnimationFrame(moneyRaf[idx]);
+  const start = performance.now();
+  const dur = 460;
+  const step = now => {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const cur = Math.round(from + (target - from) * ease);
+    displayedMoney[idx] = cur;
+    const node = $('pm-' + idx);
+    if (node) node.textContent = fmtMoney(cur);
+    if (t < 1) moneyRaf[idx] = requestAnimationFrame(step);
+    else {
+      displayedMoney[idx] = target;
+      delete moneyRaf[idx];
+    }
+  };
+  moneyRaf[idx] = requestAnimationFrame(step);
+}
+
+function draw() {
+  if (!S) return;
+  if (!boardBuilt) buildBoard();
+
+  // Update board ownership borders & houses
+  SQ.forEach((q, i) => {
+    if (q.t !== 'prop') return;
+    const sqEl = $('sq-' + i);
+    const hEl = $('sq-h-' + i);
+    if (!sqEl) return;
+    const o = S.own[i];
+    if (o !== undefined) {
+      sqEl.style.boxShadow = `inset 0 0 0 2px ${PC[o % PC.length]}`;
+    } else {
+      sqEl.style.boxShadow = '';
+    }
+    if (hEl) {
+      const h = S.h[i] || 0;
+      const prevH = +(hEl.dataset.h || 0);
+      if (h !== prevH) {
+        hEl.dataset.h = h;
+        const icons = h === 3 ? '🏨' : '🏠'.repeat(h);
+        hEl.innerHTML = icons ? `<span class="house-pop">${icons}</span>` : '';
+      }
+    }
+  });
+
+  // Update center turn pill
+  const turnDot = $('midTurnDot');
+  const turnText = $('midTurnText');
+  if (turnDot && turnText) {
+    if (S.winner) {
+      turnDot.style.background = '#fcd34d';
+      turnDot.style.color = '#fcd34d';
+      turnText.textContent = `👑 ${S.winner} kazandı!`;
+    } else if (!S.started) {
+      turnDot.style.background = 'var(--accent2)';
+      turnDot.style.color = 'var(--accent2)';
+      turnText.textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
+    } else {
+      const curP = S.p[S.turn];
+      const col = PC[S.turn % PC.length];
+      turnDot.style.background = col;
+      turnDot.style.color = col;
+      turnText.textContent = `Sıra: ${curP.n}${curP.jail ? ' (Nezaret)' : ''}`;
+    }
+  }
+
+  updateTokens(false);
+
+  // Build Sidebar Main (players, room bar, actions, properties)
+  const viewer = getViewer();
+  const p = S.p[viewer] || S.p[0];
+  const mine = S.started && !S.winner && S.turn === viewer && !p.out && !p.bot;
+
+  let html = '';
+  if (mode === 'online') {
+    html += `
+      <div class="room-bar">
+        <span>Oda: <b>${esc(code)}</b>${S.turnSec ? ` • ${S.turnSec}sn` : ''}</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-sm" data-a="link">Link Kopyala</button>
+          <button class="btn btn-sm btn-danger" data-ui="exit" title="Odadan Çık">✕</button>
+        </div>
+      </div>`;
+  } else {
+    html += `
+      <div class="room-bar">
+        <span>${mode === 'ai' ? 'Botlara Karşı' : 'Aynı Cihazda'}${S.turnSec ? ` • ${S.turnSec}sn` : ''}</span>
+        <button class="btn btn-sm btn-danger" data-ui="exit">Çıkış</button>
+      </div>`;
+  }
+
+  // Players list with 3D Liquid Glass Wallets
+  html += `<div class="players-grid">` + S.p.map((x, j) => {
+    const isAct = S.started && !S.winner && S.turn === j && !x.out;
+    const isMe = j === viewer;
+    const col = PC[j % PC.length];
+    const shownVal = displayedMoney[j] !== undefined ? displayedMoney[j] : x.m;
+    return `
+      <div class="p-card${isAct ? ' active' : ''}${x.out ? ' out' : ''}" id="pcard-${j}">
+        <div class="p-left">
+          <span class="p-badge-icon" style="color:${col};">${renderPawnInner(x.pawn)}</span>
+          <span class="p-name">${esc(x.n)}${isMe && mode !== 'local' ? ' <span style="opacity:.55;font-weight:500;">(sen)</span>' : ''}</span>
+          ${isAct ? '<span class="p-turn-tag">SIRA</span>' : ''}
+        </div>
+        <div class="p-right">
+          ${x.out ? '<span style="font-size:0.74rem;color:var(--muted);">Elendi</span>' : `
+            ${renderWallet(x.m, isMe)}
+            <span class="p-money${x.m < 0 ? ' neg' : ''}" id="pm-${j}">${fmtMoney(shownVal)}</span>
+          `}
+        </div>
+      </div>`;
+  }).join('') + `</div>`;
+
+  // Controls
+  if (!S.started) {
+    html += host
+      ? `<button class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>Oyunu Başlat (${S.p.length}/4)</button>`
+      : `<div style="text-align:center;font-size:0.8rem;color:var(--muted);padding:8px;">Oda kurucusunun oyunu başlatması bekleniyor...</div>`;
+  } else if (!S.winner) {
+    const canRoll = mine && !S.rolled && p.m >= 0 && !S.pending;
+    const canBuy = mine && S.canBuy && p.m >= SQ[p.pos].p;
+    const canBail = mine && p.jail > 0 && !S.rolled && p.m >= 50 && !S.pending;
+    const hasMandatory = S.pending && (S.pending.type === 'tax' || (S.pending.type === 'luck' && !S.pending.revealed));
+    const canEnd = mine && (S.rolled || p.m < 0) && !hasMandatory;
+
+    html += `<div class="actions-grid">`;
+    if (p.m < 0 && mine) {
+      html += `<div class="debt-note">Bakiyen ekside! Mülk satarak borcunu kapat ya da iflas et.</div>`;
+    }
+    html += `<button class="btn btn-primary${canRoll ? ' btn-aura' : ''} span-2" data-a="roll" ${canRoll ? '' : 'disabled'}>🎲 Zar At</button>`;
+    if (canBuy) {
+      html += `<button class="btn btn-primary span-2" data-a="buy">🏙️ ${esc(SQ[p.pos].n)} Al (₺${SQ[p.pos].p})</button>`;
+    }
+    if (canBail) {
+      html += `<button class="btn span-2" data-a="bail">🔓 Kefalet Öde (₺50)</button>`;
+    }
+    html += `<button class="btn${p.m < 0 ? ' btn-danger' : ''} span-2" data-a="end" ${canEnd ? '' : 'disabled'}>${p.m < 0 ? '🏳️ İflas Et' : '⏭️ Turu Bitir / Atla'}</button>`;
+    html += `</div>`;
+
+    // Owned properties
+    const myProps = Object.keys(S.own).map(Number).filter(idx => S.own[idx] === viewer);
+    html += `
+      <div>
+        <div class="section-head" data-ui="toggleProps">
+          <span>Mülklerin (${myProps.length})</span>
+          <span>${propsCollapsed ? '▸' : '▾'}</span>
+        </div>
+        ${propsCollapsed ? '' : `<div class="props-chips">${
+          myProps.length === 0
+            ? '<span style="font-size:0.74rem;color:var(--muted);padding:2px;">Henüz mülkün yok.</span>'
+            : myProps.map(idx => {
+                const q = SQ[idx];
+                const h = S.h[idx] || 0;
+                const cost = q.p / 2;
+                const canBuild = mine && fullSet(idx, viewer) && h < 3 && p.m >= cost;
+                return `
+                  <div class="prop-chip" data-deed="${idx}">
+                    <span class="chip-bar" style="background:${GROUP_COLORS[q.g]};"></span>
+                    <span>${esc(q.n)}${h ? ' ' + (h === 3 ? '🏨' : '🏠'.repeat(h)) : ''}</span>
+                    <button class="chip-act" data-a="build" data-i="${idx}" title="Bina Dik (₺${cost})" ${canBuild ? '' : 'disabled'}>+</button>
+                    <button class="chip-act" data-a="sell" data-i="${idx}" title="${h ? 'Bina Sat' : 'Mülkü Sat'}" ${mine ? '' : 'disabled'}>−</button>
+                  </div>`;
+              }).join('')
+        }</div>`}
+      </div>`;
+  }
+
+  $('sideMain').innerHTML = html;
+
+  // Animate balance transitions
+  S.p.forEach((x, j) => {
+    if (!x.out) animateMoney(j, x.m);
+  });
+
+  // Update log pane
+  $('logPane').innerHTML = S.log.map(item => {
+    const t = typeof item === 'string' ? item : item.t;
+    const k = typeof item === 'object' && item.k ? ' ' + item.k : '';
+    return `<div class="log-line${k}">${esc(t)}</div>`;
+  }).join('');
+
+  // Victory modal
+  if (S.winner && lastWinnerShown !== S.winner) {
+    lastWinnerShown = S.winner;
+    showWinModal();
+  }
+}
+
+// ==================== 12. INTERACTIVE ACTION POPUPS (ŞANS / VERGİ / SATIN AL) ====================
+function renderActionPopup() {
+  if (!S || !S.started || S.winner || !S.pending) {
+    lastActionKey = '';
+    closeModal('actionModal');
+    return;
+  }
+  const viewer = getViewer();
+  const p = S.p[viewer];
+  if (S.turn !== viewer || !p || p.bot || p.out) {
+    lastActionKey = '';
+    closeModal('actionModal');
+    return;
+  }
+
+  const pend = S.pending;
+  const key = `${S.turn}:${pend.type}:${pend.sq ?? ''}:${pend.revealed ? 1 : 0}:${p.m}`;
+  if (key === lastActionKey && $('actionModal').classList.contains('open')) return;
+
+  // Smoothly flip Luck card in-place when revealed
+  if (pend.type === 'luck' && pend.revealed && lastActionKey.startsWith(`${S.turn}:luck::0:`)) {
+    lastActionKey = key;
+    const card3d = $('luckCard3d');
+    const [txt, val] = pend.card;
+    const backEl = $('luckBackFace');
+    if (backEl) {
+      backEl.innerHTML = `
+        <span class="ev-tag">ŞANS SONUCU</span>
+        <div class="ev-title">${esc(txt)}</div>
+        <div class="ev-val ${val >= 0 ? 'pos' : 'neg'}">${val >= 0 ? '+' : ''}${fmtMoney(val)}</div>`;
+    }
+    if (card3d) card3d.classList.add('flipped');
+    const btnWrap = $('luckActionBtns');
+    if (btnWrap) {
+      btnWrap.innerHTML = `<button class="btn btn-primary" data-act="closeLuck" style="width:100%;">Tamam</button>`;
+    }
+    return;
+  }
+
+  lastActionKey = key;
+  const remSec = S.deadline ? Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)) : 0;
+  const timerBadge = `<span class="popup-timer-badge${S.deadline ? ' show' : ''}${remSec <= 5 && remSec > 0 ? ' urgent' : ''}" id="popupTimerBadge">⏱ ${remSec} sn</span>`;
+
+  if (pend.type === 'luck') {
+    const [txt, val] = pend.card;
+    $('actionBox').innerHTML = `
+      <div class="action-top-bar">
+        <span class="action-tag">✦ ŞANS KARTI</span>
+        ${timerBadge}
+      </div>
+      <div class="action-body">
+        <div class="luck-scene" data-act="${pend.revealed ? '' : 'revealLuck'}">
+          <div class="luck-card-3d${pend.revealed ? ' flipped' : ''}" id="luckCard3d">
+            <div class="luck-face luck-front">
+              <div class="luck-front-icon">✦</div>
+              <div style="font-size:0.95rem;font-weight:700;">Şans Kartın Hazır</div>
+              <div style="font-size:0.76rem;color:var(--muted);">Açmak için karta dokun veya butona bas</div>
+            </div>
+            <div class="luck-face luck-back" id="luckBackFace">
+              <span class="ev-tag">ŞANS SONUCU</span>
+              <div class="ev-title">${esc(txt)}</div>
+              <div class="ev-val ${val >= 0 ? 'pos' : 'neg'}">${val >= 0 ? '+' : ''}${fmtMoney(val)}</div>
+            </div>
+          </div>
+        </div>
+        <div id="luckActionBtns">
+          ${pend.revealed
+            ? `<button class="btn btn-primary" data-act="closeLuck" style="width:100%;">Tamam</button>`
+            : `<button class="btn btn-primary btn-aura" data-act="revealLuck" style="width:100%;">✦ Şans Kartını Aç</button>`}
+        </div>
+      </div>`;
+  } else if (pend.type === 'tax') {
+    const amt = pend.amount;
+    const after = p.m - amt;
+    $('actionBox').innerHTML = `
+      <div class="action-top-bar">
+        <span class="action-tag" style="color:var(--rose);">⚖️ VERGİ DAİRESİ</span>
+        ${timerBadge}
+      </div>
+      <div class="action-body">
+        <div class="tax-hero">
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Gelir Vergisi Tutarı</div>
+          <div class="tax-amount">-${fmtMoney(amt)}</div>
+        </div>
+        <div class="balance-preview">
+          <span>Mevcut: <b>${fmtMoney(p.m)}</b></span>
+          <span>Sonrası: <b style="color:${after < 0 ? 'var(--rose)' : 'var(--text)'};">${fmtMoney(after)}</b></span>
+        </div>
+        <button class="btn btn-danger" data-act="payTax" style="width:100%;">Vergiyi Öde (${fmtMoney(amt)})</button>
+      </div>`;
+  } else if (pend.type === 'buy') {
+    const q = SQ[pend.sq];
+    const base = Math.round(q.p / 8);
+    const canAfford = p.m >= q.p;
+    const after = p.m - q.p;
+    $('actionBox').innerHTML = `
+      <div class="deed-bar" style="background:${GROUP_COLORS[q.g]};"></div>
+      <div class="action-top-bar">
+        <span class="action-tag">🏙️ SATILIK MÜLK</span>
+        ${timerBadge}
+      </div>
+      <div class="action-body">
+        <div style="text-align:center;">
+          <h2 style="font-size:1.35rem;font-weight:800;">${esc(q.n)}</h2>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Satış Fiyatı: <b style="color:var(--text);">${fmtMoney(q.p)}</b></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div class="deed-row"><span>Temel Kira</span><b>${fmtMoney(base)}</b></div>
+          <div class="deed-row"><span>Tam Set (3 Şehir)</span><b>${fmtMoney(base * 2)}</b></div>
+          <div class="deed-row"><span>1 / 2 / 3 Bina</span><b>₺${base * 5} / ₺${base * 12} / ₺${base * 25}</b></div>
+        </div>
+        <div class="balance-preview">
+          <span>Bakiye: <b>${fmtMoney(p.m)}</b></span>
+          <span>Kalan: <b style="color:${canAfford ? 'var(--mint)' : 'var(--rose)'};">${fmtMoney(after)}</b></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn" data-act="passBuy">Pas Geç</button>
+          <button class="btn btn-primary${canAfford ? ' btn-aura' : ''}" data-act="buy" ${canAfford ? '' : 'disabled'}>Satın Al</button>
+        </div>
+      </div>`;
+  }
+
+  openModal('actionModal');
+}
+
+// ==================== 13. DEED MODAL & VICTORY CONFETTI ====================
+function openDeed(sqIdx) {
+  const q = SQ[sqIdx];
+  if (!q || q.t !== 'prop') return;
+  const o = S ? S.own[sqIdx] : undefined;
+  const h = S ? (S.h[sqIdx] || 0) : 0;
+  const base = Math.round(q.p / 8);
+  const ownerText = o !== undefined && S.p[o] ? S.p[o].n : 'Sahipsiz';
+
+  $('deedBox').innerHTML = `
+    <div class="deed-bar" style="background:${GROUP_COLORS[q.g]};"></div>
+    <div class="deed-top">
+      <div style="font-size:0.68rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Tapu Senedi</div>
+      <h2 style="font-size:1.35rem;font-weight:800;">${esc(q.n)}</h2>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Sahip: <b style="color:${o !== undefined ? PC[o % PC.length] : 'var(--text)'};">${esc(ownerText)}</b></div>
+    </div>
+    <div class="deed-body">
+      <div class="deed-row"><span>Mülk Değeri</span><b>${fmtMoney(q.p)}</b></div>
+      <div class="deed-row"><span>Bina Maliyeti</span><b>${fmtMoney(q.p / 2)}</b></div>
+      <div class="deed-row${h === 0 ? ' hl' : ''}"><span>Temel Kira</span><b>${fmtMoney(base)}</b></div>
+      <div class="deed-row"><span>Tam Set (×2)</span><b>${fmtMoney(base * 2)}</b></div>
+      <div class="deed-row${h === 1 ? ' hl' : ''}"><span>1 Bina 🏠</span><b>${fmtMoney(base * 5)}</b></div>
+      <div class="deed-row${h === 2 ? ' hl' : ''}"><span>2 Bina 🏠🏠</span><b>${fmtMoney(base * 12)}</b></div>
+      <div class="deed-row${h === 3 ? ' hl' : ''}"><span>Otel 🏨</span><b>${fmtMoney(base * 25)}</b></div>
+      <button class="btn" style="margin-top:6px;" onclick="closeModal('deedModal')">Kapat</button>
+    </div>`;
+  openModal('deedModal');
+}
+
+function showWinModal() {
+  $('winTitle').textContent = S.winner + ' Kazandı!';
+  const sorted = [...S.p].sort((a, b) => (a.out === b.out ? b.m - a.m : a.out ? 1 : -1));
+  $('winStats').innerHTML = sorted.map((x, idx) => `
+    <div class="deed-row">
+      <span>${idx + 1}. ${esc(x.n)}</span>
+      <b>${x.out ? 'Elendi' : fmtMoney(x.m)}</b>
+    </div>`).join('');
+  openModal('winModal');
+  fireConfetti();
+}
+
+function fireConfetti() {
+  const cvs = $('confetti');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  cvs.width = window.innerWidth;
+  cvs.height = window.innerHeight;
+  const colors = ['#c084fc', '#9333ea', '#38bdf8', '#6ee7b7', '#fcd34d', '#fda4af'];
+  const pieces = Array.from({ length: 110 }, () => ({
+    x: Math.random() * cvs.width,
+    y: -20 - Math.random() * cvs.height * 0.6,
+    w: 6 + Math.random() * 6,
+    h: 8 + Math.random() * 8,
+    vx: (Math.random() - 0.5) * 3,
+    vy: 2.4 + Math.random() * 3.2,
+    rot: Math.random() * 360,
+    vr: (Math.random() - 0.5) * 9,
+    col: colors[(Math.random() * colors.length) | 0]
+  }));
+
+  let frames = 0;
+  const loop = () => {
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    pieces.forEach(pt => {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.rot += pt.vr;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate((pt.rot * Math.PI) / 180);
+      ctx.fillStyle = pt.col;
+      ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+      ctx.restore();
+    });
+    if (++frames < 210) confettiRaf = requestAnimationFrame(loop);
+    else ctx.clearRect(0, 0, cvs.width, cvs.height);
+  };
+  cancelAnimationFrame(confettiRaf);
+  loop();
+}
+
+// ==================== 14. AI BOT ENGINE ====================
+function scheduleBotIfNeeded() {
+  clearTimeout(botTimeout);
+  if (!S || !S.started || S.winner || isAnimating) return;
+  if (mode === 'online' && !host) return;
+  const p = S.p[S.turn];
+  if (!p || !p.bot || p.out) return;
+
+  botTimeout = setTimeout(async () => {
+    if (!S || !S.started || S.winner || isAnimating) return;
+    const id = S.turn;
+    const bp = S.p[id];
+    if (!bp || !bp.bot || bp.out) return;
+
+    if (S.pending) {
+      if (S.pending.type === 'luck') {
+        await act(id, S.pending.revealed ? 'closeLuck' : 'revealLuck');
+      } else if (S.pending.type === 'tax') {
+        await act(id, 'payTax');
+      } else if (S.pending.type === 'buy') {
+        const price = SQ[S.pending.sq].p;
+        await act(id, bp.m - price >= 180 ? 'buy' : 'passBuy');
+      }
+      return;
+    }
+
+    if (bp.jail && !S.rolled && bp.m >= 260) {
+      await act(id, 'bail');
+      return;
+    }
+
+    if (!S.rolled && bp.m >= 0) {
+      await act(id, 'roll');
+      return;
+    }
+
+    // Build if bot owns full set and has spare cash
+    if (bp.m >= 320) {
+      const buildable = Object.keys(S.own).map(Number).find(idx =>
+        S.own[idx] === id && fullSet(idx, id) && (S.h[idx] || 0) < 3 && bp.m - SQ[idx].p / 2 >= 220
+      );
+      if (buildable !== undefined) {
+        await act(id, 'build', buildable);
+        return;
+      }
+    }
+
+    // Sell property if in debt
+    if (bp.m < 0) {
+      const owned = Object.keys(S.own).map(Number).filter(idx => S.own[idx] === id);
+      if (owned.length) {
+        await act(id, 'sell', owned[0]);
+        return;
+      }
+    }
+
+    await act(id, 'end');
+  }, 680);
+}
+
+// ==================== 15. REAL-TIME ROOM CHAT ====================
+function fmtTime(ts) {
+  const d = new Date(ts || Date.now());
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function updateUnreadBadge() {
+  const badge = $('chatUnread');
+  if (!badge) return;
+  badge.hidden = unreadChat <= 0;
+  badge.textContent = unreadChat > 99 ? '99+' : String(unreadChat);
+}
+
+function switchFeedTab(tab) {
+  activeFeed = tab;
+  $('tabFeedChat').classList.toggle('active', tab === 'chat');
+  $('tabFeedLog').classList.toggle('active', tab === 'log');
+  $('chatPane').hidden = tab !== 'chat';
+  $('logPane').hidden = tab !== 'log';
+  if (tab === 'chat') {
+    unreadChat = 0;
+    updateUnreadBadge();
+    const list = $('chatList');
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+}
+
+function renderChatList() {
+  const list = $('chatList');
+  if (!list || !S) return;
+  const msgs = S.chat || [];
+  if (!msgs.length) {
+    list.innerHTML = `<div class="chat-empty">Oda sohbeti hazır. İlk mesajı sen gönder! 💬</div>`;
+    return;
+  }
+  const viewer = getViewer();
+  list.innerHTML = msgs.map(m => {
+    const isMine = m.pid === viewer;
+    const col = PC[(m.pid || 0) % PC.length];
+    return `
+      <div class="chat-msg${isMine ? ' mine' : ''}">
+        <div class="chat-meta">
+          <span class="chat-author" style="color:${col};">${esc(m.name)}</span>
+          <span class="chat-time">${fmtTime(m.ts)}</span>
+        </div>
+        <div class="chat-text">${esc(m.text)}</div>
+      </div>`;
+  }).join('');
+  list.scrollTop = list.scrollHeight;
+}
+
+function showChatBubble(pid, text) {
+  const card = $('pcard-' + pid);
+  if (!card) return;
+  card.querySelectorAll('.chat-speech').forEach(el => el.remove());
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-speech';
+  bubble.textContent = text;
+  card.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 2650);
+}
+
+function receiveChatMsg(msg) {
+  const list = $('chatList');
+  if (!list || !S) return;
+  const empty = list.querySelector('.chat-empty');
+  if (empty) empty.remove();
+
+  const viewer = getViewer();
+  const isMine = msg.pid === viewer;
+  const col = PC[(msg.pid || 0) % PC.length];
+  const div = document.createElement('div');
+  div.className = 'chat-msg pop' + (isMine ? ' mine' : '');
+  div.innerHTML = `
+    <div class="chat-meta">
+      <span class="chat-author" style="color:${col};">${esc(msg.name)}</span>
+      <span class="chat-time">${fmtTime(msg.ts)}</span>
+    </div>
+    <div class="chat-text">${esc(msg.text)}</div>`;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+
+  showChatBubble(msg.pid, msg.text);
+  if (!isMine) {
+    SFX.chat();
+    if (activeFeed !== 'chat') {
+      unreadChat++;
+      updateUnreadBadge();
+    }
+  }
+}
+
+function hostPushChat(pid, rawText) {
+  if (!S || !S.p[pid]) return;
+  const text = String(rawText || '').trim().slice(0, 160);
+  if (!text) return;
+  const msg = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    pid,
+    name: S.p[pid].n,
+    text,
+    ts: Date.now()
+  };
+  if (!S.chat) S.chat = [];
+  S.chat.push(msg);
+  if (S.chat.length > 60) S.chat.shift();
+
+  if (mode === 'online' && host) {
+    conns.forEach(c => {
+      if (c && c.open) c.send({ chatMsg: msg });
+    });
+  }
+  receiveChatMsg(msg);
+}
+
+function sendChatMessage(rawText) {
+  if (!S) return;
+  const text = String(rawText || '').trim().slice(0, 160);
+  if (!text) return;
+  if (mode === 'online' && !host) {
+    if (conn && conn.open) conn.send({ chat: text });
+  } else {
+    const sender = getViewer();
+    hostPushChat(sender, text);
+    // Fun bot reaction in AI mode
+    if (mode === 'ai' && S.p[sender] && !S.p[sender].bot) {
+      const activeBots = S.p.map((x, idx) => ({ x, idx })).filter(o => o.x.bot && !o.x.out);
+      if (activeBots.length && Math.random() < 0.65) {
+        const pick = activeBots[(Math.random() * activeBots.length) | 0];
+        const reply = BOT_REPLIES[(Math.random() * BOT_REPLIES.length) | 0];
+        setTimeout(() => {
+          if (S && mode === 'ai' && S.p[pick.idx] && !S.p[pick.idx].out) {
+            hostPushChat(pick.idx, reply);
+          }
+        }, 700 + Math.random() * 800);
+      }
+    }
+  }
+}
+
+// ==================== 16. PAWN PICKER & LOBBY UI ====================
+function getCurrentTargetPawn() {
+  return pawnTarget === 'main' ? selectedPawn : localPawns[pawnTarget];
+}
+
+function applyPickedPawn(pawn) {
+  SFX.tap();
+  if (pawnTarget === 'main') {
+    selectedPawn = pawn;
+    localPawns[0] = pawn;
+    savePawn(pawn);
+    $('mainPawnPreview').innerHTML = renderPawnInner(pawn);
+  } else {
+    localPawns[pawnTarget] = pawn;
+    if (pawnTarget === 0) {
+      selectedPawn = pawn;
+      savePawn(pawn);
+      $('mainPawnPreview').innerHTML = renderPawnInner(pawn);
+    }
+  }
+  renderLocalNameInputs();
+  closeModal('pawnModal');
+}
+
+function renderSvgPawns() {
+  const cur = getCurrentTargetPawn();
+  $('svgPawnGrid').innerHTML = SVG_PAWNS.map(p => {
+    const sel = cur && cur.type === 'svg' && cur.id === p.id;
+    return `
+      <button type="button" class="svg-pawn-card${sel ? ' selected' : ''}" data-svgid="${p.id}">
+        ${p.svg}
+        <span>${p.name}</span>
+      </button>`;
+  }).join('');
+}
+
+function renderEmojiCats() {
+  $('emojiCats').innerHTML = EMOJI_CATEGORIES.map(c => `
+    <button type="button" class="emoji-cat-btn${c === activeEmojiCat ? ' active' : ''}" data-ecat="${c}">${c}</button>
+  `).join('');
+}
+
+function renderEmojiGrid() {
+  const q = ($('emojiSearch').value || '').trim().toLowerCase();
+  const cur = getCurrentTargetPawn();
+  const list = q
+    ? EMOJI_CATALOG.filter(x => x.k.includes(q) || x.e.includes(q) || x.c.toLowerCase().includes(q))
+    : EMOJI_CATALOG.filter(x => x.c === activeEmojiCat);
+
+  $('emojiGrid').innerHTML = list.length
+    ? list.map(x => {
+        const sel = cur && cur.type === 'emoji' && cur.val === x.e;
+        return `<button type="button" class="emoji-btn${sel ? ' selected' : ''}" data-em="${x.e}">${x.e}</button>`;
+      }).join('')
+    : `<div style="grid-column:1/-1;text-align:center;font-size:0.78rem;color:var(--muted);padding:18px 8px;">Sonuç yok — kendi emojini yapıştırıp "Kullan"a basabilirsin.</div>`;
+}
+
+function switchPawnTab(tab) {
+  const isSvg = tab === 'svg';
+  $('pTabSvg').classList.toggle('active', isSvg);
+  $('pTabEmoji').classList.toggle('active', !isSvg);
+  $('pawnSvgPane').style.display = isSvg ? 'block' : 'none';
+  $('pawnEmojiPane').style.display = isSvg ? 'none' : 'flex';
+  if (isSvg) renderSvgPawns();
+  else { renderEmojiCats(); renderEmojiGrid(); }
+}
+
+function openPawnModal(target) {
+  pawnTarget = target;
+  const cur = getCurrentTargetPawn();
+  switchPawnTab(cur && cur.type === 'emoji' ? 'emoji' : 'svg');
+  openModal('pawnModal');
+}
+
+function renderLocalNameInputs() {
+  const existingVals = Array.from($('localNames').querySelectorAll('input')).map(inp => inp.value);
+  $('localNames').innerHTML = Array.from({ length: localCount }, (_, i) => {
+    const val = existingVals[i] !== undefined ? existingVals[i] : (i === 0 ? ($('playerName').value || 'Oyuncu 1') : `Oyuncu ${i + 1}`);
+    return `
+      <div class="name-pawn-row">
+        <input class="input" data-lidx="${i}" value="${esc(val)}" placeholder="Oyuncu ${i + 1}" maxlength="14">
+        <button type="button" class="pawn-trigger" data-lpawn="${i}" title="Piyon Seç">
+          <span class="pawn-preview-circle" style="border-color:${PC[i]};">${renderPawnInner(localPawns[i])}</span>
+        </button>
+      </div>`;
+  }).join('');
+}
+
+// ==================== 17. EVENT LISTENERS & PEERJS ====================
+// Theme Popover listeners
+$('themeBtn').onclick = e => {
+  e.stopPropagation();
+  SFX.tap();
+  const open = $('themePopover').classList.toggle('open');
+  $('themeBtn').classList.toggle('active', open);
+};
+$('closeThemeBtn').onclick = () => {
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
+};
+$('tabOrig').onclick = () => { SFX.tap(); applyTheme(DEFAULT_THEME, true); };
+$('tabCust').onclick = () => {
+  SFX.tap();
+  applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+};
+['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+  });
+});
+document.querySelectorAll('.preset-dot').forEach(dot => {
+  dot.onclick = () => {
+    SFX.tap();
+    applyTheme(THEME_PRESETS[dot.dataset.preset] || DEFAULT_THEME, true);
+  };
+});
+$('resetThemeBtn').onclick = () => { SFX.tap(); applyTheme(DEFAULT_THEME, true); };
+
+$('muteBtn').onclick = () => {
+  SFX.muted = !SFX.muted;
+  $('muteBtn').textContent = SFX.muted ? '🔇' : '🔊';
+  if (!SFX.muted) SFX.tap();
+};
+$('rulesBtn').onclick = () => { SFX.tap(); openModal('rulesModal'); };
+
+// Close popovers/modals on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('#themePopover') && !e.target.closest('#themeBtn')) {
+    $('themePopover').classList.remove('open');
+    $('themeBtn').classList.remove('active');
+  }
+  if (!e.target.closest('.wallet-wrap')) {
+    document.querySelectorAll('.wallet-wrap.open').forEach(w => {
+      w.classList.remove('open');
+      const c = w.closest('.p-card');
+      if (c) c.classList.remove('wallet-active');
+    });
+  }
+});
+['pawnModal', 'deedModal', 'rulesModal'].forEach(id => {
+  $(id).addEventListener('click', e => {
+    if (e.target.id === id) closeModal(id);
+  });
+});
+
+// Pawn picker interactions
+$('mainPawnBtn').onclick = () => { SFX.tap(); openPawnModal('main'); };
+$('localNames').onclick = e => {
+  const btn = e.target.closest('[data-lpawn]');
+  if (btn) { SFX.tap(); openPawnModal(+btn.dataset.lpawn); }
+};
+$('svgPawnGrid').onclick = e => {
+  const card = e.target.closest('[data-svgid]');
+  if (card) applyPickedPawn({ type: 'svg', id: card.dataset.svgid });
+};
+$('emojiCats').onclick = e => {
+  const btn = e.target.closest('[data-ecat]');
+  if (!btn) return;
+  SFX.tap();
+  activeEmojiCat = btn.dataset.ecat;
+  $('emojiSearch').value = '';
+  renderEmojiCats();
+  renderEmojiGrid();
+};
+$('emojiGrid').onclick = e => {
+  const btn = e.target.closest('[data-em]');
+  if (btn) applyPickedPawn({ type: 'emoji', val: btn.dataset.em });
+};
+$('emojiSearch').addEventListener('input', renderEmojiGrid);
+$('useCustomEmojiBtn').onclick = () => {
+  const raw = ($('emojiSearch').value || '').trim();
+  if (!raw) return showToast('Önce bir emoji yaz veya yapıştır.');
+  const first = Array.from(raw).slice(0, 2).join('');
+  applyPickedPawn({ type: 'emoji', val: first });
+};
+
+// Lobby Mode Segmented Control
+$('modeSeg').onclick = e => {
+  const btn = e.target.closest('.seg-btn');
+  if (!btn) return;
+  SFX.tap();
+  mode = btn.dataset.mode;
+  $('segPill').style.transform = `translateX(${+btn.dataset.idx * 100}%)`;
+  document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + mode));
+  $('singlePlayerProfile').style.display = mode === 'local' ? 'none' : 'block';
+  $('msg').textContent = '';
+};
+
+// Timer selector pills
+$('timerPills').onclick = e => {
+  const btn = e.target.closest('.timer-pill');
+  if (!btn) return;
+  SFX.tap();
+  selectedTimerMode = btn.dataset.sec;
+  document.querySelectorAll('.timer-pill').forEach(b => b.classList.toggle('active', b === btn));
+  $('customTimerRow').classList.toggle('show', selectedTimerMode === 'custom');
+};
+
+$('botCountRow').onclick = e => {
+  const btn = e.target.closest('.pill-opt');
+  if (!btn) return;
+  SFX.tap();
+  botCount = +btn.dataset.n;
+  $('botCountRow').querySelectorAll('.pill-opt').forEach(b => b.classList.toggle('active', b === btn));
+};
+$('localCountRow').onclick = e => {
+  const btn = e.target.closest('.pill-opt');
+  if (!btn) return;
+  SFX.tap();
+  localCount = +btn.dataset.n;
+  $('localCountRow').querySelectorAll('.pill-opt').forEach(b => b.classList.toggle('active', b === btn));
+  renderLocalNameInputs();
+};
+
+// Start AI Mode
+function startAiGame() {
+  mode = 'ai';
+  host = true;
+  me = 0;
+  const players = [newPlayer($('playerName').value || 'Oyuncu', selectedPawn, false)];
+  for (let i = 0; i < botCount; i++) {
+    players.push(newPlayer(BOT_NAMES[i], BOT_PAWNS[i], true));
+  }
+  S = createInitialState(players, getSelectedTurnSec(), true);
+  displayedMoney = S.p.map(x => x.m);
+  unreadChat = 0;
+  updateUnreadBadge();
+  say('Botlara karşı oyun başladı!', 'good');
+  showGameView();
+  renderChatList();
+  sync();
+}
+$('startAiBtn').onclick = () => { SFX.tap(); startAiGame(); };
+
+// Start Local Mode
+function startLocalGame() {
+  mode = 'local';
+  host = true;
+  me = 0;
+  const inputs = Array.from($('localNames').querySelectorAll('input'));
+  const players = inputs.map((inp, i) => newPlayer(inp.value || `Oyuncu ${i + 1}`, localPawns[i], false));
+  S = createInitialState(players, getSelectedTurnSec(), true);
+  displayedMoney = S.p.map(x => x.m);
+  unreadChat = 0;
+  updateUnreadBadge();
+  say('Aynı cihazda oyun başladı!', 'good');
+  showGameView();
+  renderChatList();
+  sync();
+}
+$('startLocalBtn').onclick = () => { SFX.tap(); startLocalGame(); };
+
+$('replayBtn').onclick = () => {
+  closeModal('winModal');
+  lastWinnerShown = null;
+  if (mode === 'ai') startAiGame();
+  else if (mode === 'local') startLocalGame();
+  else returnToLobby();
+};
+
+// Online PeerJS Host & Join
+function peerFail(e) {
+  $('msg').textContent = 'Bağlantı kurulamadı (' + (e && e.type ? e.type : 'hata') + '). Tekrar dene.';
+  $('createBtn').disabled = false;
+  $('joinBtn').disabled = false;
+}
+
+$('createBtn').onclick = () => {
+  if (typeof Peer === 'undefined') return ($('msg').textContent = 'PeerJS yüklenemedi.');
+  mode = 'online';
+  host = true;
+  me = 0;
+  code = Math.random().toString(36).slice(2, 7);
+  $('msg').textContent = 'Oda kuruluyor...';
+  $('createBtn').disabled = $('joinBtn').disabled = true;
+
+  peer = new Peer('mulkkrali-' + code);
+  peer.on('error', peerFail);
+  peer.on('open', () => {
+    S = createInitialState([newPlayer($('playerName').value || 'Kurucu', selectedPawn, false)], getSelectedTurnSec(), false);
+    displayedMoney = S.p.map(x => x.m);
+    unreadChat = 0;
+    updateUnreadBadge();
+    $('msg').textContent = '';
+    say(`Oda kuruldu (${code}). Arkadaşlarını davet et!`, 'good');
+    showGameView();
+    renderChatList();
+    draw();
+  });
+
+  peer.on('connection', c => {
+    let id;
+    c.on('data', d => {
+      if (!d || !S) return;
+      if (d.join !== undefined && id === undefined) {
+        if (S.started || S.p.length >= 4) return c.close();
+        conns.push(c);
+        id = S.p.push(newPlayer(d.join, d.pawn, false)) - 1;
+        displayedMoney[id] = 1500;
+        SFX.chime();
+        say(S.p[id].n + ' odaya katıldı', 'good');
+        sync();
+      } else if (id !== undefined && d.chat !== undefined) {
+        hostPushChat(id, d.chat);
+      } else if (id !== undefined && d.a && d.a !== 'start') {
+        act(id, d.a, d.i);
+      }
+    });
+    c.on('close', () => {
+      if (id !== undefined && S && S.p[id] && !S.p[id].out && !S.winner) {
+        removePlayer(id);
+        sync();
+      }
+    });
+  });
+};
+
+function playClientFx(fxList) {
+  if (!Array.isArray(fxList)) return;
+  for (const fx of fxList) {
+    if (!fx) continue;
+    if (fx.sfx && typeof SFX[fx.sfx] === 'function') SFX[fx.sfx]();
+    if (fx.delta) spawnTileDelta(fx.delta[0], fx.delta[1]);
+    if (fx.card) showEventCard(fx.card[0], fx.card[1], fx.card[2], fx.card[3]);
+    if (fx.sheen !== undefined) {
+      const sqEl = $('sq-' + fx.sheen);
+      if (sqEl) {
+        sqEl.classList.remove('buy-sheen');
+        void sqEl.offsetWidth;
+        sqEl.classList.add('buy-sheen');
+      }
+    }
+  }
+}
+
+function applyClientState(d, extraFx = []) {
+  const firstJoin = !S;
+  S = d.s;
+  me = d.me;
+  if (firstJoin) {
+    displayedMoney = S.p.map(x => x.m);
+    unreadChat = 0;
+    updateUnreadBadge();
+    renderChatList();
+    $('msg').textContent = '';
+    showGameView();
+  }
+  draw();
+  syncTimerLoop();
+  renderActionPopup();
+  const allFx = [...extraFx, ...(Array.isArray(d.fx) ? d.fx : [])];
+  if (allFx.length) playClientFx(allFx);
+}
+
+async function runClientRollAnim(ra) {
+  if (!S || !ra) return;
+  if (ra.seq && ra.seq <= lastClientRollSeq) return;
+  if (ra.seq) lastClientRollSeq = ra.seq;
+  isAnimating = true;
+  try {
+    if (ra.dice) {
+      await animateDice(ra.dice[0], ra.dice[1], ra.isDouble);
+    }
+    if (ra.steps > 0 && S && S.p[ra.id]) {
+      await animateMove(ra.id, ra.from, ra.steps);
+    }
+  } finally {
+    isAnimating = false;
+    if (pendingSync) {
+      const nextData = pendingSync;
+      const queuedFx = pendingFxQueue.splice(0);
+      pendingSync = null;
+      applyClientState(nextData, queuedFx);
+    }
+    if (pendingRollAnim) {
+      const nextRoll = pendingRollAnim;
+      pendingRollAnim = null;
+      runClientRollAnim(nextRoll);
+    }
+  }
+}
+
+$('joinBtn').onclick = () => {
+  if (typeof Peer === 'undefined') return ($('msg').textContent = 'PeerJS yüklenemedi.');
+  code = $('codeInput').value.trim().toLowerCase();
+  if (!code) return ($('msg').textContent = 'Lütfen oda kodunu yaz.');
+  mode = 'online';
+  host = false;
+  lastClientRollSeq = 0;
+  pendingSync = null;
+  pendingFxQueue = [];
+  pendingRollAnim = null;
+  $('msg').textContent = 'Odaya bağlanıyor...';
+  $('createBtn').disabled = $('joinBtn').disabled = true;
+
+  peer = new Peer();
+  peer.on('error', peerFail);
+  peer.on('open', () => {
+    conn = peer.connect('mulkkrali-' + code, { reliable: true });
+    conn.on('open', () => conn.send({ join: $('playerName').value, pawn: selectedPawn }));
+    conn.on('data', async d => {
+      if (!d) return;
+      if (d.chatMsg) {
+        if (S) {
+          if (!S.chat) S.chat = [];
+          if (!S.chat.some(m => m.id === d.chatMsg.id)) {
+            S.chat.push(d.chatMsg);
+            if (S.chat.length > 60) S.chat.shift();
+          }
+          receiveChatMsg(d.chatMsg);
+        }
+        return;
+      }
+      if (d.rollAnim) {
+        if (isAnimating) pendingRollAnim = d.rollAnim;
+        else await runClientRollAnim(d.rollAnim);
+        return;
+      }
+      if (d.s) {
+        if (isAnimating) {
+          if (pendingSync && Array.isArray(pendingSync.fx)) {
+            pendingFxQueue.push(...pendingSync.fx);
+          }
+          pendingSync = d;
+          return;
+        }
+        if (d.anim && d.anim.seq && d.anim.seq > lastClientRollSeq && S) {
+          pendingSync = d;
+          await runClientRollAnim(d.anim);
+          return;
+        }
+        applyClientState(d);
+      }
+    });
+    conn.on('close', () => {
+      showToast('Bağlantı kapandı veya oda dolu.');
+      returnToLobby();
+    });
+  });
+};
+
+// Action Popup click handler
+$('actionBox').onclick = e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const actName = el.dataset.act;
+  if (actName) send(actName);
+};
+
+// Sidebar & Wallet interaction handlers
+$('sideMain').onclick = e => {
+  const wallet = e.target.closest('.wallet-wrap');
+  if (wallet) {
+    const isOpen = wallet.classList.toggle('open');
+    const card = wallet.closest('.p-card');
+    if (card) card.classList.toggle('wallet-active', isOpen);
+    document.querySelectorAll('.wallet-wrap.open').forEach(other => {
+      if (other !== wallet) {
+        other.classList.remove('open');
+        const oc = other.closest('.p-card');
+        if (oc) oc.classList.remove('wallet-active');
+      }
+    });
+    if (isOpen) SFX.wallet((+wallet.dataset.money || 0) > 0);
+    return;
+  }
+  const btn = e.target.closest('button');
+  if (btn) {
+    const { a, i, ui } = btn.dataset;
+    if (ui === 'exit') return returnToLobby();
+    if (a === 'link') return copyLink();
+    if (a) return send(a, i === undefined || i === '' ? undefined : +i);
+  }
+  const head = e.target.closest('[data-ui="toggleProps"]');
+  if (head) { propsCollapsed = !propsCollapsed; draw(); return; }
+  const chip = e.target.closest('.prop-chip');
+  if (chip) { SFX.tap(); openDeed(+chip.dataset.deed); }
+};
+
+// Feed tabs & Real-Time Chat listeners
+$('tabFeedChat').onclick = () => { SFX.tap(); switchFeedTab('chat'); };
+$('tabFeedLog').onclick = () => { SFX.tap(); switchFeedTab('log'); };
+
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  const inp = $('chatInput');
+  const val = inp.value;
+  if (!val.trim()) return;
+  inp.value = '';
+  sendChatMessage(val);
+};
+
+$('chatQuick').onclick = e => {
+  const btn = e.target.closest('.q-emoji');
+  if (btn) sendChatMessage(btn.dataset.qe);
+};
+
+let lastWalletSfxAt = 0;
+$('side').addEventListener('mouseover', e => {
+  const w = e.target.closest('.wallet-wrap');
+  if (!w) return;
+  if (e.relatedTarget && w.contains(e.relatedTarget)) return;
+  const now = Date.now();
+  if (now - lastWalletSfxAt > 240) {
+    lastWalletSfxAt = now;
+    SFX.wallet((+w.dataset.money || 0) > 0);
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (S) updateTokens(false);
+});
+
+// ==================== 18. INITIALIZE ====================
+loadTheme();
+$('mainPawnPreview').innerHTML = renderPawnInner(selectedPawn);
+renderLocalNameInputs();
+$('codeInput').value = new URLSearchParams(location.search).get('oda') || '';
+</script>
+</body>
+</html>
