@@ -62,15 +62,13 @@
   .blob {
     position: absolute;
     border-radius: 50%;
-    filter: blur(115px);
-    will-change: transform;
     transition: background-color 0.45s ease;
   }
   .blob-1 {
     width: 540px;
     height: 540px;
-    background: var(--accent);
-    opacity: 0.2;
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0.3;
     top: -150px;
     left: -130px;
     animation: driftA 24s ease-in-out infinite alternate;
@@ -78,8 +76,8 @@
   .blob-2 {
     width: 500px;
     height: 500px;
-    background: var(--accent2);
-    opacity: 0.14;
+    background: radial-gradient(closest-side, var(--accent2), transparent);
+    opacity: 0.22;
     bottom: -170px;
     right: -110px;
     animation: driftB 28s ease-in-out infinite alternate;
@@ -929,59 +927,6 @@
     text-align: center;
   }
   .svg-pawn-card.selected span { color: var(--text); }
-
-  .emoji-cats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .emoji-cat-btn {
-    padding: 5px 10px;
-    border-radius: 99px;
-    border: 1px solid var(--glass-border);
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 0.72rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.18s;
-  }
-  .emoji-cat-btn.active {
-    color: var(--text);
-    background: rgba(var(--accent-rgb), 0.26);
-    border-color: rgba(var(--accent-rgb), 0.55);
-  }
-  .emoji-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-    gap: 6px;
-    max-height: 230px;
-    overflow-y: auto;
-    padding: 4px 2px;
-  }
-  .emoji-btn {
-    height: 42px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    background: rgba(255, 255, 255, 0.03);
-    font-size: 1.35rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s, border-color 0.18s;
-  }
-  .emoji-btn:hover {
-    transform: scale(1.2);
-    background: rgba(var(--accent-rgb), 0.22);
-    border-color: rgba(var(--accent2-rgb), 0.45);
-    z-index: 2;
-  }
-  .emoji-btn.selected {
-    background: rgba(var(--accent-rgb), 0.32);
-    border-color: var(--accent2);
-  }
 
   /* ==================== GAME VIEW ==================== */
   #gameView {
@@ -1913,8 +1858,8 @@
     -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
   }
   .log-wrap[hidden] { display: none; }
-  .log-wrap::-webkit-scrollbar, .props-chips::-webkit-scrollbar, .emoji-grid::-webkit-scrollbar, .chat-list::-webkit-scrollbar { width: 4px; }
-  .log-wrap::-webkit-scrollbar-thumb, .props-chips::-webkit-scrollbar-thumb, .emoji-grid::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb {
+  .log-wrap::-webkit-scrollbar, .props-chips::-webkit-scrollbar, .chat-list::-webkit-scrollbar { width: 4px; }
+  .log-wrap::-webkit-scrollbar-thumb, .props-chips::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.14);
     border-radius: 99px;
   }
@@ -2239,16 +2184,54 @@
   .cam-btn.active{border-color:var(--accent,#9333ea)}
   #viewToggle{position:fixed;right:14px;bottom:14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   .v3d #viewToggle{bottom:auto;top:14px;right:auto;left:50%;transform:translateX(-50%)}
-  #pawnModal .theme-tabs,#pawnEmojiPane{display:none!important}
 
   .v3d #gameView[hidden]{display:none}
-  .color-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .color-dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
   .color-dot.active{border-color:#fff;box-shadow:0 0 12px currentColor}
-  .color-row input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
   .chat-min-btn{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 10px;font-size:1rem}
   #sideBottom.min{min-height:0!important;max-height:none!important;flex:none!important}
   #sideBottom.min>:not(.feed-tabs){display:none!important}
+
+  /* Compact side panel */
+  #side{width:264px;height:auto;max-height:min(82vh,640px);padding:10px;gap:8px;overflow:hidden}
+  #sideMain{gap:6px;flex-shrink:1;min-height:0;overflow-y:auto}
+  #side .p-card{padding:5px 8px}
+  #side .p-name{font-size:.76rem}
+  #side .p-money{font-size:.8rem}
+  #side .p-badge-icon{width:20px;height:20px}
+  #side .p-right{gap:5px}
+  #side .wallet-wrap{zoom:.75}
+  #side .room-bar{padding:4px 8px;font-size:.7rem}
+  #side .btn{padding:6px 8px;font-size:.73rem}
+  #side .props-chips{max-height:56px}
+  #sideBottom{min-height:170px;max-height:240px;flex:none}
+  .chat-list{min-height:50px}
+  body:not(.in-game) #panelToggle{display:none}
+  #panelToggle.icon-btn{font-size:1rem}
+  body.panel-hidden #side{display:none}
+  .v3d #side{width:264px;top:66px;height:auto;max-height:calc(100vh - 118px);background:rgba(14,10,24,.9)}
+  .v3d #mid{left:calc(50% - 140px)!important}
+  .v3d.panel-hidden #mid{left:50%!important}
+  .v3d .liquid-glass,.v3d .topnav{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .v3d .modal-bg{backdrop-filter:none}
+  .v3d .modal-box,.v3d #themePopover,.v3d #soundPopover{background:rgba(16,12,26,.95)}
+  @media (max-width:960px){#side{width:min(92vw,720px);max-height:none;overflow:visible}#sideMain{overflow:visible}}
+  @media (max-width:900px){
+    .v3d #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:auto;max-height:36vh;overflow-y:auto}
+    .v3d #mid{left:50%!important;bottom:calc(36vh + 16px)!important}
+    .v3d.panel-hidden #mid{bottom:14px!important}
+  }
+  .color-picker{width:100%;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:rgba(var(--bg-rgb),.85);border:1px solid var(--glass-border)}
+  .color-picker-row{display:flex;gap:clamp(3px,1vw,6px);justify-content:center;align-items:center}
+  .color-picker-name{width:56px;flex-shrink:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.68rem;color:var(--muted)}
+  .color-picker .color-dot{width:clamp(16px,4.6vw,24px);height:clamp(16px,4.6vw,24px);flex-shrink:0}
+  @media (max-width:500px){#mid.waiting{padding:6px;gap:6px}#mid.waiting .mid-actions .btn{flex-basis:80px;padding:6px 8px;font-size:.7rem}.color-picker{padding:5px}}
+  .color-picker .color-dot:disabled{opacity:.18;cursor:not-allowed}
+  #mid.waiting .dice-stage,#mid.waiting .mid-mark{display:none}
+  .feed-tabs{grid-template-columns:1fr 1fr auto}
+  .chat-min-btn{padding:2px 8px}
+  .nav-back,.nav-badge{white-space:nowrap}
+  @media (max-width:420px){.topnav{padding:0 10px}.nav-left,.nav-right{gap:5px}.nav-badge{letter-spacing:.04em;font-size:.62rem;padding:4px 7px}.nav-back{padding:6px 4px}.icon-btn{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -2266,6 +2249,7 @@
     <span class="nav-badge">Mülk Kralı</span>
   </div>
   <div class="nav-right">
+    <button type="button" class="icon-btn active" id="panelToggle" title="Paneli gizle / göster">☰</button>
     <button class="icon-btn" id="themeBtn" title="Tema">
       <!-- Crisp SVG Paintbrush Icon (Fırça Logosu) -->
       <svg viewBox="0 0 24 24">
@@ -2367,7 +2351,6 @@
           <span>Piyon</span>
         </button>
       </div>
-      <div class="color-row" id="colorRow"></div>
     </div>
 
     <div class="seg-control" id="modeSeg">
@@ -2438,13 +2421,13 @@
 <!-- ==================== GAME VIEW ==================== -->
 <main id="gameView" class="view" hidden>
   <div class="board-frame liquid-glass" id="boardFrame">
-    <div class="cam-bar" id="camBar"><button type="button" class="btn cam-btn" data-cam="iso">İzo</button><button type="button" class="btn cam-btn" data-cam="top">Üst</button><button type="button" class="btn cam-btn" data-cam="follow">Takip</button><button type="button" class="btn cam-btn" data-cam="cinema">Sinema</button></div>
+    <div class="cam-bar" id="camBar"><button type="button" class="btn cam-btn" data-cam="iso">İzo</button><button type="button" class="btn cam-btn" data-cam="top">Üst</button><button type="button" class="btn cam-btn" data-cam="follow">Takip</button><button type="button" class="btn cam-btn" data-cam="cinema">Sinema</button><button type="button" class="btn cam-btn" data-cam="free">Serbest</button></div>
     <div id="board"></div>
     <div id="fxLayer"></div>
   </div>
   <aside id="side" class="liquid-glass">
     <div id="sideMain"></div>
-    <div id="sideBottom">
+    <div id="sideBottom" class="min">
       <div class="feed-tabs">
         <button type="button" class="feed-tab active" data-feed="chat" id="tabFeedChat">
           💬 Sohbet <span class="unread-badge" id="chatUnread" hidden>0</span>
@@ -2452,7 +2435,7 @@
         <button type="button" class="feed-tab" data-feed="log" id="tabFeedLog">
           📜 Günlük
         </button>
-        <button type="button" class="chat-min-btn" id="chatMin" title="Küçült / Büyüt">—</button>
+        <button type="button" class="chat-min-btn" id="chatMin" title="Küçült / Büyüt">▢</button>
       </div>
       <div id="chatPane" class="chat-pane">
         <div id="chatList" class="chat-list"></div>
@@ -2482,25 +2465,11 @@
       <button class="icon-btn" onclick="closeModal('pawnModal')" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
     </div>
     <div class="pawn-modal-body">
-      <div class="theme-tabs" style="margin-bottom:0;">
-        <button class="theme-tab active" id="pTabSvg" onclick="switchPawnTab('svg')">Özel Piyonlar</button>
-        <button class="theme-tab" id="pTabEmoji" onclick="switchPawnTab('emoji')">Emoji Kataloğu</button>
-      </div>
-
       <!-- Tab 1: Pre-made Custom SVG Pawns -->
       <div id="pawnSvgPane">
         <div class="svg-pawn-grid" id="svgPawnGrid"></div>
       </div>
 
-      <!-- Tab 2: Emoji Catalog -->
-      <div id="pawnEmojiPane" style="display:none;flex-direction:column;gap:10px;">
-        <div style="display:flex;gap:7px;">
-          <input id="emojiSearch" class="input" placeholder="Ara (örn: kedi, ateş, taç) veya emoji yapıştır..." style="padding:8px 12px;font-size:0.8rem;">
-          <button type="button" class="btn btn-primary btn-sm" id="useCustomEmojiBtn" style="flex-shrink:0;">Kullan</button>
-        </div>
-        <div class="emoji-cats" id="emojiCats"></div>
-        <div class="emoji-grid" id="emojiGrid"></div>
-      </div>
     </div>
   </div>
 </div>
@@ -2616,7 +2585,7 @@ window.addEventListener('storage', e => {
   }
 });
 
-// ==================== 2. PAWN SYSTEM (10 SVG PAWNS + 120 EMOJI CATALOG) ====================
+// ==================== 2. PAWN SYSTEM (10 SVG PAWNS) ====================
 const PAWN_KEY = 'hakanastily_pawn_v1';
 
 const SVG_PAWNS = [
@@ -2632,73 +2601,8 @@ const SVG_PAWNS = [
   { id: 'flame', name: 'Anka Alevi', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4-3 6-3 10a5 5 0 0 0 10 0c0-3.5-2.5-6-3-8-1 2-2.5 2.5-4-2Z"/><path d="M12 18a2 2 0 0 1-2-2c0-1.5 2-3 2-3s2 1.5 2 3a2 2 0 0 1-2 2Z"/></svg>` }
 ];
 
-const EMOJI_CATALOG = [
-  { e: '👑', c: 'Popüler', k: 'tac kral altin' }, { e: '🔥', c: 'Popüler', k: 'ates alev sicak' },
-  { e: '⚡', c: 'Popüler', k: 'simsek enerji hiz' }, { e: '💎', c: 'Popüler', k: 'elmas pirlanta zengin' },
-  { e: '🚀', c: 'Popüler', k: 'roket uzay hizli' }, { e: '🦊', c: 'Popüler', k: 'tilki hayvan' },
-  { e: '🐉', c: 'Popüler', k: 'ejderha canavar' }, { e: '👾', c: 'Popüler', k: 'oyun uzayli retro' },
-  { e: '🎯', c: 'Popüler', k: 'hedef ok isabet' }, { e: '🏆', c: 'Popüler', k: 'kupa sampiyon odul' },
-  { e: '💜', c: 'Popüler', k: 'mor kalp sevgi' }, { e: '🌙', c: 'Popüler', k: 'ay gece hilal' },
-  { e: '⭐', c: 'Popüler', k: 'yildiz parlak' }, { e: '🎩', c: 'Popüler', k: 'sapka silindir monopoly' },
-  { e: '💰', c: 'Popüler', k: 'para kese altin' }, { e: '🎲', c: 'Popüler', k: 'zar oyun sans' },
-  { e: '👻', c: 'Popüler', k: 'hayalet ruh' }, { e: '🤖', c: 'Popüler', k: 'robot bot yapay zeka' },
-  { e: '🦄', c: 'Popüler', k: 'tek boynuzlu at unicorn' }, { e: '✨', c: 'Popüler', k: 'parilti yildiz' },
-  { e: '😎', c: 'Yüzler', k: 'gozluklu havali cool' }, { e: '😈', c: 'Yüzler', k: 'seytan mor sinsi' },
-  { e: '🤠', c: 'Yüzler', k: 'kovboy sapka' }, { e: '🥳', c: 'Yüzler', k: 'parti kutlama' },
-  { e: '🤩', c: 'Yüzler', k: 'yildiz gozlu hayran' }, { e: '🤑', c: 'Yüzler', k: 'para gozlu zengin' },
-  { e: '🥸', c: 'Yüzler', k: 'gizli gozluk biyik' }, { e: '🤯', c: 'Yüzler', k: 'sok patlayan kafa' },
-  { e: '🥶', c: 'Yüzler', k: 'soguk buz donmus' }, { e: '🤡', c: 'Yüzler', k: 'palyaco komik' },
-  { e: '💀', c: 'Yüzler', k: 'kurukafa iskelet' }, { e: '👽', c: 'Yüzler', k: 'uzayli alien' },
-  { e: '🥷', c: 'Yüzler', k: 'ninja gizli savasci' }, { e: '🧙', c: 'Yüzler', k: 'buyucu sihirbaz' },
-  { e: '🧛', c: 'Yüzler', k: 'vampir gece' }, { e: '🦸', c: 'Yüzler', k: 'kahraman super' },
-  { e: '😏', c: 'Yüzler', k: 'siritan kurnaz' }, { e: '😤', c: 'Yüzler', k: 'hirsli sinirli' },
-  { e: '🥹', c: 'Yüzler', k: 'duygusal tatli' }, { e: '🫡', c: 'Yüzler', k: 'selam asker' },
-  { e: '🐱', c: 'Hayvanlar', k: 'kedi pisik' }, { e: '🐶', c: 'Hayvanlar', k: 'kopek dost' },
-  { e: '🐺', c: 'Hayvanlar', k: 'kurt bozkurt' }, { e: '🦁', c: 'Hayvanlar', k: 'aslan kral' },
-  { e: '🐯', c: 'Hayvanlar', k: 'kaplan yirtici' }, { e: '🐻', c: 'Hayvanlar', k: 'ayi guclu' },
-  { e: '🐼', c: 'Hayvanlar', k: 'panda tatli' }, { e: '🐨', c: 'Hayvanlar', k: 'koala' },
-  { e: '🐸', c: 'Hayvanlar', k: 'kurbaga' }, { e: '🐵', c: 'Hayvanlar', k: 'maymun' },
-  { e: '🦉', c: 'Hayvanlar', k: 'baykus gece bilge' }, { e: '🦅', c: 'Hayvanlar', k: 'kartal kus' },
-  { e: '🦈', c: 'Hayvanlar', k: 'kopekbaligi deniz' }, { e: '🐙', c: 'Hayvanlar', k: 'ahtapot deniz' },
-  { e: '🦋', c: 'Hayvanlar', k: 'kelebek' }, { e: '🐝', c: 'Hayvanlar', k: 'ari caliskan' },
-  { e: '🐢', c: 'Hayvanlar', k: 'kaplumbaga' }, { e: '🦖', c: 'Hayvanlar', k: 'dinozor trex' },
-  { e: '🐧', c: 'Hayvanlar', k: 'penguen' }, { e: '🦇', c: 'Hayvanlar', k: 'yarasa gece' },
-  { e: '🎮', c: 'Oyun & Teknoloji', k: 'oyun konsol gamepad kol' }, { e: '🕹️', c: 'Oyun & Teknoloji', k: 'joystick atari' },
-  { e: '🎧', c: 'Oyun & Teknoloji', k: 'kulaklik muzik yayin' }, { e: '💻', c: 'Oyun & Teknoloji', k: 'bilgisayar laptop kod' },
-  { e: '🖥️', c: 'Oyun & Teknoloji', k: 'masaustu pc ekran' }, { e: '⌨️', c: 'Oyun & Teknoloji', k: 'klavye oyuncu' },
-  { e: '🖱️', c: 'Oyun & Teknoloji', k: 'fare mouse' }, { e: '📱', c: 'Oyun & Teknoloji', k: 'telefon mobil' },
-  { e: '🎙️', c: 'Oyun & Teknoloji', k: 'mikrofon yayinci podcast' }, { e: '📸', c: 'Oyun & Teknoloji', k: 'kamera fotograf' },
-  { e: '🛸', c: 'Oyun & Teknoloji', k: 'ufo uzay' }, { e: '🛰️', c: 'Oyun & Teknoloji', k: 'uydu teknoloji' },
-  { e: '🔋', c: 'Oyun & Teknoloji', k: 'pil batarya enerji' }, { e: '⚙️', c: 'Oyun & Teknoloji', k: 'disli ayar sistem' },
-  { e: '🔮', c: 'Oyun & Teknoloji', k: 'kure fal mor' }, { e: '🧩', c: 'Oyun & Teknoloji', k: 'yapboz bulmaca' },
-  { e: '♟️', c: 'Oyun & Teknoloji', k: 'satranc piyon' }, { e: '🃏', c: 'Oyun & Teknoloji', k: 'joker kart' },
-  { e: '🎸', c: 'Oyun & Teknoloji', k: 'gitar rock muzik' }, { e: '🎹', c: 'Oyun & Teknoloji', k: 'piyano muzik' },
-  { e: '🍕', c: 'Yemek', k: 'pizza dilim' }, { e: '🍔', c: 'Yemek', k: 'hamburger burger' },
-  { e: '🍟', c: 'Yemek', k: 'patates kizartma' }, { e: '🌮', c: 'Yemek', k: 'taco meksika' },
-  { e: '🍣', c: 'Yemek', k: 'susi japon' }, { e: '🍩', c: 'Yemek', k: 'donut tatli' },
-  { e: '🍪', c: 'Yemek', k: 'kurabiye' }, { e: '🍰', c: 'Yemek', k: 'pasta kek' },
-  { e: '☕', c: 'Yemek', k: 'kahve sicak' }, { e: '🧋', c: 'Yemek', k: 'bubble tea icecek' },
-  { e: '🍓', c: 'Yemek', k: 'cilek meyve' }, { e: '🍒', c: 'Yemek', k: 'kiraz meyve' },
-  { e: '🍉', c: 'Yemek', k: 'karpuz yaz' }, { e: '🥑', c: 'Yemek', k: 'avokado' },
-  { e: '🌶️', c: 'Yemek', k: 'biber aci' }, { e: '🍿', c: 'Yemek', k: 'misir sinema' },
-  { e: '🥐', c: 'Yemek', k: 'kruvasan' }, { e: '🍦', c: 'Yemek', k: 'dondurma' },
-  { e: '🍜', c: 'Yemek', k: 'ramen corba' }, { e: '🥨', c: 'Yemek', k: 'simit pretzel' },
-  { e: '🏎️', c: 'Nesne & Sembol', k: 'yaris arabasi f1 hiz' }, { e: '🏍️', c: 'Nesne & Sembol', k: 'motor motosiklet' },
-  { e: '✈️', c: 'Nesne & Sembol', k: 'ucak seyahat' }, { e: '⛵', c: 'Nesne & Sembol', k: 'yelkenli tekne' },
-  { e: '⚔️', c: 'Nesne & Sembol', k: 'kilic savas' }, { e: '🛡️', c: 'Nesne & Sembol', k: 'kalkan savunma' },
-  { e: '🔑', c: 'Nesne & Sembol', k: 'anahtar kilit' }, { e: '🧭', c: 'Nesne & Sembol', k: 'pusula yon' },
-  { e: '💣', c: 'Nesne & Sembol', k: 'bomba patlama' }, { e: '🧲', c: 'Nesne & Sembol', k: 'miknatis cekim' },
-  { e: '🪐', c: 'Nesne & Sembol', k: 'saturn gezegen uzay' }, { e: '☄️', c: 'Nesne & Sembol', k: 'kuyruklu yildiz meteor' },
-  { e: '🌊', c: 'Nesne & Sembol', k: 'dalga deniz su' }, { e: '🍀', c: 'Nesne & Sembol', k: 'yonca sans' },
-  { e: '🌹', c: 'Nesne & Sembol', k: 'gul cicek' }, { e: '🌵', c: 'Nesne & Sembol', k: 'kaktus' },
-  { e: '❤️', c: 'Nesne & Sembol', k: 'kalp kirmizi' }, { e: '🖤', c: 'Nesne & Sembol', k: 'siyah kalp' },
-  { e: '💯', c: 'Nesne & Sembol', k: 'yuz tam puan' }, { e: '♾️', c: 'Nesne & Sembol', k: 'sonsuzluk' }
-];
-const EMOJI_CATEGORIES = ['Popüler', 'Yüzler', 'Hayvanlar', 'Oyun & Teknoloji', 'Yemek', 'Nesne & Sembol'];
-
 function renderPawnInner(pawn) {
   if (!pawn) pawn = { type: 'svg', id: 'crown' };
-  if (pawn.type === 'emoji' && pawn.val) return `<span>${esc(pawn.val)}</span>`;
   const found = SVG_PAWNS.find(p => p.id === pawn.id) || SVG_PAWNS[1];
   return found.svg;
 }
@@ -2889,10 +2793,9 @@ let localPawns = [
   { type: 'svg', id: 'flame' }
 ];
 let pawnTarget = 'main';
-let activeEmojiCat = 'Popüler';
 
 let isAnimating = false;
-let propsCollapsed = false;
+let propsCollapsed = true;
 let activeFeed = 'chat';
 let unreadChat = 0;
 let boardBuilt = false;
@@ -2986,6 +2889,23 @@ function openModal(id) {
 function closeModal(id) {
   const el = $(id);
   if (el) el.classList.remove('open');
+}
+
+function setChatMin(min) {
+  $('sideBottom').classList.toggle('min', min);
+  $('chatMin').textContent = min ? '▢' : '—';
+  if (!min && activeFeed === 'chat') {
+    unreadChat = 0;
+    updateUnreadBadge();
+    $('chatList').scrollTop = $('chatList').scrollHeight;
+  }
+}
+
+function setPanelHidden(hidden) {
+  document.body.classList.toggle('panel-hidden', hidden);
+  $('panelToggle').classList.toggle('active', !hidden);
+  try { localStorage.setItem('flixpoly_panel', hidden ? '0' : '1'); } catch (e) {}
+  if (v3d) resize3D(); else if (S && boardBuilt) positionTokens();
 }
 
 // ==================== 6. SOUND SETTINGS ====================
@@ -3217,6 +3137,7 @@ function positionTokens(skipPid = -1) {
   if (!fx || !S) return;
 
   const groups = {};
+  fx.querySelectorAll('.p-token').forEach(t => { if (Number(t.id.slice(4)) >= S.p.length) t.remove(); });
   S.p.forEach((p, idx) => {
     if (p.out) return;
     if (!groups[p.pos]) groups[p.pos] = [];
@@ -3238,6 +3159,7 @@ function positionTokens(skipPid = -1) {
       fx.appendChild(tok);
     } else {
       tok.style.color = pcol(idx);
+      tok.innerHTML = renderPawnInner(p.pawn);
     }
     tok.classList.toggle('active-turn', S.started && !S.winner && S.turn === idx);
 
@@ -4101,9 +4023,11 @@ function scheduleBot() {
 
 // ==================== 11. RENDERING (BOARD, SIDEBAR, POPUPS, DEED) ====================
 function switchView(showGame) {
-  if (v3d) setTimeout(() => { resize3D(); applyCamPreset(showGame ? 'iso' : 'cinema'); }, 30);
   const lv = $('lobbyView');
   const gv = $('gameView');
+  // draw() calls this on every update: touch the camera only when the screen really changes
+  if (v3d && gv.hidden === showGame) setTimeout(() => { resize3D(); if (showGame) restoreCamera(); else applyCamPreset('cinema'); }, 30);
+  document.body.classList.toggle('in-game', showGame);
   $('navBack').textContent = showGame ? '← Menü' : '← Oyunlar';
   if (showGame && !(history.state && history.state.fx)) history.pushState({ fx: 1 }, '');
   if (showGame) {
@@ -4179,6 +4103,7 @@ function draw() {
 
   // Center actions under dice
   const midAct = $('midActions');
+  $('mid').classList.toggle('waiting', !S.started);
   if (midAct) {
     if (!S.started) {
       if (host || mode !== 'online') {
@@ -4186,6 +4111,7 @@ function draw() {
       } else {
         midAct.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Oda kurucusu bekleniyor...</span>`;
       }
+      midAct.insertAdjacentHTML('beforeend', colorPickerHTML(viewer));
     } else if (!S.winner) {
       const mustResolve = S.pending && (S.pending.type === 'tax' || (S.pending.type === 'luck' && !S.pending.revealed));
       const canRoll = mine && !S.rolled && !S.pending && p.m >= 0 && !isAnimating;
@@ -4620,7 +4546,7 @@ function renderChat() {
 function updateUnreadBadge() {
   const b = $('chatUnread');
   if (!b) return;
-  if (unreadChat > 0 && activeFeed !== 'chat') {
+  if (unreadChat > 0) {
     b.hidden = false;
     b.textContent = unreadChat > 9 ? '9+' : String(unreadChat);
   } else {
@@ -4640,7 +4566,7 @@ function receiveChat(msg) {
   show3DBubble(msg.pid, msg.t);
   if (msg.pid !== getViewerIndex()) {
     SFX.chat();
-    if (activeFeed !== 'chat') {
+    if (activeFeed !== 'chat' || $('sideBottom').classList.contains('min')) {
       unreadChat++;
       updateUnreadBadge();
     }
@@ -4758,14 +4684,6 @@ function renderLocalInputs() {
   wrap.innerHTML = html;
 }
 
-function switchPawnTab(tab) {
-  const isSvg = tab === 'svg';
-  $('pTabSvg').classList.toggle('active', isSvg);
-  $('pTabEmoji').classList.toggle('active', !isSvg);
-  $('pawnSvgPane').style.display = isSvg ? 'block' : 'none';
-  $('pawnEmojiPane').style.display = isSvg ? 'flex' : 'none';
-}
-
 function getTargetPawn() {
   return pawnTarget === 'main' ? selectedPawn : localPawns[pawnTarget];
 }
@@ -4793,22 +4711,6 @@ function renderPawnModal() {
     </button>`;
   }).join('');
 
-  $('emojiCats').innerHTML = EMOJI_CATEGORIES.map(c =>
-    `<button type="button" class="emoji-cat-btn${c === activeEmojiCat ? ' active' : ''}" data-ecat="${esc(c)}">${esc(c)}</button>`
-  ).join('');
-  renderEmojiGrid();
-}
-
-function renderEmojiGrid() {
-  const cur = getTargetPawn();
-  const q = ($('emojiSearch').value || '').trim().toLowerCase();
-  const list = EMOJI_CATALOG.filter(item =>
-    q ? (item.k.includes(q) || item.c.toLowerCase().includes(q) || item.e.includes(q)) : item.c === activeEmojiCat
-  );
-  $('emojiGrid').innerHTML = list.map(item => {
-    const sel = cur && cur.type === 'emoji' && cur.val === item.e;
-    return `<button type="button" class="emoji-btn${sel ? ' selected' : ''}" data-em="${esc(item.e)}">${item.e}</button>`;
-  }).join('') || `<div style="grid-column:1/-1;text-align:center;font-size:0.78rem;color:var(--muted);padding:16px;">Sonuç bulunamadı. Kendi emojini yapıştırıp Kullan'a basabilirsin.</div>`;
 }
 
 function openPawnModal(target) {
@@ -4887,7 +4789,7 @@ function startAiGame() {
   for (let i = 0; i < botCount; i++) {
     players.push(newPlayer(BOT_NAMES[i], BOT_PAWNS[i], true));
   }
-  S = createInitialState(players, true);
+  S = createInitialState(players, false);
   SFX.chime();
   sync();
 }
@@ -4899,7 +4801,7 @@ function startLocalGame() {
   me = 0;
   const inputs = Array.from($('localNames').querySelectorAll('input'));
   const players = inputs.map((inp, idx) => newPlayer(inp.value || `Oyuncu ${idx + 1}`, localPawns[idx], false));
-  S = createInitialState(players, true);
+  S = createInitialState(players, false);
   SFX.chime();
   sync();
 }
@@ -4929,32 +4831,42 @@ function createOnlineRoom() {
       showToast('Oda kuruldu: ' + code);
     });
     peer.on('connection', c => {
-      let pid;
       c.on('data', d => {
         if (!d || !S) return;
-        if (d.join !== undefined && pid === undefined) {
+        if (d.join !== undefined && c.pid === undefined) {
           if (S.started || S.p.length >= 4) return c.close();
           conns.push(c);
-          pid = S.p.push(newPlayer(d.join, d.pawn, false, sanitizeColor(d.color))) - 1;
-          c.pid = pid;
+          c.pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1;
           fixColors(S.p);
-          say(`${S.p[pid].n} odaya katıldı!`, 'good');
+          say(`${S.p[c.pid].n} odaya katıldı!`, 'good');
           SFX.chime();
           sync();
-        } else if (pid !== undefined && d.chat !== undefined) {
+        } else if (c.pid !== undefined && d.a === 'color') {
+          setPlayerColor(c.pid, d.i);
+        } else if (c.pid !== undefined && d.chat !== undefined) {
           const text = String(d.chat || '').trim().slice(0, 160);
           if (text) {
-            const msg = { pid, n: S.p[pid].n, t: text, ts: fmtChatTime(Date.now()) };
+            const msg = { pid: c.pid, n: S.p[c.pid].n, t: text, ts: fmtChatTime(Date.now()) };
             receiveChat(msg);
             conns.forEach(oc => oc.open && oc.send({ chat: msg }));
           }
-        } else if (pid !== undefined && d.a && d.a !== 'start') {
-          act(pid, d.a, d.i);
+        } else if (c.pid !== undefined && d.a && d.a !== 'start') {
+          act(c.pid, d.a, d.i);
         }
       });
       c.on('close', () => {
-        if (pid !== undefined && S && S.p[pid] && !S.p[pid].out && !S.winner) {
-          removePlayer(pid);
+        if (c.pid !== undefined && S && !S.started) {
+          const gone = c.pid;
+          say(`${S.p[gone].n} odadan ayrıldı.`);
+          S.p.splice(gone, 1);
+          conns = conns.filter(x => x !== c);
+          conns.forEach(x => { if (x.pid > gone) x.pid--; });
+          c.pid = undefined;
+          sync();
+          return;
+        }
+        if (c.pid !== undefined && S && S.p[c.pid] && !S.p[c.pid].out && !S.winner) {
+          removePlayer(c.pid);
           sync();
         }
       });
@@ -4991,7 +4903,7 @@ function joinOnlineRoom() {
       conn = peer.connect('mulkkrali-' + code, { reliable: true });
       conn.on('open', () => {
         $('msg').textContent = '';
-        conn.send({ join: $('playerName').value, pawn: selectedPawn, color: selectedColor });
+        conn.send({ join: $('playerName').value, pawn: selectedPawn });
       });
       conn.on('data', d => {
         if (!d) return;
@@ -5178,25 +5090,6 @@ function bindEvents() {
     const card = e.target.closest('[data-svgid]');
     if (card) applyPickedPawn({ type: 'svg', id: card.dataset.svgid });
   };
-  $('emojiCats').onclick = e => {
-    const btn = e.target.closest('[data-ecat]');
-    if (!btn) return;
-    activeEmojiCat = btn.dataset.ecat;
-    $('emojiSearch').value = '';
-    renderPawnModal();
-  };
-  $('emojiGrid').onclick = e => {
-    const btn = e.target.closest('[data-em]');
-    if (btn) applyPickedPawn({ type: 'emoji', val: btn.dataset.em });
-  };
-  $('emojiSearch').oninput = renderEmojiGrid;
-  $('useCustomEmojiBtn').onclick = () => {
-    const v = $('emojiSearch').value.trim();
-    if (!v) return showToast('Bir emoji yaz veya yapıştır.');
-    const first = Array.from(v)[0];
-    applyPickedPawn({ type: 'emoji', val: first });
-  };
-
   // Lobby start buttons
   $('createBtn').onclick = createOnlineRoom;
   $('joinBtn').onclick = joinOnlineRoom;
@@ -5212,7 +5105,16 @@ function bindEvents() {
   $('board').onclick = e => {
     const actBtn = e.target.closest('[data-a]');
     if (actBtn) {
+      if (actBtn.disabled) return;
       const a = actBtn.dataset.a;
+      if (a === 'color') {
+        const color = actBtn.dataset.color;
+        const pid = Number(actBtn.dataset.p);
+        if (pid === 0 || mode === 'online') rememberColor(color);
+        if (mode === 'online' && !host) { if (conn && conn.open) conn.send({ a, i: color }); }
+        else setPlayerColor(pid, color);
+        return;
+      }
       const i = actBtn.dataset.i !== undefined && actBtn.dataset.i !== '' ? Number(actBtn.dataset.i) : undefined;
       sendAction(a, i);
       return;
@@ -5271,6 +5173,7 @@ function bindEvents() {
   document.querySelectorAll('.feed-tab').forEach(tab => {
     tab.onclick = () => {
       activeFeed = tab.dataset.feed;
+      setChatMin(false);
       $('tabFeedChat').classList.toggle('active', activeFeed === 'chat');
       $('tabFeedLog').classList.toggle('active', activeFeed === 'log');
       $('chatPane').hidden = activeFeed !== 'chat';
@@ -5492,12 +5395,15 @@ function initThreeScene() {
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(W3(), H3(), false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // redrawn only when pieces move
+  renderer.shadowMap.needsUpdate = true;
 
   scene = new THREE.Scene();
+  tmpVec = new THREE.Vector3();
   scene.fog = new THREE.FogExp2('#07050c', 0.0035);
 
   camera = new THREE.PerspectiveCamera(44, W3() / H3(), 0.2, 140);
@@ -5608,11 +5514,32 @@ function initThreeScene() {
 
 function setupOrbitAndClickControls(canvas) {
   let dragging = false;
+  let panning = false;
   let moved = 0;
   let lastX = 0, lastY = 0;
+  let wheelSave = 0;
 
-  const onDown = (x, y) => {
+  // Manual control ends the automatic modes. "Takip" survives rotate and zoom.
+  const goFree = pan => {
+    if (camPreset === 'free' || (camPreset === 'follow' && !pan)) return;
+    camPreset = 'free';
+    markCamButton();
+  };
+  const zoom = delta => {
+    camState.targetRadius = Math.max(10, Math.min(34, camState.targetRadius + delta));
+    goFree(false);
+  };
+  const pan = (dx, dy) => {
+    const k = camState.radius * 0.0016;
+    const sin = Math.sin(camState.theta), cos = Math.cos(camState.theta);
+    const t = camState.targetLookAt;
+    t.x = Math.max(-9, Math.min(9, t.x - (dx * cos + dy * sin) * k));
+    t.z = Math.max(-9, Math.min(9, t.z + (dx * sin - dy * cos) * k));
+    goFree(true);
+  };
+  const onDown = (x, y, isPan) => {
     dragging = true;
+    panning = !!isPan;
     moved = 0;
     lastX = x;
     lastY = y;
@@ -5624,51 +5551,60 @@ function setupOrbitAndClickControls(canvas) {
     moved += Math.hypot(dx, dy);
     lastX = x;
     lastY = y;
+    if (moved < 7) return;
+    if (panning) return pan(dx, dy);
     camState.targetTheta -= dx * 0.007;
     camState.targetPhi = Math.max(0.28, Math.min(1.36, camState.targetPhi - dy * 0.006));
+    goFree(false);
   };
   const onUp = (x, y) => {
-    if (dragging && moved < 7 && S && !$('gameView').hidden) {
-      handleBoardClick(x, y);
-    }
+    if (!dragging) return;
     dragging = false;
+    if (moved >= 7) saveCamera();
+    else if (!panning && S && !$('gameView').hidden) handleBoardClick(x, y);
   };
 
-  canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY, e.button === 2 || e.shiftKey));
   window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
   window.addEventListener('mouseup', e => onUp(e.clientX, e.clientY));
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    camState.targetRadius = Math.max(10, Math.min(34, camState.targetRadius + e.deltaY * 0.014));
+    zoom(e.deltaY * 0.014);
+    clearTimeout(wheelSave);
+    wheelSave = setTimeout(saveCamera, 250);
   }, { passive: false });
 
-  let pinchDist = 0;
+  let pinchDist = 0, midX = 0, midY = 0;
+  const pinch = t => [Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY),
+    (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
   canvas.addEventListener('touchstart', e => {
     if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
     else if (e.touches.length === 2) {
       dragging = false;
-      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      [pinchDist, midX, midY] = pinch(e.touches);
     }
   }, { passive: true });
   canvas.addEventListener('touchmove', e => {
     if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
     else if (e.touches.length === 2) {
-      const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      camState.targetRadius = Math.max(10, Math.min(34, camState.targetRadius - (nd - pinchDist) * 0.04));
-      pinchDist = nd;
+      const [d, x, y] = pinch(e.touches);
+      zoom(-(d - pinchDist) * 0.04);
+      pan(x - midX, y - midY);
+      [pinchDist, midX, midY] = [d, x, y];
     }
   }, { passive: true });
   canvas.addEventListener('touchend', e => {
-    if (e.changedTouches.length) onUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    if (e.touches.length === 0 && e.changedTouches.length) {
+      if (dragging) onUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      else saveCamera();
+    }
   }, { passive: true });
+}
 
-  window.addEventListener('resize', () => {
-    if (!camera || !renderer) return;
-    camera.aspect = W3() / H3();
-    camera.updateProjectionMatrix();
-    renderer.setSize(W3(), H3());
-  });
+function markCamButton() {
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === camPreset));
 }
 
 function handleBoardClick(clientX, clientY) {
@@ -5689,7 +5625,7 @@ function handleBoardClick(clientX, clientY) {
 
 function applyCamPreset(preset) {
   camPreset = preset;
-  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
+  markCamButton();
   if (preset === 'iso') {
     camState.targetTheta = 0.72;
     camState.targetPhi = 0.88;
@@ -5708,6 +5644,26 @@ function applyCamPreset(preset) {
     camState.targetRadius = 22.5;
     camState.targetLookAt.set(0, 0, 0);
   }
+}
+
+const CAM_KEY = 'flixpoly_cam';
+function saveCamera() {
+  if ($('gameView').hidden) return;
+  try {
+    localStorage.setItem(CAM_KEY, JSON.stringify({ preset: camPreset, theta: camState.targetTheta, phi: camState.targetPhi,
+      radius: camState.targetRadius, x: camState.targetLookAt.x, z: camState.targetLookAt.z }));
+  } catch (e) {}
+}
+function restoreCamera() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(CAM_KEY)); } catch (e) {}
+  if (!c || !Number.isFinite(c.theta + c.phi + c.radius + c.x + c.z)) return applyCamPreset('iso');
+  applyCamPreset(c.preset);
+  const turn = Math.PI * 2;
+  camState.targetTheta = c.theta + turn * Math.round((camState.theta - c.theta) / turn);
+  camState.targetPhi = c.phi;
+  camState.targetRadius = c.radius;
+  camState.targetLookAt.set(c.x, 0, c.z);
 }
 
 function spawn3DRipple(tileIdx, colorHex = '#c084fc', big = false) {
@@ -5763,7 +5719,7 @@ function sync3DBoardOwnershipAndBuildings() {
     const existing = buildingGroups[idx];
     if (!existing || existing.level !== h) {
       if (existing) {
-        scene.remove(existing.group);
+        disposeTree(existing.group);
         delete buildingGroups[idx];
       }
       if (h > 0) {
@@ -5837,8 +5793,16 @@ function animate3DHop(pid, fromPos, steps) {
 function animate() {
   requestAnimationFrame(animate);
   if (!v3d || !renderer || !scene || !camera) return;
-  const dt = Math.min(0.05, clock ? clock.getDelta() : 0.016);
-  const elapsed = clock ? clock.getElapsedTime() : 0;
+  // Full frame rate only while something is moving, about 30 fps otherwise
+  const busy = diceAnim || hopAnim || ripples3D.length ||
+    Math.abs(camState.targetTheta - camState.theta) + Math.abs(camState.targetPhi - camState.phi) > 0.002 ||
+    Math.abs(camState.targetRadius - camState.radius) > 0.01 || camState.lookAt.distanceToSquared(camState.targetLookAt) > 0.0004;
+  const now = performance.now();
+  if (!busy && now - lastFrame < 30) return;
+  lastFrame = now;
+  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.elapsedTime;
+  if (diceAnim || hopAnim || Object.values(buildingGroups).some(b => b.anim < 1)) renderer.shadowMap.needsUpdate = true;
 
   // Ambient rotation
   if (starField) starField.rotation.y += dt * 0.03;
@@ -5848,7 +5812,7 @@ function animate() {
     camState.targetTheta += dt * 0.14;
   } else if (camPreset === 'follow' && S && S.started && pawnMeshes[S.turn]) {
     const pMesh = pawnMeshes[S.turn];
-    camState.targetLookAt.lerp(new THREE.Vector3(pMesh.position.x, 0.3, pMesh.position.z), dt * 4);
+    camState.targetLookAt.lerp(tmpVec.set(pMesh.position.x, 0.3, pMesh.position.z), dt * 4);
   }
 
   // Smooth camera lerp
@@ -5956,6 +5920,7 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+let lastFrame = 0, tmpVec = null;
 let accentLight = null, boardRimMat = null, v3d = false, pawnSig = '';
 const bubbles3D = [];
 const W3 = () => $('sceneCanvas').clientWidth || innerWidth;
@@ -6081,39 +6046,37 @@ function createHouse3D(isHotel) {
   return g;
 }
 
-function emojiSprite(e) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const c = cv.getContext('2d');
-  c.font = '92px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 64, 70);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
-  s.scale.set(0.8, 0.8, 1); s.renderOrder = 9;
-  return s;
-}
-
-
 const PALETTE = ['#a855f7', '#38bdf8', '#f59e0b', '#f472b6', '#22c55e', '#ef4444', '#14b8a6', '#eab308'];
 let selectedColor = (() => { try { const c = localStorage.getItem('flixpoly_color'); if (/^#[0-9a-f]{6}$/i.test(c)) return c; } catch (e) {} return PALETTE[0]; })();
 let tileModels = [];
-function sanitizeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : ''; }
 function pcol(i) { return (S && S.p && S.p[i] && S.p[i].color) || PC[i % PC.length]; }
 function fixColors(arr) {
   const used = new Set();
   arr.forEach(p => {
-    if (!sanitizeColor(p.color) || used.has(p.color.toLowerCase())) p.color = PALETTE.find(c => !used.has(c)) || '#a855f7';
-    used.add(p.color.toLowerCase());
+    if (!PALETTE.includes(p.color) || used.has(p.color)) p.color = PALETTE.find(c => !used.has(c)) || PALETTE[0];
+    used.add(p.color);
   });
 }
-function renderColorRow() {
-  const row = $('colorRow');
-  row.innerHTML = '<span class="field-label" style="margin:0">Renk</span>' + PALETTE.map(c => `<button type="button" class="color-dot${c === selectedColor ? ' active' : ''}" data-c="${c}" style="background:${c};color:${c}"></button>`).join('') + `<input type="color" id="colorCustom" value="${selectedColor}" title="Özel renk">`;
-  $('mainPawnPreview').style.color = selectedColor;
+// Only before the game starts. A bot gives up its colour if a person wants it.
+function setPlayerColor(pid, color) {
+  if (!S || S.started || !S.p[pid] || !PALETTE.includes(color)) return;
+  const other = S.p.find((x, j) => j !== pid && x.color === color);
+  if (other && !other.bot) return;
+  S.p[pid].color = color;
+  if (other) { other.color = ''; other.color = PALETTE.find(c => !S.p.some(x => x.color === c)); }
+  sync();
 }
-function setColor(c) {
-  if (!sanitizeColor(c)) return;
+function rememberColor(c) {
   selectedColor = c;
   try { localStorage.setItem('flixpoly_color', c); } catch (e) {}
-  renderColorRow();
+}
+function colorPickerHTML(viewer) {
+  const ids = mode === 'local' ? S.p.map((_, j) => j) : [viewer];
+  return '<div class="color-picker">' + ids.map(j => `<div class="color-picker-row">
+    <span class="color-picker-name">${mode === 'local' ? esc(S.p[j].n) : 'Renk'}</span>` + PALETTE.map(c => {
+      const taken = S.p.some((x, k) => k !== j && !x.bot && x.color === c);
+      return `<button type="button" class="color-dot${S.p[j].color === c ? ' active' : ''}" data-a="color" data-p="${j}" data-color="${c}" style="background:${c};color:${c}" ${taken ? 'disabled' : ''}></button>`;
+    }).join('') + '</div>').join('') + '</div>';
 }
 
 function makeTileModel(type) {
@@ -6185,14 +6148,21 @@ function tickModels(dt, el) {
   });
 }
 
+function disposeTree(root) {
+  root.traverse(o => {
+    if (o.geometry && !o.isSprite) o.geometry.dispose();
+    [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+  });
+  if (root.parent) root.parent.remove(root);
+}
+
 function rebuild3DPawns() {
-  pawnMeshes.forEach(m => m && scene && scene.remove(m));
+  pawnMeshes.forEach(m => m && scene && disposeTree(m));
   pawnMeshes = [];
   if (!S || !scene) return;
   S.p.forEach((p, idx) => {
     const pw = p.pawn || {};
     const m = create3DPawn(pw.type === 'svg' ? pw.id : 'pawn', pcol(idx));
-    if (pw.type === 'emoji' && pw.val) { const s = emojiSprite(pw.val); s.position.y = m.userData.top + 0.35; m.add(s); m.userData.top += 0.5; }
     scene.add(m);
     pawnMeshes.push(m);
   });
@@ -6200,8 +6170,9 @@ function rebuild3DPawns() {
 
 function sync3DAll(skip = -1) {
   if (!v3d || !S || !scene) return;
-  const sig = S.p.map(p => (p.pawn && (p.pawn.id || p.pawn.val)) + '|' + p.out).join(',');
+  const sig = S.p.map(p => (p.pawn && (p.pawn.id || p.pawn.val)) + '|' + p.out + '|' + p.color).join(',');
   if (sig !== pawnSig || pawnMeshes.length !== S.p.length) { pawnSig = sig; rebuild3DPawns(); }
+  renderer.shadowMap.needsUpdate = true;
   sync3DPawnPositions(skip);
   sync3DBoardOwnershipAndBuildings();
 }
@@ -6214,7 +6185,7 @@ function set3DDice(vals) {
 function show3DBubble(pid, text) {
   const mesh = v3d && pawnMeshes[pid];
   if (!mesh) return;
-  if (mesh.userData.bub) mesh.remove(mesh.userData.bub);
+  if (mesh.userData.bub) disposeTree(mesh.userData.bub);
   let t = String(text).trim();
   if (t.length > 40) t = t.slice(0, 38) + '…';
   const emojiOnly = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s)+$/u.test(t) && Array.from(t).length <= 8;
@@ -6240,7 +6211,7 @@ function show3DBubble(pid, text) {
   spr.position.y = (mesh.userData.top || 1.3) + 0.15;
   mesh.add(spr); mesh.userData.bub = spr;
   bubbles3D.push({ spr, mesh, age: 0 });
-  setTimeout(() => { if (mesh.userData.bub === spr) { mesh.remove(spr); mesh.userData.bub = null; } }, 3800);
+  setTimeout(() => { if (mesh.userData.bub === spr) { disposeTree(spr); mesh.userData.bub = null; } }, 3800);
 }
 
 function tickBubbles(dt, elapsed) {
@@ -6259,7 +6230,8 @@ function resize3D() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const inGame = !$('gameView').hidden;
-  camera.setViewOffset(w, h, inGame && w > 900 ? 170 : 0, inGame && w <= 900 ? h * 0.19 : 0, w, h);
+  const hidden = document.body.classList.contains('panel-hidden');
+  camera.setViewOffset(w, h, inGame && !hidden && w > 900 ? 140 : 0, inGame && !hidden && w <= 900 ? h * 0.18 : 0, w, h);
   camera.updateProjectionMatrix();
 }
 
@@ -6276,10 +6248,10 @@ function setView(is3d) {
       clock = new THREE.Clock();
       animate();
       addEventListener('resize', resize3D);
-      $('camBar').onclick = e => { const bt = e.target.closest('[data-cam]'); if (bt) applyCamPreset(bt.dataset.cam); };
+      $('camBar').onclick = e => { const bt = e.target.closest('[data-cam]'); if (bt) { applyCamPreset(bt.dataset.cam); saveCamera(); } };
     }
     resize3D();
-    applyCamPreset($('gameView').hidden ? 'cinema' : camPreset);
+    if ($('gameView').hidden) applyCamPreset('cinema'); else restoreCamera();
   }
   if (S && boardBuilt) { is3d ? sync3DAll(-1) : positionTokens(); }
 }
@@ -6292,10 +6264,9 @@ window.onload = function () {
   bindEvents();
   const roomFromUrl = new URLSearchParams(location.search).get('oda');
   if (roomFromUrl) $('codeInput').value = roomFromUrl;
-  renderColorRow();
-  $('colorRow').onclick = e => { const b = e.target.closest('[data-c]'); if (b) setColor(b.dataset.c); };
-  $('colorRow').oninput = e => { if (e.target.id === 'colorCustom') setColor(e.target.value); };
-  $('chatMin').onclick = () => { const m = $('sideBottom').classList.toggle('min'); $('chatMin').textContent = m ? '▢' : '—'; };
+  $('chatMin').onclick = () => setChatMin(!$('sideBottom').classList.contains('min'));
+  $('panelToggle').onclick = () => setPanelHidden(!document.body.classList.contains('panel-hidden'));
+  try { if (localStorage.getItem('flixpoly_panel') === '0') setPanelHidden(true); } catch (e) {}
   $('navBack').onclick = e => {
     if ($('gameView').hidden) return;
     e.preventDefault();
