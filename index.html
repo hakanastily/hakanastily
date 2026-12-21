@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hakanastily</title>
+<link rel="icon" href="logo.png" type="image/png">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-XXXXXXX');</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --bg-center: rgba(var(--accent-rgb), 0.36);
+  }
+
+  body {
+    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
+    color: #fff;
+    overflow-x: hidden;
+    transition: background 0.4s ease;
+  }
+
+  /* Soft Precipitation Canvas */
+  #rainCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 0.45s ease;
+  }
+  #rainCanvas.off {
+    opacity: 0;
+  }
+
+  .glass-card {
+    background: rgba(var(--bg-rgb), 0.72);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(var(--accent-rgb), 0.25);
+    box-shadow: 0 0 50px rgba(var(--accent-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, transform 0.5s ease;
+  }
+
+  /* Theme-aware accents for original layout elements */
+  .theme-ring {
+    border-color: var(--accent2) !important;
+  }
+  .theme-ring-glow {
+    border-color: var(--accent2) !important;
+    box-shadow: 0 0 20px rgba(var(--accent2-rgb), 0.8) !important;
+  }
+  .theme-text { color: var(--accent2) !important; }
+  .theme-text-soft { color: rgba(var(--accent2-rgb), 0.82) !important; }
+  .theme-border { border-color: rgba(var(--accent-rgb), 0.3) !important; }
+  .theme-border-soft { border-color: rgba(var(--accent-rgb), 0.18) !important; }
+  .theme-btn-primary {
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.82)) !important;
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.36);
+  }
+  .theme-btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .theme-btn-subtle {
+    background: rgba(var(--accent-rgb), 0.12);
+    border-color: rgba(var(--accent-rgb), 0.28);
+  }
+  .theme-btn-subtle:hover {
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.55);
+  }
+  .theme-hover-text:hover { color: var(--accent2) !important; }
+  .theme-live-badge { background: var(--accent) !important; }
+  .theme-side-glow { box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.34); }
+
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    background: var(--accent2);
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(var(--accent2-rgb), 0.5);
+    border-radius: 10px;
+  }
+
+  /* Floating Top-Right Controls (Rain, Theme, Sound) */
+  .ctrl-dock {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px;
+    border-radius: 15px;
+    background: rgba(var(--bg-rgb), 0.68);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .ctrl-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .ctrl-btn:hover {
+    color: #fff;
+    border-color: rgba(var(--accent2-rgb), 0.55);
+    background: rgba(var(--accent-rgb), 0.2);
+    transform: translateY(-1px);
+  }
+  .ctrl-btn.active {
+    color: var(--accent2);
+    border-color: rgba(var(--accent2-rgb), 0.65);
+    background: rgba(var(--accent-rgb), 0.26);
+  }
+  .ctrl-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Liquid Glass Popovers */
+  .popover {
+    position: fixed;
+    top: 68px;
+    right: 14px;
+    width: 296px;
+    max-width: calc(100vw - 28px);
+    border-radius: 18px;
+    padding: 15px 16px;
+    z-index: 65;
+    background: rgba(var(--bg-rgb), 0.82);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .popover.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .pop-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+  }
+  .pop-tab {
+    padding: 6px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pop-tab.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.5);
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 7px;
+    font-size: 0.76rem;
+  }
+  .color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .preset-dot {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    transition: transform 0.16s, border-color 0.2s;
+  }
+  .preset-dot:hover { transform: scale(1.16); border-color: #fff; }
+  .vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent2);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7);
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.92);
+    border: 1px solid rgba(var(--accent2-rgb), 0.5);
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center py-4 font-sans">
+
+<!-- Ambient Light Precipitation Canvas -->
+<canvas id="rainCanvas"></canvas>
+
+<!-- Top-Right Floating Controls: Rain Toggle, Theme Brush, Sound Settings -->
+<div class="ctrl-dock">
+  <button type="button" class="ctrl-btn active" id="rainBtn" title="Hafif Yağışı Aç/Kapat" aria-label="Yağış Efekti">
+    <i class="fa-solid fa-cloud-rain"></i>
+  </button>
+  <button type="button" class="ctrl-btn" id="themeBtn" title="Tema Özelleştir" aria-label="Tema">
+    <svg viewBox="0 0 24 24">
+      <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+      <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+      <path d="M14.5 17.5 4.5 15"/>
+    </svg>
+  </button>
+  <button type="button" class="ctrl-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses Ayarları">🔊</button>
+</div>
+
+<!-- Theme Customizer Popover -->
+<div id="themePopover" class="popover">
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="text-sm font-bold">Tema Özelleştir</h3>
+    <button type="button" class="ctrl-btn" id="closeThemeBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="pop-tabs">
+    <button type="button" class="pop-tab active" id="tabOrig">Orijinal</button>
+    <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
+  </div>
+  <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
+    Varsayılan <b class="text-white">Midnight Purple</b> teması aktif. Değişiklikler tüm oyun sayfalarında geçerli olur.
+  </div>
+  <div id="themeCustControls" class="hidden">
+    <div class="color-row">
+      <label for="pickAccent">Ana Vurgu</label>
+      <div class="flex items-center gap-2">
+        <span id="hexAccent" class="text-[11px] font-mono text-slate-400">#9333EA</span>
+        <input type="color" id="pickAccent" class="color-input" value="#9333ea">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickAccent2">İkincil Parlama</label>
+      <div class="flex items-center gap-2">
+        <span id="hexAccent2" class="text-[11px] font-mono text-slate-400">#C084FC</span>
+        <input type="color" id="pickAccent2" class="color-input" value="#c084fc">
+      </div>
+    </div>
+    <div class="color-row">
+      <label for="pickBg">Arka Plan Tonu</label>
+      <div class="flex items-center gap-2">
+        <span id="hexBg" class="text-[11px] font-mono text-slate-400">#07050C</span>
+        <input type="color" id="pickBg" class="color-input" value="#07050c">
+      </div>
+    </div>
+    <div class="flex items-center justify-between my-3">
+      <span class="text-xs text-slate-400 font-medium">Hızlı Temalar</span>
+      <div class="flex gap-2">
+        <button type="button" class="preset-dot" title="Gece Moru" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
+        <button type="button" class="preset-dot" title="Siber Camgöbeği" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
+        <button type="button" class="preset-dot" title="Yakut Kırmızı" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
+        <button type="button" class="preset-dot" title="Zümrüt Gece" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
+      </div>
+    </div>
+    <button type="button" id="resetThemeBtn" class="w-full py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">Orijinale Dön</button>
+  </div>
+</div>
+
+<!-- Sound Settings Popover -->
+<div id="soundPopover" class="popover">
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="text-sm font-bold">Ses Ayarları</h3>
+    <button type="button" class="ctrl-btn" id="closeSoundBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 mb-3">
+    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+      <span>Tıklama & Efekt Sesi</span>
+      <b id="volLabel" class="text-white tabular-nums">80%</b>
+    </div>
+    <input type="range" id="volRange" class="vol-slider" min="0" max="100" value="80">
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <button type="button" id="muteInnerBtn" class="py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">🔇 Sessize Al</button>
+    <button type="button" id="testSoundBtn" class="py-2 rounded-lg text-xs font-semibold theme-btn-primary text-white transition">🔔 Test Et</button>
+  </div>
+</div>
+
+<!-- Main Profile Layout (Original Content Preserved) -->
+<div id="sides" class="z-10"></div>
+<div class="glass-card p-8 rounded-3xl max-w-sm w-full text-center transform transition duration-500 hover:scale-[1.02] z-10 relative mx-4">
+    <div class="relative w-32 h-32 mx-auto mb-6">
+        <div class="absolute -inset-1.5 rounded-full border-2 theme-ring animate-ping opacity-50 pointer-events-none"></div>
+        <div class="absolute -inset-1.5 rounded-full border-2 theme-ring-glow pointer-events-none"></div>
+        <img src="avatar.jpeg" alt="Profil" onerror="this.src='https://placehold.co/256x256/1a0b2e/c084fc?text=H'" class="relative w-full h-full rounded-full object-cover border-[3px] border-purple-900/50 shadow-xl ring-2 ring-purple-500/20 z-10">
+    </div>
+    <h1 class="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-purple-200">Hakan <i class="fa-solid fa-circle-check theme-text text-xl"></i></h1>
+    <div class="h-6 mt-3 theme-text-soft font-mono text-sm tracking-wider uppercase"><span id="typewriter"></span><span class="cursor">&nbsp;</span></div>
+    <div id="socials" class="flex justify-center gap-4 mt-8"></div>
+    <a href="https://www.youtube.com/@hakanastily/" class="group flex items-center justify-center w-full mt-8 py-3 px-4 rounded-xl bg-black/40 hover:bg-white/5 transition border theme-border-soft text-sm font-medium"><i class="fa-solid fa-rocket mr-3 theme-text"></i>YouTube</a>
+    <div class="flex flex-col gap-3 mt-6">
+        <div id="spotify-card" class="hidden p-4 rounded-xl bg-black/40 border theme-border flex items-center gap-4">
+            <i class="fa-brands fa-spotify theme-text text-3xl animate-pulse"></i>
+            <div class="text-left w-full overflow-hidden">
+                <p class="text-[10px] theme-text-soft uppercase tracking-widest mb-1">Şu an Spotify'da</p>
+                <p id="song-name" class="font-bold text-sm truncate"></p>
+                <p id="artist-name" class="text-xs theme-text truncate"></p>
+            </div>
+        </div>
+        <div id="game-card" class="hidden p-4 rounded-xl bg-black/40 border theme-border flex items-center gap-4">
+            <i class="fa-solid fa-gamepad theme-text text-3xl animate-pulse"></i>
+            <div class="text-left w-full overflow-hidden">
+                <p class="text-[10px] theme-text-soft uppercase tracking-widest mb-1">Şu an Oynuyor</p>
+                <p id="game-name" class="font-bold text-sm truncate"></p>
+                <p id="game-details" class="text-xs theme-text truncate"></p>
+            </div>
+        </div>
+    </div>
+    <div class="mt-6 pt-4 border-t theme-border-soft flex justify-center items-center gap-2 text-xs theme-text-soft font-mono">
+        <i class="fa-solid fa-eye animate-pulse"></i><span>PROFILE VIEWS:</span>
+        <img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Sayaç" class="h-4 opacity-80 rounded">
+    </div>
+    <a href="games.html" class="theme-btn-primary flex items-center justify-center w-full mt-4 py-2.5 rounded-xl transition text-xs font-bold uppercase tracking-wider"><i class="fa-solid fa-gamepad mr-2"></i>Oyun Oyna</a>
+    <button onclick="toggleModal()" class="theme-btn-subtle w-full mt-2 py-2.5 rounded-xl transition border text-xs font-medium text-purple-100 uppercase tracking-wider"><i class="fa-solid fa-microchip mr-2 theme-text animate-pulse"></i>Sistem & Ekipmanlar</button>
+</div>
+
+<!-- Setup & Gear Modal -->
+<div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onclick="toggleModal()"></div>
+    <div class="glass-card relative w-full max-w-3xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
+        <button onclick="toggleModal()" aria-label="Kapat" class="absolute top-4 right-4 text-gray-400 theme-hover-text bg-black/40 rounded-full w-8 h-8 border theme-border-soft z-20"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h2 class="text-2xl font-extrabold text-purple-100 mb-6 flex items-center gap-2"><i class="fa-solid fa-computer theme-text"></i> Setup Vitrini</h2>
+        <div id="wrapper" class="w-full mb-8 rounded-xl overflow-hidden border theme-border relative group transition-[height] duration-500 bg-black/20">
+            <div id="track" class="flex transition-transform duration-700 ease-in-out w-full items-start"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"></div>
+            <span class="absolute bottom-4 left-4 theme-text-soft font-mono text-sm tracking-wider pointer-events-none"><i class="fa-solid fa-moon"></i> Midnight Purple Setup</span>
+            <button onclick="go(slide-1)" aria-label="Önceki" class="absolute left-0 top-0 h-full w-1/4 text-left pl-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-r hover:from-black/50"><i class="fa-solid fa-chevron-left text-3xl theme-text"></i></button>
+            <button onclick="go(slide+1)" aria-label="Sonraki" class="absolute right-0 top-0 h-full w-1/4 text-right pr-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-l hover:from-black/50"><i class="fa-solid fa-chevron-right text-3xl theme-text"></i></button>
+        </div>
+        <div id="gear" class="space-y-10 text-left"></div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EXT = 'target="_blank" rel="noopener noreferrer"';
+const AK = 'https://www.akakce.com/', WR = 'https://wraithesports.com/products/';
+
+// ==================== 1. SHARED THEME, SOUND & RAIN SETTINGS ====================
+const THEME_KEY = 'hakanastily_theme_v1';
+const SOUND_KEY = 'hakanastily_sound_v1';
+const RAIN_KEY  = 'hakanastily_rain_v1';
+const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const THEME_PRESETS = {
+  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
+  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
+  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
+  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
+};
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#07050c').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+let currentAccent2Rgb = [192, 132, 252];
+
+function applyTheme(t, save = false) {
+  const th = { ...DEFAULT_THEME, ...t };
+  const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+  currentAccent2Rgb = acc2Rgb;
+
+  root.style.setProperty('--bg', th.mode === 'original' ? '#000000' : th.bg);
+  root.style.setProperty('--bg-rgb', (th.mode === 'original' ? [0, 0, 0] : bgRgb).join(', '));
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--bg-center', th.mode === 'original' ? '#3b0764' : `rgba(${accRgb.join(', ')}, 0.34)`);
+
+  const isCust = th.mode === 'custom';
+  $('tabOrig').classList.toggle('active', !isCust);
+  $('tabCust').classList.toggle('active', isCust);
+  $('themeOrigNote').classList.toggle('hidden', isCust);
+  $('themeCustControls').classList.toggle('hidden', !isCust);
+
+  $('pickAccent').value = th.accent;
+  $('hexAccent').textContent = th.accent.toUpperCase();
+  $('pickAccent2').value = th.accent2;
+  $('hexAccent2').textContent = th.accent2.toUpperCase();
+  $('pickBg').value = th.bg;
+  $('hexBg').textContent = th.bg.toUpperCase();
+
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) return applyTheme(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTheme(DEFAULT_THEME, false);
+}
+
+// Web Audio Click & UI SFX
+const SFX = {
+  ctx: null,
+  muted: false,
+  volume: 0.8,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(Math.max(0.0009, vol * this.volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    } catch (e) {}
+  },
+  click() {
+    this.tone(640, 0.04, 'sine', 0.055, 0);
+    this.tone(920, 0.035, 'triangle', 0.03, 0.015);
+  },
+  chime() {
+    this.tone(740, 0.1, 'sine', 0.07, 0);
+    this.tone(1108, 0.16, 'sine', 0.07, 0.07);
+  }
+};
+
+function saveSoundSettings() {
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
+}
+
+function updateSoundUI() {
+  const pct = Math.round(SFX.volume * 100);
+  $('volRange').value = pct;
+  $('volLabel').textContent = SFX.muted ? 'Sessiz' : pct + '%';
+  $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
+  $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessize Al';
+}
+
+function loadSoundSettings() {
+  try {
+    const raw = localStorage.getItem(SOUND_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (typeof d.muted === 'boolean') SFX.muted = d.muted;
+      if (typeof d.volume === 'number') SFX.volume = Math.max(0, Math.min(1, d.volume));
+    }
+  } catch (e) {}
+  updateSoundUI();
+}
+
+// ==================== 2. LIGHT AMBIENT PRECIPITATION (HAFİF YAĞIŞ) ====================
+let rainEnabled = true;
+let rainDrops = [];
+let rainRaf = null;
+const rainCanvas = $('rainCanvas');
+const rainCtx = rainCanvas.getContext('2d');
+
+function resizeRain() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  rainCanvas.width = Math.floor(window.innerWidth * dpr);
+  rainCanvas.height = Math.floor(window.innerHeight * dpr);
+  rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const count = Math.min(95, Math.max(38, Math.floor(window.innerWidth / 17)));
+  rainDrops = Array.from({ length: count }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    len: 9 + Math.random() * 14,
+    vy: 2.2 + Math.random() * 2.8,
+    vx: -0.45 - Math.random() * 0.4,
+    alpha: 0.1 + Math.random() * 0.24,
+    tint: Math.random() < 0.45
+  }));
+}
+
+function drawRainFrame() {
+  if (!rainEnabled) {
+    rainRaf = null;
+    return;
+  }
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  rainCtx.clearRect(0, 0, w, h);
+
+  const [r, g, b] = currentAccent2Rgb;
+  rainCtx.lineCap = 'round';
+  for (let i = 0; i < rainDrops.length; i++) {
+    const d = rainDrops[i];
+    d.x += d.vx;
+    d.y += d.vy;
+    if (d.y > h + 20) {
+      d.y = -20 - Math.random() * 30;
+      d.x = Math.random() * (w + 60);
+    }
+    if (d.x < -30) d.x = w + 20;
+
+    rainCtx.strokeStyle = d.tint
+      ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
+      : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+    rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
+    rainCtx.beginPath();
+    rainCtx.moveTo(d.x, d.y);
+    rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len);
+    rainCtx.stroke();
+  }
+  rainRaf = requestAnimationFrame(drawRainFrame);
+}
+
+function setRainState(on, save = false, notify = false) {
+  rainEnabled = !!on;
+  $('rainBtn').classList.toggle('active', rainEnabled);
+  rainCanvas.classList.toggle('off', !rainEnabled);
+  if (rainEnabled) {
+    if (!rainRaf) rainRaf = requestAnimationFrame(drawRainFrame);
+  } else {
+    if (rainRaf) { cancelAnimationFrame(rainRaf); rainRaf = null; }
+    rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+  if (save) {
+    try { localStorage.setItem(RAIN_KEY, rainEnabled ? '1' : '0'); } catch (e) {}
+  }
+  if (notify) showToast(rainEnabled ? '🌧️ Hafif yağış açıldı' : 'Yağış kapatıldı');
+}
+
+function loadRainSetting() {
+  let on = true;
+  try {
+    const raw = localStorage.getItem(RAIN_KEY);
+    if (raw === '0') on = false;
+  } catch (e) {}
+  setRainState(on, false, false);
+}
+
+// Sync settings across tabs
+window.addEventListener('storage', e => {
+  if (e.key === THEME_KEY && e.newValue) {
+    try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
+  }
+  if (e.key === SOUND_KEY && e.newValue) loadSoundSettings();
+  if (e.key === RAIN_KEY) loadRainSetting();
+});
+
+// ==================== 3. ORIGINAL PAGE CONTENT & INTERACTIONS ====================
+$('sides').innerHTML = [['left-10', '', 'translate-x-[-20px]', 'hxh', 1], ['right-10', 'flex-row-reverse', 'translate-x-[20px]', 'toji', 4]].map(([pos, dir, move, main, n]) => `
+<div class="hidden md:flex absolute ${pos} top-1/2 -translate-y-1/2 items-center gap-3 group ${dir} z-10">
+<img src="${main}.png" alt="${main}" onerror="this.style.display='none'" class="w-64 rounded-2xl opacity-60 group-hover:opacity-100 transition-all duration-500 theme-side-glow cursor-pointer">
+<div class="flex items-center gap-3 ${dir} opacity-0 ${move} group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500 pointer-events-none group-hover:pointer-events-auto">
+${[n, n + 1, n + 2].map(i => `<img src="foto${i}.png" alt="Ekstra ${i}" onerror="this.style.display='none'" class="w-36 rounded-xl border theme-border hover:scale-105 transition duration-300">`).join('')}
+</div></div>`).join('');
+
+const kick = '<svg class="h-[1em] w-[1em] fill-current translate-y-[3px]" viewBox="2 2 20 20"><path d="M2 2H8V8H14V2H22V10H18V14H22V22H14V16H8V22H2Z"/></svg>';
+const brand = n => `<i class="fa-brands fa-${n}"></i>`;
+$('socials').innerHTML = [
+  ['https://kick.com/hakanastily', kick, 1, 'Kick'],
+  ['https://youtube.com/@hakanastily', brand('youtube'), 1, 'YouTube'],
+  ['https://discord.gg/nuhungemisi', brand('discord'), 0, 'Discord'],
+  ['https://open.spotify.com/user/niog6niq1svjh8r5t6w60963r?si=e4175e15cb994f29', brand('spotify'), 0, 'Spotify'],
+  ['https://instagram.com/hakanastily', brand('instagram'), 0, 'Instagram'],
+  ['https://tiktok.com/@hakntechs', brand('tiktok'), 1, 'TikTok']
+].map(([url, icon, live, name]) => `<div class="relative flex flex-col items-center">${live ? '<span class="absolute -top-4 theme-live-badge text-[9px] font-extrabold px-1.5 py-0.5 rounded animate-pulse tracking-wider">LIVE</span>' : ''}<a href="${url}" ${EXT} aria-label="${name}" class="text-gray-400 theme-hover-text transition hover:scale-110 text-2xl">${icon}</a></div>`).join('');
+
+const GEAR = [
+['server','Kasa & Donanım',[
+['islemci','İşlemci','AMD Ryzen 7<br>7800X3D',AK+'islemci/en-ucuz-amd-ryzen-7-7800x3d-sekiz-cekirdek-4-2-ghz-fiyati,334009206.html'],
+['ekrankarti','Ekran Kartı','Sapphire Pulse<br>RX 9070 XT',AK+'ekran-karti/en-ucuz-sapphire-rx-9070-xt-pulse-11348-03-20g-256-bit-gddr6-16-gb-fiyati,965200325.html'],
+['anakart','Anakart','Gigabyte X870<br>GAMING WIFI6',AK+'anakart/en-ucuz-gigabyte-x870-gaming-wifi6-amd-am5-ddr5-atx-fiyati,812619459.html'],
+['ram','RAM','32 GB<br>DDR5 Bellek',AK+'ram/en-ucuz-corsair-vengeance-rgb-32-gb-2x16-6000-mhz-cl36-cmh32gx5m2e6000z36-ddr5-fiyati,488657384.html'],
+['sogutucu','Sıvı Soğutma','DeepCool<br>LE360 V2',AK+'islemci-sogutucu/en-ucuz-deepcool-le360-v2-rgb-360-mm-islemci-sivi-sogutucu-fiyati,1165291865.html'],
+['ssd','M.2 SSD 1','1TB Crucial P3<br>Plus PCIe 4.0',AK+'ssd/en-ucuz-crucial-1-tb-p3-plus-3d-nand-m-2-ct1000p3p8-pci-express-4-0-fiyati,206171049.html'],
+['ssd2','M.2 SSD 2','1TB Lexar NM610<br>PRO PCIe 3.0','https://www.hepsiburada.com/lexar-1tb-nm610pro-m-2-ssd-3300mb-okuma-2600mb-yazma-lnm610p001t-rnnng-p-HBCV000063U32I?magaza=Fikirsahibiyiz&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.49.1'],
+['psu','Güç Kaynağı','High Power<br>1000W 80+ Gold',AK+'power-supply/en-ucuz-high-power-performance-hp1-s21000gd-f12s-gen5-1-1000-w-fiyati,989419218.html'],
+['kasa','Kasa','NZXT<br>H6 Flow',AK+'bilgisayar-kasasi/en-ucuz-nzxt-h6-flow-cc-h61fb-01-3-fanli-siyah-atx-oyuncu-kasasi-fiyati,568909468.html']]],
+['gamepad','Çevre Birimleri',[
+['klavye','Ana Klavye','ATK<br>RS7 V2 Ultra',WR+'atk-rs7-v2-aluminyum-klavye-manyetik-switch-he?variant=49595024736449'],
+['klavye2','Klavye 2','Pwnage<br>Zenblade V2 Nyomi',WR+'pwnage-zenblade-65-klavye-manyetik-switch-he?_pos=1&_sid=8a0f4cc38&_ss=r&variant=49296558325953'],
+['klavye3','Klavye 3','ATK<br>RS6',WR+'atk-rs6-aluminyum-klavye-manyetik-switch-he?_pos=2&_sid=2e84abe1a&_ss=r'],
+['mouse','Ana Mouse','WLMouse<br>Beast X Max',WR+'wlmouse-beast-x-max?_pos=2&_sid=5a48737ef&_ss=r'],
+['mouse2','Mouse 2','Logitech G Pro X2<br>Superstrike','https://www.gaming.gen.tr/urun/1018355/logitech-g-pro-x2-superstrike-ultra-hafif-hero-2-lightspeed-kablosuz-gaming-mouse-910-007777/?ref=akakce'],
+['mouse3','Mouse 3','ATK<br>Dragonfly A9 Air',WR+'atk-dragonfly-a9-air-wireless-mouse?_pos=1&_sid=23d138e56&_ss=r&variant=49917857956033'],
+['mouse4','Mouse 4','Teevolution<br>Terra Pro',WR+'teevolution-terra-pro-wireless-mouse?_pos=1&_sid=40a8decb4&_ss=r&variant=49358385479873'],
+['mousepad1','Mousepad 1','Wraith<br>Spirit of Aim Pro',WR+'spirit-of-aim-pro-mousepad?variant=48788247544001'],
+['mousepad2','Mousepad 2','Ulugames<br>ONYX GlassPad','https://ulugames.com.tr/products/ulugames-cam-mousepad?variant=45657297715309'],
+['kulaklik1','Kulaküstü Kulaklık','HyperX<br>Cloud III S Wireless','https://www.hepsiburada.com/hyperx-cloud-iii-s-kablosuz-oyuncu-kulakligi-siyah-kirmizi-mikrofonlu-kulakustu-tam-boy-a59z0aa-p-HBCV00009HSBNQ?magaza=Hepsiburada&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.40.4'],
+['kulaklik2','Kulakiçi Kulaklık','Wraith<br>evoX IEM',WR+'wraith-evox-iem-kulaklik?_pos=2&_sid=c79774b7e&_ss=r'],
+['mikrofon','Mikrofon 1','Havit<br>GK60 PRO',AK+'profesyonel-mikrofon/en-ucuz-havit-gamenote-gk60-pro-rgb-profesyonel-oyuncu-ve-yayinci-mikrofonu-fiyati,1062213963.html'],
+['mikrofon2','Yaka Mikrofonu','Maono<br>AU-WM820','https://www.amazon.com.tr/dp/B09L7ZS5GM?psc=1&language=tr_TR'],
+['boomarm','Mikrofon Standı','Amortisörlü<br>Mikrofon Kolu','https://hakanastily.com'],
+['seskarti','Ses Kartı','NICEHCK<br>NK1 Max',WR+'nicehck-nk1-max-dac-amp-ses-karti?variant=49936440492225']]],
+['desktop','Monitörler & Stant',[
+['monitor1','Ana Monitör','James Donkey Q70<br>2K 210Hz',AK+'monitor/en-ucuz-james-donkey-ravel-q70-27-1-ms-2k-pivot-ips-210-hz-oyuncu-u-fiyati,1666877363.html'],
+['monitor2','Yan Monitör','MSI MAG 244F<br>200Hz',AK+'monitor/en-ucuz-msi-mag-244f-23-8-0-5-ms-full-hd-ips-200-hz-oyuncu-u-fiyati,1046764760.html'],
+['monitor3','Yan Monitör','AOC<br>24G50Z2',AK+'monitor/en-ucuz-aoc-24g50z2-23-8-0-3-ms-full-hd-ips-200-hz-260-hz-oc-oyuncu-u-fiyati,1663833714.html'],
+['monitorkolu','Monitör Standı','3 Adet<br>Amortisörlü Kol',AK+'monitor-standi/en-ucuz-north-bayou-h100-17-32-inc-tek-kollu-amortisorlu-fiyati,1333995384.html']]],
+['camera','Yayın, Aksesuar & Dekor',[
+['soundbar','Ses Sistemi','Throne Harmony<br>RGB Soundbar','https://www.hepsiburada.com/throne-harmony-5w-2-chromatic-rgb-50mm-suruculu-premium-soundbar-speaker-bluetooth-v5-3-type-c-cift-mod-pm-HBC00006XWM23'],
+['gamepad1','Kontrolcü 1','Secuzi<br>LIG-3603S','https://secuzi.com.tr/ces/product/15904&name=wireless-oyun-kolu-siyah&c=125'],
+['gamepad2','Kontrolcü 2','Secuzi<br>LIG-3601',AK+'oyun-kolu/en-ucuz-secuzi-lig-3601-kablolu-kablosuz-fiyati,1261449885.html'],
+['pixelscreen','Dekoratif Işık','Pixel<br>Ekran (Akıllı)','https://www.amazon.com/dp/B0CGJ57Y9M?plpRedirect=mhFallback'],
+['katana','Dekorasyon','Eskitme Siyah<br>Katana Kılıç','https://kilicustasi.com/products/katana-kilici']]]
+];
+const telegram = `<a href="https://t.me/hakanflix" ${EXT} class="ml-auto text-[10px] text-gray-400 theme-hover-text"><i class="fa-brands fa-telegram"></i> Tüm Kullandıklarım</a>`;
+$('gear').innerHTML = GEAR.map(([icon, title, items]) => `<div>
+<h3 class="text-xs font-bold theme-text uppercase tracking-widest mb-4 flex items-center gap-2 border-b theme-border-soft pb-2"><i class="fa-solid fa-${icon}"></i> ${title}${icon === 'gamepad' ? telegram : ''}</h3>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${items.map(([img, tag, name, url]) => `
+<a href="${url}" ${img === 'boomarm' ? '' : EXT} class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border theme-border-soft hover:border-white/30 transition-all duration-300 text-center">
+<div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3"><img src="${img}_foto.png" alt="${tag}" loading="lazy" onerror="this.src='https://placehold.co/300x300/120b20/c084fc?text=${encodeURIComponent(tag)}'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
+<span class="text-[10px] theme-text font-bold uppercase tracking-widest mb-1">${tag}</span>
+<span class="text-[11px] text-gray-200 font-mono leading-tight">${name}</span></a>`).join('')}</div></div>`).join('');
+
+const modal = $('modal'), track = $('track');
+track.innerHTML = [1, 2, 3, 4, 5].map(i => `<img src="setup${i}.png" alt="Setup ${i}" loading="lazy" onerror="this.src='https://placehold.co/800x450/120b20/c084fc?text=Setup+${i}'" class="w-full h-auto flex-shrink-0">`).join('');
+let slide = 0, timer;
+function fit() { const h = track.children[slide].clientHeight; if (h) $('wrapper').style.height = h + 'px'; }
+function play() { clearInterval(timer); timer = setInterval(() => go(slide + 1), 5000); }
+function go(n) { slide = (n + 5) % 5; track.style.transform = `translateX(-${slide * 100}%)`; fit(); play(); }
+function toggleModal() {
+  const open = !modal.classList.toggle('hidden');
+  modal.classList.toggle('flex', open);
+  if (open) { play(); setTimeout(fit, 10); } else clearInterval(timer);
+}
+track.addEventListener('load', fit, true);
+addEventListener('resize', () => { fit(); resizeRain(); });
+addEventListener('keydown', e => {
+  if (modal.classList.contains('hidden')) return;
+  if (e.key === 'Escape') toggleModal();
+  if (e.key === 'ArrowRight') go(slide + 1);
+  if (e.key === 'ArrowLeft') go(slide - 1);
+});
+
+const text = 'Not Zenin?, Huh!';
+let letters = 0;
+(function type() {
+  $('typewriter').textContent = text.slice(0, ++letters);
+  if (letters < text.length) setTimeout(type, 100);
+  else setTimeout(() => { letters = 0; type(); }, 2000);
+})();
+
+function updateActivities() {
+  if (document.hidden) return;
+  fetch('https://api.lanyard.rest/v1/users/425665649260363786')
+    .then(r => r.json())
+    .then(({ success, data }) => {
+      if (!success) return;
+      const s = data.spotify, g = data.activities.find(a => a.type === 0);
+      $('spotify-card').classList.toggle('hidden', !s);
+      $('game-card').classList.toggle('hidden', !g);
+      if (s) { $('song-name').textContent = s.song; $('artist-name').textContent = s.artist; }
+      if (g) { $('game-name').textContent = g.name; $('game-details').textContent = g.details || 'Oyun Oynuyor'; }
+    })
+    .catch(() => {});
+}
+updateActivities();
+setInterval(updateActivities, 5000);
+document.addEventListener('visibilitychange', updateActivities);
+
+// ==================== 4. CONTROL BINDINGS & GLOBAL CLICK SFX ====================
+$('rainBtn').onclick = () => {
+  setRainState(!rainEnabled, true, true);
+};
+
+$('themeBtn').onclick = e => {
+  e.stopPropagation();
+  $('soundPopover').classList.remove('open');
+  $('soundBtn').classList.remove('active');
+  const open = $('themePopover').classList.toggle('open');
+  $('themeBtn').classList.toggle('active', open);
+};
+$('closeThemeBtn').onclick = () => {
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
+};
+$('tabOrig').onclick = () => applyTheme(DEFAULT_THEME, true);
+$('tabCust').onclick = () => applyTheme({
+  mode: 'custom',
+  accent: $('pickAccent').value,
+  accent2: $('pickAccent2').value,
+  bg: $('pickBg').value
+}, true);
+['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
+  $(id).oninput = () => applyTheme({
+    mode: 'custom',
+    accent: $('pickAccent').value,
+    accent2: $('pickAccent2').value,
+    bg: $('pickBg').value
+  }, true);
+});
+document.querySelectorAll('.preset-dot').forEach(btn => {
+  btn.onclick = () => {
+    const p = THEME_PRESETS[btn.dataset.preset];
+    if (p) applyTheme(p, true);
+  };
+});
+$('resetThemeBtn').onclick = () => applyTheme(DEFAULT_THEME, true);
+
+$('soundBtn').onclick = e => {
+  e.stopPropagation();
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
+  const open = $('soundPopover').classList.toggle('open');
+  $('soundBtn').classList.toggle('active', open);
+};
+$('closeSoundBtn').onclick = () => {
+  $('soundPopover').classList.remove('open');
+  $('soundBtn').classList.remove('active');
+};
+$('volRange').oninput = e => {
+  SFX.volume = Number(e.target.value) / 100;
+  SFX.muted = SFX.volume === 0;
+  updateSoundUI();
+  saveSoundSettings();
+};
+$('muteInnerBtn').onclick = () => {
+  SFX.muted = !SFX.muted;
+  if (!SFX.muted && SFX.volume === 0) SFX.volume = 0.6;
+  updateSoundUI();
+  saveSoundSettings();
+};
+$('testSoundBtn').onclick = () => {
+  if (SFX.muted) {
+    SFX.muted = false;
+    if (SFX.volume === 0) SFX.volume = 0.8;
+    updateSoundUI();
+    saveSoundSettings();
+  }
+  SFX.chime();
+};
+
+// Close popovers on outside click + global click sound on interactive controls
+document.addEventListener('click', e => {
+  if (!$('themePopover').contains(e.target) && !e.target.closest('#themeBtn')) {
+    $('themePopover').classList.remove('open');
+    $('themeBtn').classList.remove('active');
+  }
+  if (!$('soundPopover').contains(e.target) && !e.target.closest('#soundBtn')) {
+    $('soundPopover').classList.remove('open');
+    $('soundBtn').classList.remove('active');
+  }
+  const hit = e.target.closest('button, a');
+  if (hit && hit.id !== 'testSoundBtn') {
+    SFX.click();
+  }
+});
+
+window.onload = function () {
+  loadTheme();
+  loadSoundSettings();
+  resizeRain();
+  loadRainSetting();
+};
+</script>
+</body>
+</html>
