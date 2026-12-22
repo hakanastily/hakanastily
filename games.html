@@ -3,8 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Oyun Merkezi — hakanastily.com</title>
-<link rel="icon" href="logo.png" type="image/png">
+<title>Oyun Merkezi | hakanastily</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23c084fc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%236b21a8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M21%2020h22c8%200%2013%208%2014%2019%20.6%206-3%209-7%208-4-.8-6-6-9-8H23c-3%202-5%207.200-9%208-4%201-7.600-2-7-8%201-11%206-19%2014-19z%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M22%2025v10M17%2030h10%22%20stroke=%22%236b21a8%22%20stroke-width=%223.600%22%20stroke-linecap=%22round%22/%3E%3Ccircle%20cx=%2240%22%20cy=%2233%22%20r=%222.700%22%20fill=%22%236b21a8%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2227%22%20r=%222.700%22%20fill=%22%236b21a8%22/%3E%3C/svg%3E" type="image/svg+xml">
+<meta name="description" content="Okey, FlixPoly ve daha fazlası: arkadaşlarınla çevrimiçi ya da botlara karşı oyna.">
+<meta property="og:title" content="Oyun Merkezi | hakanastily">
+<meta property="og:description" content="Okey, FlixPoly ve daha fazlası: arkadaşlarınla çevrimiçi ya da botlara karşı oyna.">
+<meta property="og:image" content="https://hakanastily.com/logo.png">
+<meta property="og:url" content="https://hakanastily.com/games.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,35 +19,62 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
+    --bg-center: #3b0764;
     --accent: #9333ea;
     --accent-rgb: 147, 51, 234;
     --accent2: #c084fc;
     --accent2-rgb: 192, 132, 252;
-    --bg-center: #1c0430;
-    --glass-bg: rgba(8, 6, 14, 0.74);
-    --glass-border: rgba(var(--accent-rgb), 0.24);
-    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  }
-
-  html.no-trans, html.no-trans * {
-    transition: none !important;
+    --glass-bg: rgba(16, 12, 26, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
   }
 
   * { box-sizing: border-box; }
 
-  html {
-    background-color: var(--bg);
-  }
-
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: var(--bg);
-    background-image: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
+    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%) fixed;
     color: #f8fafc;
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
-    transition: background-color 0.4s ease;
+    transition: background 0.4s ease;
+  }
+
+  /* Ambient Orbs */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    transition: background-color 0.45s ease;
+  }
+  .orb-1 {
+    width: 480px;
+    height: 480px;
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0.3;
+    top: -160px;
+    left: -120px;
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  .orb-2 {
+    width: 460px;
+    height: 460px;
+    background: radial-gradient(closest-side, var(--accent2), transparent);
+    opacity: 0.2;
+    bottom: -160px;
+    right: -120px;
+    animation: drift 28s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(50px, 35px) scale(1.1); }
   }
 
   /* Light Precipitation Canvas */
@@ -57,13 +89,13 @@
   }
   #rainCanvas.off { opacity: 0; }
 
-  /* Dark Liquid Glass Surfaces (No Glaring Center Sheen) */
+  /* Liquid Glass Surfaces */
   .liquid-glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
     border: 1px solid var(--glass-border);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), var(--specular);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), var(--specular);
     transition: border-color 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
   }
 
@@ -71,33 +103,34 @@
     position: relative;
     overflow: hidden;
   }
+  .game-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.08) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+  }
+  .game-card:hover::after { transform: translateX(130%); }
   .game-card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(var(--accent2-rgb), 0.45);
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 24px rgba(var(--accent-rgb), 0.16), var(--specular);
+    transform: translateY(-5px);
+    border-color: rgba(var(--accent2-rgb), 0.52);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--accent-rgb), 0.22), var(--specular);
   }
 
   .theme-badge {
-    background: rgba(var(--accent-rgb), 0.18);
-    border: 1px solid rgba(var(--accent2-rgb), 0.36);
+    background: rgba(var(--accent-rgb), 0.2);
+    border: 1px solid rgba(var(--accent2-rgb), 0.42);
     color: var(--accent2);
   }
   .theme-btn-primary {
-    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.72));
-    border: 1px solid rgba(var(--accent2-rgb), 0.45);
-    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.32);
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.78));
+    border: 1px solid rgba(var(--accent2-rgb), 0.52);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.36), var(--specular);
   }
   .theme-btn-primary:hover {
     filter: brightness(1.08);
-  }
-  .theme-btn-secondary {
-    background: rgba(var(--accent-rgb), 0.14);
-    border: 1px solid rgba(var(--accent-rgb), 0.35);
-    color: #f3e8ff;
-  }
-  .theme-btn-secondary:hover {
-    background: rgba(var(--accent-rgb), 0.26);
-    border-color: rgba(var(--accent2-rgb), 0.55);
   }
 
   /* Filter Pills */
@@ -279,6 +312,9 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  header a, header .theme-badge { white-space: nowrap; }
+  @media (max-width: 420px) { header .theme-badge { display: none; } }
+
   .fade-in {
     animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -286,44 +322,36 @@
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
   }
+
+  /* Hava durumu paneli (bütün sayfalarda aynı) */
+  #weatherPopover { position: fixed; top: 66px; right: 16px; width: 296px; max-width: calc(100vw - 28px); padding: 15px 16px; border-radius: 18px; z-index: 70; color: #f8fafc; background: rgba(var(--bg-rgb), 0.985); border: 1px solid rgba(255, 255, 255, 0.11); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14); opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.96); transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s; }
+  #weatherPopover.open { opacity: 1; visibility: visible; transform: none; }
+  #weatherPopover button { font-family: inherit; }
+  .wx-head, .wx-line { display: flex; align-items: center; justify-content: space-between; }
+  .wx-head { margin-bottom: 12px; }
+  .wx-head h3 { font-size: 0.88rem; font-weight: 700; margin: 0; }
+  .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; margin-bottom: 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .wx-tabs button { padding: 6px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .wx-tabs button.active { color: #fff; background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.5); }
+  .wx-row { padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.76rem; color: #cbd5e1; }
+  .wx-row:last-child { margin-bottom: 0; }
+  .wx-row b { color: #fff; }
+  .wx-ends { font-size: 0.64rem; color: #94a3b8; }
+  #weatherPopover input[type="range"] { display: block; width: 100%; margin: 9px 0 6px; accent-color: var(--accent2); cursor: pointer; }
+  #weatherPopover input:disabled { opacity: 0.4; cursor: default; }
+  .wx-switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background 0.2s; }
+  .wx-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #e2e8f0; transition: transform 0.2s; }
+  .wx-switch.on { background: var(--accent); }
+  .wx-switch.on::after { transform: translateX(17px); background: #fff; }
+  #weatherPopover :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 </style>
-<script>
-  // Apply saved theme from main page synchronously before first paint
-  (function () {
-    document.documentElement.classList.add('no-trans');
-    try {
-      const raw = localStorage.getItem('hakanastily_theme_v1');
-      if (!raw) return;
-      const th = JSON.parse(raw);
-      if (!th || th.mode !== 'custom') return;
-      const toRgb = hex => {
-        const c = String(hex || '#07050c').replace('#', '');
-        const f = c.length === 3 ? c.split('').map(x => x + x).join('') : c;
-        const n = parseInt(f, 16);
-        return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-      };
-      const bg = th.bg || '#07050c';
-      const acc = th.accent || '#9333ea';
-      const acc2 = th.accent2 || '#c084fc';
-      const bgRgb = toRgb(bg);
-      const accRgb = toRgb(acc);
-      const acc2Rgb = toRgb(acc2);
-      const r = document.documentElement.style;
-      r.setProperty('--bg', bg);
-      r.setProperty('--bg-rgb', bgRgb.join(', '));
-      r.setProperty('--accent', acc);
-      r.setProperty('--accent-rgb', accRgb.join(', '));
-      r.setProperty('--accent2', acc2);
-      r.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-      const centerRgb = [0, 1, 2].map(i => Math.round(bgRgb[i] * 0.82 + accRgb[i] * 0.18));
-      r.setProperty('--bg-center', `rgb(${centerRgb.join(', ')})`);
-      r.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
-      r.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
-    } catch (e) {}
-  })();
-</script>
 </head>
 <body class="flex flex-col">
+
+<div class="ambient">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+</div>
 
 <!-- Light Precipitation Canvas -->
 <canvas id="rainCanvas"></canvas>
@@ -339,9 +367,7 @@
       <span class="theme-badge text-[11px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full">Oyun Merkezi</span>
     </div>
     <div class="flex items-center gap-2">
-      <button type="button" class="icon-btn active" id="rainBtn" title="Hafif Yağışı Aç/Kapat" aria-label="Yağış">
-        <i class="fa-solid fa-cloud-rain"></i>
-      </button>
+      <button type="button" class="icon-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
       <button type="button" class="icon-btn" id="themeBtn" title="Tema Özelleştir" aria-label="Tema">
         <svg viewBox="0 0 24 24">
           <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
@@ -353,6 +379,33 @@
     </div>
   </div>
 </header>
+
+<!-- Hava durumu paneli (bütün sayfalarda aynı) -->
+<div id="weatherPopover">
+  <div class="wx-head">
+    <h3>Hava Durumu</h3>
+    <button type="button" class="icon-btn" id="closeWeatherBtn" aria-label="Kapat" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="wx-tabs" id="precipTabs">
+    <button type="button" data-precip="none">Kapalı</button>
+    <button type="button" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" data-precip="snow">❄️ Kar</button>
+  </div>
+  <div class="wx-row wx-line">
+    <span>☁️ Bulutlu hava</span>
+    <button type="button" id="cloudToggle" class="wx-switch" aria-label="Bulutlu havayı aç veya kapat"></button>
+  </div>
+  <div class="wx-row">
+    <div class="wx-line"><label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel">Normal</b></div>
+    <input type="range" id="weatherDensityRange" min="20" max="500" step="10" value="100">
+    <div class="wx-line wx-ends"><span>Az</span><span>Çok</span></div>
+  </div>
+  <div class="wx-row">
+    <div class="wx-line"><label for="weatherSpeedRange">Hız</label><b id="weatherSpeedLabel">1.0x</b></div>
+    <input type="range" id="weatherSpeedRange" min="20" max="250" step="10" value="100">
+    <div class="wx-line wx-ends"><span>Yavaş</span><span>Hızlı</span></div>
+  </div>
+</div>
 
 <!-- Theme Popover -->
 <div id="themePopover" class="popover">
@@ -422,10 +475,14 @@
 </div>
 
 <!-- Main Games Hub Content -->
-<main class="relative z-10 max-w-4xl w-full mx-auto px-4 py-10 flex-1 flex flex-col gap-8">
+<main class="relative z-10 max-w-5xl w-full mx-auto px-4 py-10 flex-1 flex flex-col gap-8">
   <section class="text-center max-w-xl mx-auto fade-in">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full theme-badge text-[11px] font-bold uppercase tracking-widest mb-3">
+      <i class="fa-solid fa-gamepad"></i> <span lang="en">hakanastily.com Arcade</span>
+    </div>
     <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Oyun Seç &amp; Masaya Katıl</h1>
-    <div class="flex flex-wrap items-center justify-center gap-2 mt-5" id="filterBar">
+    <p class="mt-2.5 text-sm text-slate-400">Arkadaşlarınla çevrimiçi kapış, botlara karşı strateji kur veya aynı cihazda oyna. Seçtiğin tema, hava ve ses ayarları tüm oyunlarda otomatik uygulanır.</p>
+    <div class="flex flex-wrap items-center justify-center gap-2 mt-6" id="filterBar">
       <button type="button" class="filter-pill active" data-cat="all">Tümü</button>
       <button type="button" class="filter-pill" data-cat="board">Masa Oyunu</button>
       <button type="button" class="filter-pill" data-cat="3d">3D</button>
@@ -433,24 +490,21 @@
     </div>
   </section>
 
-  <section id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-3xl w-full mx-auto">
-    <!-- Combined Card: FlixPoly (2D Normal + 3D) -->
-    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" data-tags="board 3d multi">
+  <section id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- FlixPoly -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0s;" data-tags="board 3d multi">
       <div>
-        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/[0.08]" style="background:linear-gradient(155deg, rgba(var(--accent-rgb), 0.18), rgba(var(--bg-rgb), 0.92));">
-          <div class="flex items-center gap-3 text-5xl">
-            <span>🎲</span>
-            <span class="text-2xl opacity-45">/</span>
-            <span>🏰</span>
-          </div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.42), rgba(10, 7, 18, 0.92));">
+          <span class="text-5xl drop-shadow-[0_0_20px_rgba(255,255,255,0.28)]">🎲</span>
           <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
-          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/50 text-slate-200 border border-white/10">1–4 Oyuncu</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">2–8 Oyuncu</span>
         </div>
-        <h2 class="text-xl font-extrabold tracking-tight text-white">FlixPoly</h2>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">FlixPoly</h2>
         <div class="flex flex-wrap gap-1.5 mt-3">
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D &amp; 3D</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Bot Modu</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Aynı Cihazda</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D ve 3D</span>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Oda Sohbeti</span>
         </div>
       </div>
@@ -459,14 +513,35 @@
       </a>
     </article>
 
-    <!-- Coming Soon Slot -->
-    <article class="liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 opacity-70 fade-in" style="animation-delay:0.08s;border-style:dashed;" data-tags="all">
+    <!-- Flix 101 Okey -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.08s;" data-tags="board 3d multi">
       <div>
-        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/[0.08] bg-black/40">
-          <span class="text-4xl opacity-55">✨</span>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.36), rgba(10, 7, 18, 0.94));">
+          <div class="flex gap-1.5" aria-hidden="true"><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(-9deg) translateY(4px);">10<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(-3deg) translateY(0px);">11<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(3deg) translateY(0px);">12<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(9deg) translateY(4px);">13<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span></div>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1–4 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Flix 101 Okey</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Bot Modu</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">3D Masa</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Oda Sohbeti</span>
+        </div>
+      </div>
+      <a href="okey.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
+    <!-- Card 3: Coming Soon Slot -->
+    <article class="liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 opacity-75 fade-in" style="animation-delay:0.16s;border-style:dashed;" data-tags="all">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10 bg-black/35">
+          <span class="text-4xl opacity-60">✨</span>
           <span class="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">Yakında</span>
         </div>
-        <h2 class="text-xl font-extrabold tracking-tight text-slate-200">Yeni Oyunlar Yolda</h2>
+        <h2 class="text-lg font-extrabold tracking-tight text-slate-200">Yeni Oyunlar Yolda</h2>
       </div>
       <button type="button" disabled class="w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed">
         Hazırlanıyor...
@@ -476,7 +551,7 @@
 </main>
 
 <footer class="relative z-10 text-center py-5 text-xs text-slate-500">
-  hakanastily.com
+  hakanastily.com · Tüm oyunlarda ortak tema, hava ve ses ayarları aktiftir.
 </footer>
 
 <div id="toast"></div>
@@ -515,38 +590,23 @@ let currentAccent2Rgb = [192, 132, 252];
 
 function applyTheme(t, save = false) {
   const th = { ...DEFAULT_THEME, ...t };
-  const isCust = th.mode === 'custom';
   const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+  currentAccent2Rgb = acc2Rgb;
 
-  if (isCust) {
-    const bgRgb = hexToRgb(th.bg);
-    const accRgb = hexToRgb(th.accent);
-    const acc2Rgb = hexToRgb(th.accent2);
-    currentAccent2Rgb = acc2Rgb;
+  const orig = th.mode === 'original'; // özgün görünüm bütün sayfalarda aynı: siyah zemin, mor ışık
+  root.style.setProperty('--bg', orig ? '#000000' : th.bg);
+  root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
+  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 12)}, ${Math.min(255, bgRgb[1] + 9)}, ${Math.min(255, bgRgb[2] + 18)}, 0.62)`);
 
-    root.style.setProperty('--bg', th.bg);
-    root.style.setProperty('--bg-rgb', bgRgb.join(', '));
-    root.style.setProperty('--accent', th.accent);
-    root.style.setProperty('--accent-rgb', accRgb.join(', '));
-    root.style.setProperty('--accent2', th.accent2);
-    root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-    const centerRgb = [0, 1, 2].map(i => Math.round(bgRgb[i] * 0.82 + accRgb[i] * 0.18));
-    root.style.setProperty('--bg-center', `rgb(${centerRgb.join(', ')})`);
-    root.style.setProperty('--glass-bg', `rgba(${bgRgb.join(', ')}, 0.74)`);
-    root.style.setProperty('--glass-border', `rgba(${accRgb.join(', ')}, 0.24)`);
-  } else {
-    currentAccent2Rgb = [192, 132, 252];
-    root.style.setProperty('--bg', '#000000');
-    root.style.setProperty('--bg-rgb', '0, 0, 0');
-    root.style.setProperty('--accent', '#9333ea');
-    root.style.setProperty('--accent-rgb', '147, 51, 234');
-    root.style.setProperty('--accent2', '#c084fc');
-    root.style.setProperty('--accent2-rgb', '192, 132, 252');
-    root.style.setProperty('--bg-center', '#1c0430');
-    root.style.setProperty('--glass-bg', 'rgba(8, 6, 14, 0.74)');
-    root.style.setProperty('--glass-border', 'rgba(147, 51, 234, 0.24)');
-  }
-
+  const isCust = th.mode === 'custom';
   $('tabOrig').classList.toggle('active', !isCust);
   $('tabCust').classList.toggle('active', isCust);
   $('themeOrigNote').classList.toggle('hidden', isCust);
@@ -560,7 +620,7 @@ function applyTheme(t, save = false) {
   $('hexBg').textContent = th.bg.toUpperCase();
 
   if (save) {
-    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+    saveSoon(THEME_KEY, th);
   }
 }
 
@@ -636,80 +696,277 @@ function loadSoundSettings() {
   updateSoundUI();
 }
 
-// Ambient Light Precipitation Canvas
-let rainEnabled = true;
-let rainDrops = [];
-let rainRaf = null;
+const WEATHER_KEY = 'hakanastily_weather_v1';
+// Renk seçici ve kaydırıcılar saniyede onlarca olay yollar: kare başına bir kez uygula, en son hâlini kaydet
+function perFrame(fn) {
+  let queued = false;
+  return () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  };
+}
+const saveTimers = {};
+function saveSoon(key, value) {
+  clearTimeout(saveTimers[key]);
+  saveTimers[key] = setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }, 250);
+}
+// ==================== [PAYLAŞILAN] KAR / YAĞMUR / BULUT ====================
+// Bütün sayfalarda aynı bölüm: buradan [PAYLAŞILAN SONU] işaretine kadar.
+// Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
+// HTML: #rainCanvas, #weatherPopover, #themePopover
+const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
+let weather = { ...DEFAULT_WEATHER };
+let weatherParticles = [];
+let weatherClouds = [];
+let weatherRaf = null;
 const rainCanvas = $('rainCanvas');
-const rainCtx = rainCanvas.getContext('2d');
+const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+
+function weatherCount() {
+  const w = window.innerWidth;
+  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
+  return Math.round(base * weather.density);
+}
+function makeWeatherParticle(w, h) {
+  if (weather.precip === 'snow') return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 1.2 + Math.random() * 2.6,
+    vy: 0.65 + Math.random() * 1.15,
+    vx: (Math.random() - 0.5) * 0.4,
+    phase: Math.random() * Math.PI * 2,
+    sway: 0.35 + Math.random() * 0.65,
+    alpha: 0.22 + Math.random() * 0.5,
+    tint: Math.random() < 0.28
+  };
+  return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    len: 9 + Math.random() * 14,
+    vy: 2.3 + Math.random() * 2.9,
+    vx: -0.45 - Math.random() * 0.4,
+    alpha: 0.09 + Math.random() * 0.2,
+    tint: Math.random() < 0.45
+  };
+}
+
+function initWeatherEntities() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
+
+  const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
+  weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
+    const scale = 0.72 + Math.random() * 0.8;
+    return {
+      x: (w / cloudCount) * idx + (Math.random() - 0.5) * 140,
+      y: 32 + Math.random() * (h * 0.38),
+      vx: (0.14 + Math.random() * 0.24) * (idx % 2 === 0 ? 1 : 0.75),
+      scale,
+      alpha: 0.11 + Math.random() * 0.11,
+      puffs: [
+        { ox: -78 * scale, oy: 12 * scale, rx: 72 * scale, ry: 34 * scale },
+        { ox: -22 * scale, oy: -12 * scale, rx: 88 * scale, ry: 44 * scale },
+        { ox: 44 * scale, oy: -4 * scale, rx: 80 * scale, ry: 40 * scale },
+        { ox: 94 * scale, oy: 14 * scale, rx: 64 * scale, ry: 30 * scale }
+      ]
+    };
+  });
+}
 
 function resizeRain() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!rainCanvas || !rainCtx) return;
+  const dpr = 1;
   rainCanvas.width = Math.floor(window.innerWidth * dpr);
   rainCanvas.height = Math.floor(window.innerHeight * dpr);
   rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const count = Math.min(95, Math.max(38, Math.floor(window.innerWidth / 17)));
-  rainDrops = Array.from({ length: count }, () => ({
-    x: Math.random() * window.innerWidth,
-    y: Math.random() * window.innerHeight,
-    len: 9 + Math.random() * 14,
-    vy: 2.2 + Math.random() * 2.8,
-    vx: -0.45 - Math.random() * 0.4,
-    alpha: 0.1 + Math.random() * 0.24,
-    tint: Math.random() < 0.45
-  }));
+  initWeatherEntities();
 }
 
-function drawRainFrame() {
-  if (!rainEnabled) { rainRaf = null; return; }
-  const w = window.innerWidth, h = window.innerHeight;
-  rainCtx.clearRect(0, 0, w, h);
-  const [r, g, b] = currentAccent2Rgb;
-  rainCtx.lineCap = 'round';
-  for (let i = 0; i < rainDrops.length; i++) {
-    const d = rainDrops[i];
-    d.x += d.vx;
-    d.y += d.vy;
-    if (d.y > h + 20) {
-      d.y = -20 - Math.random() * 30;
-      d.x = Math.random() * (w + 60);
-    }
-    if (d.x < -30) d.x = w + 20;
-    rainCtx.strokeStyle = d.tint
-      ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
-      : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
-    rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
-    rainCtx.beginPath();
-    rainCtx.moveTo(d.x, d.y);
-    rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len);
-    rainCtx.stroke();
-  }
-  rainRaf = requestAnimationFrame(drawRainFrame);
-}
-
-function setRainState(on, save = false, notify = false) {
-  rainEnabled = !!on;
-  $('rainBtn').classList.toggle('active', rainEnabled);
-  rainCanvas.classList.toggle('off', !rainEnabled);
-  if (rainEnabled) {
-    if (!rainRaf) rainRaf = requestAnimationFrame(drawRainFrame);
+const weatherSprites = {};
+function weatherSprite(kind, r, g, b) {
+  const key = r + ',' + g + ',' + b;
+  const old = weatherSprites[kind];
+  if (old && old.key === key) return old.cv;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const h = cv.width / 2, c = cv.getContext('2d');
+  const grad = c.createRadialGradient(h, h, 0, h, h, h);
+  const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
+  if (kind === 'cloud') {
+    grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
+    grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   } else {
-    if (rainRaf) { cancelAnimationFrame(rainRaf); rainRaf = null; }
-    rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    grad.addColorStop(0, `rgba(${key}, 1)`);
+    grad.addColorStop(1, `rgba(${key}, 0)`);
+  }
+  c.fillStyle = grad;
+  c.fillRect(0, 0, cv.width, cv.width);
+  weatherSprites[kind] = { key, cv };
+  return cv;
+}
+
+function drawWeatherFrame() {
+  const active = weather.precip !== 'none' || weather.clouds;
+  if (!active || !rainCtx) {
+    weatherRaf = null;
+    return;
+  }
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const spd = weather.speed;
+  rainCtx.clearRect(0, 0, w, h);
+
+  const [r, g, b] = currentAccent2Rgb;
+
+  if (weather.clouds) {
+    for (let i = 0; i < weatherClouds.length; i++) {
+      const c = weatherClouds[i];
+      c.x += c.vx * spd;
+      if (c.x - 210 * c.scale > w) {
+        c.x = -210 * c.scale;
+        c.y = 32 + Math.random() * (h * 0.38);
+      }
+      for (let j = 0; j < c.puffs.length; j++) {
+        const pf = c.puffs[j];
+        const px = c.x + pf.ox;
+        const py = c.y + pf.oy;
+        const rad = pf.rx;
+        rainCtx.globalAlpha = c.alpha;
+        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
+        rainCtx.globalAlpha = 1;
+      }
+    }
+  }
+
+  if (weather.precip === 'rain') {
+    rainCtx.lineCap = 'round';
+    for (let i = 0; i < weatherParticles.length; i++) {
+      const d = weatherParticles[i];
+      d.x += d.vx * spd;
+      d.y += d.vy * spd;
+      if (d.y > h + 20) {
+        d.y = -20 - Math.random() * 30;
+        d.x = Math.random() * (w + 60);
+      }
+      if (d.x < -30) d.x = w + 20;
+      rainCtx.strokeStyle = d.tint
+        ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
+        : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+      rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
+      rainCtx.beginPath();
+      rainCtx.moveTo(d.x, d.y);
+      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + spd * 0.25));
+      rainCtx.stroke();
+    }
+  } else if (weather.precip === 'snow') {
+    for (let i = 0; i < weatherParticles.length; i++) {
+      const d = weatherParticles[i];
+      d.phase += 0.018 * spd;
+      d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd;
+      d.y += d.vy * spd;
+      if (d.y > h + 12) {
+        d.y = -12 - Math.random() * 20;
+        d.x = Math.random() * w;
+      }
+      if (d.x < -12) d.x = w + 10;
+      else if (d.x > w + 12) d.x = -10;
+      const rs = d.r * 1.6;
+      rainCtx.globalAlpha = d.alpha;
+      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+      rainCtx.globalAlpha = 1;
+    }
+  }
+
+  weatherRaf = requestAnimationFrame(drawWeatherFrame);
+}
+
+function updateWeatherUI() {
+  const active = weather.precip !== 'none' || weather.clouds;
+  const wb = $('weatherBtn');
+  if (wb) {
+    wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
+    wb.textContent = weather.precip === 'rain' ? '🌧️'
+      : weather.precip === 'snow' ? '❄️'
+      : weather.clouds ? '☁️' : '⛅';
+  }
+  $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.precip === weather.precip);
+  });
+  $('cloudToggle').classList.toggle('on', !!weather.clouds);
+  $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
+  $('weatherSpeedRange').value = Math.round(weather.speed * 100);
+  $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
+  const d = weather.density, snow = weather.precip === 'snow';
+  $('weatherDensityRange').value = Math.round(d * 100);
+  $('weatherDensityRange').disabled = weather.precip === 'none';
+  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
+    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
+}
+
+function applyWeather(next, save = false, rebuild = false) {
+  const prevPrecip = weather.precip;
+  weather = { ...DEFAULT_WEATHER, ...weather, ...next };
+  weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
+  weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
+  // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
+  if (!rebuild && prevPrecip === weather.precip && weatherParticles.length) {
+    const n = weatherCount();
+    while (weatherParticles.length < n) weatherParticles.push(makeWeatherParticle(window.innerWidth, window.innerHeight));
+    weatherParticles.length = n;
+  }
+  if (rebuild || prevPrecip !== weather.precip || !weatherParticles.length) initWeatherEntities();
+  const active = weather.precip !== 'none' || weather.clouds;
+  if (rainCanvas) rainCanvas.classList.toggle('off', !active);
+  updateWeatherUI();
+
+  if (active) {
+    if (!weatherRaf) weatherRaf = requestAnimationFrame(drawWeatherFrame);
+  } else {
+    if (weatherRaf) { cancelAnimationFrame(weatherRaf); weatherRaf = null; }
+    if (rainCtx) rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   }
   if (save) {
-    try { localStorage.setItem(RAIN_KEY, rainEnabled ? '1' : '0'); } catch (e) {}
+    try {
+      saveSoon(WEATHER_KEY, weather);
+      localStorage.setItem(RAIN_KEY, active ? '1' : '0');
+    } catch (e) {}
   }
-  if (notify) showToast(rainEnabled ? '🌧️ Hafif yağış açıldı' : 'Yağış kapatıldı');
 }
 
-function loadRainSetting() {
-  let on = true;
+function loadWeatherSetting() {
   try {
-    if (localStorage.getItem(RAIN_KEY) === '0') on = false;
+    const raw = localStorage.getItem(WEATHER_KEY);
+    if (raw) return applyWeather(JSON.parse(raw), false, true);
+    if (localStorage.getItem(RAIN_KEY) === '0') return applyWeather({ precip: 'none', clouds: false, speed: 1, density: 1 }, false, true);
   } catch (e) {}
-  setRainState(on, false, false);
+  applyWeather(DEFAULT_WEATHER, false, true);
 }
+
+function bindWeather() {
+  const tap = () => { if (SFX.tap) SFX.tap(); };
+  const close = () => { $('weatherPopover').classList.remove('open'); updateWeatherUI(); };
+  $('weatherBtn').onclick = () => { $('weatherPopover').classList.toggle('open'); updateWeatherUI(); tap(); };
+  $('closeWeatherBtn').onclick = close;
+  $('precipTabs').onclick = e => {
+    const b = e.target.closest('[data-precip]');
+    if (b) { applyWeather({ precip: b.dataset.precip }, true, true); tap(); }
+  };
+  $('cloudToggle').onclick = () => { applyWeather({ clouds: !weather.clouds }, true, false); tap(); };
+  $('weatherDensityRange').oninput = perFrame(() => applyWeather({ density: Number($('weatherDensityRange').value) / 100 }, true, false));
+  $('weatherSpeedRange').oninput = perFrame(() => applyWeather({ speed: Number($('weatherSpeedRange').value) / 100 }, true, false));
+  // Yakalama aşaması: diğer düğmeler tıklamayı durdursa bile panel kapanır
+  document.addEventListener('click', e => {
+    if (!$('weatherPopover').contains(e.target) && !e.target.closest('#weatherBtn')) close();
+  }, true);
+  window.addEventListener('resize', resizeRain);
+  window.addEventListener('storage', e => { if (e.key === WEATHER_KEY || e.key === RAIN_KEY) loadWeatherSetting(); });
+  resizeRain();
+  loadWeatherSetting();
+}
+// ==================== [PAYLAŞILAN SONU] ====================
 
 // Category Filter
 $('filterBar').onclick = e => {
@@ -725,8 +982,6 @@ $('filterBar').onclick = e => {
 };
 
 // Popovers & Controls
-$('rainBtn').onclick = () => setRainState(!rainEnabled, true, true);
-
 $('themeBtn').onclick = e => {
   e.stopPropagation();
   $('soundPopover').classList.remove('open');
@@ -738,7 +993,7 @@ $('closeThemeBtn').onclick = () => { $('themePopover').classList.remove('open');
 $('tabOrig').onclick = () => applyTheme(DEFAULT_THEME, true);
 $('tabCust').onclick = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
 ['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
-  $(id).oninput = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+  $(id).oninput = perFrame(() => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true));
 });
 document.querySelectorAll('.preset-dot').forEach(btn => {
   btn.onclick = () => { const p = THEME_PRESETS[btn.dataset.preset]; if (p) applyTheme(p, true); };
@@ -781,23 +1036,19 @@ document.addEventListener('click', e => {
   if (hit && !hit.disabled && hit.id !== 'testSoundBtn') SFX.click();
 });
 
-window.addEventListener('resize', resizeRain);
 window.addEventListener('storage', e => {
   if (e.key === THEME_KEY && e.newValue) {
     try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
   }
   if (e.key === SOUND_KEY) loadSoundSettings();
-  if (e.key === RAIN_KEY) loadRainSetting();
 });
 
-// Initialize immediately so theme matches main page with zero flash
-loadTheme();
-loadSoundSettings();
-resizeRain();
-loadRainSetting();
-requestAnimationFrame(() => requestAnimationFrame(() => {
-  document.documentElement.classList.remove('no-trans');
-}));
+// Görsellerin inmesini beklemeden başla: tema ve hava anında gelir
+(function init() {
+  loadTheme();
+  loadSoundSettings();
+  bindWeather();
+})();
 </script>
 </body>
 </html>
