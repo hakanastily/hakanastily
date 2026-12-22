@@ -816,16 +816,6 @@
     box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 0 0 2.5px var(--accent2), 0 12px 22px rgba(var(--accent-rgb), 0.55);
     z-index: 6;
   }
-  .okey-tile.in-meld {
-    box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #10b981, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
-  }
-  .okey-tile.in-pair {
-    box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #38bdf8, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
-  }
-  body.unassisted-mode .okey-tile.in-meld,
-  body.unassisted-mode .okey-tile.in-pair {
-    box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
-  }
   .okey-tile.dragging-source { opacity: 0.25; }
 
   .t-num {
@@ -928,7 +918,7 @@
   }
 </style>
 </head>
-<body>
+<body class="table-rack-mode">
 
 <!-- Fullscreen 3D Table Canvas -->
 <div id="canvasWrap">
@@ -983,12 +973,12 @@
   </div>
   <span class="field-label">Ahşap &amp; Istaka Rengi</span>
   <div class="swatch-row" id="woodSwatches">
-    <button type="button" class="preset-dot" title="Ceviz" style="background:#3a2216;" data-wood="#3a2216"></button>
-    <button type="button" class="preset-dot" title="Maun" style="background:#56211c;" data-wood="#56211c"></button>
-    <button type="button" class="preset-dot" title="Meşe" style="background:#6c4829;" data-wood="#6c4829"></button>
-    <button type="button" class="preset-dot" title="Abanoz" style="background:#1c1722;" data-wood="#1c1722"></button>
-    <button type="button" class="preset-dot" title="Koyu Kiraz" style="background:#471d29;" data-wood="#471d29"></button>
-    <input type="color" id="pickWood" class="color-input" value="#3a2216" title="Özel Ahşap Rengi">
+    <button type="button" class="preset-dot" title="Doğal Kayın" style="background:#c48a52;" data-wood="#c48a52"></button>
+    <button type="button" class="preset-dot" title="Ceviz" style="background:#5c3a23;" data-wood="#5c3a23"></button>
+    <button type="button" class="preset-dot" title="Maun" style="background:#6d2b22;" data-wood="#6d2b22"></button>
+    <button type="button" class="preset-dot" title="Meşe" style="background:#9d6b3b;" data-wood="#9d6b3b"></button>
+    <button type="button" class="preset-dot" title="Abanoz" style="background:#26202e;" data-wood="#26202e"></button>
+    <input type="color" id="pickWood" class="color-input" value="#c48a52" title="Özel Ahşap Rengi">
   </div>
   <div style="margin-bottom:10px;">
     <label class="field-label" for="tableTextInput">Masa Yazısı</label>
@@ -1071,7 +1061,7 @@
   <div class="lobby-card liquid-glass">
     <div>
       <h1 class="lobby-title">Flix 101 Okey 3D</h1>
-      <p class="lobby-sub">21 taş · Gerçekçi 3D masa · Eşli / Tekli · Yardımlı / Yardımsız</p>
+      <p class="lobby-sub">21 taş · Gerçekçi 3D masa · Eşli / Tekli</p>
     </div>
 
     <div>
@@ -1092,20 +1082,11 @@
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div>
-        <span class="field-label">Masa Tipi</span>
-        <div class="seg-2" id="teamSeg">
-          <button type="button" class="seg-btn active" data-team="solo">Tekli</button>
-          <button type="button" class="seg-btn" data-team="paired">Eşli (2v2)</button>
-        </div>
-      </div>
-      <div>
-        <span class="field-label">Oynanış</span>
-        <div class="seg-2" id="assistSeg">
-          <button type="button" class="seg-btn active" data-assist="1">Yardımlı</button>
-          <button type="button" class="seg-btn" data-assist="0">Yardımsız</button>
-        </div>
+    <div>
+      <span class="field-label">Masa Tipi</span>
+      <div class="seg-2" id="teamSeg">
+        <button type="button" class="seg-btn active" data-team="solo">Tekli</button>
+        <button type="button" class="seg-btn" data-team="paired">Eşli (2v2)</button>
       </div>
     </div>
 
@@ -1152,12 +1133,10 @@
   <section id="rackDock">
     <div class="rack-toolbar">
       <div class="rack-tools-group">
-        <button type="button" class="rack-switch" id="rackModeSwitch" title="Istakayı ekranda veya doğrudan 3D masada kullan">
-          <span>🪵 3D Istaka</span>
+        <button type="button" class="rack-switch" id="rackModeSwitch" title="Alttaki sanal ekran ıstakasını aç veya kapat">
+          <span>📱 Sanal Istaka</span>
           <span class="sw-track"></span>
         </button>
-        <button type="button" class="btn btn-sm" id="sort101Btn" title="En yüksek puanlı perlere göre diz">✨ 101 Diz</button>
-        <button type="button" class="btn btn-sm" id="sortPairsBtn" title="Çiftlere göre diz">👯 Çift Diz</button>
         <span class="sum-pill" id="myScorePill">Ceza: <b>0</b></span>
       </div>
       <div class="rack-tools-group">
@@ -1187,7 +1166,8 @@
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:0.78rem;color:var(--muted);line-height:1.55;">
       <p>• <b style="color:#fff;">21 / 22 Taş:</b> Başlayan oyuncu 22 taşla ilk taşı atar, diğer 3 oyuncu 21 taşla başlar. Gerçek hayattaki gibi Okey taşında yıldız işareti yoktur; Gösterge'nin bir üstü Okey'dir.</p>
-      <p>• <b style="color:#fff;">Yardımlı / Yardımsız &amp; Sürükle-Bırak:</b> Hem ekran ıstakasında hem 3D masa ıstakasında taşları tutup sürükleyerek yerini değiştirebilirsin. Yardımsız modda otomatik dizilim ve renkli per yardımları kapalıdır.</p>
+      <p>• <b style="color:#fff;">Tek Seferlik Dizilim &amp; Manuel Oynanış:</b> Her el dağıtıldığında taşların bir kez düzenli yerleşir; oyun içinde yardım ve otomatik dizme yoktur. Taşları doğrudan 3D ıstakadan tutup sürükleyerek düzenleyebilirsin.</p>
+      <p>• <b style="color:#fff;">Ortadan Kapalı Taş Çekme:</b> Ortadaki desteden taşı tutup ıstakana sürükleyebilirsin. Taş ıstakana konulana kadar yüzü gözükmez; koymadan önce vazgeçersen ortaya geri bırakabilirsin.</p>
       <p>• <b style="color:#fff;">Hatalı Açılış &amp; Yandan Taş Cezası:</b> Açmaya çalıştığında taşlar 3D masaya dizilir; 101'e (veya 5 çifte) ulaşmazsa ya da hatalı per varsa taşlar geri döner ve <b style="color:var(--rose);">+101 ceza</b> yazılır. Yandan taş alıp açamadan geri bırakırsan da <b style="color:var(--rose);">+101 ceza</b> uygulanır.</p>
       <p>• <b style="color:#fff;">Eşli Mod (Eşe Katlama Yok):</b> Karşılıklı oturan oyuncular takım olur (Takım A &amp; Takım B). Katlamalı oyunda kendi eşinin açtığı puanı katlaman gerekmez; yalnızca rakip takımın açılışını geçmen yeterlidir.</p>
       <p>• <b style="color:#fff;">İşlek Taş &amp; Bitiş:</b> Masadaki perlere işleyebileceğin taşı atarsan uyarı olmadan +101 ceza yazılır. En düşük ceza puanına sahip oyuncu (veya takım) kazanır.</p>
@@ -1231,8 +1211,8 @@ const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
-const TABLE_CUST_KEY = 'hakanastily_okey101_table_v1';
-const RACK_MODE_KEY = 'hakanastily_okey101_rackmode_v1';
+const TABLE_CUST_KEY = 'hakanastily_okey101_table_v2';
+const RACK_MODE_KEY = 'hakanastily_okey101_rackmode_v2';
 
 const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
 const THEME_PRESETS = {
@@ -1241,7 +1221,7 @@ const THEME_PRESETS = {
   ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
   emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
 };
-const DEFAULT_TABLE_STYLE = { felt: '#0e4234', wood: '#3a2216', text: 'Flix 101' };
+const DEFAULT_TABLE_STYLE = { felt: '#0e4234', wood: '#c48a52', text: 'Flix 101' };
 
 function hexToRgb(hex) {
   const clean = String(hex || '#07050c').replace('#', '');
@@ -1250,25 +1230,22 @@ function hexToRgb(hex) {
   return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-let accentLight = null;
-let scene = null;
-
 function applyTheme(t, save = false) {
   const th = { ...DEFAULT_THEME, ...t };
   const isCust = th.mode === 'custom';
   const root = document.documentElement;
-  const bg = isCust ? th.bg : '#07050c';
-  const acc = isCust ? th.accent : '#9333ea';
-  const acc2 = isCust ? th.accent2 : '#c084fc';
-  const bgRgb = hexToRgb(bg);
-  const accRgb = hexToRgb(acc);
-  const acc2Rgb = hexToRgb(acc2);
+  const bgHex = isCust ? th.bg : DEFAULT_THEME.bg;
+  const accHex = isCust ? th.accent : DEFAULT_THEME.accent;
+  const acc2Hex = isCust ? th.accent2 : DEFAULT_THEME.accent2;
+  const bgRgb = hexToRgb(bgHex);
+  const accRgb = hexToRgb(accHex);
+  const acc2Rgb = hexToRgb(acc2Hex);
 
-  root.style.setProperty('--bg', bg);
+  root.style.setProperty('--bg', bgHex);
   root.style.setProperty('--bg-rgb', bgRgb.join(', '));
-  root.style.setProperty('--accent', acc);
+  root.style.setProperty('--accent', accHex);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
-  root.style.setProperty('--accent2', acc2);
+  root.style.setProperty('--accent2', acc2Hex);
   root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
   root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 10)}, ${Math.min(255, bgRgb[1] + 8)}, ${Math.min(255, bgRgb[2] + 16)}, 0.72)`);
 
@@ -1276,12 +1253,13 @@ function applyTheme(t, save = false) {
   $('tabCust').classList.toggle('active', isCust);
   $('themeOrigNote').style.display = isCust ? 'none' : 'block';
   $('themeCustControls').style.display = isCust ? 'block' : 'none';
-  $('pickAccent').value = acc;
-  $('pickAccent2').value = acc2;
-  $('pickBg').value = bg;
+  $('pickAccent').value = th.accent;
+  $('pickAccent2').value = th.accent2;
+  $('pickBg').value = th.bg;
 
-  if (scene) scene.fog = new THREE.FogExp2(bg, 0.015);
-  if (accentLight) accentLight.color.set(acc);
+  if (scene) scene.fog = new THREE.FogExp2(bgHex, 0.015);
+  if (accentLight) accentLight.color.set(accHex);
+
   if (save) {
     try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
   }
@@ -1297,6 +1275,7 @@ function loadTheme() {
 
 const SFX = {
   ctx: null,
+  noiseBuf: null,
   muted: false,
   volume: 0.8,
   init() {
@@ -1305,6 +1284,13 @@ const SFX = {
       if (AC) this.ctx = new AC();
     }
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && !this.noiseBuf) {
+      const len = Math.floor(this.ctx.sampleRate * 0.12);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      this.noiseBuf = buf;
+    }
   },
   tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
     if (this.muted || this.volume <= 0) return;
@@ -1324,32 +1310,69 @@ const SFX = {
       o.stop(t + dur);
     } catch (e) {}
   },
-  clack() {
-    this.tone(1160, 0.03, 'triangle', 0.09, 0);
-    this.tone(430, 0.045, 'sine', 0.07, 0.01);
+  clack(strength = 1) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const v = Math.max(0.25, Math.min(1.2, strength)) * this.volume;
+      // Short filtered click for crisp acrylic/ivory tile impact
+      if (this.noiseBuf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(2100 + Math.random() * 650, t);
+        filt.Q.setValueAtTime(3.2, t);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.22 * v, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(this.ctx.destination);
+        src.start(t);
+        src.stop(t + 0.04);
+      }
+      this.tone(1320 + Math.random() * 240, 0.028, 'triangle', 0.075 * strength, 0);
+      this.tone(440 + Math.random() * 90, 0.042, 'sine', 0.06 * strength, 0.006);
+    } catch (e) {}
+  },
+  tileBrush(intensity = 0.6) {
+    this.clack(Math.max(0.3, Math.min(1, intensity)) * 0.72);
   },
   draw() {
-    this.tone(540, 0.045, 'sine', 0.06, 0);
-    this.tone(780, 0.05, 'triangle', 0.05, 0.025);
-  },
-  openMeld() {
-    [520, 660, 880].forEach((f, i) => this.tone(f, 0.08, 'triangle', 0.075, i * 0.055));
-  },
-  penalty() {
-    this.tone(210, 0.14, 'sawtooth', 0.07, 0);
-    this.tone(145, 0.22, 'sawtooth', 0.07, 0.1);
+    this.tone(560, 0.04, 'sine', 0.055, 0);
+    this.tone(820, 0.048, 'triangle', 0.048, 0.022);
   },
   shuffle() {
-    for (let i = 0; i < 6; i++) this.tone(700 + Math.random() * 520, 0.026, 'triangle', 0.055, i * 0.042);
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => this.clack(0.55 + Math.random() * 0.3), i * 48);
+    }
   },
   tap() { this.tone(640, 0.035, 'sine', 0.045); },
-  chat() { this.tone(690, 0.04, 'sine', 0.04, 0); this.tone(940, 0.05, 'sine', 0.04, 0.04); },
-  win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.085, i * 0.09)); }
+  openMeld() {
+    this.tone(660, 0.09, 'sine', 0.075, 0);
+    this.tone(990, 0.14, 'triangle', 0.07, 0.065);
+    this.tone(1320, 0.18, 'sine', 0.06, 0.13);
+  },
+  penalty() {
+    this.tone(240, 0.14, 'sawtooth', 0.06, 0);
+    this.tone(175, 0.22, 'sawtooth', 0.065, 0.11);
+  },
+  chat() {
+    this.tone(690, 0.04, 'sine', 0.04, 0);
+    this.tone(940, 0.05, 'sine', 0.04, 0.04);
+  },
+  win() {
+    [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.085, i * 0.09));
+  }
 };
 
 function saveSoundSettings() {
   try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
 }
+
 function updateSoundUI() {
   const pct = Math.round(SFX.volume * 100);
   $('volRange').value = pct;
@@ -1357,6 +1380,7 @@ function updateSoundUI() {
   $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
   $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessize Al';
 }
+
 function loadSoundSettings() {
   try {
     const raw = localStorage.getItem(SOUND_KEY);
@@ -1377,16 +1401,15 @@ window.addEventListener('storage', e => {
 });
 
 // =========================================================================
-// 2. 101 OKEY RULES, MELD EVALUATOR, LAYOFF & OKEY STEAL ENGINE
+// 2. 101 OKEY RULES, MELD VALIDATOR, LAYOFF, OKEY STEAL & AUTO-SORT
 // =========================================================================
 const COLOR_NAMES = ['Kırmızı', 'Mavi', 'Siyah', 'Sarı'];
-const COLOR_HEX   = ['#dc2626', '#2563eb', '#18181b', '#d97706'];
 const COLOR_SHORT = ['K', 'M', 'S', 'Y'];
-const SEQ_RUN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
-const RACK_SLOTS = 28; // 2 rows x 14
-const BOT_NAMES = ['Serkan Bot', 'Elif Bot', 'Kaan Bot'];
+const COLOR_HEX = ['#dc2626', '#2563eb', '#111827', '#d97706'];
+const RACK_SLOTS = 28; // 2 rows × 14 slots
+const BOT_NAMES = ['Kemal Bot', 'Defne Bot', 'Bora Bot'];
 const AVATARS = ['😎', '🦊', '🐉', '👑'];
-const BOT_CHAT = ['101 geliyor hazır olun 🔥', 'Yandan güzel taş düştü 😏', 'Taşlar şahane 🍀', 'İyi oyunlar!', 'Eli bitiriyorum 👑'];
+const BOT_CHAT = ['101 geliyor 🔥', 'Taşlar güzel akıyor 🎲', 'Yandan güzel geldi 😏', 'İyi oyunlar!', 'İşlek atma dikkat 👀'];
 
 function createFullDeck() {
   const deck = [];
@@ -1421,106 +1444,130 @@ function isRealOkey(tile, gosterge) {
 function effTile(tile, gosterge) {
   if (tile.fake) {
     const ok = getOkeyDef(gosterge);
-    return { c: ok.c, n: ok.n, fake: true };
+    return { c: ok.c, n: ok.n, fake: true, orig: tile };
   }
-  return { c: tile.c, n: tile.n, fake: false };
+  return { c: tile.c, n: tile.n, fake: false, orig: tile };
 }
 
 function tileFaceValue(tile, gosterge) {
-  if (isRealOkey(tile, gosterge)) return 0;
-  return effTile(tile, gosterge).n;
+  if (!tile) return 0;
+  return tile.fake ? getOkeyDef(gosterge).n : tile.n;
 }
 
-// Validate a 3..13 tile group as Set or Run & compute exact 101 points + Okey representations
+// Evaluate a group of 3..13 tiles as a valid 101 Okey run or set; returns ordered tiles, points & okeyReps
 function evaluateMeld(tiles, gosterge) {
-  if (!tiles || tiles.length < 3 || tiles.length > 13) return null;
+  if (!Array.isArray(tiles) || tiles.length < 3 || tiles.length > 13) return null;
   const wilds = [];
   const norms = [];
   for (const t of tiles) {
     if (isRealOkey(t, gosterge)) wilds.push(t);
-    else norms.push({ tile: t, e: effTile(t, gosterge) });
+    else norms.push(effTile(t, gosterge));
   }
-  if (!norms.length) return null;
+  if (norms.length === 0) return null;
 
-  // Option A: SET (3 or 4 tiles, same number, distinct colors)
+  // 1. Check Set (3 or 4 tiles, same number, distinct colors)
   if (tiles.length <= 4) {
-    const num = norms[0].e.n;
+    const num = norms[0].n;
     const cols = new Set();
     let okSet = true;
     for (const x of norms) {
-      if (x.e.n !== num || cols.has(x.e.c)) { okSet = false; break; }
-      cols.add(x.e.c);
+      if (x.n !== num || cols.has(x.c)) { okSet = false; break; }
+      cols.add(x.c);
     }
     if (okSet) {
+      const ordered = [...norms.sort((a, b) => a.c - b.c).map(x => x.orig), ...wilds];
       const missingCols = [0, 1, 2, 3].filter(c => !cols.has(c));
       const okeyReps = {};
-      wilds.forEach((w, idx) => { okeyReps[w.id] = { c: missingCols[idx], n: num }; });
-      return {
-        kind: 'set',
-        tiles: [...norms.map(x => x.tile), ...wilds],
-        points: num * tiles.length,
-        okeyReps
-      };
+      wilds.forEach(w => { okeyReps[w.id] = { kind: 'set', n: num, missingCols }; });
+      return { kind: 'set', tiles: ordered, points: num * tiles.length, okeyReps };
     }
   }
 
-  // Option B: RUN (same color, consecutive in SEQ_RUN, pick highest-point valid placement)
-  const col = norms[0].e.c;
-  if (norms.every(x => x.e.c === col)) {
-    const nums = norms.map(x => x.e.n);
-    if (new Set(nums).size === nums.length) {
+  // 2. Check Run (same color, consecutive in 1..13, maximize start for highest points)
+  const col = norms[0].c;
+  if (norms.every(x => x.c === col)) {
+    const byNum = new Map();
+    let dup = false;
+    for (const x of norms) {
+      if (byNum.has(x.n)) { dup = true; break; }
+      byNum.set(x.n, x.orig);
+    }
+    if (!dup) {
       const L = tiles.length;
-      let best = null;
-      for (let s = 0; s + L <= SEQ_RUN.length; s++) {
-        const slice = SEQ_RUN.slice(s, s + L);
-        if (slice.filter(v => v === 1).length > 1) continue;
-        if (!nums.every(v => slice.includes(v))) continue;
-
-        let pts = 0;
+      let bestStart = -1;
+      for (let start = 13 - L + 1; start >= 1; start--) {
+        let fits = true;
+        for (const n of byNum.keys()) {
+          if (n < start || n > start + L - 1) { fits = false; break; }
+        }
+        if (fits) { bestStart = start; break; }
+      }
+      if (bestStart !== -1) {
         const ordered = [];
         const okeyReps = {};
         let wi = 0;
-        for (let k = 0; k < L; k++) {
-          const val = slice[k];
-          const scoreVal = (k === L - 1 && val === 1 && s + L === 14) ? 11 : val;
-          pts += scoreVal;
-          const found = norms.find(x => x.e.n === val);
-          if (found) ordered.push(found.tile);
-          else {
+        let pts = 0;
+        for (let v = bestStart; v < bestStart + L; v++) {
+          pts += v;
+          if (byNum.has(v)) {
+            ordered.push(byNum.get(v));
+          } else {
             const w = wilds[wi++];
             ordered.push(w);
-            okeyReps[w.id] = { c: col, n: val };
+            okeyReps[w.id] = { kind: 'run', c: col, n: v };
           }
         }
-        if (!best || pts > best.points) {
-          best = { kind: 'run', tiles: ordered, points: pts, okeyReps };
-        }
+        return { kind: 'run', tiles: ordered, points: pts, okeyReps };
       }
-      if (best) return best;
     }
   }
   return null;
 }
 
 function isValidPair(tiles, gosterge) {
-  if (!tiles || tiles.length !== 2) return false;
-  const aOk = isRealOkey(tiles[0], gosterge);
-  const bOk = isRealOkey(tiles[1], gosterge);
-  if (aOk || bOk) return true;
+  if (!Array.isArray(tiles) || tiles.length !== 2) return false;
+  const aWild = isRealOkey(tiles[0], gosterge);
+  const bWild = isRealOkey(tiles[1], gosterge);
+  if (aWild || bWild) return true;
   const ea = effTile(tiles[0], gosterge);
   const eb = effTile(tiles[1], gosterge);
   return ea.c === eb.c && ea.n === eb.n;
 }
 
-// Scan contiguous groups on the 2x14 rack (used for Assisted highlights & valid open extraction)
+function tryLayoffOnMeld(tile, meld, gosterge) {
+  if (!tile || !meld || meld.kind === 'pair') return null;
+  return evaluateMeld([...meld.tiles, tile], gosterge);
+}
+
+function findStealableOkey(tile, tableMelds, gosterge) {
+  if (!tile || isRealOkey(tile, gosterge) || !Array.isArray(tableMelds)) return null;
+  const e = effTile(tile, gosterge);
+  for (const m of tableMelds) {
+    if (m.kind === 'pair' || !m.okeyReps) continue;
+    for (const [okeyIdStr, rep] of Object.entries(m.okeyReps)) {
+      if (!rep) continue;
+      if (m.kind === 'run' && rep.c === e.c && rep.n === e.n) {
+        return { meldId: m.id, okeyTileId: Number(okeyIdStr) };
+      }
+      if (m.kind === 'set' && rep.n === e.n && Array.isArray(rep.missingCols) && rep.missingCols.includes(e.c)) {
+        return { meldId: m.id, okeyTileId: Number(okeyIdStr) };
+      }
+    }
+  }
+  return null;
+}
+
 function scanRackSegments(tileMap, gosterge) {
+  const slotFlags = Array(RACK_SLOTS).fill('');
   const melds = [];
   const pairs = [];
-  const slotFlags = Array(RACK_SLOTS).fill('');
   let meldSum = 0;
 
+  if (!gosterge) return { melds, meldSum, pairs, slotFlags };
+
   for (let row = 0; row < 2; row++) {
-    const start = row * 14, end = start + 14;
+    const start = row * 14;
+    const end = start + 14;
     let segIdx = [];
     for (let i = start; i <= end; i++) {
       const tid = i < end ? rackSlots[i] : null;
@@ -1528,17 +1575,17 @@ function scanRackSegments(tileMap, gosterge) {
         segIdx.push(i);
       } else {
         if (segIdx.length >= 3) {
-          const tiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
-          const ev = evaluateMeld(tiles, gosterge);
+          const segTiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
+          const ev = evaluateMeld(segTiles, gosterge);
           if (ev) {
-            melds.push({ ...ev, slots: segIdx.slice() });
+            melds.push(ev);
             meldSum += ev.points;
             segIdx.forEach(idx => { slotFlags[idx] = 'meld'; });
           }
         } else if (segIdx.length === 2) {
-          const tiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
-          if (isValidPair(tiles, gosterge)) {
-            pairs.push({ tiles, slots: segIdx.slice() });
+          const segTiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
+          if (isValidPair(segTiles, gosterge)) {
+            pairs.push({ tiles: segTiles });
             segIdx.forEach(idx => { slotFlags[idx] = 'pair'; });
           }
         }
@@ -1546,38 +1593,16 @@ function scanRackSegments(tileMap, gosterge) {
       }
     }
   }
-  return { melds, pairs, meldSum, slotFlags };
+  return { melds, meldSum, pairs, slotFlags };
 }
 
-// Check if a tile can be laid off onto an existing table meld
-function tryLayoffOnMeld(tile, meld, gosterge) {
-  if (!meld || !tile || meld.kind === 'pair') return null;
-  return evaluateMeld([...meld.tiles, tile], gosterge);
-}
-
-// Check if selected tile can steal a Real Okey from any table meld
-function findStealableOkey(tile, tableMelds, gosterge) {
-  if (!tile || isRealOkey(tile, gosterge)) return null;
-  const e = effTile(tile, gosterge);
-  for (const m of tableMelds) {
-    if (!m.okeyReps) continue;
-    for (const wIdStr of Object.keys(m.okeyReps)) {
-      const rep = m.okeyReps[wIdStr];
-      if (rep && rep.c === e.c && rep.n === e.n) {
-        return { meldId: m.id, okeyTileId: Number(wIdStr) };
-      }
-    }
-  }
-  return null;
-}
-
-// Greedy high-value 101 meld extractor (for Assisted "101 Diz" and Bot AI)
 function extractBotMelds(hand, gosterge) {
   const wilds = hand.filter(t => isRealOkey(t, gosterge));
   const pool = hand.filter(t => !isRealOkey(t, gosterge));
   const used = new Set();
   const melds = [];
 
+  // 1. High-value sets first (from 13 down to 1)
   for (let n = 13; n >= 1; n--) {
     for (let pass = 0; pass < 2; pass++) {
       const byCol = new Map();
@@ -1587,16 +1612,17 @@ function extractBotMelds(hand, gosterge) {
         if (e.n === n && !byCol.has(e.c)) byCol.set(e.c, t);
       }
       if (byCol.size >= 3) {
-        const arr = Array.from(byCol.values());
-        const ev = evaluateMeld(arr, gosterge);
+        const grp = Array.from(byCol.values());
+        const ev = evaluateMeld(grp, gosterge);
         if (ev) {
           melds.push(ev);
-          arr.forEach(x => used.add(x.id));
+          grp.forEach(x => used.add(x.id));
         }
       }
     }
   }
 
+  // 2. Runs per color
   for (let c = 0; c < 4; c++) {
     for (let pass = 0; pass < 2; pass++) {
       const byNum = new Map();
@@ -1606,31 +1632,28 @@ function extractBotMelds(hand, gosterge) {
         if (e.c === c && !byNum.has(e.n)) byNum.set(e.n, t);
       }
       let cur = [];
-      for (let idx = 0; idx < SEQ_RUN.length; idx++) {
-        const n = SEQ_RUN[idx];
-        if (idx === 13 && cur.some(x => effTile(x, gosterge).n === 1)) break;
-        const hit = byNum.get(n);
+      for (let n = 1; n <= 14; n++) {
+        const hit = n <= 13 ? byNum.get(n) : null;
         if (hit && !used.has(hit.id)) {
           cur.push(hit);
         } else {
           if (cur.length >= 3) {
             const ev = evaluateMeld(cur, gosterge);
-            if (ev) { melds.push(ev); cur.forEach(x => used.add(x.id)); }
+            if (ev) {
+              melds.push(ev);
+              cur.forEach(x => used.add(x.id));
+            }
           }
           cur = [];
         }
       }
-      if (cur.length >= 3) {
-        const ev = evaluateMeld(cur, gosterge);
-        if (ev) { melds.push(ev); cur.forEach(x => used.add(x.id)); }
-      }
     }
   }
 
+  // 3. Complete highest-value 2-tile combinations using real Okeys
   const remWilds = wilds.slice();
-  while (remWilds.length) {
-    let bestCand = null;
-    for (let n = 13; n >= 1; n--) {
+  if (remWilds.length) {
+    for (let n = 13; n >= 1 && remWilds.length; n--) {
       const byCol = new Map();
       for (const t of pool) {
         if (used.has(t.id)) continue;
@@ -1638,42 +1661,47 @@ function extractBotMelds(hand, gosterge) {
         if (e.n === n && !byCol.has(e.c)) byCol.set(e.c, t);
       }
       if (byCol.size === 2) {
-        const ev = evaluateMeld([...byCol.values(), remWilds[0]], gosterge);
-        if (ev && (!bestCand || ev.points > bestCand.points)) bestCand = ev;
-      }
-    }
-    for (let c = 0; c < 4; c++) {
-      const rem = pool.filter(t => !used.has(t.id) && effTile(t, gosterge).c === c);
-      for (let i = 0; i < rem.length; i++) {
-        for (let j = i + 1; j < rem.length; j++) {
-          const ev = evaluateMeld([rem[i], rem[j], remWilds[0]], gosterge);
-          if (ev && (!bestCand || ev.points > bestCand.points)) bestCand = ev;
+        const grp = [...byCol.values(), remWilds.shift()];
+        const ev = evaluateMeld(grp, gosterge);
+        if (ev) {
+          melds.push(ev);
+          grp.forEach(x => used.add(x.id));
         }
       }
     }
-    if (bestCand) {
-      melds.push(bestCand);
-      bestCand.tiles.forEach(x => used.add(x.id));
-      remWilds.shift();
-    } else break;
+    for (let c = 0; c < 4 && remWilds.length; c++) {
+      const remCol = pool
+        .filter(t => !used.has(t.id) && effTile(t, gosterge).c === c)
+        .sort((a, b) => effTile(b, gosterge).n - effTile(a, gosterge).n);
+      for (let i = 0; i + 1 < remCol.length && remWilds.length; i++) {
+        const hi = effTile(remCol[i], gosterge), lo = effTile(remCol[i + 1], gosterge);
+        if (hi.n - lo.n === 1 || hi.n - lo.n === 2) {
+          const grp = [remCol[i + 1], remCol[i], remWilds.shift()];
+          const ev = evaluateMeld(grp, gosterge);
+          if (ev) {
+            melds.push(ev);
+            grp.forEach(x => used.add(x.id));
+            i++;
+          }
+        }
+      }
+    }
   }
 
+  const sum = melds.reduce((acc, m) => acc + m.points, 0);
   const leftovers = hand.filter(t => !used.has(t.id));
-  const sum = melds.reduce((a, m) => a + m.points, 0);
-  return { melds, leftovers, sum };
+  return { melds, sum, leftovers };
 }
 
 function compute101RunsLayout(hand, gosterge) {
   const { melds, leftovers } = extractBotMelds(hand, gosterge);
-  leftovers.sort((a, b) => {
-    const ea = effTile(a, gosterge), eb = effTile(b, gosterge);
-    return ea.c !== eb.c ? ea.c - eb.c : ea.n - eb.n;
-  });
   const slots = Array(RACK_SLOTS).fill(null);
   let row = 0, col = 0;
 
   const placeGroup = arr => {
-    if (col > 0 && col + arr.length > 14 && row === 0) { row = 1; col = 0; }
+    if (col > 0 && col + arr.length > 14 && row === 0) {
+      row = 1; col = 0;
+    }
     for (const t of arr) {
       while (row < 2 && slots[row * 14 + col] !== null) {
         col++;
@@ -1689,15 +1717,24 @@ function compute101RunsLayout(hand, gosterge) {
   };
 
   melds.forEach(m => placeGroup(m.tiles));
-  if (row === 0 && leftovers.length <= 14) { row = 1; col = 0; }
-  for (const t of leftovers) {
+
+  const sortedLeft = leftovers.slice().sort((a, b) => {
+    const aw = isRealOkey(a, gosterge) ? 1 : 0;
+    const bw = isRealOkey(b, gosterge) ? 1 : 0;
+    if (aw !== bw) return bw - aw;
+    const ea = effTile(a, gosterge), eb = effTile(b, gosterge);
+    return ea.c !== eb.c ? ea.c - eb.c : ea.n - eb.n;
+  });
+
+  if (row === 0 && sortedLeft.length <= 14) { row = 1; col = 0; }
+  for (const t of sortedLeft) {
     let placed = false;
     for (let idx = row * 14 + col; idx < RACK_SLOTS; idx++) {
       if (slots[idx] === null) { slots[idx] = t.id; placed = true; break; }
     }
     if (!placed) {
-      const f = slots.indexOf(null);
-      if (f !== -1) slots[f] = t.id;
+      const free = slots.indexOf(null);
+      if (free !== -1) slots[free] = t.id;
     }
   }
   return slots;
@@ -1713,30 +1750,37 @@ function compute101PairsLayout(hand, gosterge) {
     if (!map.has(k)) map.set(k, []);
     map.get(k).push(t);
   }
-  const pairs = [], singles = [];
+  const pairs = [];
+  const singles = [];
   for (const arr of map.values()) {
     if (arr.length === 2) pairs.push(arr);
     else singles.push(arr[0]);
   }
-  singles.sort((a, b) => effTile(b, gosterge).n - effTile(a, gosterge).n);
+  singles.sort((a, b) => {
+    const ea = effTile(a, gosterge), eb = effTile(b, gosterge);
+    return ea.n !== eb.n ? ea.n - eb.n : ea.c - eb.c;
+  });
 
   const slots = Array(RACK_SLOTS).fill(null);
   let pos = 0;
   for (const pr of pairs) {
-    if (pos % 14 > 12) pos = pos < 14 ? 14 : pos;
-    if (pos + 1 < RACK_SLOTS) {
-      slots[pos++] = pr[0].id;
-      slots[pos++] = pr[1].id;
-      if (pos % 14 !== 0 && pos < 13) pos++;
-    }
+    if (pos % 14 > 12) pos = 14;
+    slots[pos++] = pr[0].id;
+    slots[pos++] = pr[1].id;
+    if (pos % 14 !== 0 && pos < 13) pos++;
   }
   for (const w of wilds) {
-    const f = slots.indexOf(null);
-    if (f !== -1) slots[f] = w.id;
+    const idx = slots.indexOf(null);
+    if (idx !== -1) slots[idx] = w.id;
   }
-  for (const s of singles) {
-    const f = slots.indexOf(null);
-    if (f !== -1) slots[f] = s.id;
+  let sPos = 14;
+  for (const sg of singles) {
+    while (sPos < RACK_SLOTS && slots[sPos] !== null) sPos++;
+    if (sPos < RACK_SLOTS) slots[sPos++] = sg.id;
+    else {
+      const free = slots.indexOf(null);
+      if (free !== -1) slots[free] = sg.id;
+    }
   }
   return slots;
 }
@@ -1745,8 +1789,10 @@ function compute101PairsLayout(hand, gosterge) {
 // 3. THREE.JS 3D SCENE (WOOD-GRAIN ISTAKA, TABLE, 3D DRAG, SHUFFLE & DEAL)
 // =========================================================================
 let tableStyle = { ...DEFAULT_TABLE_STYLE };
-let rackMode = 'screen'; // 'screen' | 'table'
+let rackMode = 'table'; // 'table' (3D masa ıstakası varsayılan) | 'screen' (sanal ıstaka)
 
+let scene = null;
+let accentLight = null;
 let camera = null;
 let renderer = null;
 let clock = null;
@@ -1756,8 +1802,10 @@ let starField = null;
 let feltMat3D = null;
 let woodMat3D = null;
 let rackWoodMat3D = null;
-let rackTrimMat3D = null;
+let rackCapMat3D = null;
+let rackScrewMat3D = null;
 let deckGroup = null;
+let deckTopTileMesh = null;
 let deckHitMesh = null;
 let deckGlowRing = null;
 let gostergeGroup = null;
@@ -1766,7 +1814,9 @@ let discardHitMeshes = [null, null, null, null];
 let discardGlowRings = [null, null, null, null];
 let rackGroups3D = [null, null, null, null]; // 0=Me(bottom), 1=Right, 2=Top, 3=Left
 let playerRackHitObjects = [];
+let playerRackTileMeshes = [];
 let playerRackSlotMeshes = {};
+let playerRackBlockMesh = null;
 let tableMeldsGroup = null;
 let meldHitObjects = [];
 let failedOpenGroup = null;
@@ -1776,11 +1826,15 @@ let shuffleGroup = null;
 let dealAnim = null;
 let isDealing = false;
 
-// 3D Rack Drag & Drop state
+// 3D Rack & Center-Deck Drag & Drop state
 let drag3DState = null;
 let drag3DMesh = null;
 let drag3DSlotMarker = null;
-const drag3DPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.15);
+let floatingDeckTileMesh = null;
+let carryingDeckTile = false;
+let pendingDrawSlot = null;
+let suppressNextDrawFly = false;
+const drag3DPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.25);
 
 const tileTexCache = new Map();
 let tileBackMat = null;
@@ -1790,13 +1844,13 @@ let tileSideMat = null;
 let camPreset = 'table';
 const camState = {
   theta: 0,
-  phi: 0.72,
-  radius: 18.6,
+  phi: 0.80,
+  radius: 16.0,
   targetTheta: 0,
-  targetPhi: 0.72,
-  targetRadius: 18.6,
-  lookAt: new THREE.Vector3(0, 0, 1.3),
-  targetLookAt: new THREE.Vector3(0, 0, 1.3)
+  targetPhi: 0.80,
+  targetRadius: 16.0,
+  lookAt: new THREE.Vector3(0, 0.45, 1.85),
+  targetLookAt: new THREE.Vector3(0, 0.45, 1.85)
 };
 
 // World anchors for the 4 visual seats (0=Me bottom, 1=Right, 2=Top, 3=Left)
@@ -1861,48 +1915,51 @@ function makeFeltTexture(feltHex = '#0e4234', labelText = 'Flix 101') {
   return tex;
 }
 
-function makeWoodTexture(woodHex = '#3a2216', lighten = 0) {
+function makeWoodTexture(woodHex = '#c48a52', lighten = 0) {
   const cv = document.createElement('canvas');
   cv.width = 512;
   cv.height = 512;
   const ctx = cv.getContext('2d');
   const [br, bg, bb] = hexToRgb(woodHex);
-  const r = Math.min(255, br + lighten), g = Math.min(255, bg + lighten), b = Math.min(255, bb + lighten);
+  const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+  const r = clamp(br + lighten), g = clamp(bg + lighten), b = clamp(bb + lighten);
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, `rgb(${Math.min(255, r + 14)}, ${Math.min(255, g + 10)}, ${Math.min(255, b + 8)})`);
+  grad.addColorStop(0, `rgb(${clamp(r + 12)}, ${clamp(g + 9)}, ${clamp(b + 6)})`);
   grad.addColorStop(0.5, `rgb(${r}, ${g}, ${b})`);
-  grad.addColorStop(1, `rgb(${Math.max(0, r - 16)}, ${Math.max(0, g - 12)}, ${Math.max(0, b - 10)})`);
+  grad.addColorStop(1, `rgb(${clamp(r - 14)}, ${clamp(g - 11)}, ${clamp(b - 9)})`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Flowing wood grain
-  for (let i = 0; i < 140; i++) {
-    const y0 = (i / 140) * 512 + (Math.random() - 0.5) * 6;
-    const dark = Math.random() < 0.62;
+  // Fine natural beech wood grain fibers
+  for (let i = 0; i < 190; i++) {
+    const y0 = (i / 190) * 512 + (Math.random() - 0.5) * 4;
+    const dark = Math.random() < 0.65;
     ctx.strokeStyle = dark
-      ? `rgba(12, 5, 2, ${0.06 + Math.random() * 0.14})`
-      : `rgba(255, 224, 185, ${0.03 + Math.random() * 0.08})`;
-    ctx.lineWidth = 0.8 + Math.random() * 2.2;
+      ? `rgba(58, 28, 10, ${0.045 + Math.random() * 0.11})`
+      : `rgba(255, 232, 200, ${0.03 + Math.random() * 0.075})`;
+    ctx.lineWidth = 0.7 + Math.random() * 1.9;
     ctx.beginPath();
     ctx.moveTo(0, y0);
-    const amp = 2 + Math.random() * 5;
-    const freq = 0.008 + Math.random() * 0.012;
+    const amp = 1.4 + Math.random() * 3.8;
+    const freq = 0.006 + Math.random() * 0.01;
     const ph = Math.random() * Math.PI * 2;
-    for (let x = 32; x <= 512; x += 32) {
+    for (let x = 24; x <= 512; x += 24) {
       ctx.lineTo(x, y0 + Math.sin(x * freq + ph) * amp);
     }
     ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
-  for (let i = 0; i < 650; i++) {
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 4 + Math.random() * 14, 1);
+  // Subtle beechwood medullary flecks (tiny fine pores characteristic of beech)
+  ctx.fillStyle = 'rgba(65, 32, 12, 0.075)';
+  for (let i = 0; i < 950; i++) {
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 5 + Math.random() * 12, 1.1);
   }
 
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(0.45, 0.45);
   if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return tex;
 }
@@ -1964,52 +2021,62 @@ function getTileFaceTexture(tile, gosterge) {
 }
 
 function make3DTileMesh(tile, gosterge, scale = 1) {
-  const w = 0.62 * scale, h = 0.14 * scale, d = 0.86 * scale;
-  const topM = tile
-    ? new THREE.MeshStandardMaterial({ map: getTileFaceTexture(tile, gosterge), roughness: 0.24, metalness: 0.06 })
-    : tileBackMat;
-  const mats = [tileSideMat, tileSideMat, topM, tileBackMat, tileSideMat, tileSideMat];
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  const geo = new THREE.BoxGeometry(0.60 * scale, 0.135 * scale, 0.82 * scale);
+  let mats;
+  if (!tile) {
+    mats = [tileSideMat, tileSideMat, tileBackMat, tileBackMat, tileSideMat, tileSideMat];
+  } else {
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: getTileFaceTexture(tile, gosterge),
+      roughness: 0.26,
+      metalness: 0.05
+    });
+    mats = [tileSideMat, tileSideMat, faceMat, tileBackMat, tileSideMat, tileSideMat];
+  }
+  const mesh = new THREE.Mesh(geo, mats);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 
-// Authentic sculpted 2-tier Turkish Okey wooden ıstaka with beveled grooves, contoured cheeks & tall angled backboard
+// Authentic 2-tier natural beechwood Turkish Okey ıstaka modeled after classic wooden racks:
+// clean horizontal bottom ledge, 2 sloped stepped shelves, solid rear backboard,
+// and dark chocolate side brackets with two metallic silver screws per side.
 function createRealisticRack3D(width, isPlayer = false) {
   const rg = new THREE.Group();
-  const backH = isPlayer ? 1.48 : 1.34;
-  const innerW = width - 0.24;
+  const bodyW = width - 0.06;
 
-  // Profile: local -Z = rear tall wooden backboard shielding tiles; local +Z = front bullnose facing player
+  // Cross-section in (sx, sy); after rotateY(+PI/2): local X = extrusion, local Y = sy, local Z = -sx.
+  // Negative sx => front (+Z, facing player); Positive sx => back (-Z, shielding tiles).
   const prof = new THREE.Shape();
-  prof.moveTo(0.64, 0.02);
-  prof.lineTo(-0.56, 0.02);
-  prof.quadraticCurveTo(-0.64, 0.02, -0.64, 0.11);
-  prof.lineTo(-0.64, 0.27);
-  prof.quadraticCurveTo(-0.64, 0.34, -0.56, 0.34);
-  prof.lineTo(-0.51, 0.34);
-  prof.lineTo(-0.48, 0.20);
-  prof.lineTo(-0.08, 0.22);
-  prof.lineTo(-0.06, 0.61);
-  prof.quadraticCurveTo(-0.05, 0.67, 0.01, 0.67);
-  prof.lineTo(0.06, 0.67);
-  prof.lineTo(0.09, 0.52);
-  prof.lineTo(0.46, 0.54);
-  prof.lineTo(0.55, backH - 0.06);
-  prof.quadraticCurveTo(0.56, backH, 0.63, backH);
-  prof.quadraticCurveTo(0.71, backH, 0.71, backH - 0.08);
-  prof.lineTo(0.68, 0.08);
-  prof.quadraticCurveTo(0.68, 0.02, 0.64, 0.02);
+  prof.moveTo( 0.60, 0.00);                       // Rear bottom
+  prof.lineTo(-0.62, 0.00);                       // Front bottom
+  prof.lineTo(-0.62, 0.21);                       // Full-width bottom front rail
+  prof.quadraticCurveTo(-0.62, 0.24, -0.58, 0.24);
+  prof.lineTo(-0.51, 0.24);                       // Lower front retaining ledge
+  prof.lineTo(-0.49, 0.13);                       // Lower groove front
+  prof.lineTo(-0.29, 0.13);                       // Lower groove back
+  prof.lineTo(-0.14, 0.85);                       // Lower sloped wooden backboard (~12 deg)
+  prof.lineTo(-0.16, 0.91);                       // Upper shelf front lip
+  prof.quadraticCurveTo(-0.16, 0.94, -0.12, 0.94);
+  prof.lineTo(-0.07, 0.94);                       // Upper lip top
+  prof.lineTo(-0.05, 0.84);                       // Upper groove front
+  prof.lineTo( 0.14, 0.84);                       // Upper groove back
+  prof.lineTo( 0.31, 1.63);                       // Upper sloped wooden backboard (~12 deg)
+  prof.quadraticCurveTo(0.32, 1.66, 0.36, 1.66);
+  prof.lineTo( 0.44, 1.66);                       // Top edge
+  prof.quadraticCurveTo(0.48, 1.66, 0.49, 1.61);
+  prof.lineTo( 0.60, 0.03);                       // Solid slanted rear wall
+  prof.closePath();
 
   const extrudeGeo = new THREE.ExtrudeGeometry(prof, {
-    depth: innerW,
+    depth: bodyW,
     bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.02,
+    bevelThickness: 0.018,
+    bevelSize: 0.016,
     bevelSegments: 3
   });
-  extrudeGeo.translate(0, 0, -innerW / 2);
+  extrudeGeo.translate(0, 0, -bodyW / 2);
   extrudeGeo.rotateY(Math.PI / 2);
 
   const bodyMesh = new THREE.Mesh(extrudeGeo, rackWoodMat3D);
@@ -2017,56 +2084,90 @@ function createRealisticRack3D(width, isPlayer = false) {
   bodyMesh.receiveShadow = true;
   rg.add(bodyMesh);
 
-  // Contoured sculpted side cheeks
-  const cheekShape = new THREE.Shape();
-  cheekShape.moveTo(0.69, 0.01);
-  cheekShape.lineTo(-0.64, 0.01);
-  cheekShape.quadraticCurveTo(-0.68, 0.01, -0.68, 0.09);
-  cheekShape.lineTo(-0.66, 0.38);
-  cheekShape.bezierCurveTo(-0.52, 0.44, -0.18, 0.68, 0.02, 0.78);
-  cheekShape.bezierCurveTo(0.28, 0.96, 0.48, backH - 0.04, 0.60, backH + 0.02);
-  cheekShape.quadraticCurveTo(0.72, backH + 0.02, 0.72, backH - 0.09);
-  cheekShape.lineTo(0.70, 0.05);
-  cheekShape.closePath();
+  // Dark chocolate-brown contoured side brackets (yan kapaklar) clamping left & right ends
+  const capShape = new THREE.Shape();
+  capShape.moveTo( 0.56, 0.22);                   // Rear base of side bracket (above bottom rail)
+  capShape.lineTo(-0.56, 0.22);                   // Front base of lower bracket
+  capShape.quadraticCurveTo(-0.62, 0.22, -0.61, 0.28);
+  capShape.lineTo(-0.46, 0.87);                   // Sloped lower bracket front face
+  capShape.quadraticCurveTo(-0.45, 0.92, -0.39, 0.95); // Subtle raised step between tiers
+  capShape.lineTo(-0.20, 0.99);
+  capShape.lineTo( 0.02, 1.62);                   // Sloped upper bracket front face
+  capShape.quadraticCurveTo(0.05, 1.68, 0.12, 1.68);
+  capShape.lineTo( 0.47, 1.68);                   // Top cap wrap
+  capShape.quadraticCurveTo(0.51, 1.68, 0.52, 1.62);
+  capShape.lineTo( 0.58, 0.26);
+  capShape.closePath();
 
-  const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
-    depth: 0.11,
+  const capThick = isPlayer ? 0.24 : 0.21;
+  const capGeo = new THREE.ExtrudeGeometry(capShape, {
+    depth: capThick,
     bevelEnabled: true,
     bevelThickness: 0.02,
-    bevelSize: 0.02,
+    bevelSize: 0.018,
     bevelSegments: 3
   });
-  cheekGeo.translate(0, 0, -0.055);
-  cheekGeo.rotateY(Math.PI / 2);
+  capGeo.translate(0, 0, -capThick / 2);
+  capGeo.rotateY(Math.PI / 2);
+
+  // Mid-tier horizontal molding accent on each dark bracket
+  const midBandGeo = new THREE.BoxGeometry(capThick + 0.03, 0.06, 0.34);
+  const screwGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.03, 16);
+  const screwSlotGeo = new THREE.BoxGeometry(0.042, 0.008, 0.01);
+  const slotMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6 });
 
   [-1, 1].forEach(side => {
-    const cheek = new THREE.Mesh(cheekGeo, woodMat3D);
-    cheek.position.set(side * (width / 2 - 0.06), 0, 0);
-    cheek.castShadow = true;
-    cheek.receiveShadow = true;
-    rg.add(cheek);
+    const capX = side * (width / 2 - capThick / 2 + 0.02);
+    const cap = new THREE.Mesh(capGeo, rackCapMat3D);
+    cap.position.set(capX, 0, 0);
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    rg.add(cap);
 
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 14), rackTrimMat3D);
-    pin.rotation.z = Math.PI / 2;
-    pin.position.set(side * (width / 2 + 0.005), 0.22, 0.44);
-    rg.add(pin);
+    const band = new THREE.Mesh(midBandGeo, rackCapMat3D);
+    band.position.set(capX, 0.93, 0.22);
+    band.rotation.x = -0.21;
+    rg.add(band);
+
+    // Two visible metallic silver screws on the front face of each bracket (lower & upper)
+    [
+      { y: 0.56, z: 0.535 },
+      { y: 1.29, z: 0.115 }
+    ].forEach(sp => {
+      const screwGrp = new THREE.Group();
+      const head = new THREE.Mesh(screwGeo, rackScrewMat3D);
+      head.rotation.x = Math.PI / 2 - 0.21;
+      screwGrp.add(head);
+
+      const slit = new THREE.Mesh(screwSlotGeo, slotMat);
+      slit.position.set(0, 0.005, 0.015);
+      slit.rotation.x = -0.21;
+      slit.rotation.z = 0.4;
+      screwGrp.add(slit);
+
+      screwGrp.position.set(capX, sp.y, sp.z);
+      rg.add(screwGrp);
+    });
   });
 
-  // Inlaid brass molding & protective felt foot pads
-  const topTrim = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.032, 0.05), rackTrimMat3D);
-  topTrim.position.set(0, backH + 0.015, -0.63);
-  rg.add(topTrim);
-
-  const frontInlay = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.1, 0.022, 0.018), rackTrimMat3D);
-  frontInlay.position.set(0, 0.16, 0.645);
-  rg.add(frontInlay);
-
-  const footMat = new THREE.MeshStandardMaterial({ color: '#0c1f19', roughness: 0.95 });
-  [-width * 0.38, width * 0.38].forEach(fx => {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.025, 1.1), footMat);
-    pad.position.set(fx, 0.012, 0);
+  // Protective dark felt base pads underneath
+  const footMat = new THREE.MeshStandardMaterial({ color: '#0c1a15', roughness: 0.95 });
+  [-width * 0.36, width * 0.36].forEach(fx => {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 1.05), footMat);
+    pad.position.set(fx, 0.01, 0);
     rg.add(pad);
   });
+
+  // Invisible bounding collider for player's own rack so attempting to grab tiles never drags the camera
+  if (isPlayer) {
+    const blockHit = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.55, 2.0, 1.65),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    blockHit.position.set(0, 0.92, 0.08);
+    blockHit.name = 'rackBlockHit';
+    rg.add(blockHit);
+  }
 
   const tilesHolder = new THREE.Group();
   tilesHolder.name = 'tilesHolder';
@@ -2083,19 +2184,19 @@ function applyTableCustomization(next, save = false) {
   }
   if (woodMat3D) {
     if (woodMat3D.map) woodMat3D.map.dispose();
-    woodMat3D.map = makeWoodTexture(tableStyle.wood, 0);
+    woodMat3D.map = makeWoodTexture(tableStyle.wood, -56);
     woodMat3D.color.set('#ffffff');
     woodMat3D.needsUpdate = true;
   }
   if (rackWoodMat3D) {
     if (rackWoodMat3D.map) rackWoodMat3D.map.dispose();
-    rackWoodMat3D.map = makeWoodTexture(tableStyle.wood, 22);
+    rackWoodMat3D.map = makeWoodTexture(tableStyle.wood, 6);
     rackWoodMat3D.color.set('#ffffff');
     rackWoodMat3D.needsUpdate = true;
   }
   if (rackMode === 'screen') {
     const [wr, wg, wb] = hexToRgb(tableStyle.wood);
-    $('rackDock').style.background = `linear-gradient(180deg, rgba(${Math.min(255, wr + 10)}, ${Math.min(255, wg + 8)}, ${Math.min(255, wb + 6)}, 0.94) 0%, rgba(${Math.max(0, wr - 24)}, ${Math.max(0, wg - 18)}, ${Math.max(0, wb - 14)}, 0.97) 100%)`;
+    $('rackDock').style.background = `linear-gradient(180deg, rgba(${Math.max(18, wr - 60)}, ${Math.max(14, wg - 50)}, ${Math.max(12, wb - 42)}, 0.94) 0%, rgba(${Math.max(10, wr - 110)}, ${Math.max(8, wg - 90)}, ${Math.max(8, wb - 74)}, 0.97) 100%)`;
   } else {
     $('rackDock').style.background = '';
   }
@@ -2118,23 +2219,14 @@ function loadTableCustomization() {
 }
 
 function setRackMode(nextMode, save = false, moveCamera = true) {
-  rackMode = nextMode === 'table' ? 'table' : 'screen';
-  const isTable = rackMode === 'table';
-  document.body.classList.toggle('table-rack-mode', isTable);
-  $('rackModeSwitch').classList.toggle('on', isTable);
+  rackMode = nextMode === 'screen' ? 'screen' : 'table';
+  const isScreen = rackMode === 'screen';
+  document.body.classList.toggle('table-rack-mode', !isScreen);
+  $('rackModeSwitch').classList.toggle('on', isScreen);
   applyTableCustomization({}, false);
 
   if (moveCamera && S && $('lobbyOverlay').classList.contains('hidden')) {
-    if (isTable) {
-      camPreset = 'free';
-      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'free'));
-      camState.targetTheta = 0;
-      camState.targetPhi = 0.88;
-      camState.targetRadius = 14.8;
-      camState.targetLookAt.set(0, 0.35, 2.35);
-    } else {
-      applyCamPreset('table');
-    }
+    applyCamPreset('table');
   }
   if (save) {
     try { localStorage.setItem(RACK_MODE_KEY, rackMode); } catch (e) {}
@@ -2144,8 +2236,9 @@ function setRackMode(nextMode, save = false, moveCamera = true) {
 function loadRackMode() {
   try {
     const saved = localStorage.getItem(RACK_MODE_KEY);
-    if (saved === 'table' || saved === 'screen') setRackMode(saved, false, false);
+    if (saved === 'table' || saved === 'screen') return setRackMode(saved, false, false);
   } catch (e) {}
+  setRackMode('table', false, false);
 }
 
 function initThreeScene() {
@@ -2205,9 +2298,10 @@ function initThreeScene() {
 
   // 3D Wood & Felt Okey Table
   const tableW = 16.4, tableD = 14.0;
-  woodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 0), roughness: 0.34, metalness: 0.12 });
-  rackWoodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 22), roughness: 0.3, metalness: 0.1 });
-  rackTrimMat3D = new THREE.MeshStandardMaterial({ color: '#d9b15f', roughness: 0.24, metalness: 0.78 });
+  woodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, -56), roughness: 0.38, metalness: 0.1 });
+  rackWoodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 6), roughness: 0.42, metalness: 0.05 });
+  rackCapMat3D = new THREE.MeshStandardMaterial({ color: '#3b2116', roughness: 0.34, metalness: 0.08 });
+  rackScrewMat3D = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.22, metalness: 0.88 });
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.75, tableD), woodMat3D);
   base.position.y = -0.39;
@@ -2241,8 +2335,8 @@ function initThreeScene() {
   deckGroup.position.set(-0.75, 0, -0.35);
   scene.add(deckGroup);
 
-  deckHitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
-  deckHitMesh.position.set(-0.75, 0.9, -0.35);
+  deckHitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.8, 1.55), new THREE.MeshBasicMaterial({ visible: false }));
+  deckHitMesh.position.set(-0.75, 1.2, -0.35);
   deckHitMesh.userData = { hit: 'deck' };
   scene.add(deckHitMesh);
 
@@ -2289,8 +2383,8 @@ function initThreeScene() {
     discardGlowRings[i] = ring;
 
     if (i === 0 || i === 3) {
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.4, 1.65), new THREE.MeshBasicMaterial({ visible: false }));
-      hit.position.set(pos.x, 0.55, pos.z);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.45, 1.75), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.set(pos.x, 0.65, pos.z);
       hit.userData = { hit: i === 0 ? 'myDiscard' : 'leftDiscard' };
       scene.add(hit);
       discardHitMeshes[i] = hit;
@@ -2299,10 +2393,10 @@ function initThreeScene() {
 
   // 4 Realistic Sculpted 2-Tier Wooden Istakas (Seat 0 = Player's Own 3D Rack!)
   const rackConfigs = [
-    { x: 0,     z:  5.75, rot: 0,           w: 9.6, isPlayer: true },
-    { x: 7.05,  z:  0,    rot: Math.PI / 2, w: 7.2, isPlayer: false },
-    { x: 0,     z: -5.75, rot: Math.PI,     w: 8.2, isPlayer: false },
-    { x: -7.05, z:  0,    rot: -Math.PI / 2, w: 7.2, isPlayer: false }
+    { x: 0,     z:  5.75, rot: 0,           w: 9.8, isPlayer: true },
+    { x: 7.05,  z:  0,    rot: Math.PI / 2, w: 7.6, isPlayer: false },
+    { x: 0,     z: -5.75, rot: Math.PI,     w: 8.4, isPlayer: false },
+    { x: -7.05, z:  0,    rot: -Math.PI / 2, w: 7.6, isPlayer: false }
   ];
   rackConfigs.forEach((cfg, rel) => {
     const rg = createRealisticRack3D(cfg.w, cfg.isPlayer);
@@ -2310,6 +2404,7 @@ function initThreeScene() {
     rg.rotation.y = cfg.rot;
     scene.add(rg);
     rackGroups3D[rel] = rg;
+    if (rel === 0) playerRackBlockMesh = rg.getObjectByName('rackBlockHit');
   });
 
   // Opened Melds Group on Felt
@@ -2320,13 +2415,18 @@ function initThreeScene() {
   failedOpenGroup = new THREE.Group();
   scene.add(failedOpenGroup);
 
-  // 3D Rack Drag Target Slot Marker
+  // 3D Rack Drag Target Slot Marker (axes match make3DTileMesh so rotateX stands it upright cleanly!)
   drag3DSlotMarker = new THREE.Mesh(
-    new THREE.BoxGeometry(0.62, 0.86, 0.2),
-    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.38 })
+    new THREE.BoxGeometry(0.60, 0.16, 0.80),
+    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.44 })
   );
   drag3DSlotMarker.visible = false;
   scene.add(drag3DSlotMarker);
+
+  // Face-Down Hovering Deck Tile (shown when player clicked the center deck before placing on rack)
+  floatingDeckTileMesh = make3DTileMesh(null, null, 1.02);
+  floatingDeckTileMesh.visible = false;
+  scene.add(floatingDeckTileMesh);
 
   // Shuffle & Deal Animation Group
   shuffleGroup = new THREE.Group();
@@ -2338,12 +2438,58 @@ function initThreeScene() {
 function get3DSlotWorldTransform(slotIdx) {
   const row = slotIdx < 14 ? 0 : 1;
   const col = slotIdx % 14;
-  const stepX = 0.65;
+  const stepX = 0.635;
   const startX = -((14 - 1) * stepX) / 2;
   const px = startX + col * stepX;
-  const py = row === 0 ? 0.52 + 0.41 : 0.21 + 0.41;
-  const pz = row === 0 ? -0.28 : 0.28;
+  const py = row === 0 ? 1.24 : 0.53;
+  const pz = row === 0 ? -0.12 : 0.32;
   return new THREE.Vector3(px, py, pz + 5.75);
+}
+
+function setDeckTopTileHidden(hidden) {
+  if (deckTopTileMesh) deckTopTileMesh.visible = !hidden;
+}
+
+function pickUpCenterDeckTile() {
+  if (!S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
+  if (S.turn !== me || S.phase !== 'draw') return;
+  const deckLen = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
+  if (deckLen <= 0) return;
+  carryingDeckTile = true;
+  selectedTileId = null;
+  setDeckTopTileHidden(true);
+  SFX.draw();
+  renderAll();
+}
+
+function returnCenterDeckTile(silent = false) {
+  if (!carryingDeckTile) return;
+  carryingDeckTile = false;
+  if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
+  if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
+  setDeckTopTileHidden(false);
+  if (!silent) {
+    SFX.tap();
+    showToast('Kapalı taş ortaya geri bırakıldı.');
+  }
+  renderAll();
+}
+
+function commitDeckDrawAtSlot(slotIdx, fromDrag = false) {
+  if (!S || !S.started || S.roundOver || S.turn !== me || S.phase !== 'draw') return;
+  carryingDeckTile = false;
+  if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
+  if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
+  pendingDrawSlot = Number.isInteger(slotIdx) ? slotIdx : null;
+  suppressNextDrawFly = !!fromDrag;
+  sendAction('drawCenter');
+}
+
+function getHovered2DRackSlot(clientX, clientY) {
+  if (rackMode !== 'screen') return null;
+  const hit = document.elementFromPoint(clientX, clientY);
+  const slotEl = hit && hit.closest('.rack-slot');
+  return slotEl ? Number(slotEl.dataset.slot) : null;
 }
 
 function setup3DControls(canvas) {
@@ -2362,22 +2508,62 @@ function setup3DControls(canvas) {
   const cleanup3DDrag = () => {
     if (drag3DMesh) { scene.remove(drag3DMesh); drag3DMesh = null; }
     if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
-    if (drag3DState && playerRackSlotMeshes[drag3DState.fromSlot]) {
+    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+    if (drag3DState && drag3DState.source === 'rack' && playerRackSlotMeshes[drag3DState.fromSlot]) {
       playerRackSlotMeshes[drag3DState.fromSlot].visible = true;
+    }
+    if (drag3DState && drag3DState.source === 'deck' && !carryingDeckTile) {
+      setDeckTopTileHidden(false);
     }
     drag3DState = null;
   };
 
+  const raycastRackSlot = () => {
+    const slotHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
+    if (slotHits.length) return slotHits[0].object.userData.slotIdx;
+    return null;
+  };
+
   const onDown = (x, y) => {
-    if (camera && raycaster && S && S.started && !S.roundOver && !isDealing && !isFailedOpenPlaying && $('lobbyOverlay').classList.contains('hidden')) {
+    const inGame = camera && raycaster && S && S.started && !S.roundOver && !isDealing && !isFailedOpenPlaying && $('lobbyOverlay').classList.contains('hidden');
+    if (inGame) {
       pointer.x = (x / window.innerWidth) * 2 - 1;
       pointer.y = -(y / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
-      if (rackHits.length) {
-        const ud = rackHits[0].object.userData;
+
+      const isMyDraw = S.turn === me && S.phase === 'draw';
+      const deckLen = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
+
+      // 1. Check direct hit on player's visible 3D tiles first (pixel-accurate!)
+      const tileHits = raycaster.intersectObjects(playerRackTileMeshes, false);
+      if (tileHits.length) {
+        const ud = tileHits[0].object.userData;
+        if (carryingDeckTile) {
+          commitDeckDrawAtSlot(ud.slotIdx, true);
+          return;
+        }
+        drag3DState = {
+          source: 'rack',
+          tileId: ud.tileId,
+          fromSlot: ud.slotIdx,
+          startX: x,
+          startY: y,
+          dragging: false
+        };
+        return;
+      }
+
+      // 2. Check all 28 rack slot hitboxes (including empty slots) — never drift camera on rack!
+      const slotHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
+      if (slotHits.length) {
+        const ud = slotHits[0].object.userData;
+        if (carryingDeckTile) {
+          commitDeckDrawAtSlot(ud.slotIdx, true);
+          return;
+        }
         if (ud.tileId !== null && ud.tileId !== undefined) {
           drag3DState = {
+            source: 'rack',
             tileId: ud.tileId,
             fromSlot: ud.slotIdx,
             startX: x,
@@ -2386,6 +2572,59 @@ function setup3DControls(canvas) {
           };
           return;
         }
+        if (selectedTileId !== null) {
+          const fromSlot = rackSlots.indexOf(selectedTileId);
+          if (fromSlot !== -1 && ud.slotIdx !== fromSlot && rackSlots[ud.slotIdx] === null) {
+            rackSlots[ud.slotIdx] = selectedTileId;
+            rackSlots[fromSlot] = null;
+            selectedTileId = null;
+            SFX.clack();
+            renderAll();
+          }
+        }
+        return; // Block camera orbit when clicking empty rack slot
+      }
+
+      // 3. Check Center Deck (drag face-down tile to rack OR click to hold / return!)
+      if (isMyDraw && deckLen > 0 && deckHitMesh) {
+        const deckHits = raycaster.intersectObject(deckHitMesh, false);
+        if (deckHits.length) {
+          if (carryingDeckTile) {
+            returnCenterDeckTile(false);
+            return;
+          }
+          drag3DState = {
+            source: 'deck',
+            startX: x,
+            startY: y,
+            dragging: false
+          };
+          return;
+        }
+      }
+
+      // 4. Check Left Discard Pile (drag face-up tile to rack OR click to take)
+      const leftSeat = (me + 3) % 4;
+      const leftPile = (S.discards && S.discards[leftSeat]) || [];
+      if (isMyDraw && !S.blockedLeftThisTurn && leftPile.length > 0 && discardHitMeshes[3]) {
+        const leftHits = raycaster.intersectObject(discardHitMeshes[3], false);
+        if (leftHits.length) {
+          if (carryingDeckTile) returnCenterDeckTile(true);
+          drag3DState = {
+            source: 'leftDiscard',
+            tile: leftPile[leftPile.length - 1],
+            startX: x,
+            startY: y,
+            dragging: false
+          };
+          return;
+        }
+      }
+
+      // 5. Block accidental camera orbit when clicking anywhere on the player's wooden rack frame
+      if (playerRackBlockMesh) {
+        const blockHits = raycaster.intersectObject(playerRackBlockMesh, false);
+        if (blockHits.length) return;
       }
     }
 
@@ -2396,19 +2635,49 @@ function setup3DControls(canvas) {
   };
 
   const onMove = (x, y) => {
+    // Hover slot highlight when holding a face-down deck tile via click
+    if (!drag3DState && carryingDeckTile && camera && raycaster) {
+      pointer.x = (x / window.innerWidth) * 2 - 1;
+      pointer.y = -(y / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hoverSlot = raycastRackSlot();
+      if (hoverSlot !== null) {
+        const wp = get3DSlotWorldTransform(hoverSlot);
+        drag3DSlotMarker.position.copy(wp);
+        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.21;
+        drag3DSlotMarker.visible = true;
+      } else {
+        drag3DSlotMarker.visible = false;
+      }
+    }
+
     if (drag3DState) {
       const dist = Math.hypot(x - drag3DState.startX, y - drag3DState.startY);
-      if (!drag3DState.dragging && dist > 6) {
+      if (!drag3DState.dragging && dist > 5) {
         drag3DState.dragging = true;
-        const tile = getMyHand().find(t => t.id === drag3DState.tileId);
-        if (tile) {
-          if (playerRackSlotMeshes[drag3DState.fromSlot]) {
-            playerRackSlotMeshes[drag3DState.fromSlot].visible = false;
+        if (drag3DState.source === 'rack') {
+          const tile = getMyHand().find(t => t.id === drag3DState.tileId);
+          if (tile) {
+            if (playerRackSlotMeshes[drag3DState.fromSlot]) {
+              playerRackSlotMeshes[drag3DState.fromSlot].visible = false;
+            }
+            drag3DMesh = make3DTileMesh(tile, S.gosterge, 1.02);
+            drag3DMesh.rotation.x = Math.PI / 2 - 0.28;
+            scene.add(drag3DMesh);
+            SFX.tap();
           }
-          drag3DMesh = make3DTileMesh(tile, S.gosterge, 1.04);
+        } else if (drag3DState.source === 'deck') {
+          // Face-down tile! Face is completely hidden until dropped on the rack!
+          setDeckTopTileHidden(true);
+          drag3DMesh = make3DTileMesh(null, null, 1.02);
+          drag3DMesh.rotation.set(0.22, 0, 0);
+          scene.add(drag3DMesh);
+          SFX.draw();
+        } else if (drag3DState.source === 'leftDiscard') {
+          drag3DMesh = make3DTileMesh(drag3DState.tile, S.gosterge, 1.02);
           drag3DMesh.rotation.x = Math.PI / 2 - 0.35;
           scene.add(drag3DMesh);
-          SFX.tap();
+          SFX.draw();
         }
       }
       if (!drag3DState.dragging) return;
@@ -2417,23 +2686,38 @@ function setup3DControls(canvas) {
       pointer.y = -(y / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      if (raycaster.ray.intersectPlane(drag3DPlane, hitPt) && drag3DMesh) {
-        drag3DMesh.position.set(
-          Math.max(-7.8, Math.min(7.8, hitPt.x)),
-          1.35,
-          Math.max(-5.8, Math.min(6.9, hitPt.z))
-        );
+      const hoverSlot3D = raycastRackSlot();
+      const hoverSlot2D = getHovered2DRackSlot(x, y);
+      document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+      if (hoverSlot2D !== null) {
+        const el2d = document.querySelector(`.rack-slot[data-slot="${hoverSlot2D}"]`);
+        if (el2d) el2d.classList.add('drag-over');
       }
 
-      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
-      if (rackHits.length) {
-        const slotIdx = rackHits[0].object.userData.slotIdx;
-        const wp = get3DSlotWorldTransform(slotIdx);
+      if (hoverSlot3D !== null) {
+        const wp = get3DSlotWorldTransform(hoverSlot3D);
         drag3DSlotMarker.position.copy(wp);
-        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.16;
+        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.21;
         drag3DSlotMarker.visible = true;
+        if (drag3DMesh) {
+          drag3DMesh.position.set(wp.x, wp.y + 0.24, wp.z + 0.38);
+          if (drag3DState.source === 'deck') {
+            // Keep completely face-down (back facing camera!) even while hovering rack
+            drag3DMesh.rotation.set(0.22, 0, 0);
+          } else {
+            drag3DMesh.rotation.set(Math.PI / 2 - 0.21, 0, 0);
+          }
+        }
       } else {
         drag3DSlotMarker.visible = false;
+        if (raycaster.ray.intersectPlane(drag3DPlane, hitPt) && drag3DMesh) {
+          drag3DMesh.position.set(
+            Math.max(-7.8, Math.min(7.8, hitPt.x)),
+            1.38,
+            Math.max(-5.8, Math.min(6.9, hitPt.z))
+          );
+          if (drag3DState.source === 'deck') drag3DMesh.rotation.set(0.22, 0, 0);
+        }
       }
       return;
     }
@@ -2452,8 +2736,60 @@ function setup3DControls(canvas) {
     if (drag3DState) {
       const ds = drag3DState;
       const wasDragging = ds.dragging;
+      const lastPos = drag3DMesh ? drag3DMesh.position.clone() : null;
       cleanup3DDrag();
 
+      if (ds.source === 'deck') {
+        if (!wasDragging) {
+          // Clicked center deck without dragging -> pick up face-down tile to place or put back!
+          pickUpCenterDeckTile();
+          return;
+        }
+        pointer.x = (x / window.innerWidth) * 2 - 1;
+        pointer.y = -(y / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const toSlot3D = raycastRackSlot();
+        const toSlot2D = getHovered2DRackSlot(x, y);
+        const dropSlot = toSlot2D !== null ? toSlot2D : toSlot3D;
+        if (dropSlot !== null) {
+          commitDeckDrawAtSlot(dropSlot, true);
+        } else {
+          // Dropped off the rack (or back on deck) -> return unseen tile back to center deck!
+          if (lastPos) spawn3DFlight(lastPos, getWorldAnchorForFx('deck'), null);
+          SFX.tap();
+          showToast('Taş açılmadan ortaya geri bırakıldı.');
+          renderAll();
+        }
+        return;
+      }
+
+      if (ds.source === 'leftDiscard') {
+        if (!wasDragging) {
+          sendAction('drawLeft');
+          return;
+        }
+        pointer.x = (x / window.innerWidth) * 2 - 1;
+        pointer.y = -(y / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const toSlot3D = raycastRackSlot();
+        const toSlot2D = getHovered2DRackSlot(x, y);
+        const dropSlot = toSlot2D !== null ? toSlot2D : toSlot3D;
+        if (dropSlot !== null) {
+          pendingDrawSlot = dropSlot;
+          suppressNextDrawFly = true;
+          sendAction('drawLeft');
+        } else {
+          const leftSeat = (me + 3) % 4;
+          if (lastPos) spawn3DFlight(lastPos, getWorldAnchorForFx('discard-' + leftSeat), ds.tile);
+          SFX.tap();
+          renderAll();
+        }
+        return;
+      }
+
+      // source === 'rack'
       if (!wasDragging) {
         handleTileClick(ds.tileId, ds.fromSlot);
         return;
@@ -2463,16 +2799,19 @@ function setup3DControls(canvas) {
       pointer.y = -(y / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      // 1. Drop onto another 3D rack slot (swap/reorder!)
-      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
-      if (rackHits.length) {
-        const toSlot = rackHits[0].object.userData.slotIdx;
+      // 1. Drop onto another 3D or 2D rack slot (swap/reorder!)
+      const toSlot3D = raycastRackSlot();
+      const toSlot2D = getHovered2DRackSlot(x, y);
+      const toSlot = toSlot2D !== null ? toSlot2D : toSlot3D;
+      if (toSlot !== null) {
         if (toSlot !== ds.fromSlot) {
           const tmp = rackSlots[toSlot];
           rackSlots[toSlot] = ds.tileId;
           rackSlots[ds.fromSlot] = tmp;
           selectedTileId = null;
           SFX.clack();
+          renderAll();
+        } else {
           renderAll();
         }
         return;
@@ -2546,10 +2885,17 @@ function applyCamPreset(preset) {
   camPreset = preset;
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
   if (preset === 'table') {
-    camState.targetTheta = 0;
-    camState.targetPhi = 0.72;
-    camState.targetRadius = 18.6;
-    camState.targetLookAt.set(0, 0, 1.3);
+    if (rackMode === 'table') {
+      camState.targetTheta = 0;
+      camState.targetPhi = 0.80;
+      camState.targetRadius = 16.0;
+      camState.targetLookAt.set(0, 0.45, 1.85);
+    } else {
+      camState.targetTheta = 0;
+      camState.targetPhi = 0.70;
+      camState.targetRadius = 18.8;
+      camState.targetLookAt.set(0, 0, 1.0);
+    }
   } else if (preset === 'top') {
     camState.targetTheta = 0;
     camState.targetPhi = 0.24;
@@ -2557,9 +2903,9 @@ function applyCamPreset(preset) {
     camState.targetLookAt.set(0, 0, 0.8);
   } else if (preset === 'close') {
     camState.targetTheta = 0;
-    camState.targetPhi = 0.88;
-    camState.targetRadius = 14.5;
-    camState.targetLookAt.set(0, 0.25, 2.2);
+    camState.targetPhi = 0.90;
+    camState.targetRadius = 13.6;
+    camState.targetLookAt.set(0, 0.55, 2.55);
   }
 }
 
@@ -2569,39 +2915,15 @@ function handle3DClick(clientX, clientY) {
   pointer.y = -(clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
 
-  // 1. Check player's own 3D wooden rack slots first!
-  const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(x => x.mesh), false);
-  if (rackHits.length) {
-    const ud = rackHits[0].object.userData;
-    if (ud.tileId !== null && ud.tileId !== undefined) {
-      handleTileClick(ud.tileId, ud.slotIdx);
-    } else if (selectedTileId !== null) {
-      const fromSlot = rackSlots.indexOf(selectedTileId);
-      if (fromSlot !== -1 && ud.slotIdx !== fromSlot && rackSlots[ud.slotIdx] === null) {
-        rackSlots[ud.slotIdx] = selectedTileId;
-        rackSlots[fromSlot] = null;
-        selectedTileId = null;
-        SFX.clack();
-        renderAll();
-      }
-    }
-    return;
-  }
-
-  // 2. Check deck, discards & table melds
-  const targets = [deckHitMesh, discardHitMeshes[0], discardHitMeshes[3], ...meldHitObjects.map(x => x.mesh)].filter(Boolean);
+  // Check my discard & table melds (rack, deck and left discard are handled directly in onDown/onUp)
+  const targets = [discardHitMeshes[0], ...meldHitObjects.map(x => x.mesh)].filter(Boolean);
   const hits = raycaster.intersectObjects(targets, false);
   if (!hits.length) return;
 
   const ud = hits[0].object.userData;
   if (S.turn !== me) return;
 
-  if (ud.hit === 'deck' && S.phase === 'draw') {
-    sendAction('drawCenter');
-  } else if (ud.hit === 'leftDiscard' && S.phase === 'draw' && !S.blockedLeftThisTurn) {
-    const leftSeat = (me + 3) % 4;
-    if ((S.discards[leftSeat] || []).length) sendAction('drawLeft');
-  } else if (ud.hit === 'myDiscard' && S.phase === 'discard') {
+  if (ud.hit === 'myDiscard' && S.phase === 'discard') {
     if (selectedTileId !== null) attemptDiscardTile(selectedTileId);
     else showToast('Atmak için önce ıstakandan bir taş seç.');
   } else if (ud.hit === 'meld' && S.phase === 'discard') {
@@ -2614,20 +2936,21 @@ function clearGroup(grp) {
   while (grp && grp.children.length) grp.remove(grp.children[0]);
 }
 
-function syncPlayer3DRack(tileMap, slotFlags) {
+function syncPlayer3DRack(tileMap) {
   const rg = rackGroups3D[0];
   const holder = rg && rg.getObjectByName('tilesHolder');
   if (!holder) return;
   clearGroup(holder);
   playerRackHitObjects = [];
+  playerRackTileMeshes = [];
   playerRackSlotMeshes = {};
   if (!S || !S.started || isDealing) return;
 
-  const stepX = 0.65;
+  const stepX = 0.635;
   const startX = -((14 - 1) * stepX) / 2;
   const rowPos = [
-    { y: 0.52 + 0.40, z: -0.28 },
-    { y: 0.21 + 0.40, z:  0.28 }
+    { y: 1.24, z: -0.12 },
+    { y: 0.53, z:  0.32 }
   ];
 
   for (let row = 0; row < 2; row++) {
@@ -2641,93 +2964,92 @@ function syncPlayer3DRack(tileMap, slotFlags) {
 
       if (tile) {
         const isSel = tile.id === selectedTileId;
-        const m = make3DTileMesh(tile, S.gosterge, 0.92);
-        m.rotation.x = Math.PI / 2 - 0.16;
-        m.position.set(px, py + (isSel ? 0.26 : 0), pz + (isSel ? 0.1 : 0));
+        const m = make3DTileMesh(tile, S.gosterge, 0.90);
+        m.rotation.x = Math.PI / 2 - 0.21;
+        m.position.set(px, py + (isSel ? 0.24 : 0), pz + (isSel ? 0.08 : 0));
+        m.userData = { slotIdx, tileId: tile.id };
         holder.add(m);
+        playerRackTileMeshes.push(m);
         playerRackSlotMeshes[slotIdx] = m;
 
-        const flag = (S.assisted && slotFlags) ? slotFlags[slotIdx] : '';
-        if (isSel || flag) {
-          const barCol = isSel ? '#c084fc' : (flag === 'meld' ? '#10b981' : '#38bdf8');
+        if (isSel) {
           const bar = new THREE.Mesh(
-            new THREE.BoxGeometry(0.54, 0.04, 0.07),
-            new THREE.MeshBasicMaterial({ color: barCol })
+            new THREE.BoxGeometry(0.52, 0.04, 0.06),
+            new THREE.MeshBasicMaterial({ color: '#c084fc' })
           );
-          bar.position.set(px, rowPos[row].y - 0.37, pz + 0.14);
+          bar.position.set(px, py - 0.34, pz + 0.14);
           holder.add(bar);
         }
       }
 
-      const hit = new THREE.Mesh(
-        new THREE.BoxGeometry(0.63, 0.90, 0.38),
+      // Upright slot hitbox aligned identically with the tile axes (width=X, depth=Y, height=Z -> rotateX stands it up!)
+      const slotHit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.635, 0.34, 0.78),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hit.position.set(px, py + (tile && tile.id === selectedTileId ? 0.22 : 0), pz + 0.04);
-      hit.userData = { hit: 'rackSlot', slotIdx, tileId: tile ? tile.id : null };
-      holder.add(hit);
-      playerRackHitObjects.push({ mesh: hit, slotIdx, tileId: tile ? tile.id : null });
+      slotHit.position.set(px, py, pz);
+      slotHit.rotation.x = Math.PI / 2 - 0.21;
+      slotHit.userData = { slotIdx, tileId: tile ? tile.id : null };
+      holder.add(slotHit);
+      playerRackHitObjects.push({ mesh: slotHit, slotIdx });
     }
   }
 }
 
-// Lay attempted invalid melds onto the 3D table, pause so everyone sees it, then bounce back with +101 penalty!
+// Temporary 3D animation when a player attempts an invalid/insufficient open:
+// tiles lay onto the felt with red glow, then bounce back to the player with +101 penalty.
 function startFailedOpenAnim(pid, tileGroups, reason) {
-  if (!scene || !failedOpenGroup) {
-    showToast(`❌ ${reason} (+101 Ceza)`);
-    return;
-  }
+  if (!scene || !failedOpenGroup) return;
   clearGroup(failedOpenGroup);
   isFailedOpenPlaying = true;
-  SFX.openMeld();
 
-  const playerName = (S && S.p[pid]) ? S.p[pid].n : 'Oyuncu';
-  showToast(`📋 ${playerName} taşları masaya diziyor...`);
-
-  const allMeshes = [];
+  const groups = Array.isArray(tileGroups) ? tileGroups.filter(g => Array.isArray(g) && g.length) : [];
+  const plName = (S && S.p[pid]) ? S.p[pid].n : 'Oyuncu';
   const tileStep = 0.56;
-  let curX = -4.2;
-  let curZ = 2.6;
+  const totalW = groups.reduce((acc, g) => acc + g.length * tileStep + 0.38, -0.38);
+  let curX = -Math.min(5.2, Math.max(0, totalW / 2));
+  const zRow = 0.85;
+  const placedMeshes = [];
 
-  (tileGroups || []).forEach(grp => {
-    if (!Array.isArray(grp) || !grp.length) return;
-    const grpW = grp.length * tileStep + 0.4;
-    if (curX + grpW > 4.4) {
-      curX = -4.2;
-      curZ -= 1.15;
-    }
-    const centerX = curX + (grp.length * tileStep) / 2 - tileStep / 2;
+  groups.forEach(grp => {
+    const grpW = grp.length * tileStep;
+    const centerX = curX + grpW / 2 - tileStep / 2;
     const redPad = new THREE.Mesh(
-      new THREE.PlaneGeometry(grp.length * tileStep + 0.2, 0.98),
-      new THREE.MeshBasicMaterial({ color: '#f43f5e', transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(grpW + 0.18, 0.98),
+      new THREE.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
     );
     redPad.rotation.x = -Math.PI / 2;
-    redPad.position.set(centerX, 0.025, curZ);
+    redPad.position.set(centerX, 0.024, zRow);
     failedOpenGroup.add(redPad);
 
     grp.forEach((tile, ti) => {
       const m = make3DTileMesh(tile, S ? S.gosterge : null, 0.86);
-      m.position.set(curX + ti * tileStep, 0.08, curZ);
+      m.position.set(curX + ti * tileStep, 0.08, zRow);
       failedOpenGroup.add(m);
-      allMeshes.push({ pos: m.position.clone(), tile });
+      placedMeshes.push({ pos: m.position.clone(), tile });
     });
-    curX += grpW;
+    curX += grpW + 0.38;
   });
+
+  SFX.clack();
+  showToast(`❌ ${plName}: ${reason || 'Açılamadı'} — taşlar geri dönüyor...`);
+  renderAll();
 
   setTimeout(() => {
     clearGroup(failedOpenGroup);
-    isFailedOpenPlaying = false;
-    SFX.penalty();
-    showToast(`❌ ${reason} — Taşlar geri döndü! (+101 Ceza)`);
     const dest = getWorldAnchorForFx('seat-' + pid);
-    allMeshes.slice(0, 12).forEach(item => {
-      spawn3DFlight(item.pos, dest, item.tile);
+    placedMeshes.slice(0, 12).forEach(item => {
+      spawn3DFlight(item.pos, dest, pid === me ? item.tile : null);
     });
-    if (S) renderAll();
-  }, 1350);
+    SFX.penalty();
+    showToast(`⚠️ ${plName}: ${reason || 'Hatalı açılış'} (+101 Ceza)`);
+    isFailedOpenPlaying = false;
+    renderAll();
+    scheduleBot();
+  }, 1150);
 }
 
-// Start-of-round 3D Tile Shuffle & Deal Animation!
+// Start-of-round 3D Tile Shuffle & Deal Animation (Realistic Physics Wash -> 5-Tile Stacks -> Deal)
 function startShuffleAndDealAnim(onDone) {
   if (!scene || !shuffleGroup) {
     if (onDone) onDone();
@@ -2743,41 +3065,112 @@ function startShuffleAndDealAnim(onDone) {
   }
 
   const items = [];
-  const count = 32;
+  const count = 48;
+  const seatRots = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+
+  // 10 realistic 5-tile stacks arranged in 2 neat rows at the center of the felt
+  const stackPositions = [];
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 5; col++) {
+      stackPositions.push({
+        x: (col - 2) * 0.86 + (Math.random() - 0.5) * 0.04,
+        z: (row === 0 ? -0.95 : 0.35) + (Math.random() - 0.5) * 0.04
+      });
+    }
+  }
+
+  // Create scattered face-down tiles across random positions on the felt
   for (let i = 0; i < count; i++) {
     const m = make3DTileMesh(null, null, 0.88);
-    const angle = (i / count) * Math.PI * 2;
-    const rad = 1.6 + (i % 4) * 0.78 + Math.random() * 0.35;
-    const seatIdx = i % 4;
-    const target = SEAT_WORLD[seatIdx];
-    m.position.set(Math.cos(angle) * rad, 0.08 + (i % 3) * 0.03, Math.sin(angle) * rad);
-    m.rotation.y = Math.random() * Math.PI * 2;
+    const sx = (Math.random() - 0.5) * 7.2;
+    const sz = (Math.random() - 0.5) * 4.8 - 0.25;
+    const ry = Math.random() * Math.PI * 2;
+    m.position.set(sx, 0.075, sz);
+    m.rotation.set(0, ry, 0);
     shuffleGroup.add(m);
+
+    // Assign to one of the 10 five-tile center stacks
+    const stIdx = Math.floor(i / 5) % stackPositions.length;
+    const layer = i % 5;
+    const stBase = stackPositions[stIdx];
+    const stackPos = new THREE.Vector3(
+      stBase.x + (Math.random() - 0.5) * 0.025,
+      0.075 + layer * 0.132,
+      stBase.z + (Math.random() - 0.5) * 0.025
+    );
+
+    // Assign destination seat and slot along that player's wooden rack
+    const seatIdx = Math.floor(i / 4) % 4;
+    const seat = SEAT_WORLD[seatIdx];
+    const spread = ((i % 12) - 5.5) * 0.56 + (Math.random() - 0.5) * 0.16;
+    const targetPos = new THREE.Vector3(
+      seat.x + (seatIdx === 0 || seatIdx === 2 ? spread : (Math.random() - 0.5) * 0.2),
+      0.56,
+      seat.z + (seatIdx === 1 || seatIdx === 3 ? spread : (Math.random() - 0.5) * 0.2)
+    );
+
     items.push({
       mesh: m,
-      baseAngle: angle,
-      baseRad: rad,
-      spinDir: i % 2 === 0 ? 1 : -1,
-      startDelay: (i / count) * 0.58,
-      targetPos: new THREE.Vector3(
-        target.x + (seatIdx === 0 || seatIdx === 2 ? (Math.random() - 0.5) * 4.5 : 0),
-        0.52,
-        target.z + (seatIdx === 1 || seatIdx === 3 ? (Math.random() - 0.5) * 3.8 : 0)
-      ),
-      clacked: false
+      x: sx,
+      z: sz,
+      y: 0.075,
+      vx: (Math.random() - 0.5) * 4.2,
+      vz: (Math.random() - 0.5) * 4.2,
+      vy: 0,
+      rotY: ry,
+      angVel: (Math.random() - 0.5) * 6,
+      tiltX: 0,
+      tiltZ: 0,
+      nudgeTimer: 0.1 + Math.random() * 0.45,
+      gatherFrom: null,
+      gatherRotY: 0,
+      stackPos,
+      stackRotY: (Math.random() - 0.5) * 0.09,
+      seatRotY: seatRots[seatIdx],
+      dealDelay: (Math.floor(i / 4) * 0.052) + (i % 4) * 0.012,
+      targetPos,
+      clacked: false,
+      stackedClacked: false
     });
   }
 
-  SFX.shuffle();
-  dealAnim = { t: 0, shuffleDur: 1.08, stackDur: 0.36, dealDur: 0.92, items, onDone, lastShuffleSfx: 0, dealingLabelSet: false };
+  // 3 virtual sweeping "hands" moving across random paths to realistically wash-shuffle tiles
+  const hands = Array.from({ length: 3 }, () => {
+    const hx = (Math.random() - 0.5) * 6.4;
+    const hz = (Math.random() - 0.5) * 4.4 - 0.2;
+    return {
+      x: hx,
+      z: hz,
+      tx: (Math.random() - 0.5) * 6.8,
+      tz: (Math.random() - 0.5) * 4.6 - 0.2,
+      speed: 7.5 + Math.random() * 4.5,
+      timer: 0.25 + Math.random() * 0.35
+    };
+  });
+
+  SFX.tileBrush(0.8);
+  dealAnim = {
+    t: 0,
+    shuffleDur: 1.85,
+    stackDur: 0.58,
+    dealDur: 0.96,
+    items,
+    hands,
+    onDone,
+    nextSfxAt: 0.08,
+    stackSnapTaken: false,
+    stackLabelSet: false,
+    dealingLabelSet: false
+  };
 }
 
-function sync3DTable(tileMap, slotFlags) {
+function sync3DTable(tileMap) {
   if (!scene || !S) return;
   const isMyTurn = S.started && !S.roundOver && S.turn === me && !isDealing;
 
   // 1. Center Deck Stack
   clearGroup(deckGroup);
+  deckTopTileMesh = null;
   if (!isDealing) {
     const deckCount = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
     const visualStacks = Math.min(18, Math.max(0, Math.ceil(deckCount / 2)));
@@ -2786,7 +3179,10 @@ function sync3DTable(tileMap, slotFlags) {
       m.position.set(((i % 3) - 1) * 0.014, 0.07 + i * 0.145, ((i % 2) - 0.5) * 0.012);
       m.rotation.y = (i % 5 - 2) * 0.025;
       deckGroup.add(m);
+      if (i === visualStacks - 1) deckTopTileMesh = m;
     }
+    const isDeckLifted = carryingDeckTile || (drag3DState && drag3DState.source === 'deck' && drag3DState.dragging);
+    setDeckTopTileHidden(isDeckLifted);
     deckGlowRing.visible = isMyTurn && S.phase === 'draw' && deckCount > 0;
   } else {
     deckGlowRing.visible = false;
@@ -2828,8 +3224,7 @@ function sync3DTable(tileMap, slotFlags) {
 
   // 4. Player's Own Real 3D Wooden Rack (Seat 0)
   const handMap = tileMap || new Map(getMyHand().map(t => [t.id, t]));
-  const flags = slotFlags || scanRackSegments(handMap, S.gosterge).slotFlags;
-  syncPlayer3DRack(handMap, flags);
+  syncPlayer3DRack(handMap);
 
   // 5. Opponents' 3D Wooden Racks
   for (let rel = 1; rel <= 3; rel++) {
@@ -2842,17 +3237,17 @@ function sync3DTable(tileMap, slotFlags) {
     const cnt = pl ? (pl.handCount !== undefined ? pl.handCount : (pl.hand ? pl.hand.length : 0)) : 0;
     const show = Math.min(22, cnt);
     const perRow = 11;
-    const stepX = rel === 2 ? 0.66 : 0.58;
+    const stepX = rel === 2 ? 0.64 : 0.57;
     const startX = -((perRow - 1) * stepX) / 2;
     for (let i = 0; i < show; i++) {
       const row = i < perRow ? 0 : 1;
       const col = i % perRow;
-      const m = make3DTileMesh(null, S.gosterge, 0.72);
-      m.rotation.x = Math.PI / 2 - 0.14;
+      const m = make3DTileMesh(null, S.gosterge, 0.78);
+      m.rotation.x = Math.PI / 2 - 0.21;
       m.position.set(
         startX + col * stepX,
-        row === 0 ? 0.52 + 0.30 : 0.21 + 0.30,
-        row === 0 ? -0.28 : 0.26
+        row === 0 ? 1.18 : 0.49,
+        row === 0 ? -0.11 : 0.33
       );
       holder.add(m);
     }
@@ -2863,11 +3258,6 @@ function sync3DTable(tileMap, slotFlags) {
   meldHitObjects = [];
   const melds = S.tableMelds || [];
   if (!melds.length) return;
-
-  const myHand = getMyHand();
-  const selTile = selectedTileId !== null ? myHand.find(t => t.id === selectedTileId) : null;
-  const myPl = S.p[me];
-  const canLayoffNow = S.assisted && isMyTurn && S.phase === 'discard' && myPl && myPl.opened && selTile;
 
   const zones = [
     { xMin: -4.8, xMax: 4.8, z: -3.75 },
@@ -2888,9 +3278,8 @@ function sync3DTable(tileMap, slotFlags) {
     const zRow = zones[zIdx].z;
     const centerX = curX + (m.tiles.length * tileStep) / 2 - tileStep / 2;
 
-    const validTarget = canLayoffNow && !!tryLayoffOnMeld(selTile, m, S.gosterge);
-    const padColor = validTarget ? '#10b981' : (m.kind === 'pair' ? '#38bdf8' : '#000000');
-    const padOpacity = validTarget ? 0.45 : 0.22;
+    const padColor = m.kind === 'pair' ? '#38bdf8' : '#000000';
+    const padOpacity = 0.22;
     const pad = new THREE.Mesh(
       new THREE.PlaneGeometry(m.tiles.length * tileStep + 0.16, 0.94),
       new THREE.MeshBasicMaterial({ color: padColor, transparent: true, opacity: padOpacity, side: THREE.DoubleSide })
@@ -2970,47 +3359,192 @@ function animate() {
   if (deckGlowRing && deckGlowRing.visible) deckGlowRing.material.opacity = pulse;
   discardGlowRings.forEach(r => { if (r && r.visible) r.material.opacity = pulse; });
 
+  // Floating Face-Down Center Deck Tile (unseen until placed on rack!)
+  if (floatingDeckTileMesh) {
+    floatingDeckTileMesh.visible = carryingDeckTile && !(drag3DState && drag3DState.dragging);
+    if (floatingDeckTileMesh.visible) {
+      const topY = deckTopTileMesh ? deckTopTileMesh.position.y + 0.95 : 1.9;
+      floatingDeckTileMesh.position.set(-0.75, topY + Math.sin(el * 4.2) * 0.11, -0.35);
+      floatingDeckTileMesh.rotation.set(0.24, Math.sin(el * 1.8) * 0.16, 0);
+    }
+  }
+
   // 3D Shuffle & Deal Animation
   if (dealAnim) {
     dealAnim.t += dt;
-    const { t, shuffleDur, stackDur, dealDur, items } = dealAnim;
+    const { t, shuffleDur, stackDur, dealDur, items, hands } = dealAnim;
+
     if (t < shuffleDur) {
-      const p = t / shuffleDur;
-      if (t - dealAnim.lastShuffleSfx > 0.22) {
-        dealAnim.lastShuffleSfx = t;
-        SFX.clack();
-      }
-      items.forEach((it, idx) => {
-        const ang = it.baseAngle + p * Math.PI * 3.2 * it.spinDir;
-        const rad = it.baseRad * (0.72 + Math.sin(p * Math.PI * 2 + idx) * 0.34);
-        it.mesh.position.set(Math.cos(ang) * rad, 0.08 + Math.abs(Math.sin(p * Math.PI * 4 + idx)) * 0.09, Math.sin(ang) * rad);
-        it.mesh.rotation.y += dt * 4.2 * it.spinDir;
+      // Phase 1: Organic random wash-shuffle with sweeping virtual hands & tile collisions
+      const slowDown = t > shuffleDur - 0.35 ? Math.max(0.15, (shuffleDur - t) / 0.35) : 1;
+
+      hands.forEach(h => {
+        h.timer -= dt;
+        const dx = h.tx - h.x;
+        const dz = h.tz - h.z;
+        const dist = Math.hypot(dx, dz) || 0.001;
+        if (h.timer <= 0 || dist < 0.45) {
+          h.tx = (Math.random() - 0.5) * 7.4;
+          h.tz = (Math.random() - 0.5) * 5.0 - 0.2;
+          h.speed = (6.8 + Math.random() * 5.2) * slowDown;
+          h.timer = 0.28 + Math.random() * 0.36;
+        }
+        const vx = (dx / dist) * h.speed;
+        const vz = (dz / dist) * h.speed;
+        h.x += vx * dt;
+        h.z += vz * dt;
+
+        // Sweep nearby tiles in varied directions + cross-scatter
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const rx = it.x - h.x;
+          const rz = it.z - h.z;
+          const d2 = rx * rx + rz * rz;
+          if (d2 < 4.6) {
+            const d = Math.sqrt(d2) || 0.01;
+            const force = (1 - d / 2.15) * 28 * slowDown * dt;
+            it.vx += (vx * 0.58 + (rx / d) * 3.8 + (Math.random() - 0.5) * 2.2) * force * 0.14;
+            it.vz += (vz * 0.58 + (rz / d) * 3.8 + (Math.random() - 0.5) * 2.2) * force * 0.14;
+            it.angVel += ((rx * vz - rz * vx) * 0.35 + (Math.random() - 0.5) * 4) * force * 0.12;
+          }
+        }
       });
+
+      // Tile-to-tile elastic bumping & random micro-scatters
+      let bumpEnergy = 0;
+      const minDist = 0.78;
+      for (let i = 0; i < items.length; i++) {
+        const a = items[i];
+        a.nudgeTimer -= dt;
+        if (a.nudgeTimer <= 0 && slowDown > 0.3) {
+          a.nudgeTimer = 0.22 + Math.random() * 0.45;
+          const ang = Math.random() * Math.PI * 2;
+          const kick = (1.6 + Math.random() * 3.4) * slowDown;
+          a.vx += Math.cos(ang) * kick;
+          a.vz += Math.sin(ang) * kick;
+          a.angVel += (Math.random() - 0.5) * 8;
+        }
+
+        for (let j = i + 1; j < items.length; j++) {
+          const b = items[j];
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < minDist * minDist && d2 > 0.0001) {
+            const d = Math.sqrt(d2);
+            const nx = dx / d;
+            const nz = dz / d;
+            const overlap = (minDist - d) * 0.52;
+            a.x -= nx * overlap;
+            a.z -= nz * overlap;
+            b.x += nx * overlap;
+            b.z += nz * overlap;
+
+            const rvx = b.vx - a.vx;
+            const rvz = b.vz - a.vz;
+            const velAlong = rvx * nx + rvz * nz;
+            if (velAlong < 0) {
+              const imp = -velAlong * 0.72;
+              a.vx -= nx * imp;
+              a.vz -= nz * imp;
+              b.vx += nx * imp;
+              b.vz += nz * imp;
+              a.angVel += (Math.random() - 0.5) * imp * 2.2;
+              b.angVel += (Math.random() - 0.5) * imp * 2.2;
+              if (imp > 0.8) {
+                a.vy = Math.max(a.vy, Math.min(1.4, imp * 0.22));
+                b.vy = Math.max(b.vy, Math.min(1.4, imp * 0.22));
+                bumpEnergy += imp;
+              }
+            }
+          }
+        }
+      }
+
+      // Integrate positions, felt friction, boundaries & subtle bounce tilt
+      const linDamp = Math.exp(-3.1 * dt);
+      const angDamp = Math.exp(-4.2 * dt);
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        it.x += it.vx * dt;
+        it.z += it.vz * dt;
+        it.vx *= linDamp;
+        it.vz *= linDamp;
+
+        // Keep tiles randomly distributed within the central felt bounds
+        if (it.x < -4.55) { it.x = -4.55; it.vx = Math.abs(it.vx) * 0.65 + 0.6; }
+        else if (it.x > 4.55) { it.x = 4.55; it.vx = -Math.abs(it.vx) * 0.65 - 0.6; }
+        if (it.z < -3.35) { it.z = -3.35; it.vz = Math.abs(it.vz) * 0.65 + 0.6; }
+        else if (it.z > 2.95) { it.z = 2.95; it.vz = -Math.abs(it.vz) * 0.65 - 0.6; }
+
+        it.vy -= 14.5 * dt;
+        it.y += it.vy * dt;
+        if (it.y <= 0.075) {
+          it.y = 0.075;
+          it.vy = it.vy < -0.9 ? -it.vy * 0.22 : 0;
+        }
+
+        it.rotY += it.angVel * dt;
+        it.angVel *= angDamp;
+        const hopAmt = Math.min(0.28, (it.y - 0.075) * 1.1);
+        it.mesh.position.set(it.x, it.y, it.z);
+        it.mesh.rotation.set(
+          Math.sin(it.rotY * 1.7) * hopAmt,
+          it.rotY,
+          Math.cos(it.rotY * 1.3) * hopAmt
+        );
+      }
+
+      if (t >= dealAnim.nextSfxAt && (bumpEnergy > 0.6 || slowDown > 0.35)) {
+        dealAnim.nextSfxAt = t + 0.065 + Math.random() * 0.085;
+        SFX.tileBrush(Math.min(1, 0.32 + bumpEnergy * 0.12));
+      }
     } else if (t < shuffleDur + stackDur) {
-      const p = (t - shuffleDur) / stackDur;
+      // Phase 2: Scoop scattered tiles seamlessly into neat 5-tile Okey stacks
+      if (!dealAnim.stackSnapTaken) {
+        dealAnim.stackSnapTaken = true;
+        items.forEach(it => {
+          it.gatherFrom = it.mesh.position.clone();
+          it.gatherRotY = it.mesh.rotation.y;
+        });
+      }
+      if (!dealAnim.stackLabelSet) {
+        dealAnim.stackLabelSet = true;
+        $('statusPill').textContent = '🧱 Taşlar istifleniyor...';
+      }
+      const p = Math.min(1, (t - shuffleDur) / stackDur);
       const ease = 1 - Math.pow(1 - p, 3);
       items.forEach((it, idx) => {
-        const stackX = ((idx % 4) - 1.5) * 0.9;
-        const stackY = 0.08 + Math.floor(idx / 4) * 0.14;
-        it.mesh.position.lerp(new THREE.Vector3(stackX, stackY, -0.35), ease * 0.35 + 0.1);
-        it.mesh.rotation.y *= 0.85;
+        const localP = Math.max(0, Math.min(1, (p * 1.28) - (idx % 5) * 0.06));
+        const le = 1 - Math.pow(1 - localP, 3);
+        it.mesh.position.lerpVectors(it.gatherFrom, it.stackPos, le);
+        it.mesh.position.y += Math.sin(localP * Math.PI) * 0.42;
+        it.mesh.rotation.x *= 0.8;
+        it.mesh.rotation.z *= 0.8;
+        it.mesh.rotation.y = it.gatherRotY + (it.stackRotY - it.gatherRotY) * ease;
+        if (localP >= 0.92 && !it.stackedClacked) {
+          it.stackedClacked = true;
+          if (idx % 6 === 0) SFX.tileBrush(0.55);
+        }
       });
     } else if (t < shuffleDur + stackDur + dealDur) {
+      // Phase 3: Deal packets from the 5-tile stacks out to the 4 players' wooden racks
       if (!dealAnim.dealingLabelSet) {
         dealAnim.dealingLabelSet = true;
         $('statusPill').textContent = '🎲 Taşlar ıstakalara dağıtılıyor...';
       }
       const dt2 = t - shuffleDur - stackDur;
       items.forEach(it => {
-        const localT = (dt2 - it.startDelay) / 0.32;
+        const localT = (dt2 - it.dealDelay) / 0.34;
         if (localT <= 0) return;
         const p = Math.min(1, localT);
         const ease = 1 - Math.pow(1 - p, 3);
-        it.mesh.position.lerpVectors(new THREE.Vector3(0, 0.55, -0.35), it.targetPos, ease);
-        it.mesh.position.y += Math.sin(p * Math.PI) * 1.65;
+        it.mesh.position.lerpVectors(it.stackPos, it.targetPos, ease);
+        it.mesh.position.y += Math.sin(p * Math.PI) * 1.45;
+        it.mesh.rotation.y = it.stackRotY + (it.seatRotY - it.stackRotY) * ease;
         if (p >= 0.9 && !it.clacked) {
           it.clacked = true;
-          if (Math.random() < 0.35) SFX.clack();
+          if (Math.random() < 0.3) SFX.clack();
         }
       });
     } else {
@@ -3047,7 +3581,6 @@ let S = null;
 let mode = 'ai';           // 'ai' | 'online'
 let ruleMode = 'classic';  // 'classic' | 'katlamali'
 let teamMode = 'solo';     // 'solo' | 'paired'
-let assistedMode = true;   // true = Yardımlı, false = Yardımsız
 let totalRounds = 3;
 let me = 0;
 let host = true;
@@ -3095,6 +3628,43 @@ function getMyHand() {
   return S.p[me].hand || [];
 }
 
+function insertTileAtRackSlot(tileId, targetSlot) {
+  if (targetSlot === null || targetSlot < 0 || targetSlot >= RACK_SLOTS) {
+    const free = rackSlots.indexOf(null);
+    if (free !== -1) rackSlots[free] = tileId;
+    return;
+  }
+  if (rackSlots[targetSlot] === null) {
+    rackSlots[targetSlot] = tileId;
+    return;
+  }
+  const rowStart = targetSlot < 14 ? 0 : 14;
+  const rowEnd = rowStart + 13;
+  // Try shifting right within the same row
+  let rEmpty = -1;
+  for (let i = targetSlot + 1; i <= rowEnd; i++) {
+    if (rackSlots[i] === null) { rEmpty = i; break; }
+  }
+  if (rEmpty !== -1) {
+    for (let i = rEmpty; i > targetSlot; i--) rackSlots[i] = rackSlots[i - 1];
+    rackSlots[targetSlot] = tileId;
+    return;
+  }
+  // Else try shifting left within the same row
+  let lEmpty = -1;
+  for (let i = targetSlot - 1; i >= rowStart; i--) {
+    if (rackSlots[i] === null) { lEmpty = i; break; }
+  }
+  if (lEmpty !== -1) {
+    for (let i = lEmpty; i < targetSlot; i++) rackSlots[i] = rackSlots[i + 1];
+    rackSlots[targetSlot] = tileId;
+    return;
+  }
+  // Fallback to nearest free slot
+  const free = rackSlots.indexOf(null);
+  if (free !== -1) rackSlots[free] = tileId;
+}
+
 function syncRackSlotsWithHand() {
   const hand = getMyHand();
   const ids = new Set(hand.map(t => t.id));
@@ -3104,8 +3674,14 @@ function syncRackSlotsWithHand() {
   const placed = new Set(rackSlots.filter(x => x !== null));
   for (const t of hand) {
     if (!placed.has(t.id)) {
-      const f = rackSlots.indexOf(null);
-      if (f !== -1) { rackSlots[f] = t.id; placed.add(t.id); }
+      if (pendingDrawSlot !== null) {
+        insertTileAtRackSlot(t.id, pendingDrawSlot);
+        pendingDrawSlot = null;
+        placed.add(t.id);
+      } else {
+        const f = rackSlots.indexOf(null);
+        if (f !== -1) { rackSlots[f] = t.id; placed.add(t.id); }
+      }
     }
   }
   if (selectedTileId !== null && !ids.has(selectedTileId)) selectedTileId = null;
@@ -3117,7 +3693,6 @@ function createGameState(players, started) {
     started,
     ruleMode,
     teamMode,
-    assisted: assistedMode,
     totalRounds,
     round: 1,
     dealer: 0,
@@ -3166,7 +3741,8 @@ function makeRawRackSlots(hand) {
 }
 
 function getInitialRackLayout(hand, gosterge) {
-  return (S && !S.assisted) ? makeRawRackSlots(hand) : compute101RunsLayout(hand, gosterge);
+  // Always auto-sort ONCE when hands are dealt; no in-game sorting or assists afterwards
+  return compute101RunsLayout(hand, gosterge);
 }
 
 function dealNewRound(st, starterIdx) {
@@ -3212,7 +3788,6 @@ function sanitizeStateFor(seatIdx) {
     started: S.started,
     ruleMode: S.ruleMode,
     teamMode: S.teamMode,
-    assisted: S.assisted,
     totalRounds: S.totalRounds,
     round: S.round,
     dealer: S.dealer,
@@ -3250,7 +3825,12 @@ function playFx(fx) {
   if (fx.toast) showToast(fx.toast);
   if (fx.sfx && SFX[fx.sfx]) SFX[fx.sfx]();
   if (fx.fly) {
-    spawn3DFlight(getWorldAnchorForFx(fx.fly.from), getWorldAnchorForFx(fx.fly.to), fx.fly.tile || null);
+    if (suppressNextDrawFly && fx.fly.to === 'seat-' + me) {
+      suppressNextDrawFly = false;
+      SFX.clack();
+    } else {
+      spawn3DFlight(getWorldAnchorForFx(fx.fly.from), getWorldAnchorForFx(fx.fly.to), fx.fly.tile || null);
+    }
   }
   if (fx.win) launchConfetti();
 }
@@ -3730,23 +4310,23 @@ function renderAll() {
   $('navBack').textContent = '← Menü';
   $('chatToggleBtn').hidden = false;
 
-  document.body.classList.toggle('unassisted-mode', !S.assisted);
-  $('sort101Btn').hidden = !S.assisted;
-  $('sortPairsBtn').hidden = !S.assisted;
-
   syncRackSlotsWithHand();
   const hand = getMyHand();
   const tileMap = new Map(hand.map(t => [t.id, t]));
-  const scan = scanRackSegments(tileMap, S.gosterge);
   const myPl = S.p[me] || { score: 0, opened: false };
   const isMyTurn = S.started && !S.roundOver && S.turn === me;
 
-  // Table info pill (NO star on Okey!)
+  if (!(isMyTurn && S.phase === 'draw') && carryingDeckTile) {
+    carryingDeckTile = false;
+    if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
+  }
+
+  // Table info pill (NO star on Okey, NO assist label!)
   const gost = S.gosterge;
   const deckLen = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
   const reqSum = getRequiredOpenSum(S, me);
   const reqPairs = getRequiredOpenPairs(S, me);
-  const modeTags = `${S.ruleMode === 'katlamali' ? 'Katlamalı' : 'Klasik'} · ${S.teamMode === 'paired' ? 'Eşli' : 'Tekli'} · ${S.assisted ? 'Yardımlı' : 'Yardımsız'}`;
+  const modeTags = `${S.ruleMode === 'katlamali' ? 'Katlamalı' : 'Klasik'} · ${S.teamMode === 'paired' ? 'Eşli' : 'Tekli'}`;
   const roomExtra = mode === 'online'
     ? `<div style="margin-top:3px;display:flex;align-items:center;gap:6px;">Oda: <b>${esc(roomCode)}</b> <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button></div>`
     : '';
@@ -3786,12 +4366,17 @@ function renderAll() {
     qdb.innerHTML = '';
   } else if (isMyTurn) {
     if (S.phase === 'draw') {
-      sp.textContent = S.blockedLeftThisTurn ? '📥 Ortadan taş çek' : '✨ Sıra Sende: Ortadan Çek veya Yandan Al';
-      const leftSeat = (me + 3) % 4;
-      const hasLeft = !S.blockedLeftThisTurn && (S.discards[leftSeat] || []).length > 0;
-      qdb.innerHTML = `
-        <button type="button" class="btn btn-sm btn-primary" onclick="sendAction('drawCenter')">📥 Ortadan Çek</button>
-        <button type="button" class="btn btn-sm btn-mint" onclick="sendAction('drawLeft')" ${hasLeft ? '' : 'disabled'}>👈 Yandan Al</button>`;
+      if (carryingDeckTile) {
+        sp.textContent = '🃏 Kapalı Taş Elinde: Istakanda bir yere tıkla (veya geri bırak)';
+        qdb.innerHTML = `<button type="button" class="btn btn-sm btn-danger" onclick="returnCenterDeckTile()">↩️ Ortaya Geri Koy</button>`;
+      } else {
+        sp.textContent = S.blockedLeftThisTurn ? '📥 Ortadan taşı tutup ıstakana çek' : '✨ Sıra Sende: Ortadan Çekip Istakana Koy veya Yandan Al';
+        const leftSeat = (me + 3) % 4;
+        const hasLeft = !S.blockedLeftThisTurn && (S.discards[leftSeat] || []).length > 0;
+        qdb.innerHTML = `
+          <button type="button" class="btn btn-sm btn-primary" onclick="pickUpCenterDeckTile()">📥 Ortadan Taş Al</button>
+          <button type="button" class="btn btn-sm btn-mint" onclick="sendAction('drawLeft')" ${hasLeft ? '' : 'disabled'}>👈 Yandan Al</button>`;
+      }
     } else {
       sp.textContent = myPl.opened
         ? '👉 Sıra Sende: Masaya İşle, Per Aç veya 1 Taş At'
@@ -3818,8 +4403,7 @@ function renderAll() {
   openPairsBtn.textContent = '👯 Çift Aç';
 
   const selTile = selectedTileId !== null ? tileMap.get(selectedTileId) : null;
-  const canLayoff = canActDiscard && myPl.opened && selTile &&
-    (S.assisted ? S.tableMelds.some(m => !!tryLayoffOnMeld(selTile, m, S.gosterge)) : S.tableMelds.length > 0);
+  const canLayoff = canActDiscard && myPl.opened && selTile && S.tableMelds.length > 0;
   $('layoffBtn').hidden = !canLayoff;
 
   const canSteal = canActDiscard && myPl.opened && selTile && !!findStealableOkey(selTile, S.tableMelds, S.gosterge);
@@ -3828,7 +4412,7 @@ function renderAll() {
   $('returnLeftBtn').hidden = !(canActDiscard && S.tookLeftTileId !== null);
   $('discardBtn').disabled = !(canActDiscard && selectedTileId !== null);
 
-  // Render 2x14 Screen Istaka Slots
+  // Render 2x14 Screen Istaka Slots (no meld/pair color assist)
   for (let row = 0; row < 2; row++) {
     const rowEl = $('rackRow' + row);
     let html = '';
@@ -3838,8 +4422,7 @@ function renderAll() {
       const tile = tid !== null ? tileMap.get(tid) : null;
       if (tile) {
         const isSel = tile.id === selectedTileId;
-        const flag = S.assisted ? scan.slotFlags[slotIdx] : '';
-        const cls = `okey-tile${isSel ? ' selected' : ''}${flag === 'meld' ? ' in-meld' : flag === 'pair' ? ' in-pair' : ''}`;
+        const cls = `okey-tile${isSel ? ' selected' : ''}`;
         html += `<div class="rack-slot" data-slot="${slotIdx}">
           <div class="${cls}" data-tid="${tile.id}" data-slot="${slotIdx}">${tileInnerHTML(tile, S.gosterge)}</div>
         </div>`;
@@ -3850,7 +4433,7 @@ function renderAll() {
     rowEl.innerHTML = html;
   }
 
-  sync3DTable(tileMap, S.assisted ? scan.slotFlags : null);
+  sync3DTable(tileMap);
 
   if (S.roundOver) {
     renderResultModal();
@@ -3918,6 +4501,12 @@ function setupRackPointerEvents() {
   const ghost = $('dragGhost');
 
   rack.addEventListener('pointerdown', e => {
+    const slotEl = e.target.closest('.rack-slot');
+    if (carryingDeckTile && slotEl) {
+      e.preventDefault();
+      commitDeckDrawAtSlot(Number(slotEl.dataset.slot), true);
+      return;
+    }
     const tileEl = e.target.closest('.okey-tile');
     if (!tileEl || !S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
     e.preventDefault();
@@ -4212,7 +4801,11 @@ function cleanupSession() {
   if (failedOpenGroup) clearGroup(failedOpenGroup);
   if (drag3DMesh) { scene.remove(drag3DMesh); drag3DMesh = null; }
   if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
+  if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
   drag3DState = null;
+  carryingDeckTile = false;
+  pendingDrawSlot = null;
+  suppressNextDrawFly = false;
   rackSlots = Array(RACK_SLOTS).fill(null);
   selectedTileId = null;
   unreadChat = 0;
@@ -4408,9 +5001,9 @@ function bindEvents() {
   };
 
   $('rackModeSwitch').onclick = () => {
-    setRackMode(rackMode === 'table' ? 'screen' : 'table', true, true);
+    setRackMode(rackMode === 'screen' ? 'table' : 'screen', true, true);
     SFX.tap();
-    showToast(rackMode === 'table' ? '🪵 3D Masa Istakası aktif — taşları doğrudan masada sürükle!' : 'Ekran Istakası aktif');
+    showToast(rackMode === 'screen' ? '📱 Sanal ıstaka açıldı' : '🪵 Sanal ıstaka kapatıldı — 3D masa ıstakası aktif');
   };
 
   $('tableCustBtn').onclick = e => {
@@ -4540,13 +5133,6 @@ function bindEvents() {
     $('teamSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
     SFX.tap();
   };
-  $('assistSeg').onclick = e => {
-    const b = e.target.closest('.seg-btn');
-    if (!b) return;
-    assistedMode = b.dataset.assist === '1';
-    $('assistSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
-    SFX.tap();
-  };
   $('roundCountRow').onclick = e => {
     const b = e.target.closest('.pill-opt');
     if (!b) return;
@@ -4560,20 +5146,6 @@ function bindEvents() {
   $('joinRoomBtn').onclick = joinOnlineRoom;
 
   // Rack Toolbar Actions
-  $('sort101Btn').onclick = () => {
-    if (!S || !S.gosterge || !S.assisted) return;
-    rackSlots = compute101RunsLayout(getMyHand(), S.gosterge);
-    selectedTileId = null;
-    SFX.shuffle();
-    renderAll();
-  };
-  $('sortPairsBtn').onclick = () => {
-    if (!S || !S.gosterge || !S.assisted) return;
-    rackSlots = compute101PairsLayout(getMyHand(), S.gosterge);
-    selectedTileId = null;
-    SFX.shuffle();
-    renderAll();
-  };
   $('open101Btn').onclick = () => {
     if (!S || !S.gosterge || isFailedOpenPlaying) return;
     const map = new Map(getMyHand().map(t => [t.id, t]));
