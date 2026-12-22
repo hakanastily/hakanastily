@@ -466,6 +466,7 @@
     border-color: rgba(var(--accent2-rgb), 0.42);
   }
   .chat-quick { display: flex; gap: 4px; }
+  .dm { margin-left: 5px; font-style: normal; color: #fde68a; }
   .q-emoji {
     flex: 1;
     height: 26px;
@@ -1199,13 +1200,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
   .info-grid > :nth-child(even) { text-align: right; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
   #tableInfoPill .gost { background: #fffdf4; padding: 1px 7px; border-radius: 5px; }
   .hud-seat { left: 0; top: 0; transform: translate(-50%, -50%); cursor: pointer; background: rgba(var(--bg-rgb), 0.86); }
-  .chat-to { display: flex; flex-wrap: wrap; gap: 4px; }
-  .chat-to button {
-    flex: 1 1 auto; padding: 4px 7px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 0.66rem; font-weight: 600;
-    color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border);
-  }
-  .chat-to button.on { color: #fff; background: rgba(var(--accent-rgb), 0.36); border-color: rgba(var(--accent2-rgb), 0.7); }
-  .chat-to button:focus-visible, .hud-seat:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .hud-seat:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
   .chat-msg.dm { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); }
   .say b { display: block; font-size: 0.68rem; color: #6d28d9; }
   .say.dm { background: #fde68a; }
@@ -1477,7 +1472,6 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
     <button type="button" class="icon-btn" id="closeChatBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
   </div>
   <div id="chatList" class="chat-list"></div>
-  <div class="chat-to" id="chatTo"></div>
   <div class="chat-quick" id="chatQuick">
     <button type="button" class="q-emoji" data-qe="👋">👋</button>
     <button type="button" class="q-emoji" data-qe="🔥">🔥</button>
@@ -1486,6 +1480,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
     <button type="button" class="q-emoji" data-qe="🍀">🍀</button>
     <button type="button" class="q-emoji" data-qe="👑">👑</button>
   </div>
+  <div class="chat-to" hidden><label for="chatTo">Kime:</label><select id="chatTo"></select></div>
   <div id="chatForm" style="display:flex;gap:6px;">
     <input id="chatInput" class="input" autocomplete="off" enterkeyhint="send" placeholder="Mesaj yaz..." maxlength="140" style="padding:7px 10px;font-size:0.78rem;">
     <button type="button" id="chatSend" class="btn btn-primary btn-sm" aria-label="Gönder">➤</button>
@@ -1534,7 +1529,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
       <div class="rack-tools-group">
         <button type="button" class="btn btn-sm btn-mint" id="open101Btn" hidden>🏆 El Aç</button>
         <button type="button" class="btn btn-sm btn-sky" id="openPairsBtn" hidden>👯 Çift Aç</button>
-        <button type="button" class="btn btn-sm btn-gold" id="stealOkeyBtn" hidden>🔄 Okey Çal</button>
+        <button type="button" class="btn btn-sm btn-gold" id="stealOkeyBtn" hidden>🔄 Okeyi Al</button>
         <button type="button" class="btn btn-sm btn-mint" id="layoffBtn" hidden>➕ İşle</button>
         <button type="button" class="btn btn-sm btn-danger" id="returnLeftBtn" hidden>↩️ Geri Bırak (+101)</button>
         <button type="button" class="btn btn-sm btn-danger" id="discardBtn" disabled>↗️ Taş At</button>
@@ -1584,7 +1579,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
   <div class="modal-box liquid-glass mk-box" role="dialog" aria-label="Market">
     <div class="pop-head">
       <h3 style="font-size:1.1rem;">Market</h3>
-      <span class="tok" style="margin-left:auto;margin-right:10px;font-size:0.95rem;"><i></i><span class="tok-count">0</span> okey token</span>
+      <span class="tok" style="margin-left:auto;margin-right:10px;font-size:0.95rem;"><i></i><span class="tok-count">0</span> FlixCoin</span>
       <button type="button" class="icon-btn" id="closeMarketBtn" aria-label="Kapat" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
     </div>
     <div class="pop-tabs" id="marketTabs" role="tablist">
@@ -1593,7 +1588,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
     </div>
         <p id="marketNote" class="mk-note"></p>
     <div class="mk-grid" id="marketGrid"></div>
-    <p class="mk-note" style="margin:12px 0 0;">Okey token kazanmak için çevrimiçi bir maçı kazan. Maç sonunda masada farklı internet bağlantılarından en az 3 gerçek oyuncu olmalı. 1 el 20, 3 el 60, 5 el 100 token verir.</p>
+    <p class="mk-note" style="margin:12px 0 0;">FlixCoin bütün oyunlarda ortak. Maç bitirince 10, kazanınca 25 coin alırsın; masada başka insan varsa iki katı. Her gün hediye coin de var.</p>
   </div>
 </div>
 
@@ -2280,21 +2275,25 @@ function tryLayoffOnMeld(tile, meld, gosterge) {
   return evaluateMeld([...meld.tiles, tile], gosterge);
 }
 
-function findStealableOkey(tile, tableMelds, gosterge) {
-  if (!tile || isRealOkey(tile, gosterge) || !Array.isArray(tableMelds)) return null;
+// Masadaki okeyin yerine geçtiği taş işlenirse okey oyuncuya döner. Çiftte okey, eşinin aynısı yerine geçer.
+function okeyFor(tile, m, gosterge) {
+  if (!tile || !m || isRealOkey(tile, gosterge)) return null;
   const e = effTile(tile, gosterge);
-  for (const m of tableMelds) {
-    if (m.kind === 'pair' || !m.okeyReps) continue;
-    for (const [okeyIdStr, rep] of Object.entries(m.okeyReps)) {
-      if (!rep) continue;
-      if (m.kind === 'run' && rep.c === e.c && rep.n === e.n) {
-        return { meldId: m.id, okeyTileId: Number(okeyIdStr) };
-      }
-      if (m.kind === 'set' && rep.n === e.n && Array.isArray(rep.missingCols) && rep.missingCols.includes(e.c)) {
-        return { meldId: m.id, okeyTileId: Number(okeyIdStr) };
-      }
-    }
+  if (m.kind === 'pair') {
+    const ok = m.tiles.filter(t => isRealOkey(t, gosterge)), rest = m.tiles.filter(t => !isRealOkey(t, gosterge));
+    if (ok.length !== 1 || rest.length !== 1) return null;
+    const r = effTile(rest[0], gosterge);
+    return r.c === e.c && r.n === e.n ? ok[0].id : null;
   }
+  for (const [k, rep] of Object.entries(m.okeyReps || {})) {
+    if (!rep || rep.n !== e.n) continue;
+    if (m.kind === 'run' ? rep.c === e.c : Array.isArray(rep.missingCols) && rep.missingCols.includes(e.c)) return Number(k);
+  }
+  return null;
+}
+function findStealableOkey(tile, tableMelds, gosterge) {
+  if (!Array.isArray(tableMelds)) return null;
+  for (const m of tableMelds) { const okeyTileId = okeyFor(tile, m, gosterge); if (okeyTileId !== null) return { meldId: m.id, okeyTileId }; }
   return null;
 }
 
@@ -5226,6 +5225,7 @@ function sanitizeStateFor(seatIdx) {
       empty: pl.empty,
       skin: pl.skin,
       n: pl.n,
+      vf: pl.bot ? '' : pl.vf || (idx === mySeat && window.FX ? FX.me().role : ''),
       av: pl.av,
       bot: pl.bot,
       drink: pl.drink || null,
@@ -5950,7 +5950,7 @@ const BOT_INTENTS = [
   ['durum', /kim kazan|kim onde|kac puan|puan durumu|ceza kac|durum ne/],
   ['kactas', /kac tas|tasin kac|elinde kac/],
   ['okeykimde', /okey (kim|sen|var)|okey var mi|okeyin var/],
-  ['hizli', /hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
+  ['hizli', /\bseri\b|hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
   ['iddia', /yenecegim|yenicem|yenerim|kazanacagim|kazanicam|bu el benim|hepinizi|sampiyon/],
   ['kotuel', /kotu el|el kotu|tas gelm|cop geldi|berbat el|sansim yok|sanssiz/],
   ['sans', /sansli|sansa bak|sansin/],
@@ -6108,8 +6108,6 @@ setInterval(() => {
 
 // ==================== OKEY TOKEN CÜZDANI VE MARKET ====================
 const WALLET_KEY = 'flix_okey101_wallet_v2';
-const MIN_REAL_IPS = 3;
-const rewardFor = rounds => rounds * 20;
 
 const TABLE_THEMES = {
   konak: { name: 'Konak', price: 80, note: 'Koyu yeşil çuha, ceviz masa, pirinç bordür.', felt: '#08261b', wood: '#5a3a24', pattern: 'konak', accent: '#3f7a5a', accent2: '#d9bd7c', bg: '#050a07' },
@@ -6136,12 +6134,13 @@ function loadWallet() {
     if (ownsItem('rack', w.skin)) wallet.skin = validSkin(w.skin);
   } catch (e) {}
 }
+if (window.addEventListener) addEventListener('flix', () => { const sync = () => { wallet.tokens = FX.me().coins; wallet.owned = FX.me().owned; if (!ownsItem('rack', wallet.skin)) wallet.skin = 'kayin'; renderWallet(); }; FX.on(() => { sync(); if ($('marketModal').classList.contains('open')) renderMarket(); }); sync(); }); // ortak FlixCoin
 function saveWallet() { try { localStorage.setItem(WALLET_KEY, JSON.stringify(wallet)); } catch (e) {} renderWallet(); }
 function ownsItem(kind, id) {
   const it = kind === 'rack' ? RACK_SKINS[id] : TABLE_THEMES[id];
   return !!it && (!it.price || wallet.owned.includes(kind + ':' + id));
 }
-function renderWallet() { document.querySelectorAll('.tok-count').forEach(e => { e.textContent = wallet.tokens; }); }
+function renderWallet() { if (window.FX) { wallet.tokens = FX.me().coins; wallet.owned = [...FX.me().owned]; } document.querySelectorAll('.tok-count').forEach(e => { e.textContent = wallet.tokens; }); }
 
 function setMySkin(id) {
   wallet.skin = validSkin(id);
@@ -6163,11 +6162,9 @@ function marketAction(kind, id) {
   const it = (kind === 'rack' ? RACK_SKINS : TABLE_THEMES)[id];
   if (!it) return;
   if (!ownsItem(kind, id)) {
-    if (wallet.tokens < it.price) return;
-    wallet.tokens -= it.price;
-    wallet.owned.push(kind + ':' + id);
-    showToast(`${it.name} artık senin.`);
-    SFX.openMeld();
+    if (!window.FX || wallet.tokens < it.price) return;
+    FX.buy(kind + ':' + id, it.price).then(() => { showToast(`${it.name} artık senin.`); SFX.openMeld(); marketAction(kind, id); }, e => showToast(e.message));
+    return;
   } else SFX.pick();
   if (kind === 'rack') setMySkin(id);
   else { saveWallet(); applyTableTheme(id); }
@@ -6252,7 +6249,7 @@ function renderMarket() {
     const it = all[id], own = ownsItem(marketTab, id);
     const on = marketTab === 'rack' ? wallet.skin === id : tableStyle.pattern === all[id].pattern && tableStyle.felt === all[id].felt;
     const short = it.price - wallet.tokens;
-    const label = on ? 'Kullanılıyor' : own ? 'Kullan' : short > 0 ? `${short} token eksik` : 'Satın al';
+    const label = on ? 'Kullanılıyor' : own ? 'Kullan' : short > 0 ? `${short} coin eksik` : 'Satın al';
     return `<div class="mk-item${on ? ' on' : ''}">
       <canvas width="${marketTab === 'rack' ? 520 : 440}" height="${marketTab === 'rack' ? 300 : 360}" data-thumb="${id}" role="img" aria-label="${it.name} görünümü"></canvas>
       <div class="mk-row"><b>${it.name}</b>${own ? '' : `<span class="tok"><i></i>${it.price}</span>`}</div>
@@ -6264,43 +6261,16 @@ function renderMarket() {
 }
 function openMarket() { endTry(false); closePopovers(); renderMarket(); openModal('marketModal'); }
 
-// Oyuncunun dış IP'si, bağlantı kurulurken karşı tarafın bildirdiği adaylardan okunur (yalnızca oda sahibinde kalır)
-function publicIpFromSdp(sdp) {
-  let v6 = null;
-  for (const m of String(sdp || '').matchAll(/a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/g)) {
-    const ip = m[1].toLowerCase(), typ = m[2];
-    if (typ === 'relay' || ip.endsWith('.local')) continue;
-    if (/^\d+(\.\d+){3}$/.test(ip)) {
-      const [a, b] = ip.split('.').map(Number);
-      const priv = a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128);
-      if (!priv) return ip;
-    } else if (/^[23][0-9a-f]{3}:/.test(ip) && !v6) v6 = ip.split(':').slice(0, 4).join(':'); // aynı ev ağı = aynı /64
-  }
-  return v6;
-}
-function seatIp(pid) {
-  const pcs = conns.map(e => ({ pid: e.pid, pc: e.c && e.c.peerConnection }));
-  if (pid === mySeat) {
-    for (const { pc } of pcs) { const ip = pc && pc.localDescription && publicIpFromSdp(pc.localDescription.sdp); if (ip) return ip; }
-    return null;
-  }
-  const hit = pcs.find(x => x.pid === pid);
-  return hit && hit.pc && hit.pc.remoteDescription ? publicIpFromSdp(hit.pc.remoteDescription.sdp) : null;
-}
-// Ödül: çevrimiçi maçı kazanan gerçek oyuncu, masada en az 3 farklı IP'den gerçek oyuncu varsa
 function matchReward(matchWinner) {
-  if (mode !== 'online' || !host || matchWinner === null) return null;
+  if (matchWinner === null) return null;
   const humans = [0, 1, 2, 3].filter(i => S.p[i] && !S.p[i].bot && !S.p[i].empty);
-  const ips = new Set(humans.map(seatIp).filter(Boolean));
-  const winners = humans.filter(i => matchWinner === 'team0' ? i % 2 === 0 : matchWinner === 'team1' ? i % 2 === 1 : i === matchWinner);
-  return { id: S.matchId, ok: ips.size >= MIN_REAL_IPS, ips: ips.size, amount: rewardFor(S.totalRounds), winners };
+  return { id: S.matchId, humans: humans.length, winners: humans.filter(i => matchWinner === 'team0' ? i % 2 === 0 : matchWinner === 'team1' ? i % 2 === 1 : i === matchWinner) };
 }
-function claimReward() {
-  const r = S && S.roundOver && S.roundOver.reward;
-  if (!r || !r.ok || mode !== 'online' || mySeat < 0 || !r.id || !r.winners.includes(mySeat) || wallet.claimed.includes(r.id)) return;
-  wallet.claimed.push(r.id);
-  wallet.tokens += Math.max(0, Math.min(100, Math.floor(Number(r.amount) || 0)));
-  saveWallet();
+function claimReward() { // maç bitince FlixCoin
+  const r = S && S.roundOver && S.roundOver.reward, seat = mode === 'online' ? mySeat : me;
+  if (!r || !r.id || seat < 0 || wallet.claimed.includes(r.id)) return;
+  wallet.claimed.push(r.id); saveWallet();
+  if (window.FX) FX.result('okey', { win: r.winners.includes(seat), humans: r.humans });
 }
 const newMatchId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -6620,6 +6590,7 @@ function performAction(pid, action, payload) {
     const meld = S.tableMelds.find(m => m.id === Number(meldId));
     if (idx === -1 || !meld) return;
     const tile = pl.hand[idx];
+    if (okeyFor(tile, meld, S.gosterge) !== null) return performAction(pid, 'stealOkey', { tileId: tile.id, meldId: meld.id }); // okeyin yerine konan taş: okey geri alınır
     const nextEv = tryLayoffOnMeld(tile, meld, S.gosterge);
     if (!nextEv) {
       if (pid === me) showToast('Bu taş seçilen pere işlenemiyor.');
@@ -6636,11 +6607,11 @@ function performAction(pid, action, payload) {
 
   // 7. Steal Real Okey from a table meld
   if (action === 'stealOkey' && S.phase === 'discard' && pl.opened) {
-    const tid = Number(payload);
+    const one = payload && typeof payload === 'object', tid = Number(one ? payload.tileId : payload);
     const idx = pl.hand.findIndex(t => t.id === tid);
     if (idx === -1) return;
     const tile = pl.hand[idx];
-    const hit = findStealableOkey(tile, S.tableMelds, S.gosterge);
+    const hit = findStealableOkey(tile, one ? S.tableMelds.filter(m => m.id === Number(payload.meldId)) : S.tableMelds, S.gosterge);
     if (!hit) return;
     const meld = S.tableMelds.find(m => m.id === hit.meldId);
     const wIdx = meld.tiles.findIndex(t => t.id === hit.okeyTileId);
@@ -6648,8 +6619,11 @@ function performAction(pid, action, payload) {
     const stolenOkey = meld.tiles[wIdx];
     meld.tiles[wIdx] = tile;
     delete meld.okeyReps[hit.okeyTileId];
+    const re = meld.kind === 'pair' ? null : evaluateMeld(meld.tiles, S.gosterge);
+    if (re) { meld.tiles = re.tiles; meld.points = re.points; meld.okeyReps = re.okeyReps; }
+    if (S.tookLeftTileId === tid) S.tookLeftTileId = null;
     pl.hand.splice(idx, 1, stolenOkey);
-    broadcast({ sfx: 'openMeld', toast: `🔄 ${pl.n} masadan OKEY çaldı!` });
+    broadcast({ sfx: 'openMeld', toast: `🔄 ${pl.n} taşını koydu, okeyi aldı!` });
     return;
   }
 
@@ -6749,6 +6723,8 @@ function scheduleBot() {
         performAction(pid, 'openMelds', scan.melds.map(m => m.tiles.map(t => t.id)));
         return;
       }
+      const swap = bp.hand.find(t => findStealableOkey(t, S.tableMelds, S.gosterge));
+      if (swap) { performAction(pid, 'stealOkey', swap.id); return; }
       for (const t of bp.hand) {
         if (isRealOkey(t, S.gosterge)) continue;
         const mHit = S.tableMelds.find(m => !!tryLayoffOnMeld(t, m, S.gosterge));
@@ -6800,7 +6776,7 @@ function renderSeatHUD(elId, seatIdx) {
   el.innerHTML = `
     <span class="p-av">${esc(pl.av || AVATARS[seatIdx % 4])}</span>
     <div class="p-info">
-      <span class="p-name">${esc(pl.n)}${partnerMark}</span>${pl.bot ? '<i class="bot-tag">bot</i>' : ''}
+      <span class="p-name">${esc(pl.n)}${window.FX && !pl.bot ? FX.tick(pl.vf) : ''}${partnerMark}</span>${pl.bot ? '<i class="bot-tag">bot</i>' : ''}
       <span class="p-sub">${pl.score + (pl.roundPenalty || 0)} Ceza${S.started ? ` · ${cnt} taş` : ''}</span>
     </div>
     ${teamBadge}
@@ -7067,13 +7043,6 @@ function renderResultModal() {
       </span>
     </div>`).join('');
 
-  const rw = r.reward;
-  if (rw) {
-    const got = rw.winners.map(i => esc(S.p[i].n)).join(' ve ');
-    $('resScores').innerHTML += `<p style="font-size:0.78rem;color:${rw.ok && got ? '#fcd34d' : 'var(--muted)'};margin-top:6px;">${
-      !rw.ok ? `Okey token yok: masada farklı bağlantıdan ${rw.ips} gerçek oyuncu sayıldı, en az ${MIN_REAL_IPS} gerekiyor.`
-      : got ? `${got} ${rw.amount} okey token kazandı.` : 'Maçı bot kazandı, okey token verilmedi.'}</p>`;
-  }
 
   if (wallet.lastCash) $('resScores').innerHTML += `<p style="font-size:0.76rem;color:var(--muted);">Çay parası: +${wallet.lastCash} ₺</p>`;
 
@@ -7375,7 +7344,7 @@ function attemptLayoffSelected(preferMeldId = null) {
     selectedTileId = null;
     return;
   }
-  const match = S.tableMelds.find(m => !!tryLayoffOnMeld(tile, m, S.gosterge));
+  const match = S.tableMelds.find(m => okeyFor(tile, m, S.gosterge) !== null) || S.tableMelds.find(m => !!tryLayoffOnMeld(tile, m, S.gosterge));
   if (match) {
     sendAction('layoff', { tileId: tile.id, meldId: match.id });
     selectedTileId = null;
@@ -7441,10 +7410,11 @@ function renderChatTo() {
   if (chatTo !== null && (!S.started || chatTo === me || !seatExists(chatTo))) chatTo = null;
   const opts = [null];
   if (S.started) for (let r = 1; r < 4; r++) if (seatExists((me + r) % 4)) opts.push((me + r) % 4);
-  const html = opts.map(i => `<button type="button" data-to="${i === null ? '' : i}" class="${i === chatTo ? 'on' : ''}" aria-pressed="${i === chatTo}">${i === null ? 'Herkes' : '🔒 ' + esc(S.p[i].n)}</button>`).join('');
+  const html = opts.map(i => `<option value="${i === null ? '' : i}" ${i === chatTo ? 'selected' : ''}>${i === null ? 'Herkese' : '🔒 ' + esc(S.p[i].n)}</option>`).join('');
   const box = $('chatTo');
   if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
-  $('chatInput').placeholder = chatTo === null ? 'Mesaj yaz...' : `${S.p[chatTo].n} için özel mesaj`;
+  box.parentElement.hidden = opts.length < 2;
+  $('chatInput').placeholder = chatTo === null ? 'Mesaj yaz...' : `${S.p[chatTo].n} için özel mesaj...`;
 }
 function renderChat() {
   const list = $('chatList');
@@ -7452,12 +7422,12 @@ function renderChat() {
   renderChatTo();
   const msgs = (S.chat || []).filter(m => canSeeMsg(m, me));
   if (!msgs.length) {
-    list.innerHTML = `<div style="margin:auto;font-size:0.74rem;color:var(--muted);text-align:center;">Masadakilere yaz. Özel mesaj için aşağıdan bir oyuncu seç.</div>`;
+    list.innerHTML = `<div style="margin:auto;font-size:0.74rem;color:var(--muted);text-align:center;">Masadakilerle buradan konuşabilirsin 👋</div>`;
     return;
   }
   list.innerHTML = msgs.map(m => {
     const dm = m.to !== undefined;
-    const who = !dm ? esc(m.n) : m.pid === me ? `🔒 ${esc(S.p[m.to] ? S.p[m.to].n : '')} için` : `🔒 ${esc(m.n)} (özel)`;
+    const who = esc(m.n) + (window.FX ? FX.tick(m.vf) : '') + (dm ? ` <i class="dm">🔒 ${m.pid === me ? esc(S.p[m.to] ? S.p[m.to].n : '') + ' için özel' : 'sana özel'}</i>` : '');
     return `<div class="chat-msg${m.pid === me ? ' mine' : ''}${dm ? ' dm' : ''}">
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.63rem;color:var(--accent2);font-weight:700;margin-bottom:2px;">
         <span>${who}</span><span style="color:var(--muted);font-weight:500;">${esc(m.ts)}</span>
@@ -7551,7 +7521,7 @@ function receiveChat(msg) {
 
 // Oda sahibi / yapay zeka modu: mesajı kaydet ve yalnızca görebilecek kişilere yolla
 function postChat(pid, text, to) {
-  const msg = { pid, n: S.p[pid]?.n || 'Oyuncu', t: text, ts: fmtTime() };
+  const msg = { pid, n: S.p[pid]?.n || 'Oyuncu', t: text, ts: fmtTime(), vf: S.p[pid] && !S.p[pid].bot ? S.p[pid].vf || (pid === me && window.FX ? FX.me().role : '') : '' };
   if (to !== undefined && to !== null) {
     if (!S.started || !Number.isInteger(to) || to === pid || !seatExists(to)) return;
     msg.to = to;
@@ -7712,6 +7682,7 @@ function hostSit(entry, i) {
   if (old >= 0) S.p[old] = emptySeat();
   S.p[i] = newPlayer(name, i, false);
   S.p[i].skin = entry ? entry.skin : wallet.skin;
+  if (entry && entry.vf) S.p[i].vf = entry.vf;
   if (entry) entry.pid = i;
   else { mySeat = me = i; }
   broadcast({ sfx: 'clack', toast: `${name} masaya oturdu!` });
@@ -7801,6 +7772,8 @@ function createOnlineRoom() {
         } else if (joined && d.skin !== undefined) {
           entry.skin = validSkin(d.skin);
           if (pid >= 0) { S.p[pid].skin = entry.skin; sendStateToAll(); renderAll(); }
+        } else if (joined && typeof d.pf === 'string') {
+          if (window.FX && !entry.pfd) { entry.pfd = 1; FX.verify(d.pf, roomCode).then(r => { if (!r || !S) return; entry.vf = r.role; entry.name = r.name; const p = S.p[entry.pid]; if (p && !p.bot) { p.vf = r.role; p.n = r.name; } broadcast(); }); }
         } else if (joined && d.sit !== undefined) {
           hostSit(entry, Number(d.sit));
         } else if (pid >= 0 && d.chat !== undefined) {
@@ -7853,6 +7826,7 @@ function joinOnlineRoom() {
       conn.on('open', () => {
         $('lobbyMsg').textContent = '';
         conn.send({ join: $('playerName').value || 'Oyuncu', skin: wallet.skin });
+        if (window.FX) FX.proof(roomCode).then(pf => pf && conn && conn.open && conn.send({ pf }));
       });
       conn.on('data', d => {
         if (!d) return;
@@ -8028,10 +8002,7 @@ function bindEvents() {
     SFX.tap();
   };
   $('closeChatBtn').onclick = () => setChatOpen(false);
-  $('chatTo').onclick = e => {
-    const b = e.target.closest('button');
-    if (b) { setChatTo(b.dataset.to === '' ? null : Number(b.dataset.to)); $('chatInput').focus(); }
-  };
+  $('chatTo').onchange = () => { const v = $('chatTo').value; setChatTo(v === '' ? null : Number(v)); $('chatInput').focus(); };
   ['hudSeatRight', 'hudSeatTop', 'hudSeatLeft'].forEach((id, k) => {
     $(id).title = 'Özel mesaj gönder';
     $(id).onclick = () => openDm((me + k + 1) % 4);
@@ -8098,7 +8069,7 @@ function bindEvents() {
   $('cafeBtn').onclick = toggleCafe;
   $('cafeMenu').onclick = e => { const b = e.target.closest('[data-order]'); if (b) orderDrink(b.dataset.order, b.dataset.kind); };
   $('cafeBack').onclick = closeCafe;
-  $('marketBtn').onclick = $('lobbyMarketBtn').onclick = openMarket;
+$('lobbyMarketBtn').onclick = openMarket;
   $('tryBack').onclick = openMarket;
   $('closeMarketBtn').onclick = () => closeModal('marketModal');
   $('marketTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { marketTab = b.dataset.tab; renderMarket(); SFX.tap(); } };
@@ -8166,5 +8137,6 @@ window.onload = function () {
   animate();
 };
 </script>
+<script src="flix.js"></script>
 </body>
 </html>
