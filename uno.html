@@ -1145,10 +1145,9 @@
   #avGrid button { animation: popIn 0.4s var(--pop) backwards; } #avGrid button:nth-child(3n+2) { animation-delay: 0.03s; } #avGrid button:nth-child(3n) { animation-delay: 0.06s; }
   @keyframes popIn { from { opacity: 0; transform: scale(0.4); } }
   /* pencereler */
-  .modal-bg { background: rgba(5, 3, 10, 0.66); backdrop-filter: none; -webkit-backdrop-filter: none; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s; }
-  .modal-bg.open { visibility: visible; transition: opacity 0.28s ease, visibility 0s; }
+  .modal-bg { opacity: 1; background: rgba(5, 3, 10, 0); backdrop-filter: none; -webkit-backdrop-filter: none; visibility: hidden; transition: background-color 0.2s ease, visibility 0.2s; }
+  .modal-bg.open { background: rgba(5, 3, 10, 0.42); visibility: visible; transition: background-color 0.28s ease, visibility 0s; }
   .modal-box { transform: translate(var(--mx, 0px), var(--my, 24px)) scale(0.7); opacity: 0; transition: transform 0.22s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.18s ease-in; }
-  .modal-box.liquid-glass { background: rgba(var(--bg-rgb), 0.96); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .modal-bg.open .modal-box { transform: none; opacity: 1; transition: transform 0.6s var(--spring), opacity 0.2s ease; }
   .modal-bg.opening .modal-pad > * { animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .modal-bg.opening .modal-pad > :nth-child(1) { animation-delay: 0.05s; } .modal-bg.opening .modal-pad > :nth-child(2) { animation-delay: 0.1s; } .modal-bg.opening .modal-pad > :nth-child(3) { animation-delay: 0.15s; } .modal-bg.opening .modal-pad > :nth-child(n+4) { animation-delay: 0.2s; }
@@ -1170,6 +1169,17 @@
   .unread-badge:not([hidden]) { animation: popIn 0.45s var(--pop); }
   @media (max-width: 900px) { #side { transition: transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4), visibility 0.26s; } #side.open { transition: transform 0.55s var(--spring), visibility 0s; } }
   @media (min-width: 901px) { body.drawer #side { transition: transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4), visibility 0.26s; } body.drawer #side.open { transition: transform 0.55s var(--spring), visibility 0s; } }
+  /* sıvı cam: açılan bütün pencereler */
+  .modal-box.liquid-glass, #weatherPopover, #themePopover, #soundPopover {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 32%, rgba(var(--accent-rgb), 0.1) 100%), rgba(var(--bg-rgb), 0.6);
+    backdrop-filter: blur(26px) saturate(180%) brightness(0.8); -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.8); border: 1px solid transparent;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px -20px rgba(var(--accent2-rgb), 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 0 26px rgba(255, 255, 255, 0.045), inset 0 -14px 30px -18px rgba(var(--accent2-rgb), 0.5); }
+  .modal-box { position: relative; display: flex; flex-direction: column; overflow: hidden; } .modal-pad { min-height: 0; overflow-y: auto; } .modal-pad > * { flex-shrink: 0; }
+  /* ışığı kıran ince kenar */
+  .modal-box::before, #weatherPopover::before, #themePopover::before, #soundPopover::before { content: ''; position: absolute; inset: 0; z-index: 5; padding: 1.3px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(140deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.1) 26%, rgba(var(--accent2-rgb), 0.16) 62%, rgba(var(--accent2-rgb), 0.75)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .set-foot { background: rgba(255, 255, 255, 0.03); border-top-color: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .modal-box.liquid-glass, #weatherPopover, #themePopover, #soundPopover { background: rgba(var(--bg-rgb), 0.96); } }
   .ucard { background: #fff; }
   .ucard svg text { user-select: none; }
   .hand .ucard.no { filter: brightness(0.62) saturate(0.7); }
@@ -1318,6 +1328,12 @@
   #uTbl[hidden] { display: block !important; visibility: hidden; opacity: 0; transform: scale(0.7); transition: opacity 0.14s, transform 0.16s ease-in, visibility 0.16s; }
   #uTbl button { transition: transform 0.4s var(--pop), box-shadow 0.2s; } #uTbl button:hover { transform: scale(1.15); }
   .u-empty.add { transition: transform 0.45s var(--spring); } .u-empty.add:active { transform: scale(0.9); transition-duration: 0.09s; }
+  /* Cam pencere içi */
+  #setBody .cinfo { background: linear-gradient(rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.18)), rgb(var(--bg-rgb)); border-color: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+  #setBody .field-label { color: #cbd5e1; }
+  #setBody .ctile { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); color: #cbd5e1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+  #setBody .ctile.on { background: rgba(var(--accent-rgb), 0.3); border-color: rgba(var(--accent2-rgb), 0.75); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+  #uTbl { background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 45%), rgba(var(--bg-rgb), 0.62); backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); border-color: rgba(255, 255, 255, 0.22); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); }
 </style>
 </head>
 <body>
@@ -1499,7 +1515,7 @@
 <p>• <b>⊘ Pas</b>: sıradaki oynayamaz. <b>⇄ Yön</b>: dönüş yönü değişir (iki kişide pas gibi çalışır). <b>+2</b>: sıradaki iki kart çeker ve oynayamaz.</p>
 <p>• <b>Renk kartı</b> ve <b>+4</b> jokerdir: sıran gelince elinde ne olursa olsun atarsın, yeni rengi sen seçersin.</p>
 <p>• <b>Üst üste atma</b> açıksa sana gelen cezayı, aynı büyüklükte ya da daha büyük bir ceza kartıyla sonrakine aktarırsın.</p>
-<p>• <b>Özel kartlar:</b> Oda kuran, <b>Kart Ayarları</b> sekmesinden hangi kartların destede olacağını seçer. Her kartın ne yaptığı orada yazar.</p>
+<p>• <b>Özel kartlar:</b> Oda kuran, <b>Kart Ayarları</b> penceresinden hangi kartların destede olacağını seçer. Her kartın ne yaptığı orada yazar.</p>
 <p>• Tek kartın kalınca <b>TEK!</b> düğmesine bas. Basmadan son kartı atmaya kalkarsan kart eline döner, <b>2 ceza kartı</b> çekersin ve sıran geçer. Rakipler de seni <b>Yakala!</b> ile yakalayabilir.</p>
 <p>• Kartını ilk bitiren kazanır.</p>
 </div><button type="button" class="btn" data-close="rulesModal">Tamam</button></div></div></div>
