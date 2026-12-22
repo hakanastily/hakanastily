@@ -836,6 +836,7 @@
     border-color: rgba(var(--accent2-rgb), 0.45);
   }
   .q-emoji:active { transform: scale(0.94); }
+  .chat-msg.priv { border-style: dashed; border-color: rgba(252, 211, 77, 0.55); background: rgba(252, 211, 77, 0.1); } .dm { margin-left: 6px; font-style: normal; font-size: 0.9em; color: #fde68a; }
   .chat-form {
     display: flex;
     gap: 6px;
@@ -993,7 +994,6 @@
 
   .chat-to { display: flex; align-items: center; gap: 7px; font-size: 0.72rem; color: var(--muted); }
   .chat-to select { flex: 1; min-width: 0; padding: 6px 9px; border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(var(--bg-rgb), 0.85); color: var(--text); font: inherit; font-weight: 600; }
-  .chat-to select.on { border-color: #fcd34d; color: #fde68a; }
   .chat-msg.priv { background: rgba(252, 211, 77, 0.1); border-color: rgba(252, 211, 77, 0.35); }
   .chat-author .dm { font-style: normal; font-weight: 600; font-size: 0.66rem; color: #fde68a; margin-left: 6px; }
   .room-card { min-height: 0; } .room-card.wide { max-width: 760px; }
@@ -3131,12 +3131,13 @@ function commit() {
   receive(JSON.parse(JSON.stringify(v)), mode === 'local' && S.started ? GAME.localPid(S) : 0);
   scheduleBots();
 }
+const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().me().role : '') : p.vf || ''; }; // siyah beyaz üye tiki
 function viewFor(pid) {
   return {
     gid: S.gid, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map(p => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -3148,6 +3149,7 @@ function send(a, d) {
   else if (conn) post(conn, { a, d });
 }
 function doAct(pid, a, d) {
+  if (S && !S.started && S.p[pid] && GAME.lobbyAct) return GAME.lobbyAct(S, pid, a, d);
   if (!S || !S.started || S.over || !S.p[pid]) return;
   try { GAME.act(S, pid, a, d); } catch (e) { console.warn('hamle işlenemedi', a, e); }
 }
@@ -3277,6 +3279,7 @@ function hostHears(c, d) {
   if (!S || d.ping) return;
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
+  if (typeof d.pf === 'string') { if (FXO() && !c.pfd) { c.pfd = 1; FXO().verify(d.pf, code).then(r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -3311,7 +3314,7 @@ function seatGuest(c, d) {
   }
   c.pid = pid;
   conns = conns.filter(x => x.pid !== undefined && x !== c); conns.push(c);
-  post(c, { hist: chatLog.filter(m => m.to === undefined).slice(-40), code });
+  post(c, { hist: chatLog.filter(m => m.to === undefined && !m.ch).slice(-40), code });
   if (GAME.syncStream) { const x = GAME.syncStream(S, pid); if (x) post(c, { x }); }
   sysChat(`${S.p[pid].n} ${back ? 'geri döndü' : 'katıldı'}`, 'good');
   if (S.started) say(`${S.p[pid].n} masaya oturdu.`, 'good');
@@ -3360,7 +3363,7 @@ function joinRoom(target, retry = false) {
   p.on('open', () => {
     if (p !== peer) return;
     const c = conn = p.connect(PEER_PREFIX + code, { reliable: true });
-    c.on('open', () => post(c, { join: name, av: myAv, cid }));
+    c.on('open', () => { post(c, { join: name, av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf })); });
     c.on('data', d => {
       if (p !== peer || !d) return;
       lastHeard = Date.now();
@@ -3406,6 +3409,7 @@ function receive(v, pid) {
     ghost($('lobbyView'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px) scale(1.07)' }], { duration: 260, z: 3 }); enterT = performance.now();
     $('lobbyView').hidden = true; $('gameView').hidden = false; $('chatBtn').hidden = false;
     $('navBack').textContent = '← Menü';
+    scrollTo(0, 0);
     drawChat();
   }
   const table = !V.started && GAME.tableRoom;
@@ -3438,7 +3442,7 @@ function receive(v, pid) {
   $('logPane').innerHTML = V.log.map(l => `<div class="log-line ${l.tone}">${esc(l.t)}</div>`).join('') || '<div class="chat-empty">Henüz bir şey olmadı.</div>';
   drawChatTo();
   paintTimers();
-  if (V.over && shownOver !== V.gid) { shownOver = V.gid; const g = V.gid; setTimeout(() => { if (V && V.gid === g && V.over) showOver(); }, 900 * SPEED); }
+  if (V.over && shownOver !== V.gid) { shownOver = V.gid; const g = V.gid; if (FXO() && mode !== 'local') FXO().result(GAME.id, { win: (V.over.win || []).includes(me), humans: V.p.filter(p => !p.bot && !p.away).length }); setTimeout(() => { if (V && V.gid === g && V.over) showOver(); }, 900 * SPEED); }
 }
 function drawRoom() {
   const seats = [];
@@ -3518,7 +3522,7 @@ function showOver() {
   const won = mode !== 'local' && (o.win || []).includes(me);
   $('overBox').innerHTML = `<div style="font-size:2.4rem;text-align:center;">${won || mode === 'local' ? '👑' : '🏁'}</div><h2>${esc(o.title)}</h2>${o.sub ? `<p class="rules" style="text-align:center;">${esc(o.sub)}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:5px;">${(o.rows || []).map((r, i) => `<div class="rank-row ${r.pid === me && mode !== 'local' ? 'on' : ''}"><b>${i + 1}.</b><span class="nm">${esc(r.n)}</span><b>${esc(r.t)}</b></div>`).join('')}</div>
-    <div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
+    ${GAME.overHTML ? GAME.overHTML(o) : ''}<div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
   openModal('overModal');
   if (won || mode === 'local') { SFX.win(); confetti(); } else SFX.good();
 }
@@ -3538,7 +3542,7 @@ function seatHTML(pid, { sub = '', badge = '', on = false, cls = '' } = {}) {
   const p = V.p[pid];
   return `<div class="seat ${on ? 'on' : ''} ${p.away ? 'away' : ''} ${cls}" data-seat="${pid}">
     <div class="face">${p.av}${on && V.sec ? '<svg class="ring" viewBox="0 0 44 44"><circle data-ring cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100 100"/></svg>' : ''}${badge !== '' ? `<span class="badge">${badge}</span>` : ''}</div>
-    <div class="who"><span>${esc(p.n)}</span>${p.bot ? '<span class="bot-tag">bot</span>' : ''}</div>${sub !== '' ? `<div class="sub">${sub}</div>` : ''}</div>`;
+    <div class="who"><span>${esc(p.n)}</span>${FXO() ? FXO().tick(p.vf) : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</div>${sub !== '' ? `<div class="sub">${sub}</div>` : ''}</div>`;
 }
 let lastTick = -1;
 function paintTimers() {
@@ -3630,7 +3634,7 @@ function confetti() {
 function pushChat(m) { chatLog.push(m); if (chatLog.length > 80) chatLog.shift(); }
 function postChat(pid, text, to) { // yalnız kuran kişide; to verilirse özel mesajdır, sadece iki tarafa gider
   if (!S || !S.p[pid] || !text) return;
-  const m = { pid, n: S.p[pid].n, t: text, at: Date.now() };
+  const m = { pid, n: S.p[pid].n, t: text, at: Date.now(), vf: vfOf(pid) };
   if (to !== undefined) {
     if (!S.p[to] || to === pid) return;
     m.to = to; m.toN = S.p[to].n;
@@ -3647,7 +3651,7 @@ function sysChat(t, tone = '', only) {
 }
 function userChat(pid, text, to) {
   if (!text) return;
-  if (GAME.onChat && S.started && !S.over && GAME.onChat(S, pid, text)) return;
+  if (GAME.onChat && S.started && !S.over && GAME.onChat(S, pid, text, to)) return;
   postChat(pid, text, to);
   botsHear(pid, text, to);
 }
@@ -3658,7 +3662,7 @@ function receiveChat(m) {
   if (m.pid !== me || mode === 'local') SFX.chat();
   const hidden = innerWidth <= 900 || GAME.drawer ? !$('side').classList.contains('open') || feed !== 'chat' : feed !== 'chat';
   if (hidden && m.pid !== me && !(GAME.chatAlways && innerWidth <= 900)) { unread++; paintUnread(); }
-  bubble(m.pid, m.t, m.to !== undefined);
+  bubble(m.pid, m.t, m.to !== undefined || m.ch);
 }
 function paintUnread() { ['unread1', 'unread2'].forEach(id => { $(id).hidden = !unread; $(id).textContent = unread > 9 ? '9+' : unread; }); }
 const PCOL = ['#c4b5fd', '#7dd3fc', '#fcd34d', '#f9a8d4', '#86efac', '#fdba74', '#5eead4', '#fca5a5', '#a5b4fc', '#d9f99d'];
@@ -3666,7 +3670,7 @@ function drawChat(pop) {
   const l = $('chatList');
   if (!chatLog.length) { l.innerHTML = '<div class="chat-empty">Masadakilerle buradan konuşabilirsin 👋</div>'; return; }
   l.innerHTML = chatLog.map((m, i) => m.sys ? `<div class="chat-sys ${m.tone}">${esc(m.t)}</div>`
-    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${esc(m.n)}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
+    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined || m.ch ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${esc(m.n)}${FXO() ? FXO().tick(m.vf) : ''}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : m.ch ? `<i class="dm">${esc(m.ch)}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
   l.scrollTop = l.scrollHeight;
 }
 function sendChat(text) {
@@ -3720,7 +3724,7 @@ function pills(k, label, vals, cur) {
   return `<div><span class="field-label">${label}</span><div class="opt-row ${vals.length > 4 ? 'wrap' : ''}">${vals.map(([v, t]) => `<button type="button" class="timer-pill ${v === cur ? 'active' : ''}" data-opt="${k}" data-v='${esc(JSON.stringify(v))}' aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
 }
 function drawLobby() {
-  if (GAME.roomOnly) { mode = 'online'; $('modeSeg').hidden = true; $('optBox').hidden = !GAME.lobbyHTML; if (GAME.lobbyHTML) morph($('optBox'), GAME.lobbyHTML()); ['bot', 'local'].forEach(m => $('panel-' + m).classList.remove('active')); $('panel-online').classList.add('active'); $('createBtn').textContent = GAME.lobbyGo ? GAME.lobbyGo() : 'Oda Kur'; return; }
+  if (GAME.roomOnly) { mode = 'online'; $('modeSeg').hidden = true; $('optBox').hidden = !GAME.lobbyHTML; if (GAME.lobbyHTML) morph($('optBox'), GAME.lobbyHTML()); const loc = !!(GAME.isLocal && GAME.isLocal()); $('panel-bot').classList.remove('active'); $('panel-local').classList.toggle('active', loc); $('panel-online').classList.toggle('active', !loc); if (loc) localBoxes(); $('createBtn').textContent = GAME.lobbyGo ? GAME.lobbyGo() : 'Oda Kur'; return; }
   const tabs = [['bot', GAME.botTab || 'Botlara Karşı'], ['online', 'Çevrimiçi'], ...(GAME.local ? [['local', 'Aynı Cihazda']] : [])];
   if (!tabs.some(t => t[0] === mode)) mode = 'bot';
   $('modeSeg').className = 'seg-control' + (tabs.length === 3 ? ' n3' : '');
@@ -3731,7 +3735,10 @@ function drawLobby() {
   h += ALL_OPTS().map(o => pills(o.k, o.label, o.vals, lobbyOpts[o.k])).join('');
   $('optBox').innerHTML = h;
   ['bot', 'online', 'local'].forEach(m => $('panel-' + m).classList.toggle('active', m === mode));
-  if (mode === 'local') {
+  if (mode === 'local') localBoxes();
+}
+function localBoxes() {
+  {
     const old = [...$('localNames').querySelectorAll('input')].map(x => x.value);
     $('localNames').innerHTML = Array.from({ length: localN }, (_, i) => `<input class="input" maxlength="14" aria-label="${i + 1}. oyuncu" value="${esc(old[i] || (i ? `Oyuncu ${i + 1}` : cleanName($('playerName').value)))}">`).join('');
   }
@@ -3782,7 +3789,7 @@ function drawer(f) {
   const side = $('side'); if (f === side.classList.contains('open')) return;
   const box = () => { const e = $('play').querySelector('.u-oval,#u3box,.tbl'); return e && e.getBoundingClientRect(); }, a = GAME.drawer && box();
   if (side.classList.toggle('open')) setFeed('chat');
-  if (!a || !V) return;
+  if (!a || !V) { if (GAME.drawer && V && (V.started || V.wait)) { V.ev = []; GAME.render(V, V); paintTimers(); } return; }
   if (drawerAn) drawerAn.cancel();
   if (V.started || V.wait) { V.ev = []; GAME.render(V, V); paintTimers(); }
   const b = box(), p = $('play').getBoundingClientRect(); if (!b || !b.width || (Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1)) return;
@@ -3912,7 +3919,7 @@ const BOT_INTENTS = [
   ['is', /ne is yap|meslek|calisiyor mu|okuyor musun|ne okuyor/],
   ['ad', /adin ne|ismin ne|adiniz|kimsin/],
   ['durum', /kim kazan|kim onde|kac puan|puan durumu|ceza kac|durum ne/],
-  ['hizli', /hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
+  ['hizli', /\bseri\b|hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
   ['iddia', /yenecegim|yenicem|yenerim|kazanacagim|kazanicam|bu el benim|hepinizi|sampiyon/],
   ['kotuel', /kotu el|el kotu|(kart|tas|el) gelm|cop geldi|berbat el|sansim yok|sanssiz|zar.{0,8}kotu|\balti gelm/],
   ['sans', /sansli|sansa bak|sansin/],
@@ -3996,7 +4003,7 @@ function botLine(i, intent, askerPid, o) {
 }
 function botSay(i, text, delay, to) {
   const gid = S.gid;
-  setTimeout(() => { if (S && S.gid === gid && S.p[i] && S.p[i].bot) postChat(i, text, to); }, delay * SPEED);
+  setTimeout(() => { if (S && S.gid === gid && S.p[i] && S.p[i].bot && !(GAME.mute && S.started && GAME.mute(S, i))) postChat(i, text, to); }, delay * SPEED);
 }
 const KRIZ = 'Bunu yazmana üzüldüm, ciddiye alıyorum. Ben bir oyun botuyum, sana yardım edemem ama yalnız kalma: şu an tehlikedeysen 112’yi ara, güvendiğin birine de hemen haber ver.';
 const typingTime = t => 700 + Math.min(2600, t.length * 48) + Math.random() * 600;
@@ -4054,5 +4061,6 @@ setInterval(() => {
   initCore();
 })();
 </script>
+<script src="flix.js"></script>
 </body>
 </html>
