@@ -1,0 +1,4631 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flix 101 Okey 3D — hakanastily.com</title>
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --glass-bg: rgba(15, 11, 25, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.095);
+    --border-hover: rgba(var(--accent2-rgb), 0.52);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --mint: #34d399;
+    --rose: #fb7185;
+    --gold: #fbbf24;
+    --sky: #38bdf8;
+    --radius-xl: 20px;
+    --radius-lg: 15px;
+    --radius-md: 11px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Fullscreen 3D Canvas */
+  #canvasWrap {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    touch-action: none;
+    background: radial-gradient(circle at 50% 44%, rgba(var(--accent-rgb), 0.14) 0%, var(--bg) 74%);
+  }
+  #sceneCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #sceneCanvas:active { cursor: grabbing; }
+
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(155%);
+    -webkit-backdrop-filter: blur(20px) saturate(155%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.56), var(--specular);
+  }
+
+  /* ==================== TOP FLOATING NAV ==================== */
+  .topnav {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .nav-group {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 13px;
+  }
+  .nav-back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 8px;
+    transition: color 0.2s, background 0.2s;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+  }
+  .nav-back:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+  .nav-badge {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.22);
+    border: 1px solid rgba(var(--accent2-rgb), 0.44);
+    color: var(--accent2);
+  }
+  .cam-btn {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .cam-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .cam-btn.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.5);
+  }
+  .icon-btn {
+    position: relative;
+    width: 33px;
+    height: 33px;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s;
+  }
+  .icon-btn:hover {
+    color: #fff;
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.18);
+  }
+  .icon-btn.active {
+    color: var(--accent2);
+    border-color: rgba(var(--accent2-rgb), 0.6);
+    background: rgba(var(--accent-rgb), 0.26);
+  }
+  .icon-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .nav-dot-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-dot-badge[hidden] { display: none; }
+
+  /* ==================== BUTTONS & INPUTS ==================== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--specular);
+    transition: transform 0.14s, border-color 0.2s, background 0.2s, opacity 0.2s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.2);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.34; cursor: not-allowed; box-shadow: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent2-rgb), 0.7));
+    border-color: rgba(var(--accent2-rgb), 0.56);
+    box-shadow: 0 8px 22px rgba(var(--accent-rgb), 0.34), var(--specular);
+  }
+  .btn-mint {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(110, 231, 183, 0.6);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.34), var(--specular);
+  }
+  .btn-sky {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    border-color: rgba(125, 211, 252, 0.55);
+    color: #fff;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: rgba(253, 224, 71, 0.58);
+    color: #fff;
+  }
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.2);
+    border-color: rgba(253, 164, 175, 0.38);
+    color: var(--rose);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.32); }
+  .btn-sm { padding: 5px 10px; font-size: 0.72rem; border-radius: var(--radius-sm); }
+
+  .input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: rgba(var(--bg-rgb), 0.76);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus {
+    border-color: rgba(var(--accent2-rgb), 0.65);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+  }
+  .field-label {
+    display: block;
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  /* ==================== POPOVERS (THEME, TABLE, SOUND, CHAT) ==================== */
+  .popover {
+    position: fixed;
+    top: 58px;
+    right: 12px;
+    width: 294px;
+    max-width: calc(100vw - 24px);
+    border-radius: var(--radius-lg);
+    padding: 14px 15px;
+    z-index: 70;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .pop-head h3 { font-size: 0.86rem; font-weight: 700; }
+  .pop-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 11px;
+  }
+  .pop-tab {
+    padding: 6px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pop-tab.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.5);
+  }
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 7px;
+    font-size: 0.74rem;
+  }
+  .color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .preset-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.26);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .preset-dot:hover { transform: scale(1.15); border-color: #fff; }
+  .swatch-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent2);
+    border: 2px solid #fff;
+  }
+
+  /* Chat Drawer */
+  #chatDrawer {
+    height: 340px;
+    max-height: calc(100vh - 90px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 2px;
+  }
+  .chat-msg {
+    max-width: 88%;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.74rem;
+    word-break: break-word;
+  }
+  .chat-msg.mine {
+    align-self: flex-end;
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: rgba(var(--accent2-rgb), 0.42);
+  }
+  .chat-quick { display: flex; gap: 4px; }
+  .q-emoji {
+    flex: 1;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .q-emoji:hover { background: rgba(var(--accent-rgb), 0.24); }
+
+  /* ==================== LOBBY OVERLAY ==================== */
+  #lobbyOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 62px 14px 16px;
+    background: radial-gradient(circle at 50% 48%, rgba(var(--bg-rgb), 0.28), rgba(var(--bg-rgb), 0.78));
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+    overflow-y: auto;
+  }
+  #lobbyOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .lobby-card {
+    width: 100%;
+    max-width: 425px;
+    border-radius: var(--radius-xl);
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin: auto;
+  }
+  .lobby-title {
+    font-size: 1.65rem;
+    font-weight: 900;
+    text-align: center;
+    letter-spacing: -0.03em;
+  }
+  .lobby-sub {
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .seg-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(var(--bg-rgb), 0.76);
+    border: 1px solid var(--glass-border);
+  }
+  .seg-btn {
+    padding: 7px 5px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .seg-btn.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: rgba(var(--accent2-rgb), 0.5);
+  }
+  .pill-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .pill-opt {
+    padding: 7px 5px;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-opt.active {
+    color: #fff;
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent2-rgb), 0.6);
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.71rem;
+    color: var(--muted);
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  #lobbyMsg {
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--rose);
+    min-height: 15px;
+  }
+
+  /* ==================== GAME HUD OVERLAY ==================== */
+  #hudLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  #hudLayer.active { opacity: 1; visibility: visible; }
+
+  /* Floating Table Info Pill (Top-Left below nav) */
+  #tableInfoPill {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    pointer-events: auto;
+    padding: 8px 11px;
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.71rem;
+    color: var(--muted);
+    max-width: 268px;
+  }
+  #tableInfoPill b { color: #fff; }
+
+  /* Opponent Floating Seats */
+  .hud-seat {
+    position: fixed;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 13px;
+    transition: border-color 0.22s, box-shadow 0.22s;
+  }
+  .hud-seat.active-turn {
+    border-color: rgba(var(--accent2-rgb), 0.85);
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.3), 0 0 22px rgba(var(--accent-rgb), 0.45);
+  }
+  #hudSeatTop { top: 56px; left: 50%; transform: translateX(-50%); }
+  #hudSeatLeft { top: 43%; left: 12px; transform: translateY(-50%); }
+  #hudSeatRight { top: 43%; right: 12px; transform: translateY(-50%); }
+  .p-av {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), 0.26);
+    border: 1.5px solid rgba(var(--accent2-rgb), 0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+  .p-info { display: flex; flex-direction: column; min-width: 0; }
+  .p-name {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 112px;
+  }
+  .p-sub {
+    font-size: 0.64rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .open-tag {
+    font-size: 0.58rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: rgba(16, 185, 129, 0.24);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    color: var(--mint);
+  }
+  .team-tag {
+    font-size: 0.56rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 99px;
+    letter-spacing: 0.04em;
+  }
+  .team-tag.t0 {
+    background: rgba(56, 189, 248, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+  }
+  .team-tag.t1 {
+    background: rgba(245, 158, 11, 0.22);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fcd34d;
+  }
+
+  /* Center-Bottom Turn Status & Quick Draw Strip */
+  #centerStatusWrap {
+    position: fixed;
+    left: 50%;
+    bottom: 196px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 25;
+    transition: bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.table-rack-mode #centerStatusWrap {
+    bottom: 62px;
+  }
+  .status-pill {
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .status-pill.my-turn {
+    border-color: rgba(52, 211, 153, 0.65);
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.28);
+  }
+  .quick-draw-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ==================== BOTTOM 2x14 ISTAKA (RACK DOCK) ==================== */
+  #rackDock {
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    width: min(98vw, 1040px);
+    pointer-events: auto;
+    border-radius: 18px;
+    padding: 8px 10px 9px;
+    background: linear-gradient(180deg, rgba(44, 28, 19, 0.94) 0%, rgba(20, 13, 12, 0.97) 100%);
+    border: 1.5px solid rgba(255, 224, 185, 0.16);
+    box-shadow:
+      0 22px 48px rgba(0, 0, 0, 0.72),
+      inset 0 2px 0 rgba(255, 225, 185, 0.14),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 26;
+    transition: padding 0.25s ease, background 0.25s ease, width 0.25s ease;
+  }
+  body.table-rack-mode #rackDock {
+    padding: 7px 11px;
+    background: rgba(var(--bg-rgb), 0.76);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-color: rgba(255, 255, 255, 0.12);
+    width: min(96vw, 880px);
+  }
+  body.table-rack-mode #rackRows {
+    display: none;
+  }
+  .rack-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rack-tools-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .sum-pill {
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .sum-pill b { color: #fff; }
+
+  /* 3D Table Istaka Toggle Switch */
+  .rack-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .rack-switch:hover { border-color: var(--border-hover); background: rgba(var(--accent-rgb), 0.18); }
+  .rack-switch.on {
+    border-color: rgba(var(--accent2-rgb), 0.7);
+    background: rgba(var(--accent-rgb), 0.28);
+  }
+  .sw-track {
+    position: relative;
+    width: 28px;
+    height: 15px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 0.2s;
+  }
+  .sw-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rack-switch.on .sw-track { background: var(--accent2); }
+  .rack-switch.on .sw-track::after { transform: translateX(13px); background: #fff; }
+
+  .rack-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .rack-row {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: clamp(2px, 0.45vw, 5px);
+    padding: 4px 5px 6px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.44), rgba(45, 28, 18, 0.48));
+    border-bottom: 2.5px solid rgba(255, 215, 165, 0.14);
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.56);
+  }
+  .rack-slot {
+    position: relative;
+    height: clamp(44px, 7.6vh, 64px);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px dashed rgba(255, 255, 255, 0.06);
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .rack-slot.drag-over {
+    background: rgba(var(--accent-rgb), 0.3);
+    border-style: solid;
+    border-color: var(--accent2);
+  }
+
+  /* Ivory Okey Tile inside 2D Rack (No star or gold highlight on Okey!) */
+  .okey-tile {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #fffefb 0%, #f5efe0 68%, #e6dac3 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: grab;
+    touch-action: none;
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s;
+  }
+  .okey-tile:active { cursor: grabbing; }
+  .okey-tile.selected {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 0 0 2.5px var(--accent2), 0 12px 22px rgba(var(--accent-rgb), 0.55);
+    z-index: 6;
+  }
+  .okey-tile.in-meld {
+    box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #10b981, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
+  }
+  .okey-tile.in-pair {
+    box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #38bdf8, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
+  }
+  body.unassisted-mode .okey-tile.in-meld,
+  body.unassisted-mode .okey-tile.in-pair {
+    box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 5px 10px rgba(0, 0, 0, 0.48);
+  }
+  .okey-tile.dragging-source { opacity: 0.25; }
+
+  .t-num {
+    font-size: clamp(0.84rem, 1.8vw, 1.32rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .t-dot {
+    width: clamp(4px, 0.65vw, 7px);
+    height: clamp(4px, 0.65vw, 7px);
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.76;
+  }
+  .t-fake-mark { font-size: clamp(0.8rem, 1.6vw, 1.12rem); line-height: 1; }
+  .t-fake-sub { font-size: 0.54rem; font-weight: 900; line-height: 1; }
+  .tc-0 { color: #dc2626; }
+  .tc-1 { color: #2563eb; }
+  .tc-2 { color: #111827; }
+  .tc-3 { color: #d97706; }
+
+  #dragGhost {
+    position: fixed;
+    width: 48px;
+    height: 66px;
+    pointer-events: none;
+    z-index: 200;
+    transform: translate(-50%, -50%) scale(1.1) rotate(-3deg);
+    display: none;
+  }
+
+  /* ==================== MODALS & TOAST ==================== */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 2, 10, 0.76);
+    backdrop-filter: blur(10px);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s;
+  }
+  .modal-bg.open { opacity: 1; pointer-events: auto; }
+  .modal-box {
+    width: 100%;
+    max-width: 440px;
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    transform: scale(0.94) translateY(10px);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-bg.open .modal-box { transform: scale(1) translateY(0); }
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.8rem;
+  }
+
+  #toast {
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(var(--bg-rgb), 0.94);
+    border: 1px solid rgba(var(--accent2-rgb), 0.56);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 150;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 110; }
+
+  @media (max-width: 820px) {
+    .cam-pills { display: none; }
+    #tableInfoPill { top: 54px; left: 8px; padding: 5px 8px; font-size: 0.64rem; }
+    #hudSeatTop { top: 54px; left: auto; right: 8px; transform: none; }
+    #hudSeatLeft { top: 34%; left: 6px; }
+    #hudSeatRight { top: 34%; right: 6px; }
+    #centerStatusWrap { bottom: 162px; }
+    body.table-rack-mode #centerStatusWrap { bottom: 58px; }
+    #rackDock { bottom: 4px; padding: 6px; }
+    .rack-slot { height: 42px; }
+    .btn-sm { padding: 4px 7px; font-size: 0.67rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Fullscreen 3D Table Canvas -->
+<div id="canvasWrap">
+  <canvas id="sceneCanvas"></canvas>
+</div>
+
+<!-- ==================== TOP FLOATING NAV ==================== -->
+<header class="topnav">
+  <div class="nav-group liquid-glass">
+    <a class="nav-back" id="navBack" href="games.html">← Oyunlar</a>
+    <span class="nav-badge">Flix 101 3D</span>
+  </div>
+
+  <div class="nav-group liquid-glass cam-pills" id="camBar">
+    <button type="button" class="cam-btn active" data-cam="table">Masa</button>
+    <button type="button" class="cam-btn" data-cam="top">Üstten</button>
+    <button type="button" class="cam-btn" data-cam="close">Yakın</button>
+    <button type="button" class="cam-btn" data-cam="free">Serbest</button>
+  </div>
+
+  <div class="nav-group liquid-glass">
+    <button type="button" class="icon-btn" id="chatToggleBtn" title="Masa Sohbeti" hidden>
+      💬<span class="nav-dot-badge" id="chatUnread" hidden>0</span>
+    </button>
+    <button type="button" class="icon-btn" id="tableCustBtn" title="Masayı Özelleştir">🪵</button>
+    <button type="button" class="icon-btn" id="themeBtn" title="Arayüz Teması">
+      <svg viewBox="0 0 24 24">
+        <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
+        <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+        <path d="M14.5 17.5 4.5 15"/>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları">🔊</button>
+    <button type="button" class="icon-btn" id="rulesBtn" title="101 Okey Kuralları">?</button>
+  </div>
+</header>
+
+<!-- ==================== TABLE CUSTOMIZER POPOVER ==================== -->
+<div id="tablePopover" class="popover liquid-glass">
+  <div class="pop-head">
+    <h3>🪵 Masayı Özelleştir</h3>
+    <button type="button" class="icon-btn" id="closeTableBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <span class="field-label">Çuha Rengi</span>
+  <div class="swatch-row" id="feltSwatches">
+    <button type="button" class="preset-dot" title="Klasik Zümrüt" style="background:#0e4234;" data-felt="#0e4234"></button>
+    <button type="button" class="preset-dot" title="Gece Laciverti" style="background:#0f2847;" data-felt="#0f2847"></button>
+    <button type="button" class="preset-dot" title="Kraliyet Moru" style="background:#2b124c;" data-felt="#2b124c"></button>
+    <button type="button" class="preset-dot" title="Bordo Kadife" style="background:#4a1223;" data-felt="#4a1223"></button>
+    <button type="button" class="preset-dot" title="Obsidyen Siyah" style="background:#18181f;" data-felt="#18181f"></button>
+    <input type="color" id="pickFelt" class="color-input" value="#0e4234" title="Özel Çuha Rengi">
+  </div>
+  <span class="field-label">Ahşap &amp; Istaka Rengi</span>
+  <div class="swatch-row" id="woodSwatches">
+    <button type="button" class="preset-dot" title="Ceviz" style="background:#3a2216;" data-wood="#3a2216"></button>
+    <button type="button" class="preset-dot" title="Maun" style="background:#56211c;" data-wood="#56211c"></button>
+    <button type="button" class="preset-dot" title="Meşe" style="background:#6c4829;" data-wood="#6c4829"></button>
+    <button type="button" class="preset-dot" title="Abanoz" style="background:#1c1722;" data-wood="#1c1722"></button>
+    <button type="button" class="preset-dot" title="Koyu Kiraz" style="background:#471d29;" data-wood="#471d29"></button>
+    <input type="color" id="pickWood" class="color-input" value="#3a2216" title="Özel Ahşap Rengi">
+  </div>
+  <div style="margin-bottom:10px;">
+    <label class="field-label" for="tableTextInput">Masa Yazısı</label>
+    <input id="tableTextInput" class="input" maxlength="18" value="Flix 101" placeholder="Flix 101" style="padding:7px 10px;font-size:0.8rem;">
+  </div>
+  <button type="button" class="btn btn-sm" id="resetTableBtn" style="width:100%;">Varsayılan Masaya Dön (Flix 101)</button>
+</div>
+
+<!-- ==================== THEME POPOVER ==================== -->
+<div id="themePopover" class="popover liquid-glass">
+  <div class="pop-head">
+    <h3>Tema Özelleştir</h3>
+    <button type="button" class="icon-btn" id="closeThemeBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div class="pop-tabs">
+    <button type="button" class="pop-tab active" id="tabOrig">Orijinal</button>
+    <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
+  </div>
+  <div id="themeOrigNote" style="font-size:0.74rem;color:var(--muted);line-height:1.45;">
+    Varsayılan <b style="color:#fff;">Dark Liquid Glass</b> teması aktif.
+  </div>
+  <div id="themeCustControls" style="display:none;">
+    <div class="color-row"><label for="pickAccent">Ana Vurgu</label><input type="color" id="pickAccent" class="color-input" value="#9333ea"></div>
+    <div class="color-row"><label for="pickAccent2">İkincil Parlama</label><input type="color" id="pickAccent2" class="color-input" value="#c084fc"></div>
+    <div class="color-row"><label for="pickBg">Arka Plan</label><input type="color" id="pickBg" class="color-input" value="#07050c"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0;">
+      <span style="font-size:0.72rem;color:var(--muted);">Hızlı</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
+        <button type="button" class="preset-dot" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm" id="resetThemeBtn" style="width:100%;">Orijinale Dön</button>
+  </div>
+</div>
+
+<!-- ==================== SOUND POPOVER ==================== -->
+<div id="soundPopover" class="popover liquid-glass">
+  <div class="pop-head">
+    <h3>Ses Ayarları</h3>
+    <button type="button" class="icon-btn" id="closeSoundBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--muted);">
+      <span>Taş &amp; Efekt Sesi</span><b id="volLabel" style="color:#fff;">80%</b>
+    </div>
+    <input type="range" id="volRange" class="vol-slider" min="0" max="100" value="80">
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <button type="button" class="btn btn-sm" id="muteInnerBtn">🔇 Sessize Al</button>
+    <button type="button" class="btn btn-sm btn-primary" id="testSoundBtn">🔔 Test Et</button>
+  </div>
+</div>
+
+<!-- ==================== CHAT DRAWER ==================== -->
+<div id="chatDrawer" class="popover liquid-glass">
+  <div class="pop-head" style="margin-bottom:2px;">
+    <h3>💬 Masa Sohbeti</h3>
+    <button type="button" class="icon-btn" id="closeChatBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div id="chatList" class="chat-list"></div>
+  <div class="chat-quick" id="chatQuick">
+    <button type="button" class="q-emoji" data-qe="👋">👋</button>
+    <button type="button" class="q-emoji" data-qe="🔥">🔥</button>
+    <button type="button" class="q-emoji" data-qe="😱">😱</button>
+    <button type="button" class="q-emoji" data-qe="😂">😂</button>
+    <button type="button" class="q-emoji" data-qe="🍀">🍀</button>
+    <button type="button" class="q-emoji" data-qe="👑">👑</button>
+  </div>
+  <form id="chatForm" style="display:flex;gap:6px;" autocomplete="off">
+    <input id="chatInput" class="input" placeholder="Mesaj yaz..." maxlength="140" style="padding:7px 10px;font-size:0.78rem;">
+    <button type="submit" class="btn btn-primary btn-sm">➤</button>
+  </form>
+</div>
+
+<!-- ==================== LOBBY OVERLAY ==================== -->
+<div id="lobbyOverlay">
+  <div class="lobby-card liquid-glass">
+    <div>
+      <h1 class="lobby-title">Flix 101 Okey 3D</h1>
+      <p class="lobby-sub">21 taş · Gerçekçi 3D masa · Eşli / Tekli · Yardımlı / Yardımsız</p>
+    </div>
+
+    <div>
+      <label class="field-label" for="playerName">Oyuncu Adın</label>
+      <input id="playerName" class="input" maxlength="14" value="Oyuncu" placeholder="Adını yaz...">
+    </div>
+
+    <div class="seg-2" id="modeSeg">
+      <button type="button" class="seg-btn active" data-mode="ai">Botlara Karşı</button>
+      <button type="button" class="seg-btn" data-mode="online">Çevrimiçi</button>
+    </div>
+
+    <div>
+      <span class="field-label">101 Kuralı</span>
+      <div class="seg-2" id="ruleSeg">
+        <button type="button" class="seg-btn active" data-rule="classic">Klasik 101</button>
+        <button type="button" class="seg-btn" data-rule="katlamali">Katlamalı 101</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div>
+        <span class="field-label">Masa Tipi</span>
+        <div class="seg-2" id="teamSeg">
+          <button type="button" class="seg-btn active" data-team="solo">Tekli</button>
+          <button type="button" class="seg-btn" data-team="paired">Eşli (2v2)</button>
+        </div>
+      </div>
+      <div>
+        <span class="field-label">Oynanış</span>
+        <div class="seg-2" id="assistSeg">
+          <button type="button" class="seg-btn active" data-assist="1">Yardımlı</button>
+          <button type="button" class="seg-btn" data-assist="0">Yardımsız</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <span class="field-label">El Sayısı</span>
+      <div class="pill-row" id="roundCountRow">
+        <button type="button" class="pill-opt" data-r="1">1 El</button>
+        <button type="button" class="pill-opt active" data-r="3">3 El</button>
+        <button type="button" class="pill-opt" data-r="5">5 El</button>
+      </div>
+    </div>
+
+    <div id="panelAi" style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" id="startAiBtn" class="btn btn-primary" style="padding:11px;">🎲 3D Flix 101 Masasına Otur</button>
+    </div>
+
+    <div id="panelOnline" style="display:none;flex-direction:column;gap:9px;">
+      <button type="button" id="createRoomBtn" class="btn btn-primary" style="padding:10px;">🌐 Yeni 101 Odası Kur</button>
+      <div class="divider">veya odaya katıl</div>
+      <div style="display:flex;gap:8px;">
+        <input id="codeInput" class="input" placeholder="Oda kodu" style="text-transform:lowercase;">
+        <button type="button" id="joinRoomBtn" class="btn" style="flex-shrink:0;">Katıl</button>
+      </div>
+    </div>
+
+    <div id="lobbyMsg"></div>
+  </div>
+</div>
+
+<!-- ==================== FLOATING GAME HUD ==================== -->
+<div id="hudLayer">
+  <div id="tableInfoPill" class="liquid-glass"></div>
+
+  <div id="hudSeatTop" class="hud-seat liquid-glass"></div>
+  <div id="hudSeatLeft" class="hud-seat liquid-glass"></div>
+  <div id="hudSeatRight" class="hud-seat liquid-glass"></div>
+
+  <div id="centerStatusWrap">
+    <div id="statusPill" class="status-pill liquid-glass">Hazırlanıyor...</div>
+    <div id="quickDrawBar" class="quick-draw-bar"></div>
+  </div>
+
+  <!-- Bottom 2x14 Istaka (Player Rack) -->
+  <section id="rackDock">
+    <div class="rack-toolbar">
+      <div class="rack-tools-group">
+        <button type="button" class="rack-switch" id="rackModeSwitch" title="Istakayı ekranda veya doğrudan 3D masada kullan">
+          <span>🪵 3D Istaka</span>
+          <span class="sw-track"></span>
+        </button>
+        <button type="button" class="btn btn-sm" id="sort101Btn" title="En yüksek puanlı perlere göre diz">✨ 101 Diz</button>
+        <button type="button" class="btn btn-sm" id="sortPairsBtn" title="Çiftlere göre diz">👯 Çift Diz</button>
+        <span class="sum-pill" id="myScorePill">Ceza: <b>0</b></span>
+      </div>
+      <div class="rack-tools-group">
+        <button type="button" class="btn btn-sm btn-mint" id="open101Btn" hidden>🏆 El Aç</button>
+        <button type="button" class="btn btn-sm btn-sky" id="openPairsBtn" hidden>👯 Çift Aç</button>
+        <button type="button" class="btn btn-sm btn-gold" id="stealOkeyBtn" hidden>🔄 Okey Çal</button>
+        <button type="button" class="btn btn-sm btn-mint" id="layoffBtn" hidden>➕ İşle</button>
+        <button type="button" class="btn btn-sm btn-danger" id="returnLeftBtn" hidden>↩️ Geri Bırak (+101)</button>
+        <button type="button" class="btn btn-sm btn-danger" id="discardBtn" disabled>↗️ Taş At</button>
+      </div>
+    </div>
+    <div class="rack-rows" id="rackRows">
+      <div class="rack-row" id="rackRow0"></div>
+      <div class="rack-row" id="rackRow1"></div>
+    </div>
+  </section>
+</div>
+
+<div id="dragGhost"></div>
+
+<!-- ==================== RULES MODAL ==================== -->
+<div id="rulesModal" class="modal-bg">
+  <div class="modal-box liquid-glass">
+    <div class="pop-head">
+      <h3 style="font-size:1.05rem;">Flix 101 Okey 3D Kuralları</h3>
+      <button type="button" class="icon-btn" onclick="closeModal('rulesModal')" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:0.78rem;color:var(--muted);line-height:1.55;">
+      <p>• <b style="color:#fff;">21 / 22 Taş:</b> Başlayan oyuncu 22 taşla ilk taşı atar, diğer 3 oyuncu 21 taşla başlar. Gerçek hayattaki gibi Okey taşında yıldız işareti yoktur; Gösterge'nin bir üstü Okey'dir.</p>
+      <p>• <b style="color:#fff;">Yardımlı / Yardımsız &amp; Sürükle-Bırak:</b> Hem ekran ıstakasında hem 3D masa ıstakasında taşları tutup sürükleyerek yerini değiştirebilirsin. Yardımsız modda otomatik dizilim ve renkli per yardımları kapalıdır.</p>
+      <p>• <b style="color:#fff;">Hatalı Açılış &amp; Yandan Taş Cezası:</b> Açmaya çalıştığında taşlar 3D masaya dizilir; 101'e (veya 5 çifte) ulaşmazsa ya da hatalı per varsa taşlar geri döner ve <b style="color:var(--rose);">+101 ceza</b> yazılır. Yandan taş alıp açamadan geri bırakırsan da <b style="color:var(--rose);">+101 ceza</b> uygulanır.</p>
+      <p>• <b style="color:#fff;">Eşli Mod (Eşe Katlama Yok):</b> Karşılıklı oturan oyuncular takım olur (Takım A &amp; Takım B). Katlamalı oyunda kendi eşinin açtığı puanı katlaman gerekmez; yalnızca rakip takımın açılışını geçmen yeterlidir.</p>
+      <p>• <b style="color:#fff;">İşlek Taş &amp; Bitiş:</b> Masadaki perlere işleyebileceğin taşı atarsan uyarı olmadan +101 ceza yazılır. En düşük ceza puanına sahip oyuncu (veya takım) kazanır.</p>
+      <button type="button" class="btn" style="margin-top:6px;" onclick="closeModal('rulesModal')">Anladım</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ROUND / MATCH RESULT MODAL ==================== -->
+<div id="resultModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="text-align:center;">
+    <div id="resIcon" style="font-size:2.3rem;margin-bottom:4px;">🏆</div>
+    <h2 id="resTitle" style="font-size:1.38rem;font-weight:900;"></h2>
+    <p id="resSub" style="font-size:0.78rem;color:var(--muted);margin-top:4px;"></p>
+    <div id="resScores" style="display:flex;flex-direction:column;gap:5px;margin:14px 0 16px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="resBtns"></div>
+  </div>
+</div>
+
+<!-- ==================== LEAVE CONFIRM MODAL ==================== -->
+<div id="leaveModal" class="modal-bg">
+  <div class="modal-box liquid-glass" style="max-width:340px;text-align:center;">
+    <h3 style="font-size:1.04rem;font-weight:800;margin-bottom:6px;">Masadan Ayrıl?</h3>
+    <p style="font-size:0.78rem;color:var(--muted);margin-bottom:15px;">Aktif 101 Okey oyunundan çıkıp menüye dönmek istiyor musun?</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="btn" onclick="closeModal('leaveModal')">Vazgeç</button>
+      <button type="button" class="btn btn-danger" id="confirmLeaveBtn">Masadan Çık</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+// =========================================================================
+// 1. SHARED THEME & WEB AUDIO ENGINE
+// =========================================================================
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const THEME_KEY = 'hakanastily_theme_v1';
+const SOUND_KEY = 'hakanastily_sound_v1';
+const TABLE_CUST_KEY = 'hakanastily_okey101_table_v1';
+const RACK_MODE_KEY = 'hakanastily_okey101_rackmode_v1';
+
+const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const THEME_PRESETS = {
+  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
+  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
+  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
+  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
+};
+const DEFAULT_TABLE_STYLE = { felt: '#0e4234', wood: '#3a2216', text: 'Flix 101' };
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#07050c').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+let accentLight = null;
+let scene = null;
+
+function applyTheme(t, save = false) {
+  const th = { ...DEFAULT_THEME, ...t };
+  const isCust = th.mode === 'custom';
+  const root = document.documentElement;
+  const bg = isCust ? th.bg : '#07050c';
+  const acc = isCust ? th.accent : '#9333ea';
+  const acc2 = isCust ? th.accent2 : '#c084fc';
+  const bgRgb = hexToRgb(bg);
+  const accRgb = hexToRgb(acc);
+  const acc2Rgb = hexToRgb(acc2);
+
+  root.style.setProperty('--bg', bg);
+  root.style.setProperty('--bg-rgb', bgRgb.join(', '));
+  root.style.setProperty('--accent', acc);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', acc2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 10)}, ${Math.min(255, bgRgb[1] + 8)}, ${Math.min(255, bgRgb[2] + 16)}, 0.72)`);
+
+  $('tabOrig').classList.toggle('active', !isCust);
+  $('tabCust').classList.toggle('active', isCust);
+  $('themeOrigNote').style.display = isCust ? 'none' : 'block';
+  $('themeCustControls').style.display = isCust ? 'block' : 'none';
+  $('pickAccent').value = acc;
+  $('pickAccent2').value = acc2;
+  $('pickBg').value = bg;
+
+  if (scene) scene.fog = new THREE.FogExp2(bg, 0.015);
+  if (accentLight) accentLight.color.set(acc);
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) return applyTheme(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTheme(DEFAULT_THEME, false);
+}
+
+const SFX = {
+  ctx: null,
+  muted: false,
+  volume: 0.8,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(Math.max(0.0009, vol * this.volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    } catch (e) {}
+  },
+  clack() {
+    this.tone(1160, 0.03, 'triangle', 0.09, 0);
+    this.tone(430, 0.045, 'sine', 0.07, 0.01);
+  },
+  draw() {
+    this.tone(540, 0.045, 'sine', 0.06, 0);
+    this.tone(780, 0.05, 'triangle', 0.05, 0.025);
+  },
+  openMeld() {
+    [520, 660, 880].forEach((f, i) => this.tone(f, 0.08, 'triangle', 0.075, i * 0.055));
+  },
+  penalty() {
+    this.tone(210, 0.14, 'sawtooth', 0.07, 0);
+    this.tone(145, 0.22, 'sawtooth', 0.07, 0.1);
+  },
+  shuffle() {
+    for (let i = 0; i < 6; i++) this.tone(700 + Math.random() * 520, 0.026, 'triangle', 0.055, i * 0.042);
+  },
+  tap() { this.tone(640, 0.035, 'sine', 0.045); },
+  chat() { this.tone(690, 0.04, 'sine', 0.04, 0); this.tone(940, 0.05, 'sine', 0.04, 0.04); },
+  win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.085, i * 0.09)); }
+};
+
+function saveSoundSettings() {
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
+}
+function updateSoundUI() {
+  const pct = Math.round(SFX.volume * 100);
+  $('volRange').value = pct;
+  $('volLabel').textContent = SFX.muted ? 'Sessiz' : pct + '%';
+  $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
+  $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessize Al';
+}
+function loadSoundSettings() {
+  try {
+    const raw = localStorage.getItem(SOUND_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (typeof d.muted === 'boolean') SFX.muted = d.muted;
+      if (typeof d.volume === 'number') SFX.volume = Math.max(0, Math.min(1, d.volume));
+    }
+  } catch (e) {}
+  updateSoundUI();
+}
+
+window.addEventListener('storage', e => {
+  if (e.key === THEME_KEY && e.newValue) {
+    try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
+  }
+  if (e.key === SOUND_KEY) loadSoundSettings();
+});
+
+// =========================================================================
+// 2. 101 OKEY RULES, MELD EVALUATOR, LAYOFF & OKEY STEAL ENGINE
+// =========================================================================
+const COLOR_NAMES = ['Kırmızı', 'Mavi', 'Siyah', 'Sarı'];
+const COLOR_HEX   = ['#dc2626', '#2563eb', '#18181b', '#d97706'];
+const COLOR_SHORT = ['K', 'M', 'S', 'Y'];
+const SEQ_RUN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1];
+const RACK_SLOTS = 28; // 2 rows x 14
+const BOT_NAMES = ['Serkan Bot', 'Elif Bot', 'Kaan Bot'];
+const AVATARS = ['😎', '🦊', '🐉', '👑'];
+const BOT_CHAT = ['101 geliyor hazır olun 🔥', 'Yandan güzel taş düştü 😏', 'Taşlar şahane 🍀', 'İyi oyunlar!', 'Eli bitiriyorum 👑'];
+
+function createFullDeck() {
+  const deck = [];
+  let id = 1;
+  for (let copy = 0; copy < 2; copy++) {
+    for (let c = 0; c < 4; c++) {
+      for (let n = 1; n <= 13; n++) {
+        deck.push({ id: id++, c, n, fake: false });
+      }
+    }
+  }
+  deck.push({ id: id++, c: -1, n: 0, fake: true });
+  deck.push({ id: id++, c: -1, n: 0, fake: true });
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function getOkeyDef(gosterge) {
+  if (!gosterge) return { c: 0, n: 1 };
+  return { c: gosterge.c, n: (gosterge.n % 13) + 1 };
+}
+
+function isRealOkey(tile, gosterge) {
+  if (!tile || tile.fake || !gosterge) return false;
+  const ok = getOkeyDef(gosterge);
+  return tile.c === ok.c && tile.n === ok.n;
+}
+
+function effTile(tile, gosterge) {
+  if (tile.fake) {
+    const ok = getOkeyDef(gosterge);
+    return { c: ok.c, n: ok.n, fake: true };
+  }
+  return { c: tile.c, n: tile.n, fake: false };
+}
+
+function tileFaceValue(tile, gosterge) {
+  if (isRealOkey(tile, gosterge)) return 0;
+  return effTile(tile, gosterge).n;
+}
+
+// Validate a 3..13 tile group as Set or Run & compute exact 101 points + Okey representations
+function evaluateMeld(tiles, gosterge) {
+  if (!tiles || tiles.length < 3 || tiles.length > 13) return null;
+  const wilds = [];
+  const norms = [];
+  for (const t of tiles) {
+    if (isRealOkey(t, gosterge)) wilds.push(t);
+    else norms.push({ tile: t, e: effTile(t, gosterge) });
+  }
+  if (!norms.length) return null;
+
+  // Option A: SET (3 or 4 tiles, same number, distinct colors)
+  if (tiles.length <= 4) {
+    const num = norms[0].e.n;
+    const cols = new Set();
+    let okSet = true;
+    for (const x of norms) {
+      if (x.e.n !== num || cols.has(x.e.c)) { okSet = false; break; }
+      cols.add(x.e.c);
+    }
+    if (okSet) {
+      const missingCols = [0, 1, 2, 3].filter(c => !cols.has(c));
+      const okeyReps = {};
+      wilds.forEach((w, idx) => { okeyReps[w.id] = { c: missingCols[idx], n: num }; });
+      return {
+        kind: 'set',
+        tiles: [...norms.map(x => x.tile), ...wilds],
+        points: num * tiles.length,
+        okeyReps
+      };
+    }
+  }
+
+  // Option B: RUN (same color, consecutive in SEQ_RUN, pick highest-point valid placement)
+  const col = norms[0].e.c;
+  if (norms.every(x => x.e.c === col)) {
+    const nums = norms.map(x => x.e.n);
+    if (new Set(nums).size === nums.length) {
+      const L = tiles.length;
+      let best = null;
+      for (let s = 0; s + L <= SEQ_RUN.length; s++) {
+        const slice = SEQ_RUN.slice(s, s + L);
+        if (slice.filter(v => v === 1).length > 1) continue;
+        if (!nums.every(v => slice.includes(v))) continue;
+
+        let pts = 0;
+        const ordered = [];
+        const okeyReps = {};
+        let wi = 0;
+        for (let k = 0; k < L; k++) {
+          const val = slice[k];
+          const scoreVal = (k === L - 1 && val === 1 && s + L === 14) ? 11 : val;
+          pts += scoreVal;
+          const found = norms.find(x => x.e.n === val);
+          if (found) ordered.push(found.tile);
+          else {
+            const w = wilds[wi++];
+            ordered.push(w);
+            okeyReps[w.id] = { c: col, n: val };
+          }
+        }
+        if (!best || pts > best.points) {
+          best = { kind: 'run', tiles: ordered, points: pts, okeyReps };
+        }
+      }
+      if (best) return best;
+    }
+  }
+  return null;
+}
+
+function isValidPair(tiles, gosterge) {
+  if (!tiles || tiles.length !== 2) return false;
+  const aOk = isRealOkey(tiles[0], gosterge);
+  const bOk = isRealOkey(tiles[1], gosterge);
+  if (aOk || bOk) return true;
+  const ea = effTile(tiles[0], gosterge);
+  const eb = effTile(tiles[1], gosterge);
+  return ea.c === eb.c && ea.n === eb.n;
+}
+
+// Scan contiguous groups on the 2x14 rack (used for Assisted highlights & valid open extraction)
+function scanRackSegments(tileMap, gosterge) {
+  const melds = [];
+  const pairs = [];
+  const slotFlags = Array(RACK_SLOTS).fill('');
+  let meldSum = 0;
+
+  for (let row = 0; row < 2; row++) {
+    const start = row * 14, end = start + 14;
+    let segIdx = [];
+    for (let i = start; i <= end; i++) {
+      const tid = i < end ? rackSlots[i] : null;
+      if (tid !== null && tileMap.has(tid)) {
+        segIdx.push(i);
+      } else {
+        if (segIdx.length >= 3) {
+          const tiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
+          const ev = evaluateMeld(tiles, gosterge);
+          if (ev) {
+            melds.push({ ...ev, slots: segIdx.slice() });
+            meldSum += ev.points;
+            segIdx.forEach(idx => { slotFlags[idx] = 'meld'; });
+          }
+        } else if (segIdx.length === 2) {
+          const tiles = segIdx.map(idx => tileMap.get(rackSlots[idx]));
+          if (isValidPair(tiles, gosterge)) {
+            pairs.push({ tiles, slots: segIdx.slice() });
+            segIdx.forEach(idx => { slotFlags[idx] = 'pair'; });
+          }
+        }
+        segIdx = [];
+      }
+    }
+  }
+  return { melds, pairs, meldSum, slotFlags };
+}
+
+// Check if a tile can be laid off onto an existing table meld
+function tryLayoffOnMeld(tile, meld, gosterge) {
+  if (!meld || !tile || meld.kind === 'pair') return null;
+  return evaluateMeld([...meld.tiles, tile], gosterge);
+}
+
+// Check if selected tile can steal a Real Okey from any table meld
+function findStealableOkey(tile, tableMelds, gosterge) {
+  if (!tile || isRealOkey(tile, gosterge)) return null;
+  const e = effTile(tile, gosterge);
+  for (const m of tableMelds) {
+    if (!m.okeyReps) continue;
+    for (const wIdStr of Object.keys(m.okeyReps)) {
+      const rep = m.okeyReps[wIdStr];
+      if (rep && rep.c === e.c && rep.n === e.n) {
+        return { meldId: m.id, okeyTileId: Number(wIdStr) };
+      }
+    }
+  }
+  return null;
+}
+
+// Greedy high-value 101 meld extractor (for Assisted "101 Diz" and Bot AI)
+function extractBotMelds(hand, gosterge) {
+  const wilds = hand.filter(t => isRealOkey(t, gosterge));
+  const pool = hand.filter(t => !isRealOkey(t, gosterge));
+  const used = new Set();
+  const melds = [];
+
+  for (let n = 13; n >= 1; n--) {
+    for (let pass = 0; pass < 2; pass++) {
+      const byCol = new Map();
+      for (const t of pool) {
+        if (used.has(t.id)) continue;
+        const e = effTile(t, gosterge);
+        if (e.n === n && !byCol.has(e.c)) byCol.set(e.c, t);
+      }
+      if (byCol.size >= 3) {
+        const arr = Array.from(byCol.values());
+        const ev = evaluateMeld(arr, gosterge);
+        if (ev) {
+          melds.push(ev);
+          arr.forEach(x => used.add(x.id));
+        }
+      }
+    }
+  }
+
+  for (let c = 0; c < 4; c++) {
+    for (let pass = 0; pass < 2; pass++) {
+      const byNum = new Map();
+      for (const t of pool) {
+        if (used.has(t.id)) continue;
+        const e = effTile(t, gosterge);
+        if (e.c === c && !byNum.has(e.n)) byNum.set(e.n, t);
+      }
+      let cur = [];
+      for (let idx = 0; idx < SEQ_RUN.length; idx++) {
+        const n = SEQ_RUN[idx];
+        if (idx === 13 && cur.some(x => effTile(x, gosterge).n === 1)) break;
+        const hit = byNum.get(n);
+        if (hit && !used.has(hit.id)) {
+          cur.push(hit);
+        } else {
+          if (cur.length >= 3) {
+            const ev = evaluateMeld(cur, gosterge);
+            if (ev) { melds.push(ev); cur.forEach(x => used.add(x.id)); }
+          }
+          cur = [];
+        }
+      }
+      if (cur.length >= 3) {
+        const ev = evaluateMeld(cur, gosterge);
+        if (ev) { melds.push(ev); cur.forEach(x => used.add(x.id)); }
+      }
+    }
+  }
+
+  const remWilds = wilds.slice();
+  while (remWilds.length) {
+    let bestCand = null;
+    for (let n = 13; n >= 1; n--) {
+      const byCol = new Map();
+      for (const t of pool) {
+        if (used.has(t.id)) continue;
+        const e = effTile(t, gosterge);
+        if (e.n === n && !byCol.has(e.c)) byCol.set(e.c, t);
+      }
+      if (byCol.size === 2) {
+        const ev = evaluateMeld([...byCol.values(), remWilds[0]], gosterge);
+        if (ev && (!bestCand || ev.points > bestCand.points)) bestCand = ev;
+      }
+    }
+    for (let c = 0; c < 4; c++) {
+      const rem = pool.filter(t => !used.has(t.id) && effTile(t, gosterge).c === c);
+      for (let i = 0; i < rem.length; i++) {
+        for (let j = i + 1; j < rem.length; j++) {
+          const ev = evaluateMeld([rem[i], rem[j], remWilds[0]], gosterge);
+          if (ev && (!bestCand || ev.points > bestCand.points)) bestCand = ev;
+        }
+      }
+    }
+    if (bestCand) {
+      melds.push(bestCand);
+      bestCand.tiles.forEach(x => used.add(x.id));
+      remWilds.shift();
+    } else break;
+  }
+
+  const leftovers = hand.filter(t => !used.has(t.id));
+  const sum = melds.reduce((a, m) => a + m.points, 0);
+  return { melds, leftovers, sum };
+}
+
+function compute101RunsLayout(hand, gosterge) {
+  const { melds, leftovers } = extractBotMelds(hand, gosterge);
+  leftovers.sort((a, b) => {
+    const ea = effTile(a, gosterge), eb = effTile(b, gosterge);
+    return ea.c !== eb.c ? ea.c - eb.c : ea.n - eb.n;
+  });
+  const slots = Array(RACK_SLOTS).fill(null);
+  let row = 0, col = 0;
+
+  const placeGroup = arr => {
+    if (col > 0 && col + arr.length > 14 && row === 0) { row = 1; col = 0; }
+    for (const t of arr) {
+      while (row < 2 && slots[row * 14 + col] !== null) {
+        col++;
+        if (col >= 14) { row++; col = 0; }
+      }
+      if (row < 2) {
+        slots[row * 14 + col] = t.id;
+        col++;
+        if (col >= 14) { row++; col = 0; }
+      }
+    }
+    if (col > 0 && col < 13) col++;
+  };
+
+  melds.forEach(m => placeGroup(m.tiles));
+  if (row === 0 && leftovers.length <= 14) { row = 1; col = 0; }
+  for (const t of leftovers) {
+    let placed = false;
+    for (let idx = row * 14 + col; idx < RACK_SLOTS; idx++) {
+      if (slots[idx] === null) { slots[idx] = t.id; placed = true; break; }
+    }
+    if (!placed) {
+      const f = slots.indexOf(null);
+      if (f !== -1) slots[f] = t.id;
+    }
+  }
+  return slots;
+}
+
+function compute101PairsLayout(hand, gosterge) {
+  const wilds = hand.filter(t => isRealOkey(t, gosterge));
+  const map = new Map();
+  for (const t of hand) {
+    if (isRealOkey(t, gosterge)) continue;
+    const e = effTile(t, gosterge);
+    const k = e.c * 20 + e.n;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(t);
+  }
+  const pairs = [], singles = [];
+  for (const arr of map.values()) {
+    if (arr.length === 2) pairs.push(arr);
+    else singles.push(arr[0]);
+  }
+  singles.sort((a, b) => effTile(b, gosterge).n - effTile(a, gosterge).n);
+
+  const slots = Array(RACK_SLOTS).fill(null);
+  let pos = 0;
+  for (const pr of pairs) {
+    if (pos % 14 > 12) pos = pos < 14 ? 14 : pos;
+    if (pos + 1 < RACK_SLOTS) {
+      slots[pos++] = pr[0].id;
+      slots[pos++] = pr[1].id;
+      if (pos % 14 !== 0 && pos < 13) pos++;
+    }
+  }
+  for (const w of wilds) {
+    const f = slots.indexOf(null);
+    if (f !== -1) slots[f] = w.id;
+  }
+  for (const s of singles) {
+    const f = slots.indexOf(null);
+    if (f !== -1) slots[f] = s.id;
+  }
+  return slots;
+}
+
+// =========================================================================
+// 3. THREE.JS 3D SCENE (WOOD-GRAIN ISTAKA, TABLE, 3D DRAG, SHUFFLE & DEAL)
+// =========================================================================
+let tableStyle = { ...DEFAULT_TABLE_STYLE };
+let rackMode = 'screen'; // 'screen' | 'table'
+
+let camera = null;
+let renderer = null;
+let clock = null;
+let raycaster = null;
+let pointer = new THREE.Vector2();
+let starField = null;
+let feltMat3D = null;
+let woodMat3D = null;
+let rackWoodMat3D = null;
+let rackTrimMat3D = null;
+let deckGroup = null;
+let deckHitMesh = null;
+let deckGlowRing = null;
+let gostergeGroup = null;
+let discardGroups = [null, null, null, null];
+let discardHitMeshes = [null, null, null, null];
+let discardGlowRings = [null, null, null, null];
+let rackGroups3D = [null, null, null, null]; // 0=Me(bottom), 1=Right, 2=Top, 3=Left
+let playerRackHitObjects = [];
+let playerRackSlotMeshes = {};
+let tableMeldsGroup = null;
+let meldHitObjects = [];
+let failedOpenGroup = null;
+let isFailedOpenPlaying = false;
+let flying3D = [];
+let shuffleGroup = null;
+let dealAnim = null;
+let isDealing = false;
+
+// 3D Rack Drag & Drop state
+let drag3DState = null;
+let drag3DMesh = null;
+let drag3DSlotMarker = null;
+const drag3DPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.15);
+
+const tileTexCache = new Map();
+let tileBackMat = null;
+let tileSideMat = null;
+
+// Orbit Camera State — respects user's manual angle unless a preset button is clicked
+let camPreset = 'table';
+const camState = {
+  theta: 0,
+  phi: 0.72,
+  radius: 18.6,
+  targetTheta: 0,
+  targetPhi: 0.72,
+  targetRadius: 18.6,
+  lookAt: new THREE.Vector3(0, 0, 1.3),
+  targetLookAt: new THREE.Vector3(0, 0, 1.3)
+};
+
+// World anchors for the 4 visual seats (0=Me bottom, 1=Right, 2=Top, 3=Left)
+const SEAT_WORLD = [
+  { x: 0, z: 5.75 },
+  { x: 7.05, z: 0 },
+  { x: 0, z: -5.75 },
+  { x: -7.05, z: 0 }
+];
+const DISCARD_WORLD = [
+  { x: 6.3, z: 4.85, rot: 0 },
+  { x: 6.3, z: -4.85, rot: -Math.PI / 2 },
+  { x: -6.3, z: -4.85, rot: Math.PI },
+  { x: -6.3, z: 4.85, rot: Math.PI / 2 }
+];
+
+function makeFeltTexture(feltHex = '#0e4234', labelText = 'Flix 101') {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 1024;
+  const ctx = cv.getContext('2d');
+  const [r, g, b] = hexToRgb(feltHex);
+  const bright = `rgb(${Math.min(255, r + 24)}, ${Math.min(255, g + 28)}, ${Math.min(255, b + 24)})`;
+  const mid = `rgb(${r}, ${g}, ${b})`;
+  const dark = `rgb(${Math.max(0, Math.round(r * 0.42))}, ${Math.max(0, Math.round(g * 0.42))}, ${Math.max(0, Math.round(b * 0.42))})`;
+
+  const grad = ctx.createRadialGradient(512, 512, 40, 512, 512, 570);
+  grad.addColorStop(0, bright);
+  grad.addColorStop(0.55, mid);
+  grad.addColorStop(1, dark);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.018)';
+  for (let i = 0; i < 4200; i++) {
+    ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+  }
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.085)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(44, 44, 936, 936);
+
+  ctx.beginPath();
+  ctx.arc(512, 512, 215, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.075)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const txt = String(labelText || 'Flix 101').trim() || 'Flix 101';
+  const fSize = txt.length > 12 ? 62 : txt.length > 8 ? 78 : 96;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.095)';
+  ctx.font = `900 ${fSize}px Inter, system-ui, sans-serif`;
+  ctx.fillText(txt, 512, 496);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.font = '700 26px Inter, system-ui, sans-serif';
+  ctx.fillText('101 OKEY 3D', 512, 566);
+
+  const tex = new THREE.CanvasTexture(cv);
+  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+function makeWoodTexture(woodHex = '#3a2216', lighten = 0) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  const [br, bg, bb] = hexToRgb(woodHex);
+  const r = Math.min(255, br + lighten), g = Math.min(255, bg + lighten), b = Math.min(255, bb + lighten);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, `rgb(${Math.min(255, r + 14)}, ${Math.min(255, g + 10)}, ${Math.min(255, b + 8)})`);
+  grad.addColorStop(0.5, `rgb(${r}, ${g}, ${b})`);
+  grad.addColorStop(1, `rgb(${Math.max(0, r - 16)}, ${Math.max(0, g - 12)}, ${Math.max(0, b - 10)})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Flowing wood grain
+  for (let i = 0; i < 140; i++) {
+    const y0 = (i / 140) * 512 + (Math.random() - 0.5) * 6;
+    const dark = Math.random() < 0.62;
+    ctx.strokeStyle = dark
+      ? `rgba(12, 5, 2, ${0.06 + Math.random() * 0.14})`
+      : `rgba(255, 224, 185, ${0.03 + Math.random() * 0.08})`;
+    ctx.lineWidth = 0.8 + Math.random() * 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, y0);
+    const amp = 2 + Math.random() * 5;
+    const freq = 0.008 + Math.random() * 0.012;
+    const ph = Math.random() * Math.PI * 2;
+    for (let x = 32; x <= 512; x += 32) {
+      ctx.lineTo(x, y0 + Math.sin(x * freq + ph) * amp);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+  for (let i = 0; i < 650; i++) {
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 4 + Math.random() * 14, 1);
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// Tile face texture (NO star or gold highlight on Real Okey!)
+function getTileFaceTexture(tile, gosterge) {
+  const okDef = getOkeyDef(gosterge);
+  const key = !tile ? 'back' : (tile.fake ? `fake-${okDef.c}-${okDef.n}` : `t-${tile.c}-${tile.n}`);
+  if (tileTexCache.has(key)) return tileTexCache.get(key);
+
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 176;
+  const ctx = cv.getContext('2d');
+
+  if (!tile) {
+    const g = ctx.createLinearGradient(0, 0, 128, 176);
+    g.addColorStop(0, '#eee3ce');
+    g.addColorStop(1, '#d6c6a8');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 176);
+    ctx.strokeStyle = 'rgba(130, 110, 80, 0.35)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(5, 5, 118, 166);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, 176);
+    g.addColorStop(0, '#fffefb');
+    g.addColorStop(1, '#ece2cd');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 176);
+    ctx.strokeStyle = 'rgba(160, 145, 120, 0.45)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 120, 168);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (tile.fake) {
+      ctx.font = '62px Inter, sans-serif';
+      ctx.fillText('🍀', 64, 72);
+      ctx.fillStyle = COLOR_HEX[okDef.c];
+      ctx.font = '900 32px Inter, sans-serif';
+      ctx.fillText(COLOR_SHORT[okDef.c] + okDef.n, 64, 134);
+    } else {
+      ctx.fillStyle = COLOR_HEX[tile.c];
+      ctx.font = '900 76px Inter, system-ui, sans-serif';
+      ctx.fillText(String(tile.n), 64, 74);
+
+      ctx.beginPath();
+      ctx.arc(64, 134, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tileTexCache.set(key, tex);
+  return tex;
+}
+
+function make3DTileMesh(tile, gosterge, scale = 1) {
+  const w = 0.62 * scale, h = 0.14 * scale, d = 0.86 * scale;
+  const topM = tile
+    ? new THREE.MeshStandardMaterial({ map: getTileFaceTexture(tile, gosterge), roughness: 0.24, metalness: 0.06 })
+    : tileBackMat;
+  const mats = [tileSideMat, tileSideMat, topM, tileBackMat, tileSideMat, tileSideMat];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Authentic sculpted 2-tier Turkish Okey wooden ıstaka with beveled grooves, contoured cheeks & tall angled backboard
+function createRealisticRack3D(width, isPlayer = false) {
+  const rg = new THREE.Group();
+  const backH = isPlayer ? 1.48 : 1.34;
+  const innerW = width - 0.24;
+
+  // Profile: local -Z = rear tall wooden backboard shielding tiles; local +Z = front bullnose facing player
+  const prof = new THREE.Shape();
+  prof.moveTo(0.64, 0.02);
+  prof.lineTo(-0.56, 0.02);
+  prof.quadraticCurveTo(-0.64, 0.02, -0.64, 0.11);
+  prof.lineTo(-0.64, 0.27);
+  prof.quadraticCurveTo(-0.64, 0.34, -0.56, 0.34);
+  prof.lineTo(-0.51, 0.34);
+  prof.lineTo(-0.48, 0.20);
+  prof.lineTo(-0.08, 0.22);
+  prof.lineTo(-0.06, 0.61);
+  prof.quadraticCurveTo(-0.05, 0.67, 0.01, 0.67);
+  prof.lineTo(0.06, 0.67);
+  prof.lineTo(0.09, 0.52);
+  prof.lineTo(0.46, 0.54);
+  prof.lineTo(0.55, backH - 0.06);
+  prof.quadraticCurveTo(0.56, backH, 0.63, backH);
+  prof.quadraticCurveTo(0.71, backH, 0.71, backH - 0.08);
+  prof.lineTo(0.68, 0.08);
+  prof.quadraticCurveTo(0.68, 0.02, 0.64, 0.02);
+
+  const extrudeGeo = new THREE.ExtrudeGeometry(prof, {
+    depth: innerW,
+    bevelEnabled: true,
+    bevelThickness: 0.025,
+    bevelSize: 0.02,
+    bevelSegments: 3
+  });
+  extrudeGeo.translate(0, 0, -innerW / 2);
+  extrudeGeo.rotateY(Math.PI / 2);
+
+  const bodyMesh = new THREE.Mesh(extrudeGeo, rackWoodMat3D);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  rg.add(bodyMesh);
+
+  // Contoured sculpted side cheeks
+  const cheekShape = new THREE.Shape();
+  cheekShape.moveTo(0.69, 0.01);
+  cheekShape.lineTo(-0.64, 0.01);
+  cheekShape.quadraticCurveTo(-0.68, 0.01, -0.68, 0.09);
+  cheekShape.lineTo(-0.66, 0.38);
+  cheekShape.bezierCurveTo(-0.52, 0.44, -0.18, 0.68, 0.02, 0.78);
+  cheekShape.bezierCurveTo(0.28, 0.96, 0.48, backH - 0.04, 0.60, backH + 0.02);
+  cheekShape.quadraticCurveTo(0.72, backH + 0.02, 0.72, backH - 0.09);
+  cheekShape.lineTo(0.70, 0.05);
+  cheekShape.closePath();
+
+  const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
+    depth: 0.11,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.02,
+    bevelSegments: 3
+  });
+  cheekGeo.translate(0, 0, -0.055);
+  cheekGeo.rotateY(Math.PI / 2);
+
+  [-1, 1].forEach(side => {
+    const cheek = new THREE.Mesh(cheekGeo, woodMat3D);
+    cheek.position.set(side * (width / 2 - 0.06), 0, 0);
+    cheek.castShadow = true;
+    cheek.receiveShadow = true;
+    rg.add(cheek);
+
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 14), rackTrimMat3D);
+    pin.rotation.z = Math.PI / 2;
+    pin.position.set(side * (width / 2 + 0.005), 0.22, 0.44);
+    rg.add(pin);
+  });
+
+  // Inlaid brass molding & protective felt foot pads
+  const topTrim = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.032, 0.05), rackTrimMat3D);
+  topTrim.position.set(0, backH + 0.015, -0.63);
+  rg.add(topTrim);
+
+  const frontInlay = new THREE.Mesh(new THREE.BoxGeometry(innerW - 0.1, 0.022, 0.018), rackTrimMat3D);
+  frontInlay.position.set(0, 0.16, 0.645);
+  rg.add(frontInlay);
+
+  const footMat = new THREE.MeshStandardMaterial({ color: '#0c1f19', roughness: 0.95 });
+  [-width * 0.38, width * 0.38].forEach(fx => {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.025, 1.1), footMat);
+    pad.position.set(fx, 0.012, 0);
+    rg.add(pad);
+  });
+
+  const tilesHolder = new THREE.Group();
+  tilesHolder.name = 'tilesHolder';
+  rg.add(tilesHolder);
+  return rg;
+}
+
+function applyTableCustomization(next, save = false) {
+  tableStyle = { ...DEFAULT_TABLE_STYLE, ...tableStyle, ...next };
+  if (feltMat3D) {
+    if (feltMat3D.map) feltMat3D.map.dispose();
+    feltMat3D.map = makeFeltTexture(tableStyle.felt, tableStyle.text);
+    feltMat3D.needsUpdate = true;
+  }
+  if (woodMat3D) {
+    if (woodMat3D.map) woodMat3D.map.dispose();
+    woodMat3D.map = makeWoodTexture(tableStyle.wood, 0);
+    woodMat3D.color.set('#ffffff');
+    woodMat3D.needsUpdate = true;
+  }
+  if (rackWoodMat3D) {
+    if (rackWoodMat3D.map) rackWoodMat3D.map.dispose();
+    rackWoodMat3D.map = makeWoodTexture(tableStyle.wood, 22);
+    rackWoodMat3D.color.set('#ffffff');
+    rackWoodMat3D.needsUpdate = true;
+  }
+  if (rackMode === 'screen') {
+    const [wr, wg, wb] = hexToRgb(tableStyle.wood);
+    $('rackDock').style.background = `linear-gradient(180deg, rgba(${Math.min(255, wr + 10)}, ${Math.min(255, wg + 8)}, ${Math.min(255, wb + 6)}, 0.94) 0%, rgba(${Math.max(0, wr - 24)}, ${Math.max(0, wg - 18)}, ${Math.max(0, wb - 14)}, 0.97) 100%)`;
+  } else {
+    $('rackDock').style.background = '';
+  }
+
+  $('pickFelt').value = tableStyle.felt;
+  $('pickWood').value = tableStyle.wood;
+  if ($('tableTextInput').value !== tableStyle.text) $('tableTextInput').value = tableStyle.text;
+
+  if (save) {
+    try { localStorage.setItem(TABLE_CUST_KEY, JSON.stringify(tableStyle)); } catch (e) {}
+  }
+}
+
+function loadTableCustomization() {
+  try {
+    const raw = localStorage.getItem(TABLE_CUST_KEY);
+    if (raw) return applyTableCustomization(JSON.parse(raw), false);
+  } catch (e) {}
+  applyTableCustomization(DEFAULT_TABLE_STYLE, false);
+}
+
+function setRackMode(nextMode, save = false, moveCamera = true) {
+  rackMode = nextMode === 'table' ? 'table' : 'screen';
+  const isTable = rackMode === 'table';
+  document.body.classList.toggle('table-rack-mode', isTable);
+  $('rackModeSwitch').classList.toggle('on', isTable);
+  applyTableCustomization({}, false);
+
+  if (moveCamera && S && $('lobbyOverlay').classList.contains('hidden')) {
+    if (isTable) {
+      camPreset = 'free';
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'free'));
+      camState.targetTheta = 0;
+      camState.targetPhi = 0.88;
+      camState.targetRadius = 14.8;
+      camState.targetLookAt.set(0, 0.35, 2.35);
+    } else {
+      applyCamPreset('table');
+    }
+  }
+  if (save) {
+    try { localStorage.setItem(RACK_MODE_KEY, rackMode); } catch (e) {}
+  }
+}
+
+function loadRackMode() {
+  try {
+    const saved = localStorage.getItem(RACK_MODE_KEY);
+    if (saved === 'table' || saved === 'screen') setRackMode(saved, false, false);
+  } catch (e) {}
+}
+
+function initThreeScene() {
+  const canvas = $('sceneCanvas');
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch (e) {
+    $('canvasWrap').innerHTML = `<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#fda4af;padding:20px;text-align:center;">Tarayıcında WebGL başlatılamadı.</div>`;
+    return;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2('#07050c', 0.015);
+
+  camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 130);
+  raycaster = new THREE.Raycaster();
+
+  tileBackMat = new THREE.MeshStandardMaterial({ map: getTileFaceTexture(null, null), roughness: 0.35, metalness: 0.06 });
+  tileSideMat = new THREE.MeshStandardMaterial({ color: '#ddd0b8', roughness: 0.4, metalness: 0.08 });
+
+  // Studio Lighting
+  scene.add(new THREE.AmbientLight('#e2e8f0', 0.72));
+  const dir = new THREE.DirectionalLight('#fff8eb', 0.96);
+  dir.position.set(10, 22, 14);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024);
+  dir.shadow.camera.left = -12;
+  dir.shadow.camera.right = 12;
+  dir.shadow.camera.top = 12;
+  dir.shadow.camera.bottom = -12;
+  scene.add(dir);
+
+  accentLight = new THREE.PointLight('#9333ea', 0.95, 36);
+  accentLight.position.set(0, 9.5, 0);
+  scene.add(accentLight);
+
+  const warmLamp = new THREE.PointLight('#fef3c7', 0.65, 28);
+  warmLamp.position.set(0, 8, 2);
+  scene.add(warmLamp);
+
+  // Ambient Stars
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(180 * 3);
+  for (let i = 0; i < 180; i++) {
+    pPos[i * 3] = (Math.random() - 0.5) * 48;
+    pPos[i * 3 + 1] = 1.5 + Math.random() * 14;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  starField = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: '#c084fc', size: 0.13, transparent: true, opacity: 0.42 }));
+  scene.add(starField);
+
+  // 3D Wood & Felt Okey Table
+  const tableW = 16.4, tableD = 14.0;
+  woodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 0), roughness: 0.34, metalness: 0.12 });
+  rackWoodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 22), roughness: 0.3, metalness: 0.1 });
+  rackTrimMat3D = new THREE.MeshStandardMaterial({ color: '#d9b15f', roughness: 0.24, metalness: 0.78 });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.75, tableD), woodMat3D);
+  base.position.y = -0.39;
+  base.receiveShadow = true;
+  scene.add(base);
+
+  const railH = 0.26, railT = 0.52;
+  [
+    [tableW, railH, railT, 0, railH / 2, -tableD / 2 + railT / 2],
+    [tableW, railH, railT, 0, railH / 2,  tableD / 2 - railT / 2],
+    [railT, railH, tableD, -tableW / 2 + railT / 2, railH / 2, 0],
+    [railT, railH, tableD,  tableW / 2 - railT / 2, railH / 2, 0]
+  ].forEach(([w, h, d, x, y, z]) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat3D);
+    rail.position.set(x, y, z);
+    rail.castShadow = true;
+    rail.receiveShadow = true;
+    scene.add(rail);
+  });
+
+  // Customizable Felt Surface
+  feltMat3D = new THREE.MeshStandardMaterial({ map: makeFeltTexture(tableStyle.felt, tableStyle.text), roughness: 0.88, metalness: 0.04 });
+  const felt = new THREE.Mesh(new THREE.PlaneGeometry(tableW - 0.9, tableD - 0.9), feltMat3D);
+  felt.rotation.x = -Math.PI / 2;
+  felt.position.y = 0.005;
+  felt.receiveShadow = true;
+  scene.add(felt);
+
+  // Center Deck Stack & Hitbox
+  deckGroup = new THREE.Group();
+  deckGroup.position.set(-0.75, 0, -0.35);
+  scene.add(deckGroup);
+
+  deckHitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
+  deckHitMesh.position.set(-0.75, 0.9, -0.35);
+  deckHitMesh.userData = { hit: 'deck' };
+  scene.add(deckHitMesh);
+
+  deckGlowRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.78, 28),
+    new THREE.MeshBasicMaterial({ color: '#c084fc', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  deckGlowRing.rotation.x = -Math.PI / 2;
+  deckGlowRing.position.set(-0.75, 0.03, -0.35);
+  deckGlowRing.visible = false;
+  scene.add(deckGlowRing);
+
+  // Center Gösterge Stand
+  gostergeGroup = new THREE.Group();
+  gostergeGroup.position.set(0.85, 0, -0.35);
+  scene.add(gostergeGroup);
+
+  // 4 Corner Discard Zones
+  for (let i = 0; i < 4; i++) {
+    const pos = DISCARD_WORLD[i];
+    const g = new THREE.Group();
+    g.position.set(pos.x, 0, pos.z);
+    g.rotation.y = pos.rot;
+    scene.add(g);
+    discardGroups[i] = g;
+
+    const pad = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.15, 1.38),
+      new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(pos.x, 0.015, pos.z);
+    scene.add(pad);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.82, 4),
+      new THREE.MeshBasicMaterial({ color: i === 0 ? '#fb7185' : '#34d399', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.rotation.z = Math.PI / 4;
+    ring.position.set(pos.x, 0.028, pos.z);
+    ring.visible = false;
+    scene.add(ring);
+    discardGlowRings[i] = ring;
+
+    if (i === 0 || i === 3) {
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.4, 1.65), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.set(pos.x, 0.55, pos.z);
+      hit.userData = { hit: i === 0 ? 'myDiscard' : 'leftDiscard' };
+      scene.add(hit);
+      discardHitMeshes[i] = hit;
+    }
+  }
+
+  // 4 Realistic Sculpted 2-Tier Wooden Istakas (Seat 0 = Player's Own 3D Rack!)
+  const rackConfigs = [
+    { x: 0,     z:  5.75, rot: 0,           w: 9.6, isPlayer: true },
+    { x: 7.05,  z:  0,    rot: Math.PI / 2, w: 7.2, isPlayer: false },
+    { x: 0,     z: -5.75, rot: Math.PI,     w: 8.2, isPlayer: false },
+    { x: -7.05, z:  0,    rot: -Math.PI / 2, w: 7.2, isPlayer: false }
+  ];
+  rackConfigs.forEach((cfg, rel) => {
+    const rg = createRealisticRack3D(cfg.w, cfg.isPlayer);
+    rg.position.set(cfg.x, 0, cfg.z);
+    rg.rotation.y = cfg.rot;
+    scene.add(rg);
+    rackGroups3D[rel] = rg;
+  });
+
+  // Opened Melds Group on Felt
+  tableMeldsGroup = new THREE.Group();
+  scene.add(tableMeldsGroup);
+
+  // Temporary Failed-Open Melds Group
+  failedOpenGroup = new THREE.Group();
+  scene.add(failedOpenGroup);
+
+  // 3D Rack Drag Target Slot Marker
+  drag3DSlotMarker = new THREE.Mesh(
+    new THREE.BoxGeometry(0.62, 0.86, 0.2),
+    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.38 })
+  );
+  drag3DSlotMarker.visible = false;
+  scene.add(drag3DSlotMarker);
+
+  // Shuffle & Deal Animation Group
+  shuffleGroup = new THREE.Group();
+  scene.add(shuffleGroup);
+
+  setup3DControls(canvas);
+}
+
+function get3DSlotWorldTransform(slotIdx) {
+  const row = slotIdx < 14 ? 0 : 1;
+  const col = slotIdx % 14;
+  const stepX = 0.65;
+  const startX = -((14 - 1) * stepX) / 2;
+  const px = startX + col * stepX;
+  const py = row === 0 ? 0.52 + 0.41 : 0.21 + 0.41;
+  const pz = row === 0 ? -0.28 : 0.28;
+  return new THREE.Vector3(px, py, pz + 5.75);
+}
+
+function setup3DControls(canvas) {
+  let dragging = false;
+  let moved = 0;
+  let lastX = 0, lastY = 0;
+  const hitPt = new THREE.Vector3();
+
+  const markFreeCam = () => {
+    if (camPreset !== 'free') {
+      camPreset = 'free';
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'free'));
+    }
+  };
+
+  const cleanup3DDrag = () => {
+    if (drag3DMesh) { scene.remove(drag3DMesh); drag3DMesh = null; }
+    if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
+    if (drag3DState && playerRackSlotMeshes[drag3DState.fromSlot]) {
+      playerRackSlotMeshes[drag3DState.fromSlot].visible = true;
+    }
+    drag3DState = null;
+  };
+
+  const onDown = (x, y) => {
+    if (camera && raycaster && S && S.started && !S.roundOver && !isDealing && !isFailedOpenPlaying && $('lobbyOverlay').classList.contains('hidden')) {
+      pointer.x = (x / window.innerWidth) * 2 - 1;
+      pointer.y = -(y / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
+      if (rackHits.length) {
+        const ud = rackHits[0].object.userData;
+        if (ud.tileId !== null && ud.tileId !== undefined) {
+          drag3DState = {
+            tileId: ud.tileId,
+            fromSlot: ud.slotIdx,
+            startX: x,
+            startY: y,
+            dragging: false
+          };
+          return;
+        }
+      }
+    }
+
+    dragging = true;
+    moved = 0;
+    lastX = x;
+    lastY = y;
+  };
+
+  const onMove = (x, y) => {
+    if (drag3DState) {
+      const dist = Math.hypot(x - drag3DState.startX, y - drag3DState.startY);
+      if (!drag3DState.dragging && dist > 6) {
+        drag3DState.dragging = true;
+        const tile = getMyHand().find(t => t.id === drag3DState.tileId);
+        if (tile) {
+          if (playerRackSlotMeshes[drag3DState.fromSlot]) {
+            playerRackSlotMeshes[drag3DState.fromSlot].visible = false;
+          }
+          drag3DMesh = make3DTileMesh(tile, S.gosterge, 1.04);
+          drag3DMesh.rotation.x = Math.PI / 2 - 0.35;
+          scene.add(drag3DMesh);
+          SFX.tap();
+        }
+      }
+      if (!drag3DState.dragging) return;
+
+      pointer.x = (x / window.innerWidth) * 2 - 1;
+      pointer.y = -(y / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      if (raycaster.ray.intersectPlane(drag3DPlane, hitPt) && drag3DMesh) {
+        drag3DMesh.position.set(
+          Math.max(-7.8, Math.min(7.8, hitPt.x)),
+          1.35,
+          Math.max(-5.8, Math.min(6.9, hitPt.z))
+        );
+      }
+
+      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
+      if (rackHits.length) {
+        const slotIdx = rackHits[0].object.userData.slotIdx;
+        const wp = get3DSlotWorldTransform(slotIdx);
+        drag3DSlotMarker.position.copy(wp);
+        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.16;
+        drag3DSlotMarker.visible = true;
+      } else {
+        drag3DSlotMarker.visible = false;
+      }
+      return;
+    }
+
+    if (!dragging) return;
+    const dx = x - lastX, dy = y - lastY;
+    moved += Math.hypot(dx, dy);
+    lastX = x;
+    lastY = y;
+    if (moved > 5) markFreeCam();
+    camState.targetTheta -= dx * 0.0065;
+    camState.targetPhi = Math.max(0.22, Math.min(1.28, camState.targetPhi - dy * 0.0055));
+  };
+
+  const onUp = (x, y) => {
+    if (drag3DState) {
+      const ds = drag3DState;
+      const wasDragging = ds.dragging;
+      cleanup3DDrag();
+
+      if (!wasDragging) {
+        handleTileClick(ds.tileId, ds.fromSlot);
+        return;
+      }
+
+      pointer.x = (x / window.innerWidth) * 2 - 1;
+      pointer.y = -(y / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      // 1. Drop onto another 3D rack slot (swap/reorder!)
+      const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
+      if (rackHits.length) {
+        const toSlot = rackHits[0].object.userData.slotIdx;
+        if (toSlot !== ds.fromSlot) {
+          const tmp = rackSlots[toSlot];
+          rackSlots[toSlot] = ds.tileId;
+          rackSlots[ds.fromSlot] = tmp;
+          selectedTileId = null;
+          SFX.clack();
+          renderAll();
+        }
+        return;
+      }
+
+      // 2. Drop onto 3D discard pile or table meld during discard phase
+      if (S && S.turn === me && S.phase === 'discard') {
+        const meldHits = raycaster.intersectObjects(meldHitObjects.map(m => m.mesh), false);
+        if (meldHits.length && S.p[me] && S.p[me].opened) {
+          selectedTileId = ds.tileId;
+          attemptLayoffSelected(meldHits[0].object.userData.meldId);
+          return;
+        }
+        const discHits = raycaster.intersectObjects([discardHitMeshes[0]].filter(Boolean), false);
+        if (discHits.length) {
+          attemptDiscardTile(ds.tileId);
+          return;
+        }
+      }
+      renderAll();
+      return;
+    }
+
+    if (dragging && moved < 7 && $('lobbyOverlay').classList.contains('hidden')) {
+      handle3DClick(x, y);
+    }
+    dragging = false;
+  };
+
+  canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', e => onUp(e.clientX, e.clientY));
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    markFreeCam();
+    camState.targetRadius = Math.max(9.5, Math.min(30, camState.targetRadius + e.deltaY * 0.012));
+  }, { passive: false });
+
+  let pinchDist = 0;
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+    else if (e.touches.length === 2) {
+      cleanup3DDrag();
+      dragging = false;
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    else if (e.touches.length === 2) {
+      markFreeCam();
+      const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      camState.targetRadius = Math.max(9.5, Math.min(30, camState.targetRadius - (nd - pinchDist) * 0.035));
+      pinchDist = nd;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', e => {
+    if (e.changedTouches.length) onUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    if (!camera || !renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function applyCamPreset(preset) {
+  camPreset = preset;
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
+  if (preset === 'table') {
+    camState.targetTheta = 0;
+    camState.targetPhi = 0.72;
+    camState.targetRadius = 18.6;
+    camState.targetLookAt.set(0, 0, 1.3);
+  } else if (preset === 'top') {
+    camState.targetTheta = 0;
+    camState.targetPhi = 0.24;
+    camState.targetRadius = 21.0;
+    camState.targetLookAt.set(0, 0, 0.8);
+  } else if (preset === 'close') {
+    camState.targetTheta = 0;
+    camState.targetPhi = 0.88;
+    camState.targetRadius = 14.5;
+    camState.targetLookAt.set(0, 0.25, 2.2);
+  }
+}
+
+function handle3DClick(clientX, clientY) {
+  if (!camera || !raycaster || !S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
+  pointer.x = (clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  // 1. Check player's own 3D wooden rack slots first!
+  const rackHits = raycaster.intersectObjects(playerRackHitObjects.map(x => x.mesh), false);
+  if (rackHits.length) {
+    const ud = rackHits[0].object.userData;
+    if (ud.tileId !== null && ud.tileId !== undefined) {
+      handleTileClick(ud.tileId, ud.slotIdx);
+    } else if (selectedTileId !== null) {
+      const fromSlot = rackSlots.indexOf(selectedTileId);
+      if (fromSlot !== -1 && ud.slotIdx !== fromSlot && rackSlots[ud.slotIdx] === null) {
+        rackSlots[ud.slotIdx] = selectedTileId;
+        rackSlots[fromSlot] = null;
+        selectedTileId = null;
+        SFX.clack();
+        renderAll();
+      }
+    }
+    return;
+  }
+
+  // 2. Check deck, discards & table melds
+  const targets = [deckHitMesh, discardHitMeshes[0], discardHitMeshes[3], ...meldHitObjects.map(x => x.mesh)].filter(Boolean);
+  const hits = raycaster.intersectObjects(targets, false);
+  if (!hits.length) return;
+
+  const ud = hits[0].object.userData;
+  if (S.turn !== me) return;
+
+  if (ud.hit === 'deck' && S.phase === 'draw') {
+    sendAction('drawCenter');
+  } else if (ud.hit === 'leftDiscard' && S.phase === 'draw' && !S.blockedLeftThisTurn) {
+    const leftSeat = (me + 3) % 4;
+    if ((S.discards[leftSeat] || []).length) sendAction('drawLeft');
+  } else if (ud.hit === 'myDiscard' && S.phase === 'discard') {
+    if (selectedTileId !== null) attemptDiscardTile(selectedTileId);
+    else showToast('Atmak için önce ıstakandan bir taş seç.');
+  } else if (ud.hit === 'meld' && S.phase === 'discard') {
+    if (selectedTileId !== null) attemptLayoffSelected(ud.meldId);
+    else showToast('Masaya işlemek için önce ıstakandan bir taş seç.');
+  }
+}
+
+function clearGroup(grp) {
+  while (grp && grp.children.length) grp.remove(grp.children[0]);
+}
+
+function syncPlayer3DRack(tileMap, slotFlags) {
+  const rg = rackGroups3D[0];
+  const holder = rg && rg.getObjectByName('tilesHolder');
+  if (!holder) return;
+  clearGroup(holder);
+  playerRackHitObjects = [];
+  playerRackSlotMeshes = {};
+  if (!S || !S.started || isDealing) return;
+
+  const stepX = 0.65;
+  const startX = -((14 - 1) * stepX) / 2;
+  const rowPos = [
+    { y: 0.52 + 0.40, z: -0.28 },
+    { y: 0.21 + 0.40, z:  0.28 }
+  ];
+
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 14; col++) {
+      const slotIdx = row * 14 + col;
+      const tid = rackSlots[slotIdx];
+      const tile = tid !== null ? tileMap.get(tid) : null;
+      const px = startX + col * stepX;
+      const py = rowPos[row].y;
+      const pz = rowPos[row].z;
+
+      if (tile) {
+        const isSel = tile.id === selectedTileId;
+        const m = make3DTileMesh(tile, S.gosterge, 0.92);
+        m.rotation.x = Math.PI / 2 - 0.16;
+        m.position.set(px, py + (isSel ? 0.26 : 0), pz + (isSel ? 0.1 : 0));
+        holder.add(m);
+        playerRackSlotMeshes[slotIdx] = m;
+
+        const flag = (S.assisted && slotFlags) ? slotFlags[slotIdx] : '';
+        if (isSel || flag) {
+          const barCol = isSel ? '#c084fc' : (flag === 'meld' ? '#10b981' : '#38bdf8');
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.54, 0.04, 0.07),
+            new THREE.MeshBasicMaterial({ color: barCol })
+          );
+          bar.position.set(px, rowPos[row].y - 0.37, pz + 0.14);
+          holder.add(bar);
+        }
+      }
+
+      const hit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.63, 0.90, 0.38),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.set(px, py + (tile && tile.id === selectedTileId ? 0.22 : 0), pz + 0.04);
+      hit.userData = { hit: 'rackSlot', slotIdx, tileId: tile ? tile.id : null };
+      holder.add(hit);
+      playerRackHitObjects.push({ mesh: hit, slotIdx, tileId: tile ? tile.id : null });
+    }
+  }
+}
+
+// Lay attempted invalid melds onto the 3D table, pause so everyone sees it, then bounce back with +101 penalty!
+function startFailedOpenAnim(pid, tileGroups, reason) {
+  if (!scene || !failedOpenGroup) {
+    showToast(`❌ ${reason} (+101 Ceza)`);
+    return;
+  }
+  clearGroup(failedOpenGroup);
+  isFailedOpenPlaying = true;
+  SFX.openMeld();
+
+  const playerName = (S && S.p[pid]) ? S.p[pid].n : 'Oyuncu';
+  showToast(`📋 ${playerName} taşları masaya diziyor...`);
+
+  const allMeshes = [];
+  const tileStep = 0.56;
+  let curX = -4.2;
+  let curZ = 2.6;
+
+  (tileGroups || []).forEach(grp => {
+    if (!Array.isArray(grp) || !grp.length) return;
+    const grpW = grp.length * tileStep + 0.4;
+    if (curX + grpW > 4.4) {
+      curX = -4.2;
+      curZ -= 1.15;
+    }
+    const centerX = curX + (grp.length * tileStep) / 2 - tileStep / 2;
+    const redPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(grp.length * tileStep + 0.2, 0.98),
+      new THREE.MeshBasicMaterial({ color: '#f43f5e', transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    );
+    redPad.rotation.x = -Math.PI / 2;
+    redPad.position.set(centerX, 0.025, curZ);
+    failedOpenGroup.add(redPad);
+
+    grp.forEach((tile, ti) => {
+      const m = make3DTileMesh(tile, S ? S.gosterge : null, 0.86);
+      m.position.set(curX + ti * tileStep, 0.08, curZ);
+      failedOpenGroup.add(m);
+      allMeshes.push({ pos: m.position.clone(), tile });
+    });
+    curX += grpW;
+  });
+
+  setTimeout(() => {
+    clearGroup(failedOpenGroup);
+    isFailedOpenPlaying = false;
+    SFX.penalty();
+    showToast(`❌ ${reason} — Taşlar geri döndü! (+101 Ceza)`);
+    const dest = getWorldAnchorForFx('seat-' + pid);
+    allMeshes.slice(0, 12).forEach(item => {
+      spawn3DFlight(item.pos, dest, item.tile);
+    });
+    if (S) renderAll();
+  }, 1350);
+}
+
+// Start-of-round 3D Tile Shuffle & Deal Animation!
+function startShuffleAndDealAnim(onDone) {
+  if (!scene || !shuffleGroup) {
+    if (onDone) onDone();
+    return;
+  }
+  clearGroup(shuffleGroup);
+  isDealing = true;
+  clearGroup(deckGroup);
+  clearGroup(gostergeGroup);
+  for (let rel = 0; rel < 4; rel++) {
+    const h = rackGroups3D[rel] && rackGroups3D[rel].getObjectByName('tilesHolder');
+    if (h) clearGroup(h);
+  }
+
+  const items = [];
+  const count = 32;
+  for (let i = 0; i < count; i++) {
+    const m = make3DTileMesh(null, null, 0.88);
+    const angle = (i / count) * Math.PI * 2;
+    const rad = 1.6 + (i % 4) * 0.78 + Math.random() * 0.35;
+    const seatIdx = i % 4;
+    const target = SEAT_WORLD[seatIdx];
+    m.position.set(Math.cos(angle) * rad, 0.08 + (i % 3) * 0.03, Math.sin(angle) * rad);
+    m.rotation.y = Math.random() * Math.PI * 2;
+    shuffleGroup.add(m);
+    items.push({
+      mesh: m,
+      baseAngle: angle,
+      baseRad: rad,
+      spinDir: i % 2 === 0 ? 1 : -1,
+      startDelay: (i / count) * 0.58,
+      targetPos: new THREE.Vector3(
+        target.x + (seatIdx === 0 || seatIdx === 2 ? (Math.random() - 0.5) * 4.5 : 0),
+        0.52,
+        target.z + (seatIdx === 1 || seatIdx === 3 ? (Math.random() - 0.5) * 3.8 : 0)
+      ),
+      clacked: false
+    });
+  }
+
+  SFX.shuffle();
+  dealAnim = { t: 0, shuffleDur: 1.08, stackDur: 0.36, dealDur: 0.92, items, onDone, lastShuffleSfx: 0, dealingLabelSet: false };
+}
+
+function sync3DTable(tileMap, slotFlags) {
+  if (!scene || !S) return;
+  const isMyTurn = S.started && !S.roundOver && S.turn === me && !isDealing;
+
+  // 1. Center Deck Stack
+  clearGroup(deckGroup);
+  if (!isDealing) {
+    const deckCount = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
+    const visualStacks = Math.min(18, Math.max(0, Math.ceil(deckCount / 2)));
+    for (let i = 0; i < visualStacks; i++) {
+      const m = make3DTileMesh(null, null, 1.0);
+      m.position.set(((i % 3) - 1) * 0.014, 0.07 + i * 0.145, ((i % 2) - 0.5) * 0.012);
+      m.rotation.y = (i % 5 - 2) * 0.025;
+      deckGroup.add(m);
+    }
+    deckGlowRing.visible = isMyTurn && S.phase === 'draw' && deckCount > 0;
+  } else {
+    deckGlowRing.visible = false;
+  }
+
+  // 2. Gösterge Tile on Angled Stand
+  clearGroup(gostergeGroup);
+  if (S.gosterge && !isDealing) {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.16, 0.42), woodMat3D);
+    stand.position.y = 0.08;
+    stand.castShadow = true;
+    gostergeGroup.add(stand);
+
+    const gt = make3DTileMesh(S.gosterge, S.gosterge, 1.04);
+    gt.position.set(0, 0.54, 0);
+    gt.rotation.x = Math.PI / 2 - 0.32;
+    gostergeGroup.add(gt);
+  }
+
+  // 3. 4 Discard Piles
+  for (let rel = 0; rel < 4; rel++) {
+    const seatIdx = (me + rel) % 4;
+    const pile = (S.discards && S.discards[seatIdx]) || [];
+    const grp = discardGroups[rel];
+    clearGroup(grp);
+    const show = Math.min(8, pile.length);
+    const startIdx = pile.length - show;
+    for (let k = 0; k < show; k++) {
+      const tObj = pile[startIdx + k];
+      const m = make3DTileMesh(tObj, S.gosterge, 0.96);
+      m.position.set(((k % 3) - 1) * 0.02, 0.07 + k * 0.142, 0);
+      m.rotation.y = ((k % 3) - 1) * 0.04;
+      grp.add(m);
+    }
+    if (rel === 3) discardGlowRings[rel].visible = isMyTurn && S.phase === 'draw' && pile.length > 0 && !S.blockedLeftThisTurn;
+    else if (rel === 0) discardGlowRings[rel].visible = isMyTurn && S.phase === 'discard';
+    else discardGlowRings[rel].visible = false;
+  }
+
+  // 4. Player's Own Real 3D Wooden Rack (Seat 0)
+  const handMap = tileMap || new Map(getMyHand().map(t => [t.id, t]));
+  const flags = slotFlags || scanRackSegments(handMap, S.gosterge).slotFlags;
+  syncPlayer3DRack(handMap, flags);
+
+  // 5. Opponents' 3D Wooden Racks
+  for (let rel = 1; rel <= 3; rel++) {
+    const seatIdx = (me + rel) % 4;
+    const pl = S.p[seatIdx];
+    const rg = rackGroups3D[rel];
+    const holder = rg && rg.getObjectByName('tilesHolder');
+    if (!holder) continue;
+    clearGroup(holder);
+    const cnt = pl ? (pl.handCount !== undefined ? pl.handCount : (pl.hand ? pl.hand.length : 0)) : 0;
+    const show = Math.min(22, cnt);
+    const perRow = 11;
+    const stepX = rel === 2 ? 0.66 : 0.58;
+    const startX = -((perRow - 1) * stepX) / 2;
+    for (let i = 0; i < show; i++) {
+      const row = i < perRow ? 0 : 1;
+      const col = i % perRow;
+      const m = make3DTileMesh(null, S.gosterge, 0.72);
+      m.rotation.x = Math.PI / 2 - 0.14;
+      m.position.set(
+        startX + col * stepX,
+        row === 0 ? 0.52 + 0.30 : 0.21 + 0.30,
+        row === 0 ? -0.28 : 0.26
+      );
+      holder.add(m);
+    }
+  }
+
+  // 6. Opened Melds on 3D Felt Surface
+  clearGroup(tableMeldsGroup);
+  meldHitObjects = [];
+  const melds = S.tableMelds || [];
+  if (!melds.length) return;
+
+  const myHand = getMyHand();
+  const selTile = selectedTileId !== null ? myHand.find(t => t.id === selectedTileId) : null;
+  const myPl = S.p[me];
+  const canLayoffNow = S.assisted && isMyTurn && S.phase === 'discard' && myPl && myPl.opened && selTile;
+
+  const zones = [
+    { xMin: -4.8, xMax: 4.8, z: -3.75 },
+    { xMin: -4.8, xMax: 4.8, z: -2.45 },
+    { xMin: -4.8, xMax: 4.8, z:  2.05 },
+    { xMin: -4.8, xMax: 4.8, z:  3.35 }
+  ];
+  let zIdx = 0;
+  let curX = zones[0].xMin;
+  const tileStep = 0.54;
+
+  melds.forEach(m => {
+    const grpW = m.tiles.length * tileStep + 0.34;
+    if (curX + grpW > zones[zIdx].xMax && zIdx < zones.length - 1) {
+      zIdx++;
+      curX = zones[zIdx].xMin;
+    }
+    const zRow = zones[zIdx].z;
+    const centerX = curX + (m.tiles.length * tileStep) / 2 - tileStep / 2;
+
+    const validTarget = canLayoffNow && !!tryLayoffOnMeld(selTile, m, S.gosterge);
+    const padColor = validTarget ? '#10b981' : (m.kind === 'pair' ? '#38bdf8' : '#000000');
+    const padOpacity = validTarget ? 0.45 : 0.22;
+    const pad = new THREE.Mesh(
+      new THREE.PlaneGeometry(m.tiles.length * tileStep + 0.16, 0.94),
+      new THREE.MeshBasicMaterial({ color: padColor, transparent: true, opacity: padOpacity, side: THREE.DoubleSide })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(centerX, 0.018, zRow);
+    tableMeldsGroup.add(pad);
+
+    m.tiles.forEach((tile, ti) => {
+      const mesh = make3DTileMesh(tile, S.gosterge, 0.84);
+      mesh.position.set(curX + ti * tileStep, 0.07, zRow);
+      tableMeldsGroup.add(mesh);
+    });
+
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(m.tiles.length * tileStep + 0.2, 0.5, 1.0),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.position.set(centerX, 0.25, zRow);
+    hit.userData = { hit: 'meld', meldId: m.id };
+    tableMeldsGroup.add(hit);
+    meldHitObjects.push({ mesh: hit, meldId: m.id });
+
+    curX += grpW;
+  });
+}
+
+function spawn3DFlight(fromPos, toPos, tile) {
+  if (!scene) return;
+  const mesh = make3DTileMesh(tile, S ? S.gosterge : null, 0.95);
+  mesh.position.copy(fromPos);
+  scene.add(mesh);
+  flying3D.push({ mesh, from: fromPos.clone(), to: toPos.clone(), t: 0, dur: 0.42 });
+}
+
+function getWorldAnchorForFx(tag) {
+  if (tag === 'deck') return new THREE.Vector3(-0.75, 1.4, -0.35);
+  if (tag && tag.startsWith('discard-')) {
+    const rel = (Number(tag.split('-')[1]) - me + 4) % 4;
+    const d = DISCARD_WORLD[rel];
+    return new THREE.Vector3(d.x, 0.65, d.z);
+  }
+  if (tag && tag.startsWith('seat-')) {
+    const rel = (Number(tag.split('-')[1]) - me + 4) % 4;
+    const s = SEAT_WORLD[rel];
+    return new THREE.Vector3(s.x, 0.8, s.z);
+  }
+  return new THREE.Vector3(0, 1, 0);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!renderer || !scene || !camera) return;
+  const dt = Math.min(0.05, clock ? clock.getDelta() : 0.016);
+  const el = clock ? clock.getElapsedTime() : 0;
+
+  if (starField) starField.rotation.y += dt * 0.02;
+
+  if (!$('lobbyOverlay').classList.contains('hidden')) {
+    camState.targetTheta += dt * 0.12;
+  }
+
+  camState.theta += (camState.targetTheta - camState.theta) * Math.min(1, dt * 7);
+  camState.phi += (camState.targetPhi - camState.phi) * Math.min(1, dt * 7);
+  camState.radius += (camState.targetRadius - camState.radius) * Math.min(1, dt * 7);
+  camState.lookAt.lerp(camState.targetLookAt, Math.min(1, dt * 6));
+
+  camera.position.set(
+    camState.lookAt.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+    camState.lookAt.y + camState.radius * Math.cos(camState.phi),
+    camState.lookAt.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+  );
+  camera.lookAt(camState.lookAt);
+
+  // Subtle pulse on interactive 3D rings
+  const pulse = 0.65 + Math.sin(el * 4.5) * 0.25;
+  if (deckGlowRing && deckGlowRing.visible) deckGlowRing.material.opacity = pulse;
+  discardGlowRings.forEach(r => { if (r && r.visible) r.material.opacity = pulse; });
+
+  // 3D Shuffle & Deal Animation
+  if (dealAnim) {
+    dealAnim.t += dt;
+    const { t, shuffleDur, stackDur, dealDur, items } = dealAnim;
+    if (t < shuffleDur) {
+      const p = t / shuffleDur;
+      if (t - dealAnim.lastShuffleSfx > 0.22) {
+        dealAnim.lastShuffleSfx = t;
+        SFX.clack();
+      }
+      items.forEach((it, idx) => {
+        const ang = it.baseAngle + p * Math.PI * 3.2 * it.spinDir;
+        const rad = it.baseRad * (0.72 + Math.sin(p * Math.PI * 2 + idx) * 0.34);
+        it.mesh.position.set(Math.cos(ang) * rad, 0.08 + Math.abs(Math.sin(p * Math.PI * 4 + idx)) * 0.09, Math.sin(ang) * rad);
+        it.mesh.rotation.y += dt * 4.2 * it.spinDir;
+      });
+    } else if (t < shuffleDur + stackDur) {
+      const p = (t - shuffleDur) / stackDur;
+      const ease = 1 - Math.pow(1 - p, 3);
+      items.forEach((it, idx) => {
+        const stackX = ((idx % 4) - 1.5) * 0.9;
+        const stackY = 0.08 + Math.floor(idx / 4) * 0.14;
+        it.mesh.position.lerp(new THREE.Vector3(stackX, stackY, -0.35), ease * 0.35 + 0.1);
+        it.mesh.rotation.y *= 0.85;
+      });
+    } else if (t < shuffleDur + stackDur + dealDur) {
+      if (!dealAnim.dealingLabelSet) {
+        dealAnim.dealingLabelSet = true;
+        $('statusPill').textContent = '🎲 Taşlar ıstakalara dağıtılıyor...';
+      }
+      const dt2 = t - shuffleDur - stackDur;
+      items.forEach(it => {
+        const localT = (dt2 - it.startDelay) / 0.32;
+        if (localT <= 0) return;
+        const p = Math.min(1, localT);
+        const ease = 1 - Math.pow(1 - p, 3);
+        it.mesh.position.lerpVectors(new THREE.Vector3(0, 0.55, -0.35), it.targetPos, ease);
+        it.mesh.position.y += Math.sin(p * Math.PI) * 1.65;
+        if (p >= 0.9 && !it.clacked) {
+          it.clacked = true;
+          if (Math.random() < 0.35) SFX.clack();
+        }
+      });
+    } else {
+      const cb = dealAnim.onDone;
+      dealAnim = null;
+      isDealing = false;
+      clearGroup(shuffleGroup);
+      if (cb) cb();
+    }
+  }
+
+  // Flying 3D Tile Animations
+  for (let i = flying3D.length - 1; i >= 0; i--) {
+    const f = flying3D[i];
+    f.t += dt;
+    const p = Math.min(1, f.t / f.dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    f.mesh.position.lerpVectors(f.from, f.to, ease);
+    f.mesh.position.y += Math.sin(p * Math.PI) * 1.9;
+    f.mesh.rotation.y += dt * 4.5;
+    if (p >= 1) {
+      scene.remove(f.mesh);
+      flying3D.splice(i, 1);
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+// =========================================================================
+// 4. 101 OKEY GAME ENGINE, NETWORKING & BOT AI
+// =========================================================================
+let S = null;
+let mode = 'ai';           // 'ai' | 'online'
+let ruleMode = 'classic';  // 'classic' | 'katlamali'
+let teamMode = 'solo';     // 'solo' | 'paired'
+let assistedMode = true;   // true = Yardımlı, false = Yardımsız
+let totalRounds = 3;
+let me = 0;
+let host = true;
+let peer = null;
+let conn = null;
+let conns = [];
+let roomCode = '';
+
+let rackSlots = Array(RACK_SLOTS).fill(null);
+let selectedTileId = null;
+let botTimer = null;
+let toastTimer = null;
+let unreadChat = 0;
+let chatOpen = false;
+let confettiRaf = null;
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function openModal(id) { $(id)?.classList.add('open'); }
+function closeModal(id) { $(id)?.classList.remove('open'); }
+
+function copyTextFallback(str) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('Davet linki kopyalandı!');
+  } catch (e) {
+    showToast('Link kopyalanamadı.');
+  }
+}
+
+function getMyHand() {
+  if (!S || !S.p[me]) return [];
+  return S.p[me].hand || [];
+}
+
+function syncRackSlotsWithHand() {
+  const hand = getMyHand();
+  const ids = new Set(hand.map(t => t.id));
+  for (let i = 0; i < RACK_SLOTS; i++) {
+    if (rackSlots[i] !== null && !ids.has(rackSlots[i])) rackSlots[i] = null;
+  }
+  const placed = new Set(rackSlots.filter(x => x !== null));
+  for (const t of hand) {
+    if (!placed.has(t.id)) {
+      const f = rackSlots.indexOf(null);
+      if (f !== -1) { rackSlots[f] = t.id; placed.add(t.id); }
+    }
+  }
+  if (selectedTileId !== null && !ids.has(selectedTileId)) selectedTileId = null;
+}
+
+function createGameState(players, started) {
+  const st = {
+    p: players,
+    started,
+    ruleMode,
+    teamMode,
+    assisted: assistedMode,
+    totalRounds,
+    round: 1,
+    dealer: 0,
+    turn: 0,
+    phase: 'discard',
+    gosterge: null,
+    deck: [],
+    discards: [[], [], [], []],
+    tableMelds: [],
+    nextMeldId: 1,
+    minOpenSum: 101,
+    minOpenPairs: 5,
+    teamMaxOpen: [0, 0],
+    teamMaxPairs: [0, 0],
+    tookLeftTileId: null,
+    blockedLeftThisTurn: false,
+    roundOver: null,
+    chat: []
+  };
+  if (started) dealNewRound(st, 0);
+  return st;
+}
+
+function getRequiredOpenSum(st, pid) {
+  if (!st || st.ruleMode !== 'katlamali') return 101;
+  if (st.teamMode === 'paired') {
+    const oppTeam = 1 - (pid % 2);
+    return (st.teamMaxOpen && st.teamMaxOpen[oppTeam] > 0) ? st.teamMaxOpen[oppTeam] + 1 : 101;
+  }
+  return st.minOpenSum || 101;
+}
+
+function getRequiredOpenPairs(st, pid) {
+  if (!st || st.ruleMode !== 'katlamali') return 5;
+  if (st.teamMode === 'paired') {
+    const oppTeam = 1 - (pid % 2);
+    return (st.teamMaxPairs && st.teamMaxPairs[oppTeam] > 0) ? st.teamMaxPairs[oppTeam] + 1 : 5;
+  }
+  return st.minOpenPairs || 5;
+}
+
+function makeRawRackSlots(hand) {
+  const slots = Array(RACK_SLOTS).fill(null);
+  hand.forEach((t, i) => { if (i < RACK_SLOTS) slots[i] = t.id; });
+  return slots;
+}
+
+function getInitialRackLayout(hand, gosterge) {
+  return (S && !S.assisted) ? makeRawRackSlots(hand) : compute101RunsLayout(hand, gosterge);
+}
+
+function dealNewRound(st, starterIdx) {
+  const deck = createFullDeck();
+  const gIdx = deck.findIndex(t => !t.fake);
+  st.gosterge = deck.splice(gIdx, 1)[0];
+  st.discards = [[], [], [], []];
+  st.tableMelds = [];
+  st.nextMeldId = 1;
+  st.minOpenSum = 101;
+  st.minOpenPairs = 5;
+  st.teamMaxOpen = [0, 0];
+  st.teamMaxPairs = [0, 0];
+  st.tookLeftTileId = null;
+  st.blockedLeftThisTurn = false;
+  st.roundOver = null;
+  st.turn = starterIdx % 4;
+  st.phase = 'discard';
+
+  for (let i = 0; i < 4; i++) {
+    const cnt = i === st.turn ? 22 : 21;
+    st.p[i].hand = deck.splice(0, cnt);
+    st.p[i].opened = false;
+    st.p[i].openedPairs = false;
+    st.p[i].roundPenalty = 0;
+  }
+  st.deck = deck;
+}
+
+function sanitizeStateFor(seatIdx) {
+  return {
+    p: S.p.map((pl, idx) => ({
+      n: pl.n,
+      av: pl.av,
+      bot: pl.bot,
+      score: pl.score,
+      opened: pl.opened,
+      openedPairs: pl.openedPairs,
+      roundPenalty: pl.roundPenalty,
+      handCount: pl.hand ? pl.hand.length : 0,
+      hand: idx === seatIdx ? pl.hand : []
+    })),
+    started: S.started,
+    ruleMode: S.ruleMode,
+    teamMode: S.teamMode,
+    assisted: S.assisted,
+    totalRounds: S.totalRounds,
+    round: S.round,
+    dealer: S.dealer,
+    turn: S.turn,
+    phase: S.phase,
+    gosterge: S.gosterge,
+    deckCount: S.deck ? S.deck.length : 0,
+    discards: S.discards,
+    tableMelds: S.tableMelds,
+    minOpenSum: S.minOpenSum,
+    minOpenPairs: S.minOpenPairs,
+    teamMaxOpen: S.teamMaxOpen,
+    teamMaxPairs: S.teamMaxPairs,
+    tookLeftTileId: S.turn === seatIdx ? S.tookLeftTileId : null,
+    blockedLeftThisTurn: S.blockedLeftThisTurn,
+    roundOver: S.roundOver,
+    chat: S.chat
+  };
+}
+
+function playFx(fx) {
+  if (!fx) return;
+  if (fx.dealAnim) {
+    startShuffleAndDealAnim(() => {
+      renderAll();
+      if (fx.toast) showToast(fx.toast);
+      scheduleBot();
+    });
+    return;
+  }
+  if (fx.failedOpen) {
+    startFailedOpenAnim(fx.failedOpen.pid, fx.failedOpen.groups, fx.failedOpen.reason);
+    return;
+  }
+  if (fx.toast) showToast(fx.toast);
+  if (fx.sfx && SFX[fx.sfx]) SFX[fx.sfx]();
+  if (fx.fly) {
+    spawn3DFlight(getWorldAnchorForFx(fx.fly.from), getWorldAnchorForFx(fx.fly.to), fx.fly.tile || null);
+  }
+  if (fx.win) launchConfetti();
+}
+
+function broadcast(fx = null) {
+  if (mode === 'online' && host) {
+    conns.forEach(entry => {
+      if (entry.c.open) entry.c.send({ s: sanitizeStateFor(entry.pid), me: entry.pid, fx });
+    });
+  }
+  if (fx) playFx(fx);
+  renderAll();
+  if (!isDealing) scheduleBot();
+}
+
+function scoreRoundEnd(winnerPid, okeyFinish = false, isDraw = false) {
+  const breakdown = [];
+  for (let i = 0; i < 4; i++) {
+    const pl = S.p[i];
+    let delta = pl.roundPenalty || 0;
+    if (!isDraw && i === winnerPid) {
+      delta += okeyFinish ? -202 : -101;
+    } else if (!pl.opened) {
+      delta += okeyFinish ? 404 : 202;
+    } else {
+      let remSum = 0;
+      for (const t of pl.hand) {
+        remSum += isRealOkey(t, S.gosterge) ? 101 : tileFaceValue(t, S.gosterge);
+      }
+      if (pl.openedPairs || okeyFinish) remSum *= 2;
+      delta += remSum;
+    }
+    pl.score += delta;
+    breakdown.push({ pid: i, name: pl.n, av: pl.av, delta, total: pl.score });
+  }
+
+  let matchWinner = null;
+  let teamTotals = null;
+  if (S.teamMode === 'paired') {
+    teamTotals = [S.p[0].score + S.p[2].score, S.p[1].score + S.p[3].score];
+  }
+  if (S.round >= S.totalRounds) {
+    if (S.teamMode === 'paired') {
+      matchWinner = teamTotals[0] <= teamTotals[1] ? 'team0' : 'team1';
+    } else {
+      let best = 0;
+      S.p.forEach((pl, i) => { if (pl.score < S.p[best].score) best = i; });
+      matchWinner = best;
+    }
+  }
+
+  S.roundOver = {
+    isDraw,
+    winner: winnerPid,
+    winnerName: winnerPid !== null ? S.p[winnerPid].n : '',
+    okeyFinish,
+    breakdown,
+    teamTotals,
+    matchWinner
+  };
+  broadcast({ sfx: 'win', win: !isDraw, toast: isDraw ? 'Taşlar bitti! El tamamlandı.' : `🏆 ${S.p[winnerPid].n} eli bitirdi!` });
+}
+
+function performAction(pid, action, payload) {
+  if (!S) return;
+
+  if (action === 'startMatch') {
+    if (pid !== 0 || S.started) return;
+    let bi = 0;
+    while (S.p.length < 4) {
+      S.p.push({ n: BOT_NAMES[bi % 3], av: AVATARS[S.p.length % 4], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 });
+      bi++;
+    }
+    S.started = true;
+    dealNewRound(S, 0);
+    rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
+    broadcast({ dealAnim: true, toast: 'Flix 101 masası hazır! 21/22 taş dağıtıldı 🎲' });
+    return;
+  }
+
+  if (action === 'nextRound') {
+    if (pid !== 0 || !S.roundOver) return;
+    if (S.roundOver.matchWinner !== null) {
+      S.p.forEach(pl => { pl.score = 0; });
+      S.round = 1;
+      S.dealer = 0;
+      dealNewRound(S, 0);
+    } else {
+      S.round++;
+      S.dealer = (S.dealer + 1) % 4;
+      dealNewRound(S, S.dealer);
+    }
+    rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
+    closeModal('resultModal');
+    broadcast({ dealAnim: true, toast: `${S.round}. el başladı!` });
+    return;
+  }
+
+  if (!S.started || S.roundOver || S.turn !== pid) return;
+  const pl = S.p[pid];
+  if (!pl) return;
+
+  // 1. Draw Center
+  if (action === 'drawCenter' && S.phase === 'draw') {
+    if (!S.deck.length) return scoreRoundEnd(null, false, true);
+    const tile = S.deck.pop();
+    pl.hand.push(tile);
+    S.phase = 'discard';
+    S.tookLeftTileId = null;
+    broadcast({ sfx: 'draw', fly: { from: 'deck', to: 'seat-' + pid, tile: pid === me ? tile : null } });
+    return;
+  }
+
+  // 2. Draw Left Discard
+  if (action === 'drawLeft' && S.phase === 'draw') {
+    if (S.blockedLeftThisTurn) {
+      if (pid === me) showToast('Bu turda yandan tekrar taş alamazsın — ortadan çek.');
+      return;
+    }
+    const leftSeat = (pid + 3) % 4;
+    const pile = S.discards[leftSeat];
+    if (!pile || !pile.length) return;
+    const tile = pile.pop();
+    pl.hand.push(tile);
+    S.phase = 'discard';
+    S.tookLeftTileId = pl.opened ? null : tile.id;
+    broadcast({
+      sfx: 'draw',
+      fly: { from: 'discard-' + leftSeat, to: 'seat-' + pid, tile },
+      toast: !pl.opened && pid === me ? 'Yandan taş aldın! Açamazsan geri bırakıp +101 ceza alırsın.' : ''
+    });
+    return;
+  }
+
+  // 3. Return Left Tile when player cannot open -> +101 penalty!
+  if (action === 'returnLeft' && S.phase === 'discard' && S.tookLeftTileId !== null) {
+    const idx = pl.hand.findIndex(t => t.id === S.tookLeftTileId);
+    if (idx === -1) return;
+    const tile = pl.hand.splice(idx, 1)[0];
+    const leftSeat = (pid + 3) % 4;
+    S.discards[leftSeat].push(tile);
+    S.tookLeftTileId = null;
+    S.blockedLeftThisTurn = true;
+    S.phase = 'draw';
+    pl.roundPenalty += 101;
+    broadcast({ sfx: 'penalty', fly: { from: 'seat-' + pid, to: 'discard-' + leftSeat, tile }, toast: `⚠️ ${pl.n} yandan aldığı taşla açamadı! (+101 Ceza)` });
+    return;
+  }
+
+  // 4. Open Melds (invalid attempts lay on 3D table, bounce back & write +101 penalty!)
+  if (action === 'openMelds' && S.phase === 'discard') {
+    const idGroups = Array.isArray(payload) ? payload : [];
+    const handMap = new Map(pl.hand.map(t => [t.id, t]));
+    const attemptedTileGroups = [];
+    const usedIds = new Set();
+    const validated = [];
+    let totalPts = 0;
+    let hasInvalidGroup = false;
+
+    for (const grp of idGroups) {
+      if (!Array.isArray(grp) || !grp.length) continue;
+      const tiles = [];
+      let dupOrMissing = false;
+      for (const id of grp) {
+        if (usedIds.has(id) || !handMap.has(id)) { dupOrMissing = true; break; }
+        tiles.push(handMap.get(id));
+      }
+      if (dupOrMissing || !tiles.length) continue;
+      tiles.forEach(t => usedIds.add(t.id));
+      attemptedTileGroups.push(tiles);
+
+      const ev = evaluateMeld(tiles, S.gosterge);
+      if (!ev) {
+        hasInvalidGroup = true;
+      } else {
+        validated.push(ev);
+        totalPts += ev.points;
+      }
+    }
+
+    const req = getRequiredOpenSum(S, pid);
+    let failReason = '';
+    if (!attemptedTileGroups.length) failReason = 'Masaya açılacak geçerli per yok';
+    else if (hasInvalidGroup) failReason = 'Hatalı per dizilimi';
+    else if (!pl.opened && totalPts < req) failReason = `Açılış toplamı ${req}'e ulaşmadı (${totalPts})`;
+    else if (S.tookLeftTileId !== null && !usedIds.has(S.tookLeftTileId)) failReason = 'Yandan alınan taş açılışta kullanılmadı';
+
+    if (failReason) {
+      pl.roundPenalty += 101;
+      const previewGroups = attemptedTileGroups.length
+        ? attemptedTileGroups
+        : [pl.hand.slice(0, Math.min(4, pl.hand.length))];
+      broadcast({ failedOpen: { pid, groups: previewGroups, reason: failReason } });
+      return;
+    }
+
+    pl.hand = pl.hand.filter(t => !usedIds.has(t.id));
+    validated.forEach(ev => {
+      S.tableMelds.push({
+        id: S.nextMeldId++,
+        owner: pid,
+        kind: ev.kind,
+        tiles: ev.tiles,
+        points: ev.points,
+        okeyReps: ev.okeyReps
+      });
+    });
+
+    const firstOpen = !pl.opened;
+    pl.opened = true;
+    S.tookLeftTileId = null;
+    if (firstOpen && S.ruleMode === 'katlamali') {
+      S.minOpenSum = Math.max(S.minOpenSum, totalPts + 1);
+      const tm = pid % 2;
+      S.teamMaxOpen[tm] = Math.max(S.teamMaxOpen[tm], totalPts);
+    }
+
+    if (pl.hand.length === 0) return scoreRoundEnd(pid, false, false);
+    broadcast({ sfx: 'openMeld', toast: `✨ ${pl.n} ${totalPts} puanla ${firstOpen ? 'masaya açtı!' : 'yeni per açtı!'}` });
+    return;
+  }
+
+  // 5. Open Pairs (5+ Çift — invalid attempts also lay on table, bounce back & write +101 penalty!)
+  if (action === 'openPairs' && S.phase === 'discard' && !pl.opened) {
+    const idPairs = Array.isArray(payload) ? payload : [];
+    const req = getRequiredOpenPairs(S, pid);
+    const handMap = new Map(pl.hand.map(t => [t.id, t]));
+    const attemptedGroups = [];
+    const usedIds = new Set();
+    const validPairs = [];
+    let hasBadPair = false;
+
+    for (const pr of idPairs) {
+      if (!Array.isArray(pr) || !pr.length) continue;
+      const tiles = [];
+      for (const id of pr) {
+        if (!usedIds.has(id) && handMap.has(id)) {
+          usedIds.add(id);
+          tiles.push(handMap.get(id));
+        }
+      }
+      if (!tiles.length) continue;
+      attemptedGroups.push(tiles);
+      if (tiles.length === 2 && isValidPair(tiles, S.gosterge)) validPairs.push(tiles);
+      else hasBadPair = true;
+    }
+
+    let failReason = '';
+    if (!attemptedGroups.length) failReason = 'Masaya açılacak çift yok';
+    else if (hasBadPair) failReason = 'Hatalı çift dizilimi';
+    else if (validPairs.length < req) failReason = `En az ${req} çift gerekiyor (${validPairs.length})`;
+    else if (S.tookLeftTileId !== null && !usedIds.has(S.tookLeftTileId)) failReason = 'Yandan alınan taş çiftlerde kullanılmadı';
+
+    if (failReason) {
+      pl.roundPenalty += 101;
+      const previewGroups = attemptedGroups.length
+        ? attemptedGroups
+        : [pl.hand.slice(0, Math.min(4, pl.hand.length))];
+      broadcast({ failedOpen: { pid, groups: previewGroups, reason: failReason } });
+      return;
+    }
+
+    pl.hand = pl.hand.filter(t => !usedIds.has(t.id));
+    validPairs.forEach(tiles => {
+      S.tableMelds.push({ id: S.nextMeldId++, owner: pid, kind: 'pair', tiles, points: 0, okeyReps: {} });
+    });
+    pl.opened = true;
+    pl.openedPairs = true;
+    S.tookLeftTileId = null;
+    if (S.ruleMode === 'katlamali') {
+      S.minOpenPairs = Math.max(S.minOpenPairs, validPairs.length + 1);
+      const tm = pid % 2;
+      S.teamMaxPairs[tm] = Math.max(S.teamMaxPairs[tm], validPairs.length);
+    }
+
+    if (pl.hand.length === 0) return scoreRoundEnd(pid, false, false);
+    broadcast({ sfx: 'openMeld', toast: `👯 ${pl.n} ${validPairs.length} Çift ile açtı!` });
+    return;
+  }
+
+  // 6. Lay off a tile onto a 3D table meld
+  if (action === 'layoff' && S.phase === 'discard' && pl.opened) {
+    const { tileId, meldId } = payload || {};
+    const idx = pl.hand.findIndex(t => t.id === Number(tileId));
+    const meld = S.tableMelds.find(m => m.id === Number(meldId));
+    if (idx === -1 || !meld) return;
+    const tile = pl.hand[idx];
+    const nextEv = tryLayoffOnMeld(tile, meld, S.gosterge);
+    if (!nextEv) {
+      if (pid === me) showToast('Bu taş seçilen pere işlenemiyor.');
+      return;
+    }
+    pl.hand.splice(idx, 1);
+    meld.tiles = nextEv.tiles;
+    meld.points = nextEv.points;
+    meld.okeyReps = nextEv.okeyReps;
+    if (pl.hand.length === 0) return scoreRoundEnd(pid, false, false);
+    broadcast({ sfx: 'clack', toast: `${pl.n} masaya taş işledi!` });
+    return;
+  }
+
+  // 7. Steal Real Okey from a table meld
+  if (action === 'stealOkey' && S.phase === 'discard' && pl.opened) {
+    const tid = Number(payload);
+    const idx = pl.hand.findIndex(t => t.id === tid);
+    if (idx === -1) return;
+    const tile = pl.hand[idx];
+    const hit = findStealableOkey(tile, S.tableMelds, S.gosterge);
+    if (!hit) return;
+    const meld = S.tableMelds.find(m => m.id === hit.meldId);
+    const wIdx = meld.tiles.findIndex(t => t.id === hit.okeyTileId);
+    if (wIdx === -1) return;
+    const stolenOkey = meld.tiles[wIdx];
+    meld.tiles[wIdx] = tile;
+    delete meld.okeyReps[hit.okeyTileId];
+    pl.hand.splice(idx, 1, stolenOkey);
+    broadcast({ sfx: 'openMeld', toast: `🔄 ${pl.n} masadan OKEY çaldı!` });
+    return;
+  }
+
+  // 8. Discard Tile (ends turn or wins round — NO confirmation prompts!)
+  if (action === 'discard' && S.phase === 'discard') {
+    if (S.tookLeftTileId !== null) {
+      performAction(pid, 'returnLeft');
+      return;
+    }
+    const tid = Number(payload);
+    const idx = pl.hand.findIndex(t => t.id === tid);
+    if (idx === -1) return;
+    const tile = pl.hand[idx];
+
+    if (pl.hand.length === 1 && pl.opened) {
+      pl.hand.splice(idx, 1);
+      S.discards[pid].push(tile);
+      return scoreRoundEnd(pid, isRealOkey(tile, S.gosterge), false);
+    }
+
+    let islekPenalty = false;
+    if (S.tableMelds.length && !isRealOkey(tile, S.gosterge)) {
+      islekPenalty = S.tableMelds.some(m => !!tryLayoffOnMeld(tile, m, S.gosterge));
+    }
+
+    pl.hand.splice(idx, 1);
+    S.discards[pid].push(tile);
+
+    let msg = '';
+    let sfxName = 'clack';
+    if (islekPenalty) {
+      pl.roundPenalty += 101;
+      msg = `⚠️ ${pl.n} işlek taş attı! (+101 Ceza)`;
+      sfxName = 'penalty';
+    }
+
+    if (S.deck.length === 0) return scoreRoundEnd(null, false, true);
+
+    S.turn = (S.turn + 1) % 4;
+    S.phase = 'draw';
+    S.blockedLeftThisTurn = false;
+    broadcast({ sfx: sfxName, toast: msg, fly: { from: 'seat-' + pid, to: 'discard-' + pid, tile } });
+  }
+}
+
+function sendAction(action, payload) {
+  if (!S) return;
+  if (mode === 'online' && !host) {
+    if (conn && conn.open) conn.send({ a: action, p: payload });
+  } else {
+    performAction(me, action, payload);
+  }
+}
+
+function scheduleBot() {
+  clearTimeout(botTimer);
+  if (!S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
+  if (mode === 'online' && !host) return;
+  const cur = S.p[S.turn];
+  if (!cur || !cur.bot) return;
+
+  const pid = S.turn;
+  botTimer = setTimeout(() => {
+    if (!S || !S.started || S.roundOver || S.turn !== pid || isDealing || isFailedOpenPlaying) return;
+    const bp = S.p[pid];
+
+    if (S.phase === 'draw') {
+      const leftSeat = (pid + 3) % 4;
+      const lp = S.discards[leftSeat];
+      const topLeft = (!S.blockedLeftThisTurn && lp && lp.length) ? lp[lp.length - 1] : null;
+      let takeLeft = false;
+      if (topLeft) {
+        if (bp.opened) {
+          const canLay = S.tableMelds.some(m => !!tryLayoffOnMeld(topLeft, m, S.gosterge));
+          if (canLay || isRealOkey(topLeft, S.gosterge)) takeLeft = true;
+        } else {
+          const test = extractBotMelds([...bp.hand, topLeft], S.gosterge);
+          const req = getRequiredOpenSum(S, pid);
+          const usesLeft = test.melds.some(m => m.tiles.some(t => t.id === topLeft.id));
+          if (test.sum >= req && usesLeft) takeLeft = true;
+        }
+      }
+      performAction(pid, takeLeft ? 'drawLeft' : 'drawCenter');
+      return;
+    }
+
+    const scan = extractBotMelds(bp.hand, S.gosterge);
+    const req = getRequiredOpenSum(S, pid);
+    if (!bp.opened && scan.sum >= req) {
+      performAction(pid, 'openMelds', scan.melds.map(m => m.tiles.map(t => t.id)));
+      return;
+    }
+    if (bp.opened) {
+      if (scan.melds.length > 0) {
+        performAction(pid, 'openMelds', scan.melds.map(m => m.tiles.map(t => t.id)));
+        return;
+      }
+      for (const t of bp.hand) {
+        if (isRealOkey(t, S.gosterge)) continue;
+        const mHit = S.tableMelds.find(m => !!tryLayoffOnMeld(t, m, S.gosterge));
+        if (mHit && bp.hand.length > 1) {
+          performAction(pid, 'layoff', { tileId: t.id, meldId: mHit.id });
+          return;
+        }
+      }
+    }
+
+    // Choose safe discard (avoid real Okey & avoid işlek tiles)
+    const candidates = bp.hand.filter(t => !isRealOkey(t, S.gosterge));
+    const safe = candidates.filter(t => !S.tableMelds.some(m => !!tryLayoffOnMeld(t, m, S.gosterge)));
+    const pool = safe.length ? safe : (candidates.length ? candidates : bp.hand);
+    const chosen = pool.slice().sort((a, b) => tileFaceValue(b, S.gosterge) - tileFaceValue(a, S.gosterge))[0];
+    performAction(pid, 'discard', chosen.id);
+  }, S.phase === 'draw' ? 700 : 880);
+}
+
+// =========================================================================
+// 5. UI RENDERING (HUD, 2x14 ISTAKA & RESULT MODAL)
+// =========================================================================
+function tileInnerHTML(tile, gosterge) {
+  if (!tile) return '';
+  if (tile.fake) {
+    const ok = getOkeyDef(gosterge);
+    return `<span class="t-fake-mark tc-${ok.c}">🍀</span><span class="t-fake-sub tc-${ok.c}">${COLOR_SHORT[ok.c]}${ok.n}</span>`;
+  }
+  return `<span class="t-num tc-${tile.c}">${tile.n}</span><span class="t-dot tc-${tile.c}"></span>`;
+}
+
+function renderSeatHUD(elId, seatIdx) {
+  const el = $(elId);
+  if (!el) return;
+  const pl = S.p[seatIdx];
+  if (!pl) {
+    el.className = 'hud-seat liquid-glass';
+    el.innerHTML = `<span class="p-av">⏳</span><div class="p-info"><span class="p-name">Boş Koltuk</span><span class="p-sub">Bekleniyor</span></div>`;
+    return;
+  }
+  const active = S.started && !S.roundOver && S.turn === seatIdx;
+  el.className = 'hud-seat liquid-glass' + (active ? ' active-turn' : '');
+  const cnt = pl.handCount !== undefined ? pl.handCount : (pl.hand ? pl.hand.length : 0);
+  const teamIdx = seatIdx % 2;
+  const teamBadge = S.teamMode === 'paired'
+    ? `<span class="team-tag t${teamIdx}">${teamIdx === 0 ? 'A' : 'B'}</span>`
+    : '';
+  const partnerMark = (S.teamMode === 'paired' && seatIdx === (me + 2) % 4) ? ' (Eşin)' : '';
+  el.innerHTML = `
+    <span class="p-av">${esc(pl.av || AVATARS[seatIdx % 4])}</span>
+    <div class="p-info">
+      <span class="p-name">${esc(pl.n)}${partnerMark}</span>
+      <span class="p-sub">${pl.score + (pl.roundPenalty || 0)} Ceza${S.started ? ` · ${cnt} taş` : ''}</span>
+    </div>
+    ${teamBadge}
+    ${pl.opened ? `<span class="open-tag">${pl.openedPairs ? 'ÇİFT' : 'AÇTI'}</span>` : ''}`;
+}
+
+function renderAll() {
+  if (!S) return;
+  $('lobbyOverlay').classList.add('hidden');
+  $('hudLayer').classList.add('active');
+  $('navBack').textContent = '← Menü';
+  $('chatToggleBtn').hidden = false;
+
+  document.body.classList.toggle('unassisted-mode', !S.assisted);
+  $('sort101Btn').hidden = !S.assisted;
+  $('sortPairsBtn').hidden = !S.assisted;
+
+  syncRackSlotsWithHand();
+  const hand = getMyHand();
+  const tileMap = new Map(hand.map(t => [t.id, t]));
+  const scan = scanRackSegments(tileMap, S.gosterge);
+  const myPl = S.p[me] || { score: 0, opened: false };
+  const isMyTurn = S.started && !S.roundOver && S.turn === me;
+
+  // Table info pill (NO star on Okey!)
+  const gost = S.gosterge;
+  const deckLen = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
+  const reqSum = getRequiredOpenSum(S, me);
+  const reqPairs = getRequiredOpenPairs(S, me);
+  const modeTags = `${S.ruleMode === 'katlamali' ? 'Katlamalı' : 'Klasik'} · ${S.teamMode === 'paired' ? 'Eşli' : 'Tekli'} · ${S.assisted ? 'Yardımlı' : 'Yardımsız'}`;
+  const roomExtra = mode === 'online'
+    ? `<div style="margin-top:3px;display:flex;align-items:center;gap:6px;">Oda: <b>${esc(roomCode)}</b> <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button></div>`
+    : '';
+  const gostBadge = gost
+    ? `<b style="color:${COLOR_HEX[gost.c]};background:#fffdf4;padding:0 5px;border-radius:4px;">${COLOR_NAMES[gost.c]} ${gost.n}</b>`
+    : '<b>-</b>';
+  const teamLine = S.teamMode === 'paired' && S.p.length === 4
+    ? `<div>Takım A: <b>${S.p[0].score + S.p[2].score}</b> · Takım B: <b>${S.p[1].score + S.p[3].score}</b></div>`
+    : '';
+  $('tableInfoPill').innerHTML = `
+    <div>El <b>${S.round}/${S.totalRounds}</b> · ${modeTags}</div>
+    <div>Gösterge: ${gostBadge} · Deste: <b>${deckLen}</b></div>
+    <div>Açılış Limiti: <b>${reqSum}</b> / <b>${reqPairs}</b> çift${S.teamMode === 'paired' && S.ruleMode === 'katlamali' ? ' (Eşe katlama yok)' : ''}</div>
+    ${teamLine}
+    ${roomExtra}`;
+  const cpBtn = $('copyCodeBtn');
+  if (cpBtn) cpBtn.onclick = () => copyTextFallback(location.href.split('?')[0] + '?oda=' + roomCode);
+
+  renderSeatHUD('hudSeatRight', (me + 1) % 4);
+  renderSeatHUD('hudSeatTop', (me + 2) % 4);
+  renderSeatHUD('hudSeatLeft', (me + 3) % 4);
+
+  const sp = $('statusPill');
+  sp.classList.toggle('my-turn', isMyTurn && !isDealing);
+  const qdb = $('quickDrawBar');
+
+  if (isDealing) {
+    sp.textContent = dealAnim && dealAnim.dealingLabelSet ? '🎲 Taşlar dağıtılıyor...' : '🌀 Taşlar karıştırılıyor...';
+    qdb.innerHTML = '';
+  } else if (!S.started) {
+    sp.textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
+    qdb.innerHTML = host
+      ? `<button type="button" class="btn btn-sm btn-primary" onclick="sendAction('startMatch')">🎲 Oyunu Başlat (Boş Yerlere Bot Dolar)</button>`
+      : '';
+  } else if (S.roundOver) {
+    sp.textContent = S.roundOver.isDraw ? 'El tamamlandı (Taşlar bitti)' : `🏆 ${S.roundOver.winnerName} eli bitirdi!`;
+    qdb.innerHTML = '';
+  } else if (isMyTurn) {
+    if (S.phase === 'draw') {
+      sp.textContent = S.blockedLeftThisTurn ? '📥 Ortadan taş çek' : '✨ Sıra Sende: Ortadan Çek veya Yandan Al';
+      const leftSeat = (me + 3) % 4;
+      const hasLeft = !S.blockedLeftThisTurn && (S.discards[leftSeat] || []).length > 0;
+      qdb.innerHTML = `
+        <button type="button" class="btn btn-sm btn-primary" onclick="sendAction('drawCenter')">📥 Ortadan Çek</button>
+        <button type="button" class="btn btn-sm btn-mint" onclick="sendAction('drawLeft')" ${hasLeft ? '' : 'disabled'}>👈 Yandan Al</button>`;
+    } else {
+      sp.textContent = myPl.opened
+        ? '👉 Sıra Sende: Masaya İşle, Per Aç veya 1 Taş At'
+        : '👉 Sıra Sende: Perlerini Dizip El Aç veya 1 Taş At';
+      qdb.innerHTML = '';
+    }
+  } else {
+    const curPl = S.p[S.turn];
+    sp.textContent = `Sıra: ${curPl ? curPl.n : ''} (${S.phase === 'draw' ? 'Taş çekiyor...' : 'Oynuyor...'})`;
+    qdb.innerHTML = '';
+  }
+
+  // Penalty pill only (NO hand/meld total display!)
+  $('myScorePill').innerHTML = `Ceza: <b>${myPl.score + (myPl.roundPenalty || 0)}</b>`;
+
+  // Action Buttons on Rack Toolbar (El Aç & Çift Aç are ALWAYS clickable in discard phase!)
+  const canActDiscard = isMyTurn && S.phase === 'discard' && !isDealing && !isFailedOpenPlaying;
+  const open101Btn = $('open101Btn');
+  open101Btn.hidden = !canActDiscard;
+  open101Btn.textContent = myPl.opened ? '✨ Per Aç' : '🏆 El Aç';
+
+  const openPairsBtn = $('openPairsBtn');
+  openPairsBtn.hidden = !(canActDiscard && !myPl.opened);
+  openPairsBtn.textContent = '👯 Çift Aç';
+
+  const selTile = selectedTileId !== null ? tileMap.get(selectedTileId) : null;
+  const canLayoff = canActDiscard && myPl.opened && selTile &&
+    (S.assisted ? S.tableMelds.some(m => !!tryLayoffOnMeld(selTile, m, S.gosterge)) : S.tableMelds.length > 0);
+  $('layoffBtn').hidden = !canLayoff;
+
+  const canSteal = canActDiscard && myPl.opened && selTile && !!findStealableOkey(selTile, S.tableMelds, S.gosterge);
+  $('stealOkeyBtn').hidden = !canSteal;
+
+  $('returnLeftBtn').hidden = !(canActDiscard && S.tookLeftTileId !== null);
+  $('discardBtn').disabled = !(canActDiscard && selectedTileId !== null);
+
+  // Render 2x14 Screen Istaka Slots
+  for (let row = 0; row < 2; row++) {
+    const rowEl = $('rackRow' + row);
+    let html = '';
+    for (let col = 0; col < 14; col++) {
+      const slotIdx = row * 14 + col;
+      const tid = isDealing ? null : rackSlots[slotIdx];
+      const tile = tid !== null ? tileMap.get(tid) : null;
+      if (tile) {
+        const isSel = tile.id === selectedTileId;
+        const flag = S.assisted ? scan.slotFlags[slotIdx] : '';
+        const cls = `okey-tile${isSel ? ' selected' : ''}${flag === 'meld' ? ' in-meld' : flag === 'pair' ? ' in-pair' : ''}`;
+        html += `<div class="rack-slot" data-slot="${slotIdx}">
+          <div class="${cls}" data-tid="${tile.id}" data-slot="${slotIdx}">${tileInnerHTML(tile, S.gosterge)}</div>
+        </div>`;
+      } else {
+        html += `<div class="rack-slot" data-slot="${slotIdx}"></div>`;
+      }
+    }
+    rowEl.innerHTML = html;
+  }
+
+  sync3DTable(tileMap, S.assisted ? scan.slotFlags : null);
+
+  if (S.roundOver) {
+    renderResultModal();
+    openModal('resultModal');
+  } else {
+    closeModal('resultModal');
+  }
+}
+
+function renderResultModal() {
+  const r = S.roundOver;
+  if (!r) return;
+  const isMatchDone = r.matchWinner !== null && r.matchWinner !== undefined;
+  $('resIcon').textContent = isMatchDone ? '👑' : (r.isDraw ? '🤝' : '🏆');
+
+  let matchWinText = '';
+  if (isMatchDone) {
+    if (S.teamMode === 'paired') {
+      matchWinText = r.matchWinner === 'team0' ? 'Takım A Maçı Kazandı!' : 'Takım B Maçı Kazandı!';
+    } else {
+      matchWinText = `${S.p[r.matchWinner].n} Maçı Kazandı!`;
+    }
+  }
+  $('resTitle').textContent = isMatchDone
+    ? matchWinText
+    : (r.isDraw ? 'Taşlar Bitti — El Bitti' : `${r.winnerName} Eli Bitirdi!`);
+  $('resSub').textContent = isMatchDone
+    ? `${S.totalRounds} el sonunda en düşük ceza puanı ile şampiyon oldu.`
+    : (r.isDraw ? 'Elinde kalan taşlara göre ceza puanları hesaplandı.' : (r.okeyFinish ? 'Okey atarak bitirdi! (-202 puan)' : 'Normal bitiş (-101 puan)'));
+
+  const teamSummaryHtml = (S.teamMode === 'paired' && r.teamTotals)
+    ? `<div class="score-row" style="border-color:rgba(56,189,248,0.45);background:rgba(56,189,248,0.1);">
+         <span><span class="team-tag t0">Takım A</span> ${esc(S.p[0].n)} &amp; ${esc(S.p[2].n)}</span>
+         <b>${r.teamTotals[0]} Ceza</b>
+       </div>
+       <div class="score-row" style="border-color:rgba(251,191,36,0.45);background:rgba(245,158,11,0.1);">
+         <span><span class="team-tag t1">Takım B</span> ${esc(S.p[1].n)} &amp; ${esc(S.p[3].n)}</span>
+         <b>${r.teamTotals[1]} Ceza</b>
+       </div>`
+    : '';
+
+  $('resScores').innerHTML = teamSummaryHtml + (r.breakdown || []).map(b => `
+    <div class="score-row">
+      <span>${esc(b.av)} <b>${esc(b.name)}</b>${b.pid === me ? ' (Sen)' : ''}${S.teamMode === 'paired' ? ` <span class="team-tag t${b.pid % 2}">${b.pid % 2 === 0 ? 'A' : 'B'}</span>` : ''}</span>
+      <span>
+        <span style="color:${b.delta <= 0 ? 'var(--mint)' : 'var(--rose)'};font-weight:700;margin-right:8px;">${b.delta > 0 ? '+' + b.delta : b.delta}</span>
+        <b style="color:#fff;">${b.total}</b>
+      </span>
+    </div>`).join('');
+
+  const canNext = mode === 'ai' || host;
+  $('resBtns').innerHTML = canNext
+    ? `<button type="button" class="btn btn-primary" onclick="sendAction('nextRound')">${isMatchDone ? '🎲 Yeni Masa' : '▶ Sonraki El'}</button>
+       <button type="button" class="btn" onclick="returnToLobby()">Menüye Dön</button>`
+    : `<button type="button" class="btn" disabled style="grid-column:span 2;">Oda kurucusu sonraki eli başlatıyor...</button>`;
+}
+
+// =========================================================================
+// 6. 2D RACK POINTER DRAG & DROP + CLICK / DISCARD / OPEN HELPERS
+// =========================================================================
+let dragState = null;
+
+function setupRackPointerEvents() {
+  const rack = $('rackRows');
+  const ghost = $('dragGhost');
+
+  rack.addEventListener('pointerdown', e => {
+    const tileEl = e.target.closest('.okey-tile');
+    if (!tileEl || !S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
+    e.preventDefault();
+    dragState = {
+      tid: Number(tileEl.dataset.tid),
+      fromSlot: Number(tileEl.dataset.slot),
+      tileEl,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false
+    };
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!dragState) return;
+    if (!dragState.dragging && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 7) {
+      dragState.dragging = true;
+      dragState.tileEl.classList.add('dragging-source');
+      const tile = getMyHand().find(t => t.id === dragState.tid);
+      if (tile) {
+        ghost.innerHTML = `<div class="okey-tile">${tileInnerHTML(tile, S.gosterge)}</div>`;
+        ghost.style.display = 'block';
+      }
+    }
+    if (!dragState.dragging) return;
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top = e.clientY + 'px';
+    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const slotEl = hit && hit.closest('.rack-slot');
+    if (slotEl) slotEl.classList.add('drag-over');
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!dragState) return;
+    const ds = dragState;
+    dragState = null;
+    ghost.style.display = 'none';
+    ds.tileEl.classList.remove('dragging-source');
+    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+    if (!ds.dragging) {
+      handleTileClick(ds.tid, ds.fromSlot);
+      return;
+    }
+
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const slotEl = hit && hit.closest('.rack-slot');
+    if (slotEl) {
+      const toSlot = Number(slotEl.dataset.slot);
+      if (toSlot !== ds.fromSlot) {
+        const tmp = rackSlots[toSlot];
+        rackSlots[toSlot] = ds.tid;
+        rackSlots[ds.fromSlot] = tmp;
+        selectedTileId = null;
+        SFX.clack();
+        renderAll();
+      }
+    } else if (S && S.turn === me && S.phase === 'discard' && e.clientY < window.innerHeight - 195) {
+      // Dropped onto the 3D table area!
+      if (camera && raycaster) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const meldHits = raycaster.intersectObjects(meldHitObjects.map(m => m.mesh), false);
+        if (meldHits.length && S.p[me] && S.p[me].opened) {
+          selectedTileId = ds.tid;
+          attemptLayoffSelected(meldHits[0].object.userData.meldId);
+          return;
+        }
+        const discHits = raycaster.intersectObjects([discardHitMeshes[0]].filter(Boolean), false);
+        if (discHits.length) {
+          attemptDiscardTile(ds.tid);
+          return;
+        }
+      }
+      if (e.clientX > window.innerWidth * 0.65) {
+        attemptDiscardTile(ds.tid);
+      }
+    }
+  });
+
+  rack.addEventListener('click', e => {
+    if (e.target.closest('.okey-tile')) return;
+    const slotEl = e.target.closest('.rack-slot');
+    if (!slotEl || selectedTileId === null) return;
+    const toSlot = Number(slotEl.dataset.slot);
+    const fromSlot = rackSlots.indexOf(selectedTileId);
+    if (fromSlot !== -1 && toSlot !== fromSlot && rackSlots[toSlot] === null) {
+      rackSlots[toSlot] = selectedTileId;
+      rackSlots[fromSlot] = null;
+      selectedTileId = null;
+      SFX.clack();
+      renderAll();
+    }
+  });
+}
+
+let lastTapId = null, lastTapTs = 0;
+function handleTileClick(tid, slotIdx) {
+  const now = Date.now();
+  if (lastTapId === tid && now - lastTapTs < 330 && S && S.turn === me && S.phase === 'discard') {
+    lastTapId = null;
+    attemptDiscardTile(tid);
+    return;
+  }
+  lastTapId = tid;
+  lastTapTs = now;
+
+  if (selectedTileId === tid) {
+    selectedTileId = null;
+    SFX.tap();
+    renderAll();
+  } else if (selectedTileId !== null) {
+    const fromSlot = rackSlots.indexOf(selectedTileId);
+    if (fromSlot !== -1 && fromSlot !== slotIdx) {
+      rackSlots[fromSlot] = tid;
+      rackSlots[slotIdx] = selectedTileId;
+      selectedTileId = null;
+      SFX.clack();
+      renderAll();
+      return;
+    }
+    selectedTileId = tid;
+    SFX.tap();
+    renderAll();
+  } else {
+    selectedTileId = tid;
+    SFX.tap();
+    renderAll();
+  }
+}
+
+function attemptDiscardTile(tid) {
+  if (!S || S.turn !== me || S.phase !== 'discard' || isDealing || isFailedOpenPlaying) return;
+  const tile = getMyHand().find(t => t.id === tid);
+  if (!tile) return;
+  // Immediate discard without any Okey or İşlek confirmation prompt!
+  selectedTileId = null;
+  sendAction('discard', tid);
+}
+
+function attemptLayoffSelected(preferMeldId = null) {
+  if (!S || S.turn !== me || S.phase !== 'discard' || selectedTileId === null || isDealing || isFailedOpenPlaying) return;
+  const tile = getMyHand().find(t => t.id === selectedTileId);
+  if (!tile) return;
+  if (preferMeldId !== null) {
+    sendAction('layoff', { tileId: tile.id, meldId: preferMeldId });
+    selectedTileId = null;
+    return;
+  }
+  const match = S.tableMelds.find(m => !!tryLayoffOnMeld(tile, m, S.gosterge));
+  if (match) {
+    sendAction('layoff', { tileId: tile.id, meldId: match.id });
+    selectedTileId = null;
+  } else {
+    showToast('Bu taş masadaki herhangi bir pere işlenemiyor.');
+  }
+}
+
+// Extract raw contiguous groups player manually arranged on rack (for both valid & failed open attempts!)
+function extractRawRackGroups(minLen = 3, exactLen = null) {
+  const handMap = new Map(getMyHand().map(t => [t.id, t]));
+  const groups = [];
+  for (let row = 0; row < 2; row++) {
+    const start = row * 14, end = start + 14;
+    let seg = [];
+    for (let i = start; i <= end; i++) {
+      const tid = i < end ? rackSlots[i] : null;
+      if (tid !== null && handMap.has(tid)) {
+        seg.push(tid);
+      } else {
+        if (exactLen !== null) {
+          if (seg.length === exactLen) groups.push(seg.slice());
+        } else if (seg.length >= minLen) {
+          groups.push(seg.slice());
+        }
+        seg = [];
+      }
+    }
+  }
+  return groups;
+}
+
+// =========================================================================
+// 7. CHAT, CONFETTI & SESSION MANAGEMENT
+// =========================================================================
+function fmtTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function renderChat() {
+  const list = $('chatList');
+  if (!list || !S) return;
+  const msgs = S.chat || [];
+  if (!msgs.length) {
+    list.innerHTML = `<div style="margin:auto;font-size:0.74rem;color:var(--muted);text-align:center;">Masadakilerle sohbet et 👋</div>`;
+    return;
+  }
+  list.innerHTML = msgs.map(m => `
+    <div class="chat-msg${m.pid === me ? ' mine' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.63rem;color:var(--accent2);font-weight:700;margin-bottom:2px;">
+        <span>${esc(m.n)}</span><span style="color:var(--muted);font-weight:500;">${esc(m.ts)}</span>
+      </div>
+      <div>${esc(m.t)}</div>
+    </div>`).join('');
+  list.scrollTop = list.scrollHeight;
+}
+function receiveChat(msg) {
+  if (!S || !msg) return;
+  if (!Array.isArray(S.chat)) S.chat = [];
+  S.chat.push(msg);
+  if (S.chat.length > 50) S.chat.shift();
+  renderChat();
+  if (msg.pid !== me) {
+    SFX.chat();
+    if (!chatOpen) {
+      unreadChat++;
+      $('chatUnread').hidden = false;
+      $('chatUnread').textContent = unreadChat > 9 ? '9+' : String(unreadChat);
+    }
+  }
+}
+function sendChat(raw) {
+  if (!S) return;
+  const text = String(raw || '').trim().slice(0, 140);
+  if (!text) return;
+  if (mode === 'online' && !host) {
+    if (conn && conn.open) conn.send({ chat: text });
+    return;
+  }
+  const msg = { pid: me, n: S.p[me]?.n || 'Oyuncu', t: text, ts: fmtTime() };
+  receiveChat(msg);
+  if (mode === 'online' && host) {
+    conns.forEach(e => e.c.open && e.c.send({ chat: msg }));
+  } else if (mode === 'ai' && Math.random() < 0.65) {
+    const bots = S.p.map((x, i) => ({ x, i })).filter(b => b.x.bot);
+    if (bots.length) {
+      const pick = bots[(Math.random() * bots.length) | 0];
+      setTimeout(() => {
+        if (!S) return;
+        receiveChat({ pid: pick.i, n: pick.x.n, t: BOT_CHAT[(Math.random() * BOT_CHAT.length) | 0], ts: fmtTime() });
+      }, 900);
+    }
+  }
+}
+
+function launchConfetti() {
+  const cv = $('confetti');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+  const cols = ['#a855f7', '#34d399', '#fbbf24', '#38bdf8', '#fb7185'];
+  const parts = Array.from({ length: 100 }, () => ({
+    x: Math.random() * cv.width,
+    y: -20 - Math.random() * cv.height * 0.5,
+    w: 6 + Math.random() * 6,
+    h: 4 + Math.random() * 5,
+    vx: (Math.random() - 0.5) * 2.4,
+    vy: 2.2 + Math.random() * 3.4,
+    rot: Math.random() * 6.28,
+    vr: (Math.random() - 0.5) * 0.15,
+    col: cols[(Math.random() * cols.length) | 0]
+  }));
+  let frames = 0;
+  if (confettiRaf) cancelAnimationFrame(confettiRaf);
+  const step = () => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (++frames < 200) confettiRaf = requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  };
+  confettiRaf = requestAnimationFrame(step);
+}
+
+function cleanupSession() {
+  clearTimeout(botTimer);
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+  conn = null;
+  conns = [];
+  S = null;
+  dealAnim = null;
+  isDealing = false;
+  isFailedOpenPlaying = false;
+  if (shuffleGroup) clearGroup(shuffleGroup);
+  if (failedOpenGroup) clearGroup(failedOpenGroup);
+  if (drag3DMesh) { scene.remove(drag3DMesh); drag3DMesh = null; }
+  if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
+  drag3DState = null;
+  rackSlots = Array(RACK_SLOTS).fill(null);
+  selectedTileId = null;
+  unreadChat = 0;
+  chatOpen = false;
+  $('chatDrawer').classList.remove('open');
+  $('chatToggleBtn').classList.remove('active');
+  $('chatUnread').hidden = true;
+  closeModal('resultModal');
+  closeModal('leaveModal');
+  if (deckGroup) clearGroup(deckGroup);
+  if (gostergeGroup) clearGroup(gostergeGroup);
+  if (tableMeldsGroup) clearGroup(tableMeldsGroup);
+  discardGroups.forEach(clearGroup);
+  rackGroups3D.forEach(rg => { const h = rg && rg.getObjectByName('tilesHolder'); if (h) clearGroup(h); });
+  if (deckGlowRing) deckGlowRing.visible = false;
+  discardGlowRings.forEach(r => { if (r) r.visible = false; });
+}
+
+function returnToLobby() {
+  cleanupSession();
+  $('hudLayer').classList.remove('active');
+  $('lobbyOverlay').classList.remove('hidden');
+  $('navBack').textContent = '← Oyunlar';
+  $('chatToggleBtn').hidden = true;
+  $('createRoomBtn').disabled = false;
+  $('joinRoomBtn').disabled = false;
+  $('lobbyMsg').textContent = '';
+  applyCamPreset('table');
+}
+
+function startAiGame() {
+  cleanupSession();
+  mode = 'ai';
+  host = true;
+  me = 0;
+  const myName = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+  const players = [
+    { n: myName, av: AVATARS[0], bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 },
+    { n: BOT_NAMES[0], av: AVATARS[1], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 },
+    { n: BOT_NAMES[1], av: AVATARS[2], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 },
+    { n: BOT_NAMES[2], av: AVATARS[3], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }
+  ];
+  S = createGameState(players, true);
+  rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
+  applyCamPreset('table');
+  renderChat();
+  startShuffleAndDealAnim(() => {
+    renderAll();
+    showToast('Flix 101 masası hazır! İlk taşı sen atıyorsun 🎲');
+    scheduleBot();
+  });
+  renderAll();
+}
+
+function createOnlineRoom() {
+  cleanupSession();
+  mode = 'online';
+  host = true;
+  me = 0;
+  roomCode = Math.random().toString(36).slice(2, 7);
+  $('lobbyMsg').textContent = '101 Okey odası kuruluyor...';
+  $('createRoomBtn').disabled = true;
+  $('joinRoomBtn').disabled = true;
+
+  try {
+    peer = new Peer('flix101-' + roomCode);
+    peer.on('error', err => {
+      $('lobbyMsg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
+      $('createRoomBtn').disabled = false;
+      $('joinRoomBtn').disabled = false;
+    });
+    peer.on('open', () => {
+      $('lobbyMsg').textContent = '';
+      const myName = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+      S = createGameState([{ n: myName, av: AVATARS[0], bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }], false);
+      applyCamPreset('table');
+      renderAll();
+      renderChat();
+      showToast('101 Okey odası kuruldu: ' + roomCode);
+    });
+    peer.on('connection', c => {
+      let pid;
+      c.on('data', d => {
+        if (!d || !S) return;
+        if (d.join !== undefined && pid === undefined) {
+          if (S.started || S.p.length >= 4) return c.close();
+          const nm = String(d.join || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+          pid = S.p.push({ n: nm, av: AVATARS[S.p.length % 4], bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }) - 1;
+          conns.push({ c, pid });
+          broadcast({ sfx: 'openMeld', toast: `${nm} masaya oturdu!` });
+        } else if (pid !== undefined && d.chat !== undefined) {
+          const txt = String(d.chat || '').trim().slice(0, 140);
+          if (txt) {
+            const msg = { pid, n: S.p[pid].n, t: txt, ts: fmtTime() };
+            receiveChat(msg);
+            conns.forEach(e => e.c.open && e.c.send({ chat: msg }));
+          }
+        } else if (pid !== undefined && d.a) {
+          performAction(pid, d.a, d.p);
+        }
+      });
+      c.on('close', () => {
+        if (pid !== undefined && S && S.p[pid]) {
+          S.p[pid].bot = true;
+          S.p[pid].n += ' (Bot)';
+          broadcast({ toast: `${S.p[pid].n} koltuğu devraldı.` });
+        }
+      });
+    });
+  } catch (e) {
+    $('lobbyMsg').textContent = 'PeerJS başlatılamadı.';
+    $('createRoomBtn').disabled = false;
+    $('joinRoomBtn').disabled = false;
+  }
+}
+
+function joinOnlineRoom() {
+  const target = $('codeInput').value.trim().toLowerCase();
+  if (!target) { $('lobbyMsg').textContent = 'Lütfen oda kodunu yaz.'; return; }
+  cleanupSession();
+  mode = 'online';
+  host = false;
+  roomCode = target;
+  $('lobbyMsg').textContent = 'Odaya bağlanılıyor...';
+  $('createRoomBtn').disabled = true;
+  $('joinRoomBtn').disabled = true;
+
+  try {
+    peer = new Peer();
+    peer.on('error', err => {
+      $('lobbyMsg').textContent = 'Bağlanılamadı (' + err.type + '). Kodu kontrol et.';
+      $('createRoomBtn').disabled = false;
+      $('joinRoomBtn').disabled = false;
+    });
+    peer.on('open', () => {
+      conn = peer.connect('flix101-' + roomCode, { reliable: true });
+      conn.on('open', () => {
+        $('lobbyMsg').textContent = '';
+        conn.send({ join: $('playerName').value || 'Oyuncu' });
+      });
+      conn.on('data', d => {
+        if (!d) return;
+        if (d.chat) { receiveChat(d.chat); return; }
+        if (d.s) {
+          const prevStarted = S && S.started;
+          const prevRound = S && S.round;
+          S = d.s;
+          me = d.me;
+          if ((S.started && !prevStarted) || (prevRound && S.round !== prevRound)) {
+            rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
+            applyCamPreset('table');
+          }
+          if (d.fx) playFx(d.fx);
+          renderAll();
+          renderChat();
+        }
+      });
+      conn.on('close', () => {
+        showToast('Oda bağlantısı kapandı.');
+        returnToLobby();
+      });
+    });
+  } catch (e) {
+    $('lobbyMsg').textContent = 'Bağlantı kurulamadı.';
+    $('createRoomBtn').disabled = false;
+    $('joinRoomBtn').disabled = false;
+  }
+}
+
+// =========================================================================
+// 8. EVENT BINDINGS & INIT
+// =========================================================================
+function closePopovers(except = '') {
+  if (except !== 'table') { $('tablePopover').classList.remove('open'); $('tableCustBtn').classList.remove('active'); }
+  if (except !== 'theme') { $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active'); }
+  if (except !== 'sound') { $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active'); }
+  if (except !== 'chat')  { $('chatDrawer').classList.remove('open'); $('chatToggleBtn').classList.remove('active'); chatOpen = false; }
+}
+
+function bindEvents() {
+  $('navBack').onclick = e => {
+    if ($('lobbyOverlay').classList.contains('hidden')) {
+      e.preventDefault();
+      if (S && S.started && !S.roundOver) openModal('leaveModal');
+      else returnToLobby();
+    }
+  };
+  $('confirmLeaveBtn').onclick = () => { closeModal('leaveModal'); returnToLobby(); };
+
+  $('camBar').onclick = e => {
+    const b = e.target.closest('.cam-btn');
+    if (b) { applyCamPreset(b.dataset.cam); SFX.tap(); }
+  };
+
+  $('rackModeSwitch').onclick = () => {
+    setRackMode(rackMode === 'table' ? 'screen' : 'table', true, true);
+    SFX.tap();
+    showToast(rackMode === 'table' ? '🪵 3D Masa Istakası aktif — taşları doğrudan masada sürükle!' : 'Ekran Istakası aktif');
+  };
+
+  $('tableCustBtn').onclick = e => {
+    e.stopPropagation();
+    closePopovers('table');
+    const o = $('tablePopover').classList.toggle('open');
+    $('tableCustBtn').classList.toggle('active', o);
+    SFX.tap();
+  };
+  $('closeTableBtn').onclick = () => closePopovers();
+  $('feltSwatches').onclick = e => {
+    const b = e.target.closest('[data-felt]');
+    if (b) { applyTableCustomization({ felt: b.dataset.felt }, true); SFX.tap(); }
+  };
+  $('pickFelt').oninput = e => applyTableCustomization({ felt: e.target.value }, true);
+  $('woodSwatches').onclick = e => {
+    const b = e.target.closest('[data-wood]');
+    if (b) { applyTableCustomization({ wood: b.dataset.wood }, true); SFX.tap(); }
+  };
+  $('pickWood').oninput = e => applyTableCustomization({ wood: e.target.value }, true);
+  $('tableTextInput').oninput = e => applyTableCustomization({ text: e.target.value }, true);
+  $('resetTableBtn').onclick = () => {
+    applyTableCustomization(DEFAULT_TABLE_STYLE, true);
+    SFX.tap();
+    showToast('Flix 101 varsayılan masasına dönüldü.');
+  };
+
+  $('themeBtn').onclick = e => {
+    e.stopPropagation();
+    closePopovers('theme');
+    const o = $('themePopover').classList.toggle('open');
+    $('themeBtn').classList.toggle('active', o);
+    SFX.tap();
+  };
+  $('closeThemeBtn').onclick = () => closePopovers();
+  $('tabOrig').onclick = () => { applyTheme(DEFAULT_THEME, true); SFX.tap(); };
+  $('tabCust').onclick = () => {
+    applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+    SFX.tap();
+  };
+  ['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
+    $(id).oninput = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+  });
+  document.querySelectorAll('#themePopover .preset-dot').forEach(b => {
+    b.onclick = () => { const p = THEME_PRESETS[b.dataset.preset]; if (p) applyTheme(p, true); SFX.tap(); };
+  });
+  $('resetThemeBtn').onclick = () => { applyTheme(DEFAULT_THEME, true); SFX.tap(); };
+
+  $('soundBtn').onclick = e => {
+    e.stopPropagation();
+    closePopovers('sound');
+    const o = $('soundPopover').classList.toggle('open');
+    $('soundBtn').classList.toggle('active', o);
+  };
+  $('closeSoundBtn').onclick = () => closePopovers();
+  $('volRange').oninput = e => {
+    SFX.volume = Number(e.target.value) / 100;
+    SFX.muted = SFX.volume === 0;
+    updateSoundUI();
+    saveSoundSettings();
+  };
+  $('muteInnerBtn').onclick = () => {
+    SFX.muted = !SFX.muted;
+    if (!SFX.muted && SFX.volume === 0) SFX.volume = 0.6;
+    updateSoundUI();
+    saveSoundSettings();
+    if (!SFX.muted) SFX.tap();
+  };
+  $('testSoundBtn').onclick = () => {
+    if (SFX.muted) { SFX.muted = false; if (SFX.volume === 0) SFX.volume = 0.8; updateSoundUI(); saveSoundSettings(); }
+    SFX.clack();
+  };
+
+  $('chatToggleBtn').onclick = e => {
+    e.stopPropagation();
+    closePopovers('chat');
+    chatOpen = $('chatDrawer').classList.toggle('open');
+    $('chatToggleBtn').classList.toggle('active', chatOpen);
+    if (chatOpen) { unreadChat = 0; $('chatUnread').hidden = true; renderChat(); }
+    SFX.tap();
+  };
+  $('closeChatBtn').onclick = () => closePopovers();
+  $('chatForm').onsubmit = e => { e.preventDefault(); sendChat($('chatInput').value); $('chatInput').value = ''; };
+  $('chatQuick').onclick = e => { const b = e.target.closest('.q-emoji'); if (b) sendChat(b.dataset.qe); };
+
+  document.addEventListener('click', e => {
+    if (!$('tablePopover').contains(e.target) && !e.target.closest('#tableCustBtn')) {
+      $('tablePopover').classList.remove('open'); $('tableCustBtn').classList.remove('active');
+    }
+    if (!$('themePopover').contains(e.target) && !e.target.closest('#themeBtn')) {
+      $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active');
+    }
+    if (!$('soundPopover').contains(e.target) && !e.target.closest('#soundBtn')) {
+      $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active');
+    }
+    if (!$('chatDrawer').contains(e.target) && !e.target.closest('#chatToggleBtn')) {
+      $('chatDrawer').classList.remove('open'); $('chatToggleBtn').classList.remove('active'); chatOpen = false;
+    }
+  });
+
+  $('rulesBtn').onclick = () => { openModal('rulesModal'); SFX.tap(); };
+  ['rulesModal', 'leaveModal'].forEach(id => {
+    $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
+  });
+
+  // Lobby Controls
+  $('modeSeg').onclick = e => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    const m = b.dataset.mode;
+    $('modeSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    $('panelAi').style.display = m === 'ai' ? 'flex' : 'none';
+    $('panelOnline').style.display = m === 'online' ? 'flex' : 'none';
+    SFX.tap();
+  };
+  $('ruleSeg').onclick = e => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    ruleMode = b.dataset.rule;
+    $('ruleSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+  $('teamSeg').onclick = e => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    teamMode = b.dataset.team;
+    $('teamSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+  $('assistSeg').onclick = e => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    assistedMode = b.dataset.assist === '1';
+    $('assistSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+  $('roundCountRow').onclick = e => {
+    const b = e.target.closest('.pill-opt');
+    if (!b) return;
+    totalRounds = Number(b.dataset.r);
+    $('roundCountRow').querySelectorAll('.pill-opt').forEach(x => x.classList.toggle('active', x === b));
+    SFX.tap();
+  };
+
+  $('startAiBtn').onclick = startAiGame;
+  $('createRoomBtn').onclick = createOnlineRoom;
+  $('joinRoomBtn').onclick = joinOnlineRoom;
+
+  // Rack Toolbar Actions
+  $('sort101Btn').onclick = () => {
+    if (!S || !S.gosterge || !S.assisted) return;
+    rackSlots = compute101RunsLayout(getMyHand(), S.gosterge);
+    selectedTileId = null;
+    SFX.shuffle();
+    renderAll();
+  };
+  $('sortPairsBtn').onclick = () => {
+    if (!S || !S.gosterge || !S.assisted) return;
+    rackSlots = compute101PairsLayout(getMyHand(), S.gosterge);
+    selectedTileId = null;
+    SFX.shuffle();
+    renderAll();
+  };
+  $('open101Btn').onclick = () => {
+    if (!S || !S.gosterge || isFailedOpenPlaying) return;
+    const map = new Map(getMyHand().map(t => [t.id, t]));
+    const scan = scanRackSegments(map, S.gosterge);
+    const req = getRequiredOpenSum(S, me);
+    const myPl = S.p[me];
+    const validReady = myPl && (myPl.opened ? scan.melds.length > 0 : scan.meldSum >= req);
+    const payload = validReady
+      ? scan.melds.map(m => m.tiles.map(t => t.id))
+      : extractRawRackGroups(3, null);
+    sendAction('openMelds', payload);
+  };
+  $('openPairsBtn').onclick = () => {
+    if (!S || !S.gosterge || isFailedOpenPlaying) return;
+    const map = new Map(getMyHand().map(t => [t.id, t]));
+    const scan = scanRackSegments(map, S.gosterge);
+    const req = getRequiredOpenPairs(S, me);
+    const payload = scan.pairs.length >= req
+      ? scan.pairs.map(p => p.tiles.map(t => t.id))
+      : extractRawRackGroups(2, 2);
+    sendAction('openPairs', payload);
+  };
+  $('layoffBtn').onclick = () => attemptLayoffSelected(null);
+  $('stealOkeyBtn').onclick = () => {
+    if (selectedTileId !== null) {
+      sendAction('stealOkey', selectedTileId);
+      selectedTileId = null;
+    }
+  };
+  $('returnLeftBtn').onclick = () => sendAction('returnLeft');
+  $('discardBtn').onclick = () => {
+    if (selectedTileId !== null) attemptDiscardTile(selectedTileId);
+  };
+
+  setupRackPointerEvents();
+}
+
+window.onload = function () {
+  initThreeScene();
+  loadTheme();
+  loadTableCustomization();
+  loadRackMode();
+  loadSoundSettings();
+  bindEvents();
+  const roomFromUrl = new URLSearchParams(location.search).get('oda');
+  if (roomFromUrl) {
+    $('codeInput').value = roomFromUrl;
+    $('modeSeg').querySelector('[data-mode="online"]').click();
+  }
+  clock = new THREE.Clock();
+  animate();
+};
+</script>
+</body>
+</html>
