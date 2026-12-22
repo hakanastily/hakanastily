@@ -11,27 +11,23 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
   :root {
-    --bg: #000000;
-    --bg-rgb: 0, 0, 0;
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
     --accent: #9333ea;
     --accent-rgb: 147, 51, 234;
     --accent2: #c084fc;
     --accent2-rgb: 192, 132, 252;
-    --bg-center: #3b0764;
-  }
-
-  html.no-trans, html.no-trans * {
-    transition: none !important;
+    --bg-center: rgba(var(--accent-rgb), 0.36);
   }
 
   body {
-    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%);
+    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%) fixed;
     color: #fff;
     overflow-x: hidden;
     transition: background 0.4s ease;
   }
 
-  /* Soft Precipitation & Clouds Canvas */
+  /* Soft Precipitation Canvas */
   #rainCanvas {
     position: fixed;
     inset: 0;
@@ -186,16 +182,6 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
     margin-bottom: 12px;
   }
-  .pop-tabs-3 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-    padding: 4px;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 12px;
-  }
   .pop-tab {
     padding: 6px;
     border-radius: 7px;
@@ -211,36 +197,6 @@
     color: #fff;
     background: rgba(var(--accent-rgb), 0.28);
     border-color: rgba(var(--accent2-rgb), 0.5);
-  }
-  .toggle-switch {
-    position: relative;
-    width: 40px;
-    height: 22px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    cursor: pointer;
-    transition: background 0.22s ease, border-color 0.22s ease;
-    flex-shrink: 0;
-  }
-  .toggle-switch::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #e2e8f0;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
-  }
-  .toggle-switch.on {
-    background: rgba(var(--accent-rgb), 0.75);
-    border-color: rgba(var(--accent2-rgb), 0.7);
-  }
-  .toggle-switch.on::after {
-    transform: translateX(18px);
-    background: #ffffff;
   }
   .color-row {
     display: flex;
@@ -318,50 +274,38 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+
+  /* Hava durumu paneli (bütün sayfalarda aynı) */
+  #weatherPopover { position: fixed; top: 68px; right: 14px; width: 296px; max-width: calc(100vw - 28px); padding: 15px 16px; border-radius: 18px; z-index: 65; color: #f8fafc; background: rgba(var(--bg-rgb), 0.985); border: 1px solid rgba(255, 255, 255, 0.11); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14); opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.96); transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s; }
+  #weatherPopover.open { opacity: 1; visibility: visible; transform: none; }
+  #weatherPopover button { font-family: inherit; }
+  .wx-head, .wx-line { display: flex; align-items: center; justify-content: space-between; }
+  .wx-head { margin-bottom: 12px; }
+  .wx-head h3 { font-size: 0.88rem; font-weight: 700; margin: 0; }
+  .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; margin-bottom: 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .wx-tabs button { padding: 6px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .wx-tabs button.active { color: #fff; background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.5); }
+  .wx-row { padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.76rem; color: #cbd5e1; }
+  .wx-row:last-child { margin-bottom: 0; }
+  .wx-row b { color: #fff; }
+  .wx-ends { font-size: 0.64rem; color: #94a3b8; }
+  #weatherPopover input[type="range"] { display: block; width: 100%; margin: 9px 0 6px; accent-color: var(--accent2); cursor: pointer; }
+  #weatherPopover input:disabled { opacity: 0.4; cursor: default; }
+  .wx-switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background 0.2s; }
+  .wx-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #e2e8f0; transition: transform 0.2s; }
+  .wx-switch.on { background: var(--accent); }
+  .wx-switch.on::after { transform: translateX(17px); background: #fff; }
+  #weatherPopover :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 </style>
-<script>
-  // Apply saved theme synchronously before first paint to prevent FOUC/flash
-  (function () {
-    document.documentElement.classList.add('no-trans');
-    try {
-      const raw = localStorage.getItem('hakanastily_theme_v1');
-      if (!raw) return;
-      const th = JSON.parse(raw);
-      if (!th || th.mode !== 'custom') return;
-      const toRgb = hex => {
-        const c = String(hex || '#07050c').replace('#', '');
-        const f = c.length === 3 ? c.split('').map(x => x + x).join('') : c;
-        const n = parseInt(f, 16);
-        return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-      };
-      const bg = th.bg || '#07050c';
-      const acc = th.accent || '#9333ea';
-      const acc2 = th.accent2 || '#c084fc';
-      const bgRgb = toRgb(bg);
-      const accRgb = toRgb(acc);
-      const acc2Rgb = toRgb(acc2);
-      const r = document.documentElement.style;
-      r.setProperty('--bg', bg);
-      r.setProperty('--bg-rgb', bgRgb.join(', '));
-      r.setProperty('--accent', acc);
-      r.setProperty('--accent-rgb', accRgb.join(', '));
-      r.setProperty('--accent2', acc2);
-      r.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-      r.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.34)`);
-    } catch (e) {}
-  })();
-</script>
 </head>
 <body class="min-h-screen w-full flex items-center justify-center py-4 font-sans">
 
-<!-- Ambient Light Precipitation & Clouds Canvas -->
+<!-- Ambient Light Precipitation Canvas -->
 <canvas id="rainCanvas"></canvas>
 
-<!-- Top-Right Floating Controls: Weather, Theme Brush, Sound Settings -->
+<!-- Top-Right Floating Controls: Rain Toggle, Theme Brush, Sound Settings -->
 <div class="ctrl-dock">
-  <button type="button" class="ctrl-btn active" id="rainBtn" title="Hava Durumu (Yağmur, Kar, Bulut)" aria-label="Hava Durumu">
-    <i id="weatherIcon" class="fa-solid fa-cloud-rain"></i>
-  </button>
+  <button type="button" class="ctrl-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
   <button type="button" class="ctrl-btn" id="themeBtn" title="Tema Özelleştir" aria-label="Tema">
     <svg viewBox="0 0 24 24">
       <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
@@ -372,36 +316,30 @@
   <button type="button" class="ctrl-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses Ayarları">🔊</button>
 </div>
 
-<!-- Weather Popover (Rain / Snow / Clouds / Speed) -->
-<div id="weatherPopover" class="popover">
-  <div class="flex items-center justify-between mb-3">
-    <h3 class="text-sm font-bold">Hava Durumu</h3>
-    <button type="button" class="ctrl-btn" id="closeWeatherBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+<!-- Hava durumu paneli (bütün sayfalarda aynı) -->
+<div id="weatherPopover">
+  <div class="wx-head">
+    <h3>Hava Durumu</h3>
+    <button type="button" class="ctrl-btn" id="closeWeatherBtn" aria-label="Kapat" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
   </div>
-  <p class="text-[11px] text-slate-400 font-medium mb-1.5">Yağış Türü</p>
-  <div class="pop-tabs-3" id="precipTabs">
-    <button type="button" class="pop-tab" data-precip="none">Kapalı</button>
-    <button type="button" class="pop-tab active" data-precip="rain">🌧️ Yağmur</button>
-    <button type="button" class="pop-tab" data-precip="snow">❄️ Kar</button>
+  <div class="wx-tabs" id="precipTabs">
+    <button type="button" data-precip="none">Kapalı</button>
+    <button type="button" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" data-precip="snow">❄️ Kar</button>
   </div>
-  <div class="color-row mb-3">
-    <div class="flex items-center gap-2">
-      <i class="fa-solid fa-cloud theme-text"></i>
-      <span>Bulutlu Hava</span>
-    </div>
-    <button type="button" id="cloudToggle" class="toggle-switch" aria-label="Bulutlu Hava Aç/Kapat"></button>
+  <div class="wx-row wx-line">
+    <span>☁️ Bulutlu hava</span>
+    <button type="button" id="cloudToggle" class="wx-switch" aria-label="Bulutlu havayı aç veya kapat"></button>
   </div>
-  <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-      <span>Atmosfer Hızı</span>
-      <b id="weatherSpeedLabel" class="text-white tabular-nums">1.0x</b>
-    </div>
-    <input type="range" id="weatherSpeedRange" class="vol-slider" min="20" max="250" step="10" value="100">
-    <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-      <span>Yavaş</span>
-      <span>Normal</span>
-      <span>Hızlı</span>
-    </div>
+  <div class="wx-row">
+    <div class="wx-line"><label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel">Normal</b></div>
+    <input type="range" id="weatherDensityRange" min="20" max="500" step="10" value="100">
+    <div class="wx-line wx-ends"><span>Az</span><span>Çok</span></div>
+  </div>
+  <div class="wx-row">
+    <div class="wx-line"><label for="weatherSpeedRange">Hız</label><b id="weatherSpeedLabel">1.0x</b></div>
+    <input type="range" id="weatherSpeedRange" min="20" max="250" step="10" value="100">
+    <div class="wx-line wx-ends"><span>Yavaş</span><span>Hızlı</span></div>
   </div>
 </div>
 
@@ -533,11 +471,11 @@
 const $ = id => document.getElementById(id);
 const EXT = 'target="_blank" rel="noopener noreferrer"';
 const AK = 'https://www.akakce.com/', WR = 'https://wraithesports.com/products/';
-// ==================== 1. SHARED THEME, SOUND & WEATHER SETTINGS ====================
-const THEME_KEY   = 'hakanastily_theme_v1';
-const SOUND_KEY   = 'hakanastily_sound_v1';
-const RAIN_KEY    = 'hakanastily_rain_v1';
-const WEATHER_KEY = 'hakanastily_weather_v1';
+
+// ==================== 1. SHARED THEME, SOUND & RAIN SETTINGS ====================
+const THEME_KEY = 'hakanastily_theme_v1';
+const SOUND_KEY = 'hakanastily_sound_v1';
+const RAIN_KEY  = 'hakanastily_rain_v1';
 const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
@@ -549,7 +487,6 @@ const THEME_PRESETS = {
 let toastTimer = null;
 function showToast(msg) {
   const t = $('toast');
-  if (!t) return;
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
@@ -567,33 +504,21 @@ let currentAccent2Rgb = [192, 132, 252];
 
 function applyTheme(t, save = false) {
   const th = { ...DEFAULT_THEME, ...t };
-  const isCust = th.mode === 'custom';
   const root = document.documentElement;
+  const bgRgb = hexToRgb(th.bg);
+  const accRgb = hexToRgb(th.accent);
+  const acc2Rgb = hexToRgb(th.accent2);
+  currentAccent2Rgb = acc2Rgb;
 
-  if (isCust) {
-    const bgRgb = hexToRgb(th.bg);
-    const accRgb = hexToRgb(th.accent);
-    const acc2Rgb = hexToRgb(th.accent2);
-    currentAccent2Rgb = acc2Rgb;
+  root.style.setProperty('--bg', th.mode === 'original' ? '#000000' : th.bg);
+  root.style.setProperty('--bg-rgb', (th.mode === 'original' ? [0, 0, 0] : bgRgb).join(', '));
+  root.style.setProperty('--accent', th.accent);
+  root.style.setProperty('--accent-rgb', accRgb.join(', '));
+  root.style.setProperty('--accent2', th.accent2);
+  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
+  root.style.setProperty('--bg-center', th.mode === 'original' ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
 
-    root.style.setProperty('--bg', th.bg);
-    root.style.setProperty('--bg-rgb', bgRgb.join(', '));
-    root.style.setProperty('--accent', th.accent);
-    root.style.setProperty('--accent-rgb', accRgb.join(', '));
-    root.style.setProperty('--accent2', th.accent2);
-    root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-    root.style.setProperty('--bg-center', `rgba(${accRgb.join(', ')}, 0.34)`);
-  } else {
-    currentAccent2Rgb = [192, 132, 252];
-    root.style.setProperty('--bg', '#000000');
-    root.style.setProperty('--bg-rgb', '0, 0, 0');
-    root.style.setProperty('--accent', '#9333ea');
-    root.style.setProperty('--accent-rgb', '147, 51, 234');
-    root.style.setProperty('--accent2', '#c084fc');
-    root.style.setProperty('--accent2-rgb', '192, 132, 252');
-    root.style.setProperty('--bg-center', '#3b0764');
-  }
-
+  const isCust = th.mode === 'custom';
   $('tabOrig').classList.toggle('active', !isCust);
   $('tabCust').classList.toggle('active', isCust);
   $('themeOrigNote').classList.toggle('hidden', isCust);
@@ -607,7 +532,7 @@ function applyTheme(t, save = false) {
   $('hexBg').textContent = th.bg.toUpperCase();
 
   if (save) {
-    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+    saveSoon(THEME_KEY, th);
   }
 }
 
@@ -619,7 +544,7 @@ function loadTheme() {
   applyTheme(DEFAULT_THEME, false);
 }
 
-// Web Audio Click & Chime SFX
+// Web Audio Click & UI SFX
 const SFX = {
   ctx: null,
   muted: false,
@@ -683,56 +608,75 @@ function loadSoundSettings() {
   updateSoundUI();
 }
 
-// ==================== 2. WEATHER ENGINE (RAIN, SNOW, CLOUDS & SPEED) ====================
-const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1 };
+const WEATHER_KEY = 'hakanastily_weather_v1';
+// Renk seçici ve kaydırıcılar saniyede onlarca olay yollar: kare başına bir kez uygula, en son hâlini kaydet
+function perFrame(fn) {
+  let queued = false;
+  return () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  };
+}
+const saveTimers = {};
+function saveSoon(key, value) {
+  clearTimeout(saveTimers[key]);
+  saveTimers[key] = setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }, 250);
+}
+// ==================== [PAYLAŞILAN] KAR / YAĞMUR / BULUT ====================
+// Bütün sayfalarda aynı bölüm: buradan [PAYLAŞILAN SONU] işaretine kadar.
+// Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
+// HTML: #rainCanvas, #weatherPopover, #themePopover
+const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
 let weather = { ...DEFAULT_WEATHER };
 let weatherParticles = [];
 let weatherClouds = [];
 let weatherRaf = null;
 const rainCanvas = $('rainCanvas');
-const rainCtx = rainCanvas.getContext('2d');
+const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+
+function weatherCount() {
+  const w = window.innerWidth;
+  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
+  return Math.round(base * weather.density);
+}
+function makeWeatherParticle(w, h) {
+  if (weather.precip === 'snow') return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 1.2 + Math.random() * 2.6,
+    vy: 0.65 + Math.random() * 1.15,
+    vx: (Math.random() - 0.5) * 0.4,
+    phase: Math.random() * Math.PI * 2,
+    sway: 0.35 + Math.random() * 0.65,
+    alpha: 0.22 + Math.random() * 0.5,
+    tint: Math.random() < 0.28
+  };
+  return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    len: 9 + Math.random() * 14,
+    vy: 2.3 + Math.random() * 2.9,
+    vx: -0.45 - Math.random() * 0.4,
+    alpha: 0.09 + Math.random() * 0.2,
+    tint: Math.random() < 0.45
+  };
+}
 
 function initWeatherEntities() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const count = weather.precip === 'snow'
-    ? Math.min(110, Math.max(45, Math.floor(w / 14)))
-    : Math.min(95, Math.max(38, Math.floor(w / 17)));
+  weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
 
-  weatherParticles = Array.from({ length: count }, () => {
-    if (weather.precip === 'snow') {
-      return {
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: 1.2 + Math.random() * 2.8,
-        vy: 0.65 + Math.random() * 1.15,
-        vx: (Math.random() - 0.5) * 0.4,
-        phase: Math.random() * Math.PI * 2,
-        sway: 0.35 + Math.random() * 0.65,
-        alpha: 0.25 + Math.random() * 0.55,
-        tint: Math.random() < 0.28
-      };
-    }
-    return {
-      x: Math.random() * w,
-      y: Math.random() * h,
-      len: 9 + Math.random() * 14,
-      vy: 2.3 + Math.random() * 2.9,
-      vx: -0.45 - Math.random() * 0.4,
-      alpha: 0.1 + Math.random() * 0.24,
-      tint: Math.random() < 0.45
-    };
-  });
-
-  const cloudCount = Math.min(9, Math.max(5, Math.floor(w / 210)));
+  const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
   weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
-    const scale = 0.75 + Math.random() * 0.85;
+    const scale = 0.72 + Math.random() * 0.8;
     return {
       x: (w / cloudCount) * idx + (Math.random() - 0.5) * 140,
-      y: 35 + Math.random() * (h * 0.42),
+      y: 32 + Math.random() * (h * 0.38),
       vx: (0.14 + Math.random() * 0.24) * (idx % 2 === 0 ? 1 : 0.75),
       scale,
-      alpha: 0.13 + Math.random() * 0.12,
+      alpha: 0.11 + Math.random() * 0.11,
       puffs: [
         { ox: -78 * scale, oy: 12 * scale, rx: 72 * scale, ry: 34 * scale },
         { ox: -22 * scale, oy: -12 * scale, rx: 88 * scale, ry: 44 * scale },
@@ -744,16 +688,41 @@ function initWeatherEntities() {
 }
 
 function resizeRain() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!rainCanvas || !rainCtx) return;
+  const dpr = 1;
   rainCanvas.width = Math.floor(window.innerWidth * dpr);
   rainCanvas.height = Math.floor(window.innerHeight * dpr);
   rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   initWeatherEntities();
 }
 
+const weatherSprites = {};
+function weatherSprite(kind, r, g, b) {
+  const key = r + ',' + g + ',' + b;
+  const old = weatherSprites[kind];
+  if (old && old.key === key) return old.cv;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const h = cv.width / 2, c = cv.getContext('2d');
+  const grad = c.createRadialGradient(h, h, 0, h, h, h);
+  const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
+  if (kind === 'cloud') {
+    grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
+    grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else {
+    grad.addColorStop(0, `rgba(${key}, 1)`);
+    grad.addColorStop(1, `rgba(${key}, 0)`);
+  }
+  c.fillStyle = grad;
+  c.fillRect(0, 0, cv.width, cv.width);
+  weatherSprites[kind] = { key, cv };
+  return cv;
+}
+
 function drawWeatherFrame() {
   const active = weather.precip !== 'none' || weather.clouds;
-  if (!active) {
+  if (!active || !rainCtx) {
     weatherRaf = null;
     return;
   }
@@ -764,37 +733,26 @@ function drawWeatherFrame() {
 
   const [r, g, b] = currentAccent2Rgb;
 
-  // 1. Drifting Soft Atmospheric Clouds
   if (weather.clouds) {
     for (let i = 0; i < weatherClouds.length; i++) {
       const c = weatherClouds[i];
       c.x += c.vx * spd;
       if (c.x - 210 * c.scale > w) {
         c.x = -210 * c.scale;
-        c.y = 35 + Math.random() * (h * 0.42);
+        c.y = 32 + Math.random() * (h * 0.38);
       }
       for (let j = 0; j < c.puffs.length; j++) {
         const pf = c.puffs[j];
         const px = c.x + pf.ox;
         const py = c.y + pf.oy;
         const rad = pf.rx;
-        rainCtx.save();
-        rainCtx.translate(px, py);
-        rainCtx.scale(1, pf.ry / pf.rx);
-        const grad = rainCtx.createRadialGradient(0, 0, rad * 0.08, 0, 0, rad);
-        grad.addColorStop(0, `rgba(${Math.round(r * 0.45 + 115)}, ${Math.round(g * 0.45 + 115)}, ${Math.round(b * 0.45 + 135)}, ${c.alpha})`);
-        grad.addColorStop(0.55, `rgba(${Math.round(r * 0.3 + 45)}, ${Math.round(g * 0.3 + 45)}, ${Math.round(b * 0.3 + 65)}, ${c.alpha * 0.48})`);
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        rainCtx.fillStyle = grad;
-        rainCtx.beginPath();
-        rainCtx.arc(0, 0, rad, 0, Math.PI * 2);
-        rainCtx.fill();
-        rainCtx.restore();
+        rainCtx.globalAlpha = c.alpha;
+        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
+        rainCtx.globalAlpha = 1;
       }
     }
   }
 
-  // 2. Rain or Snow Precipitation
   if (weather.precip === 'rain') {
     rainCtx.lineCap = 'round';
     for (let i = 0; i < weatherParticles.length; i++) {
@@ -806,7 +764,6 @@ function drawWeatherFrame() {
         d.x = Math.random() * (w + 60);
       }
       if (d.x < -30) d.x = w + 20;
-
       rainCtx.strokeStyle = d.tint
         ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
         : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
@@ -828,15 +785,10 @@ function drawWeatherFrame() {
       }
       if (d.x < -12) d.x = w + 10;
       else if (d.x > w + 12) d.x = -10;
-
-      const grad = rainCtx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 1.6);
-      const col = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255';
-      grad.addColorStop(0, `rgba(${col}, ${d.alpha})`);
-      grad.addColorStop(1, `rgba(${col}, 0)`);
-      rainCtx.fillStyle = grad;
-      rainCtx.beginPath();
-      rainCtx.arc(d.x, d.y, d.r * 1.6, 0, Math.PI * 2);
-      rainCtx.fill();
+      const rs = d.r * 1.6;
+      rainCtx.globalAlpha = d.alpha;
+      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+      rainCtx.globalAlpha = 1;
     }
   }
 
@@ -845,45 +797,52 @@ function drawWeatherFrame() {
 
 function updateWeatherUI() {
   const active = weather.precip !== 'none' || weather.clouds;
-  $('rainBtn').classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
-
-  const ic = $('weatherIcon');
-  if (weather.precip === 'rain') ic.className = 'fa-solid fa-cloud-rain';
-  else if (weather.precip === 'snow') ic.className = 'fa-regular fa-snowflake';
-  else if (weather.clouds) ic.className = 'fa-solid fa-cloud';
-  else ic.className = 'fa-solid fa-cloud-sun';
-
+  const wb = $('weatherBtn');
+  if (wb) {
+    wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
+    wb.textContent = weather.precip === 'rain' ? '🌧️'
+      : weather.precip === 'snow' ? '❄️'
+      : weather.clouds ? '☁️' : '⛅';
+  }
   $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.precip === weather.precip);
   });
   $('cloudToggle').classList.toggle('on', !!weather.clouds);
+  $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
   $('weatherSpeedRange').value = Math.round(weather.speed * 100);
   $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
+  const d = weather.density, snow = weather.precip === 'snow';
+  $('weatherDensityRange').value = Math.round(d * 100);
+  $('weatherDensityRange').disabled = weather.precip === 'none';
+  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
+    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
 }
 
 function applyWeather(next, save = false, rebuild = false) {
   const prevPrecip = weather.precip;
   weather = { ...DEFAULT_WEATHER, ...weather, ...next };
   weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
-
-  if (rebuild || prevPrecip !== weather.precip || !weatherParticles.length) {
-    initWeatherEntities();
+  weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
+  // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
+  if (!rebuild && prevPrecip === weather.precip && weatherParticles.length) {
+    const n = weatherCount();
+    while (weatherParticles.length < n) weatherParticles.push(makeWeatherParticle(window.innerWidth, window.innerHeight));
+    weatherParticles.length = n;
   }
-
+  if (rebuild || prevPrecip !== weather.precip || !weatherParticles.length) initWeatherEntities();
   const active = weather.precip !== 'none' || weather.clouds;
-  rainCanvas.classList.toggle('off', !active);
+  if (rainCanvas) rainCanvas.classList.toggle('off', !active);
   updateWeatherUI();
 
   if (active) {
     if (!weatherRaf) weatherRaf = requestAnimationFrame(drawWeatherFrame);
   } else {
     if (weatherRaf) { cancelAnimationFrame(weatherRaf); weatherRaf = null; }
-    rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (rainCtx) rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   }
-
   if (save) {
     try {
-      localStorage.setItem(WEATHER_KEY, JSON.stringify(weather));
+      saveSoon(WEATHER_KEY, weather);
       localStorage.setItem(RAIN_KEY, active ? '1' : '0');
     } catch (e) {}
   }
@@ -892,16 +851,34 @@ function applyWeather(next, save = false, rebuild = false) {
 function loadWeatherSetting() {
   try {
     const raw = localStorage.getItem(WEATHER_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return applyWeather(parsed, false, true);
-    }
-    if (localStorage.getItem(RAIN_KEY) === '0') {
-      return applyWeather({ precip: 'none', clouds: false, speed: 1 }, false, true);
-    }
+    if (raw) return applyWeather(JSON.parse(raw), false, true);
+    if (localStorage.getItem(RAIN_KEY) === '0') return applyWeather({ precip: 'none', clouds: false, speed: 1, density: 1 }, false, true);
   } catch (e) {}
   applyWeather(DEFAULT_WEATHER, false, true);
 }
+
+function bindWeather() {
+  const tap = () => { if (SFX.tap) SFX.tap(); };
+  const close = () => { $('weatherPopover').classList.remove('open'); updateWeatherUI(); };
+  $('weatherBtn').onclick = () => { $('weatherPopover').classList.toggle('open'); updateWeatherUI(); tap(); };
+  $('closeWeatherBtn').onclick = close;
+  $('precipTabs').onclick = e => {
+    const b = e.target.closest('[data-precip]');
+    if (b) { applyWeather({ precip: b.dataset.precip }, true, true); tap(); }
+  };
+  $('cloudToggle').onclick = () => { applyWeather({ clouds: !weather.clouds }, true, false); tap(); };
+  $('weatherDensityRange').oninput = perFrame(() => applyWeather({ density: Number($('weatherDensityRange').value) / 100 }, true, false));
+  $('weatherSpeedRange').oninput = perFrame(() => applyWeather({ speed: Number($('weatherSpeedRange').value) / 100 }, true, false));
+  // Yakalama aşaması: diğer düğmeler tıklamayı durdursa bile panel kapanır
+  document.addEventListener('click', e => {
+    if (!$('weatherPopover').contains(e.target) && !e.target.closest('#weatherBtn')) close();
+  }, true);
+  window.addEventListener('resize', resizeRain);
+  window.addEventListener('storage', e => { if (e.key === WEATHER_KEY || e.key === RAIN_KEY) loadWeatherSetting(); });
+  resizeRain();
+  loadWeatherSetting();
+}
+// ==================== [PAYLAŞILAN SONU] ====================
 
 // Sync settings across tabs
 window.addEventListener('storage', e => {
@@ -909,7 +886,6 @@ window.addEventListener('storage', e => {
     try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
   }
   if (e.key === SOUND_KEY && e.newValue) loadSoundSettings();
-  if (e.key === WEATHER_KEY || e.key === RAIN_KEY) loadWeatherSetting();
 });
 
 // ==================== 3. ORIGINAL PAGE CONTENT & INTERACTIONS ====================
@@ -991,7 +967,7 @@ function toggleModal() {
   if (open) { play(); setTimeout(fit, 10); } else clearInterval(timer);
 }
 track.addEventListener('load', fit, true);
-addEventListener('resize', () => { fit(); resizeRain(); });
+addEventListener('resize', fit);
 addEventListener('keydown', e => {
   if (modal.classList.contains('hidden')) return;
   if (e.key === 'Escape') toggleModal();
@@ -1026,51 +1002,10 @@ setInterval(updateActivities, 5000);
 document.addEventListener('visibilitychange', updateActivities);
 
 // ==================== 4. CONTROL BINDINGS & GLOBAL CLICK SFX ====================
-function closeAllPopovers(exceptId = '') {
-  if (exceptId !== 'weatherPopover') {
-    $('weatherPopover').classList.remove('open');
-  }
-  if (exceptId !== 'themePopover') {
-    $('themePopover').classList.remove('open');
-    $('themeBtn').classList.remove('active');
-  }
-  if (exceptId !== 'soundPopover') {
-    $('soundPopover').classList.remove('open');
-    $('soundBtn').classList.remove('active');
-  }
-  updateWeatherUI();
-}
-
-$('rainBtn').onclick = e => {
-  e.stopPropagation();
-  closeAllPopovers('weatherPopover');
-  $('weatherPopover').classList.toggle('open');
-  updateWeatherUI();
-};
-$('closeWeatherBtn').onclick = () => {
-  $('weatherPopover').classList.remove('open');
-  updateWeatherUI();
-};
-$('precipTabs').onclick = e => {
-  const btn = e.target.closest('[data-precip]');
-  if (!btn) return;
-  const p = btn.dataset.precip;
-  applyWeather({ precip: p }, true, true);
-  showToast(p === 'rain' ? '🌧️ Yağmur aktif' : p === 'snow' ? '❄️ Kar yağışı aktif' : 'Yağış kapatıldı');
-};
-$('cloudToggle').onclick = () => {
-  const next = !weather.clouds;
-  applyWeather({ clouds: next }, true, false);
-  showToast(next ? '☁️ Bulutlu hava açıldı' : 'Bulutlar kapatıldı');
-};
-$('weatherSpeedRange').oninput = e => {
-  const spd = Number(e.target.value) / 100;
-  applyWeather({ speed: spd }, true, false);
-};
-
 $('themeBtn').onclick = e => {
   e.stopPropagation();
-  closeAllPopovers('themePopover');
+  $('soundPopover').classList.remove('open');
+  $('soundBtn').classList.remove('active');
   const open = $('themePopover').classList.toggle('open');
   $('themeBtn').classList.toggle('active', open);
 };
@@ -1086,12 +1021,12 @@ $('tabCust').onclick = () => applyTheme({
   bg: $('pickBg').value
 }, true);
 ['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
-  $(id).oninput = () => applyTheme({
+  $(id).oninput = perFrame(() => applyTheme({
     mode: 'custom',
     accent: $('pickAccent').value,
     accent2: $('pickAccent2').value,
     bg: $('pickBg').value
-  }, true);
+  }, true));
 });
 document.querySelectorAll('.preset-dot').forEach(btn => {
   btn.onclick = () => {
@@ -1103,7 +1038,8 @@ $('resetThemeBtn').onclick = () => applyTheme(DEFAULT_THEME, true);
 
 $('soundBtn').onclick = e => {
   e.stopPropagation();
-  closeAllPopovers('soundPopover');
+  $('themePopover').classList.remove('open');
+  $('themeBtn').classList.remove('active');
   const open = $('soundPopover').classList.toggle('open');
   $('soundBtn').classList.toggle('active', open);
 };
@@ -1135,10 +1071,6 @@ $('testSoundBtn').onclick = () => {
 
 // Close popovers on outside click + global click sound on interactive controls
 document.addEventListener('click', e => {
-  if (!$('weatherPopover').contains(e.target) && !e.target.closest('#rainBtn')) {
-    $('weatherPopover').classList.remove('open');
-    updateWeatherUI();
-  }
   if (!$('themePopover').contains(e.target) && !e.target.closest('#themeBtn')) {
     $('themePopover').classList.remove('open');
     $('themeBtn').classList.remove('active');
@@ -1153,14 +1085,12 @@ document.addEventListener('click', e => {
   }
 });
 
-// Initialize immediately on DOM parse so theme & weather render without waiting for slow images
-loadTheme();
-loadSoundSettings();
-resizeRain();
-loadWeatherSetting();
-requestAnimationFrame(() => requestAnimationFrame(() => {
-  document.documentElement.classList.remove('no-trans');
-}));
+// Görsellerin inmesini beklemeden başla: tema ve hava anında gelir
+(function init() {
+  loadTheme();
+  loadSoundSettings();
+  bindWeather();
+})();
 </script>
 </body>
 </html>
