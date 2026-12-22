@@ -1255,6 +1255,10 @@
   @media (max-width: 560px) { .u-empty { width: 62px; height: 62px; font-size: 0.6rem; } .u-empty b { font-size: 1.1rem; } .u-wait { width: 164px; gap: 6px; } .u-wait .code { font-size: 1.4rem; } .u-wait .btn { padding: 8px; font-size: 0.74rem; } }
   @media (max-height: 500px) and (min-width: 560px) { .u-empty { width: 54px; height: 54px; font-size: 0.56rem; } .u-empty b { font-size: 1rem; } .u-wait { gap: 4px; width: 180px; } .u-wait .code { font-size: 1.1rem; } .u-wait .btn { padding: 5px; font-size: 0.7rem; } }
   @media (max-width: 900px) { #room { position: absolute; inset: 4px; width: auto; max-width: none; } }
+  /* Hızlı çizim: sürekli yenilenen arka planın üstünde bulanıklık yok */
+  .topnav, #side, #lobbyView .lobby-card, .room-card, .cinfo { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .topnav { background: rgba(var(--bg-rgb), 0.92); } #lobbyView .lobby-card { background: rgba(var(--bg-rgb), 0.86); }
+  .ingame .blob { animation: none; } .u-dir { will-change: rotate; } .hand .ucard, .mini .card { contain: layout paint style; } .u-ghost { filter: none; } .u-ghost .card { box-shadow: 0 22px 30px rgba(0, 0, 0, 0.5); }
 </style>
 </head>
 <body>
@@ -1697,7 +1701,11 @@ function weatherSprite(kind, r, g, b) {
   return cv;
 }
 
-function drawWeatherFrame() {
+let weatherT = 0;
+function drawWeatherFrame(now) {
+  now = now || performance.now();
+  if (window.weatherLite && now - weatherT < 31) { weatherRaf = requestAnimationFrame(drawWeatherFrame); return; }
+  const wdt = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)); weatherT = now;
   const active = weather.precip !== 'none' || weather.clouds;
   if (!active || !rainCtx) {
     weatherRaf = null;
@@ -1705,7 +1713,7 @@ function drawWeatherFrame() {
   }
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const spd = weather.speed;
+  const spd = weather.speed * wdt;
   rainCtx.clearRect(0, 0, w, h);
 
   const [r, g, b] = currentAccent2Rgb;
@@ -1747,7 +1755,7 @@ function drawWeatherFrame() {
       rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
       rainCtx.beginPath();
       rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + spd * 0.25));
+      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + weather.speed * 0.25));
       rainCtx.stroke();
     }
   } else if (weather.precip === 'snow') {
@@ -2122,7 +2130,7 @@ const GAME = {
   build() { this.pick = -1; this.sel = {}; UD.reset(); if (U3.on) U3.mount(); },
   leave() { this.pick = -1; UD.reset(); U3.clear(); },
   sideTopHTML(v) { const g = v.g; return v.p.map((p, i) => `<div class="rank-row ${g.turn === i ? 'on' : ''}"><span class="nm">${esc(p.n)}</span><small>${g.counts[i]} kart</small></div>`).join(''); },
-  screen(k) { M3.show(k === 'menu'); },
+  screen(k) { M3.show(k === 'menu'); document.body.classList.toggle('ingame', k !== 'menu'); window.weatherLite = k !== 'menu'; },
   // Oyun başlamadan masa: gelenler yerine oturur, boş koltuğa bot eklenir, ortadan başlatılır
   waiting3(v) {
     v.wait = true;
@@ -2168,7 +2176,7 @@ const GAME = {
         ${v.wait ? `<div class="mid u-waitmid" style="left:${W / 2}px;top:${small ? cy : Math.min(cy, H * 0.5)}px">${this.waitBox(v)}</div>` : `<div class="mid" style="left:${W / 2 - ring / 2}px;top:${py - ring / 2}px;width:${ring}px;height:${ring}px;--cw:${cw}px">
           <svg class="u-dir ${g.dir < 0 ? 'rev' : ''}" viewBox="0 0 200 200" style="color:${hex}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M100 5A95 95 0 0 1 195 100"/><path d="M100 195A95 95 0 0 1 5 100"/></g><path d="M187 94l8 14 8-14Z M-3 106l8-14 8 14Z" fill="currentColor"/></svg>
           <button type="button" class="stack u-deck ${my && g.drawn < 0 ? (can && !g.pend ? 'may' : 'must') : ''}" id="deck" data-udeck ${my && g.drawn < 0 ? '' : 'aria-disabled="true"'} aria-label="Desteden çek: elindeki kartlara doğru sürükle">${[2, 1, 0].map(i => cardHTML(-1, { style: `transform:translate(${-i * 2}px,${-i * 2}px)` })).join('')}<span class="cnt">${g.pend ? `<b class="u-pend">+${g.pend} çek</b>` : my && g.drawn < 0 && !can ? 'Eline sürükle' : g.draw + ' kart'}</span></button>
-          <div class="stack" id="pile">${g.disc.map((c, j) => { const i = g.dn - g.disc.length + j; return this.card(c, { k: 'c' + c, fly: thrown && j === g.disc.length - 1, from: g.lastBy >= 0 ? `[data-seat="${g.lastBy}"] .face` : '#deck', style: `transform:rotate(${(i * 47) % 25 - 12}deg)`, col: j === g.disc.length - 1 ? g.col : undefined }); }).join('')}</div>
+          <div class="stack" id="pile">${g.disc.map((c, j) => { if (j < g.disc.length - 3) return ''; const i = g.dn - g.disc.length + j; return this.card(c, { k: 'c' + c, fly: thrown && j === g.disc.length - 1, from: g.lastBy >= 0 ? `[data-seat="${g.lastBy}"] .face` : '#deck', style: `transform:rotate(${(i * 47) % 25 - 12}deg)`, col: j === g.disc.length - 1 ? g.col : undefined }); }).join('')}</div>
           <span class="u-col" style="background:${hex};color:${g.col === 3 ? '#3a2a00' : '#fff'}">${USYM[g.col]} ${UCOL[g.col]}</span>
         </div>`}
         <div class="u-me">${bar}
@@ -2197,7 +2205,9 @@ const GAME = {
     const x = Math.max(R + 46, Math.min(r.width - R - 46, c.x - r.left)), y = Math.max(R * (who ? 1.02 : 0.62) + 66, c.y - r.top);
     return `<div id="uPick" class="u-holo" role="group" aria-label="${who ? 'Kişi seç' : 'Renk seç'}"><div class="hx" style="left:${x}px;top:${y}px"><i class="hbase"></i>${it.map((q, k) => `<button type="button" class="hp" data-hp="${q.i}" ${who ? '' : `data-ucol="${q.i}"`} aria-label="${esc(q.t)}" style="--h:${q.h};--x:${pos[k][0] * R}px;--y:${pos[k][1] * R}px;--tilt:${pos[k][0] * -16}deg;--dl:${k * 55}ms"><b>${q.b}</b><span>${esc(q.t)}</span>${q.s ? `<small>${q.s}</small>` : ''}</button>`).join('')}<button type="button" class="hno" style="top:${R * 0.72 + 66}px" data-hp="-1" data-ucol="-1">${who ? (v === 'G' ? 'Kime veriyorsun? · ' : 'Kiminle değişiyorsun? · ') : ''}Vazgeç</button></div></div>`;
   },
-  svg(id) {
+  svg(id) { const k = UCARDS[id].c + UCARDS[id].v; return this.svgs[k] || (this.svgs[k] = this.drawCard(id)); }, // her kart bir kez çizilir
+  svgs: {},
+  drawCard(id) {
     const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', fg = c < 4 ? UHEX[c] : '#17131f', ink = c === 3 ? '#8a5a00' : fg;
     const quad = (x, y, w) => UHEX.map((h, i) => `<rect x="${x + (i % 2) * w}" y="${y + (i > 1 ? w : 0)}" width="${w - 1}" height="${w - 1}" rx="${w * 0.16}" fill="${h}"/>`).join('');
     const sh = 'M50 47 70 54v17q0 17-20 25-20-8-20-25V54Z', ln = `fill="none" stroke="${c === 4 ? '#fff' : ink}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -2474,7 +2484,7 @@ const U3 = {
     const T = window.THREE;
     this.T = T;
     const r = this.r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.outputEncoding = T.sRGBEncoding;
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.outputEncoding = T.sRGBEncoding;
     this.pr = Math.min(2, devicePixelRatio || 1); r.setPixelRatio(this.pr);
     r.domElement.id = 'u3cv'; r.domElement.setAttribute('aria-label', '3D masa');
     r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showToast('3D görüntü kesildi, 2D\'ye dönülüyor.'); this.ready = false; this.toggle(false); });
@@ -2541,14 +2551,15 @@ const U3 = {
     oval.add(top, rim, trim, body); tb.add(leg, floor, ring, this.glow);
     sc.add(tb);
     // kart arkası
-    if (this.backMat) { this.backMat.map.dispose(); this.backMat.dispose(); }
-    this.backMat = new T.MeshLambertMaterial({ side: T.BackSide, map: this.canvasTex(256, 364, c => {
+    if (this.backMat) { this.backMat.map.dispose(); this.backMat.dispose(); this.back1.dispose(); }
+    this.backMat = new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.canvasTex(256, 364, c => {
       c.fillStyle = '#f4f2f7'; c.fillRect(0, 0, 256, 364); c.fillStyle = '#12101a'; c.fillRect(13, 13, 230, 338);
       c.translate(128, 182); c.rotate(Math.PI / 4); [[-1, -1, 0], [1, -1, 1], [-1, 1, 2], [1, 1, 3]].forEach(([x, y, k]) => { c.fillStyle = UHEX[k]; c.fillRect(x < 0 ? -56 : 5, y < 0 ? -56 : 5, 51, 51); });
     }) });
-    this.blank = this.blank || new T.MeshLambertMaterial({ color: 0xcfc6de });
-    this.ents.forEach(e => { e.m.children[0].material = this.backMat; });
-    if (this.deckG) this.deckG.children.forEach(m => { m.children[0].material = this.backMat; });
+    this.back1 = new T.MeshLambertMaterial({ side: T.BackSide, map: this.backMat.map }); // açık kartın arkası: önden boşuna boyanmasın
+    this.ents.forEach(e => { if (e.m.userData.back) e.m.material = this.backMat; else e.m.children[0].material = this.back1; });
+    if (this.deckG) this.deckG.children[1].material = this.backMat;
+    this.stir = 1;
   },
   faceTex(id) {
     const { c, v } = UCARDS[id], key = c + v;
@@ -2562,9 +2573,10 @@ const U3 = {
     return t;
   },
   makeCard(id) {
-    const T = this.T, m = new T.Mesh(this.geo, id === undefined ? this.blank : new T.MeshLambertMaterial({ map: this.faceTex(id) }));
-    const b = new T.Mesh(this.geo, this.backMat); b.position.z = -0.012;
-    m.add(b); m.castShadow = true; b.castShadow = true; m.receiveShadow = true;
+    const T = this.T;
+    if (id === undefined) { const m = new T.Mesh(this.geo, this.backMat); m.castShadow = true; m.userData.back = 1; return m; } // kapalı kart: tek yüz, tek çizim
+    const m = new T.Mesh(this.geo, new T.MeshLambertMaterial({ map: this.faceTex(id) })), b = new T.Mesh(this.geo, this.back1);
+    b.position.z = -0.012; m.add(b); m.castShadow = m.receiveShadow = true;
     return m;
   },
   // ---------- hedefler ----------
@@ -2578,7 +2590,7 @@ const U3 = {
       if (!from) parent.add(e.m);
       e.fresh = true;
     }
-    if (e.m.parent !== parent) { e.inHand = false; this.sc.updateMatrixWorld(true); parent.attach(e.m); e.lift = parent === this.sc ? 1.1 : 0; e.fresh = true; }
+    if (e.m.parent !== parent) { e.inHand = false; e.m.castShadow = true; if (e.m.children[0]) e.m.children[0].visible = true; this.sc.updateMatrixWorld(true); parent.attach(e.m); e.lift = parent === this.sc ? 1.1 : 0; e.fresh = true; }
     e.key = key; e.seen = this.gen;
     if (!Number.isFinite(e.m.position.x + e.m.quaternion.x + e.m.scale.x)) { e.m.position.copy(pose.p); e.m.quaternion.copy(pose.q); e.m.scale.setScalar(pose.s); e.to = null; }
     const same = e.to && e.to.p.distanceTo(pose.p) < 0.002 && Math.abs(e.to.q.dot(pose.q)) > 0.99999 && Math.abs(e.to.s - pose.s) < 0.002;
@@ -2589,12 +2601,12 @@ const U3 = {
   },
   mount() {
     $('play').innerHTML = '<div id="u3box"></div><div id="u3ui"></div>';
-    $('u3box').append(this.r.domElement); this.w = this.h = 0;
+    $('u3box').append(this.r.domElement); this.w = this.h = 0; this.camKey = '';
     this.size();
     if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
   },
   clear() {
-    this.ents.forEach(e => { e.m.parent && e.m.parent.remove(e.m); if (e.m.material !== this.blank) e.m.material.dispose(); });
+    this.ents.forEach(e => { e.m.parent && e.m.parent.remove(e.m); if (!e.m.userData.back) e.m.material.dispose(); });
     this.ents.clear(); this.hov = -1; this.v = null; 
     this.seats = [];
     if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
@@ -2602,16 +2614,12 @@ const U3 = {
   size() {
     const w = $('play').clientWidth, h = $('play').clientHeight;
     if (!w || !h || (w === this.w && h === this.h)) return;
-    this.w = w; this.h = h; this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.shape();
+    this.w = w; this.h = h; this.r.setPixelRatio(Math.min(this.pr, Math.max(1, Math.sqrt(3.4e6 / (w * h))))); this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.shape();
   },
   spot(a, R) { const q = a * Math.PI / 180; return [-Math.sin(q) * R, Math.cos(q) * R]; },
-  yaw(q) { // yelpaze kameraya hiç yan dönmesin, sırtı hep görünsün
-    const w = x => Math.atan2(Math.sin(x), Math.cos(x)), d = w(Math.PI - q - this.az);
-    return this.az + Math.max(-1.12, Math.min(1.12, d)) - Math.PI;
-  },
   oppPose(a, j, n) { // masada dik duran yelpaze; sırtı masaya ve bana dönük
     const q = a * Math.PI / 180, [x, z] = [-Math.sin(q) * 3.55 * this.SX, Math.cos(q) * 3.5 * this.SZ], f = j - (n - 1) / 2, T = this.T;
-    const base = new T.Quaternion().setFromEuler(new T.Euler(0.5, this.yaw(q), 0, 'YXZ')), r = Math.min(0.11, 0.85 / n), st = Math.min(0.3, 2.1 / n);
+    const base = new T.Quaternion().setFromEuler(new T.Euler(0.8, -q, 0, 'YXZ')), r = Math.min(0.11, 0.85 / n), st = Math.min(0.3, 2.1 / n);
     const off = new T.Vector3(f * st, -f * f * st * r * 0.5, j * 0.014).applyQuaternion(base);
     return { p: new T.Vector3(x, 0.62, z).add(off), q: base.multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, -f * r))), s: 0.88 };
   },
@@ -2625,12 +2633,15 @@ const U3 = {
     this.camera(); this.sc.updateMatrixWorld(true); // kartlar kameraya bağlanmadan önce kamera yerinde olmalı
     this.gen = (this.gen || 0) + 1; this.my = my; this.v = v;
     const ang = uAngles(n - 1); this.seats = order.map((i, k) => ({ i, a: ang[k] }));
-    const deal = v.ev.some(e => e.type === 'deal'), deck = this.pose(-0.64, 0.12 + Math.min(80, g.draw) * 0.007, 0, Math.PI / 2, 0, 0, 0.85);
+    const deal = v.ev.some(e => e.type === 'deal'), deck = this.pose(-0.64, 0.05 + Math.min(100, g.draw) * 0.006, 0, Math.PI / 2, 0, 0, 0.85);
     // deste
-    if (!this.deckG) { this.deckG = new this.T.Group(); for (let i = 0; i < 24; i++) { const m = this.makeCard(); m.scale.setScalar(0.85); m.rotation.x = Math.PI / 2; m.rotation.z = Math.sin(i * 7) * 0.02; m.position.y = 0.02 + i * 0.024; this.deckG.add(m); } this.deckG.position.set(-0.64, 0, 0); this.sc.add(this.deckG); }
-    this.deckG.children.forEach((m, i) => { m.visible = !v.wait && i < Math.max(1, Math.ceil(g.draw / 3.6)); });
-    this.ring.visible = !v.wait;
-    this.deckTop = Math.max(1, Math.min(24, Math.ceil(g.draw / 3.6))) * 0.024;
+    if (!this.deckG) {
+      const T = this.T, G = this.deckG = new T.Group(), side = new T.MeshLambertMaterial({ map: this.canvasTex(8, 128, c => { c.fillStyle = '#f4f2f7'; c.fillRect(0, 0, 8, 128); c.fillStyle = 'rgba(40,30,60,.3)'; for (let y = 2; y < 128; y += 5) c.fillRect(0, y, 8, 1.4); }) });
+      const box = new T.Mesh(new T.BoxGeometry(0.75, 1, 1.07), side), top = this.makeCard(); box.castShadow = true; top.castShadow = false; top.scale.setScalar(0.85); top.rotation.x = Math.PI / 2; G.add(box, top); G.position.set(-0.64, 0, 0); this.sc.add(G);
+    }
+    this.deckG.visible = !v.wait && g.draw > 0; this.ring.visible = !v.wait;
+    this.deckTop = 0.03 + Math.min(100, g.draw) * 0.006; this.deckG.children[0].scale.y = this.deckTop; this.deckG.children[0].position.y = this.deckTop / 2; this.deckG.children[1].position.y = this.deckTop + 0.006;
+    this.stir = 1; this.labKey = '';
     // atılan kartlar: yeni gelen, atanın elinden havalanır
     g.disc.forEach((c, j) => {
       const i = g.dn - g.disc.length + j, r = ((i * 47) % 40 - 20) / 40, s = this.seats.find(x => x.i === g.lastBy);
@@ -2638,8 +2649,7 @@ const U3 = {
       e.m.material.color.set(0xffffff); if (e.fr && s && j === g.disc.length - 1 && v.ev.some(x => x.type === 'play')) { e.lift = 1.25; e.spin = s.a > 180 ? 1 : -1; e.dur = 520 * SPEED + 1; }
     });
     // rakip elleri
-    order.forEach((i, k) => { const m = Math.min(g.counts[i], 14); for (let j = 0; j < m; j++) this.put(`o${i}-${j}`, undefined, this.sc, this.oppPose(ang[k], j, m), deck, GAME.lagO(i, j)).opp = [ang[k], j, m]; });
-    this.azAt = this.az;
+    order.forEach((i, k) => { const m = Math.min(g.counts[i], 14); for (let j = 0; j < m; j++) this.put(`o${i}-${j}`, undefined, this.sc, this.oppPose(ang[k], j, m), deck, GAME.lagO(i, j)); });
     // elim
     const from = this.seats.find(x => x.i === GAME.src), srcPose = from ? this.oppPose(from.a, 0, 1) : null;
     const list = UD.list(g.hand), d = UD.d; this.handIds = list;
@@ -2648,7 +2658,7 @@ const U3 = {
     this.ents.forEach(e => { if (e.die) e.seen = this.gen; });
     list.forEach((c, j) => { if (c === 'gap') return; let e = this.ents.get('c' + c); if (e && e.inHand && e.m.parent === this.hand && !e.fr) e.seen = this.gen; else e = this.put('c' + c, c, this.hand, this.handPose(j, list.length), this.dropFrom || srcPose || deck, GAME.lag(c)); const w = g.why[g.hand.indexOf(c)]; e.j = j; e.m.material.color.set(my && w ? 0x74747e : my ? 0xffffff : 0xb4b4bd); });
     this.dropFrom = null;
-    this.ents.forEach((e, k) => { if (e.seen !== this.gen) { e.m.parent && e.m.parent.remove(e.m); if (e.m.material !== this.blank) e.m.material.dispose(); this.ents.delete(k); } });
+    this.ents.forEach((e, k) => { if (e.seen !== this.gen) { e.m.parent && e.m.parent.remove(e.m); if (!e.m.userData.back) e.m.material.dispose(); this.ents.delete(k); } });
     [this.ringMat, this.glow.material, this.trimMat].forEach(m => m.color.copy(this.col(hex))); this.dir = g.dir;
     this.ring.children.forEach(o => { if (o.userData.k === undefined) return; const k = o.userData.k, a = k * Math.PI + (g.dir > 0 ? -0.06 : 2.41); o.position.set(Math.cos(a) * 1.5, 0, -Math.sin(a) * 1.5); o.rotation.set(-Math.PI / 2, 0, 0); o.rotation.z = a + (g.dir > 0 ? Math.PI : 0); });
     // yazılar ve düğmeler HTML; yerleri her karede 3D konuma oturtulur
@@ -2678,15 +2688,18 @@ const U3 = {
     if (!this.on || !$('u3box')) return;
     this.raf = requestAnimationFrame(x => this.frame(x));
     if (document.hidden || !this.v || !this.w) { this.last = t; return; }
+    const iv = Math.min(100, t - (this.tick || t)); this.tick = t;
+    this.slow = (this.slow || 16) * 0.96 + iv * 0.04; // yavaş cihazda çözünürlüğü ve gölgeyi düşür
+    if (this.slow > 34 && t - (this.cut || 0) > 2500 && (this.pr > 1 || this.sun.castShadow)) { this.cut = t; if (this.pr > 1) { this.pr = Math.max(1, this.pr - 0.5); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h); } else this.sun.castShadow = false; }
+    const cam = this.az.toFixed(3) + this.pol.toFixed(3) + this.zoom.toFixed(3) + this.w + 'x' + this.h, turned = cam !== this.camKey;
+    if (this.stir || turned || (UD.d && UD.d.on)) { this.awake = t + 500; this.stir = 0; }
+    if (t > (this.awake || 0) && t - (this.last || 0) < 31) return; // masa duruyorsa yarı hızda çiz
     const dt = Math.min(100, t - (this.last || t)); this.last = t;
-    // yavaş cihazda çözünürlüğü ve gölgeyi düşür
-    this.slow = (this.slow || 16) * 0.96 + dt * 0.04;
-    if (this.slow > 34 && t - (this.cut || 0) > 2500 && (this.pr > 1 || this.sun.castShadow)) { this.cut = t; if (this.pr > 1) { this.pr = Math.max(1, this.pr - 0.5); this.r.setPixelRatio(this.pr); } else this.sun.castShadow = false; }
     if (t - (this.chk || 0) > 600) { this.chk = t; if (this.themeKey !== this.key()) { paintFelt(); this.table(); if (this.v) { this.v.ev = []; GAME.render(this.v, this.v); } } }
-    if (Math.abs(this.az - this.azAt) > 0.04) { this.azAt = this.az; this.ents.forEach((e, k) => { if (e.opp && !e.die) this.put(k, undefined, this.sc, this.oppPose(...e.opp)); }); }
-    const now = performance.now();
+    const now = performance.now(); let moving = false;
     this.ents.forEach(e => {
       if (!e.fr) return;
+      moving = true;
       const k = Math.max(0, Math.min(1, (now - e.t0) / e.dur)), s = 1 - Math.pow(1 - k, 3), m = e.m;
       m.position.lerpVectors(e.fr.p, e.to.p, s); m.quaternion.copy(e.fr.q).slerp(e.to.q, s); m.scale.setScalar(e.fr.s + (e.to.s - e.fr.s) * s);
       if (e.spin) m.quaternion.multiply(this.sq.setFromAxisAngle(this.sz, e.spin * (1 - s) * 5));
@@ -2698,7 +2711,10 @@ const U3 = {
     }
     const want = this.hot ? 0.5 : 0.16; this.glow.material.opacity += (want - this.glow.material.opacity) * 0.15;
     this.springs(Math.min(0.034, dt / 1000)); this.carry();
-    this.camera(); this.labels();
+    if (turned) { this.camKey = cam; this.camera(); }
+    if (turned || this.labKey !== cam) { this.labKey = cam; this.labels(); }
+    if (moving) this.awake = t + 200;
+    if (moving || this.themeNew || t - (this.shT || 0) > 1500) { this.r.shadowMap.needsUpdate = true; this.shT = t; }
     this.r.render(this.sc, this.cam);
   },
   // ---------- fare / dokunma ----------
@@ -2707,9 +2723,9 @@ const U3 = {
     R.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.cam);
     const h = R.intersectObjects(this.hand.children, false)[0];
     if (h) for (const x of this.ents.values()) if (x.m === h.object) return { card: x };
-    return R.intersectObjects(this.deckG ? this.deckG.children.filter(m => m.visible) : [], true).length ? { deck: 1 } : null;
+    return R.intersectObjects(this.deckG && this.deckG.visible ? this.deckG.children : [], true).length ? { deck: 1 } : null;
   },
-  hover(j) { if (!UD.d) this.hov = j; },
+  hover(j) { if (!UD.d && j !== this.hov) { this.hov = j; this.stir = 1; } },
   // eldeki her kart kendi yayıyla yerine gider; tutulan kart yaklaşınca komşular açılır
   springs(dt) {
     if (!this.v || !this.v.g.hand.length) return;
@@ -2717,7 +2733,8 @@ const U3 = {
     this.handIds = L;
     L.forEach((c, j) => {
       const e = this.ents.get('c' + c); if (!e || e.m.parent !== this.hand || e.fr) return;
-      e.inHand = true; e.j = j; const P = this.handPose(j, n), m = e.m;
+      if (!e.inHand) { e.inHand = true; e.m.castShadow = false; if (e.m.children[0]) e.m.children[0].visible = false; }
+      e.j = j; const P = this.handPose(j, n), m = e.m;
       if (near) { const q = UD.push(P.p.x, (d.gx - r.left - this.w / 2) * u, step); P.p.x += q.x; P.p.y -= q.y * u; P.q.multiply(this.sq.setFromAxisAngle(this.sz, -q.r * Math.PI / 180)); }
       if (calm()) { m.position.copy(P.p); m.quaternion.copy(P.q); m.scale.setScalar(P.s); return; }
       const v = e.vel || (e.vel = new T.Vector3());
@@ -2726,7 +2743,7 @@ const U3 = {
     });
   },
   held() { let e = this.ents.get('held'); if (!e) { e = { m: this.makeCard(), key: 'held' }; e.m.position.set(-0.64, this.deckTop + 0.05, 0); e.m.rotation.x = Math.PI / 2; this.sc.add(e.m); this.sc.updateMatrixWorld(true); this.hand.attach(e.m); this.ents.set('held', e); } return e; },
-  settle(k) { const e = this.ents.get(k), d = UD.d; if (!e) return; const u = 2 * 5 * Math.tan(this.cam.fov * Math.PI / 360) / this.h; e.fr = null; e.inHand = true; e.vel = new this.T.Vector3((d && d.gvx || 0) * u * 0.6, -(d && d.gvy || 0) * u * 0.6, 0); },
+  settle(k) { const e = this.ents.get(k), d = UD.d; if (!e) return; const u = 2 * 5 * Math.tan(this.cam.fov * Math.PI / 360) / this.h; this.stir = 1; e.fr = null; e.vel = new this.T.Vector3((d && d.gvx || 0) * u * 0.6, -(d && d.gvy || 0) * u * 0.6, 0); },
   letGo() { const e = this.ents.get('held'); if (!e) return; const T = this.T, p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); e.m.updateMatrixWorld(true); e.m.matrixWorld.decompose(p, q, s); this.dropFrom = { p, q, s: s.x }; e.m.parent.remove(e.m); this.ents.delete('held'); },
   toDeck() { const e = this.ents.get('held'); if (!e) return; this.put('held', undefined, this.sc, this.pose(-0.64, this.deckTop + 0.03, 0, Math.PI / 2, 0, 0, 0.85)); e.die = true; },
   carry() { // tutulan kart işaretçinin peşinden yumuşakça gelir, hızına göre yatar
@@ -2780,7 +2797,7 @@ const M3 = {
     if (!this.sc) this.make();
     this.size(); this.last = 0; if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
   },
-  stop() { if (!this.on) return; this.on = false; this.drag = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; $('menu3').hidden = true; document.body.classList.remove('m3on'); U3.w = U3.h = 0; },
+  stop() { if (!this.on) return; this.on = false; this.drag = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; $('menu3').hidden = true; document.body.classList.remove('m3on'); U3.w = U3.h = 0; U3.camKey = ''; },
   make() {
     const T = U3.T, sc = this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(45, 1, 0.1, 60); this.cam.position.z = 11;
     sc.add(new T.HemisphereLight(0xffffff, 0x8877aa, 0.85)); const l = new T.DirectionalLight(0xffffff, 0.45); l.position.set(3, 5, 8); sc.add(l);
@@ -2805,7 +2822,7 @@ const M3 = {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   },
   size() {
-    const w = innerWidth, h = innerHeight; if (w === this.w && h === this.h && U3.r.domElement.width === Math.floor(w * U3.r.getPixelRatio())) return;
+    const w = innerWidth, h = innerHeight; if (w !== this.w || h !== this.h) U3.r.setPixelRatio(Math.min(U3.pr, Math.max(1, Math.sqrt(2.6e6 / (w * h))))); if (w === this.w && h === this.h && U3.r.domElement.width === Math.floor(w * U3.r.getPixelRatio())) return;
     this.w = w; this.h = h; U3.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     // yerler: ortadaki panelin çevresi
     const H = 2 * 11 * Math.tan(Math.PI / 8), W = H * w / h, tall = w < 700, n = this.cards.length;
@@ -2821,7 +2838,7 @@ const M3 = {
     this.raf = null; if (!this.on) return;
     this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
     const dt = Math.min(0.04, (t - (this.last || t)) / 1000), T = U3.T, now = t / 1000, still = calm(); this.last = t; this.size();
-    if (t - (this.chk || 0) > 900) { this.chk = t; if (U3.themeKey !== U3.key()) { U3.table(); this.cards.forEach(c => { c.m.children[0].material = U3.backMat; }); } }
+    if (t - (this.chk || 0) > 900) { this.chk = t; if (U3.themeKey !== U3.key()) { U3.table(); this.cards.forEach(c => { c.m.children[0].material = U3.back1; }); } }
     this.cam.position.x = this.cam.position.y = 0; this.cam.lookAt(0, 0, 0);
     const vis = this.cards.filter(c => c.m.visible), d = this.drag;
     vis.forEach((c, i) => {
