@@ -331,7 +331,7 @@
   .wx-head { margin-bottom: 12px; }
   .wx-head h3 { font-size: 0.88rem; font-weight: 700; margin: 0; }
   .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; margin-bottom: 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.08); }
-  .wx-tabs button { padding: 6px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .wx-tabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
   .wx-tabs button.active { color: #fff; background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.5); }
   .wx-row { padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.76rem; color: #cbd5e1; }
   .wx-row:last-child { margin-bottom: 0; }
@@ -349,11 +349,17 @@
   #prof { grid-template-columns: minmax(0, 1fr); max-width: 980px; display: grid; gap: 18px; align-content: start; } #prof > * { animation: pin 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; } #prof > :nth-child(2) { animation-delay: 0.07s; } #prof > :nth-child(3) { animation-delay: 0.14s; } #prof > :nth-child(4) { animation-delay: 0.2s; } @keyframes pin { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
   .pc { padding: 22px; border-radius: 24px; } .pc h2 { margin: 0 0 14px; font-size: 1.08rem; font-weight: 800; } .muted { color: #a8b3c5; font-size: 0.82rem; line-height: 1.5; }
   .hd { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; } .bigav { position: relative; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; font-size: 2.7rem; background: rgba(var(--accent-rgb), 0.28); border: 2px solid var(--accent2); box-shadow: 0 0 26px rgba(var(--accent2-rgb), 0.4); cursor: pointer; } .bigav small { position: absolute; right: -2px; bottom: -2px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; font-size: 0.75rem; background: rgb(var(--bg-rgb)); border: 1px solid rgba(255, 255, 255, 0.35); } .nm { display: flex; align-items: center; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; } .hd .co { margin-left: auto; display: flex; align-items: center; gap: 13px; } .hd .co b { display: block; font-size: 1.9rem; font-weight: 900; color: #fde68a; line-height: 1; font-variant-numeric: tabular-nums; } .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-  .avs { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 7px; margin-top: 16px; } .avs[hidden] { display: none; } .avs button { aspect-ratio: 1; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); font-size: 1.4rem; cursor: pointer; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.45, 1); } .avs button:hover { transform: scale(1.12); } .avs button.on { border-color: var(--accent2); background: rgba(var(--accent-rgb), 0.45); }
+  .avs { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 7px; margin-top: 16px; } #avs[hidden] { display: none; } .avs button { aspect-ratio: 1; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); font-size: 1.4rem; cursor: pointer; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.45, 1); } .avs button:hover { transform: scale(1.12); } .avs button.on { border-color: var(--accent2); background: rgba(var(--accent-rgb), 0.45); }
   .auth { width: min(400px, 100%); margin: 0 auto; } .auth h2 { font-size: 1.5rem; font-weight: 900; text-align: center; margin-bottom: 4px; } .auth .muted { text-align: center; } .auth form { display: grid; gap: 11px; margin-top: 16px; } .auth label { font-size: 0.78rem; font-weight: 700; color: #cbd5e1; display: grid; gap: 6px; } .fld { position: relative; display: flex; } .fld input { padding: 12px 14px; font-size: 1rem; } .fld button { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 10px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, 0.08); color: #cbd5e1; font-weight: 700; font-size: 0.72rem; font-family: inherit; cursor: pointer; } .err { min-height: 1.2em; font-size: 0.82rem; font-weight: 600; color: #fda4af; text-align: center; } .err.ok { color: #86efac; } .alt { text-align: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.86rem; color: #cbd5e1; } .alt button { border: 0; background: none; color: var(--accent2); font-weight: 800; font-size: 0.86rem; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .sum div { padding: 14px 10px; border-radius: 16px; text-align: center; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09); } .sum b { display: block; font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; } .sum span { font-size: 0.74rem; color: #a8b3c5; font-weight: 600; }
   .gs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(268px, 100%), 1fr)); gap: 10px; margin-top: 12px; } .gr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 3px 12px; padding: 12px 14px; border-radius: 16px; color: inherit; text-decoration: none; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.45, 1), border-color 0.2s; } .gr:hover { transform: translateY(-3px); border-color: rgba(var(--accent2-rgb), 0.6); } .gr i { grid-row: 1 / 3; font-style: normal; font-size: 1.6rem; } .gr b { font-size: 0.92rem; } .gr em { font-style: normal; font-weight: 800; font-size: 0.86rem; font-variant-numeric: tabular-nums; } .gr small { font-size: 0.74rem; color: #a8b3c5; } .bar { grid-column: 2 / 4; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.1); overflow: hidden; } .bar u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--accent), var(--accent2)); } .gr.z { opacity: 0.55; }
-  .pw { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; } .adm { overflow-x: auto; } .adm table { width: 100%; border-collapse: collapse; font-size: 0.82rem; white-space: nowrap; } .adm :is(td, th) { padding: 9px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.08); } .adm th { color: #a8b3c5; font-weight: 600; font-size: 0.74rem; } .adm .fx-b { padding: 6px 9px; font-size: 0.72rem; display: inline-flex; margin-right: 4px; } .adm tr.ban { opacity: 0.5; }
+  .pw { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; } .adm { overflow-x: auto; } .adm table { width: 100%; border-collapse: collapse; font-size: 0.82rem; white-space: nowrap; } .adm :is(td, th) { padding: 9px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.08); } .adm th { color: #a8b3c5; font-weight: 600; font-size: 0.74rem; } .adm .fx-b { padding: 6px 9px; font-size: 0.72rem; display: inline-flex; margin-right: 4px; } .adm tr.ban { opacity: 0.5; } .phr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; } .phr .fx-b { padding: 10px 14px; } .phr p { flex: 1 1 220px; margin: 0; }
+  .bigav { padding: 0; } .bigav .fx-ph { grid-area: 1 / 1; } .uav { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); margin-right: 8px; vertical-align: middle; overflow: hidden; } .onl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34d399; margin-right: 6px; }
+  #its:empty { display: none; } .its { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 8px; } .it { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 14px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.1); } .it i { font-style: normal; font-size: 1.25rem; } .it div { flex: 1; min-width: 0; } .it :is(b, small) { display: block; } .it b { font-size: 0.86rem; } .it small, .mi small { color: #a8b3c5; font-size: 0.72rem; } .it .fx-b { padding: 7px 12px; font-size: 0.75rem; }
+  dialog:is(#msh, #crp) { margin: auto; width: min(480px, calc(100vw - 24px)); max-height: min(86vh, 760px); padding: 0; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 24px; color: #fff; background: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%), rgba(var(--bg-rgb), 0.97); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.25); overflow: hidden; } dialog:is(#msh, #crp)::backdrop { background: rgba(0, 0, 0, 0.62); } #msh[open] { display: flex; flex-direction: column; animation: dgin 0.32s cubic-bezier(0.3, 1.3, 0.45, 1); } @keyframes dgin { from { opacity: 0; transform: translateY(18px) scale(0.95); } }
+  .mh { display: flex; align-items: center; padding: 16px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; } .mh .uav { width: 42px; height: 42px; margin-right: 12px; } .mh > div { flex: 1; min-width: 0; } .mh small { display: block; color: #a8b3c5; font-size: 0.76rem; margin-top: 2px; } .mb { overflow-y: auto; padding: 4px 18px 20px; } #msh h3 { font-size: 0.92rem; margin: 18px 0 6px; font-weight: 800; } #msh .muted { font-size: 0.75rem; line-height: 1.45; margin: 0 0 9px; } .mg { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 7px; } .mg.two { grid-template-columns: 1fr 1fr; margin-top: 7px; } .mg .fx-b { padding: 10px 8px; font-size: 0.78rem; } #msh .fx-add { margin: 0 0 7px; } :is(#msh, #prof) .fx-b:disabled { opacity: 0.4; cursor: default; }
+  .mi { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; } .mi label { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); font-size: 0.8rem; cursor: pointer; } .mi input { width: 17px; height: 17px; accent-color: var(--accent2); flex-shrink: 0; } .mi small { display: block; } .mt { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 10px 16px; border-radius: 99px; background: #fff; color: #111; font-weight: 700; font-size: 0.8rem; transition: opacity 0.25s; pointer-events: none; width: max-content; max-width: 90%; text-align: center; }
+  #crp { padding: 20px !important; text-align: center; width: min(360px, calc(100vw - 24px)) !important; } #crp h3 { margin: 0 0 4px; } #crp canvas { display: block; width: min(260px, 100%); aspect-ratio: 1; margin: 14px auto; border-radius: 50%; cursor: grab; touch-action: none; border: 2px solid var(--accent2); } #crp input { width: 100%; accent-color: var(--accent2); }
   @media (max-width: 640px) { .pc { padding: 16px; border-radius: 20px; } .sum { grid-template-columns: 1fr 1fr; } .hd .co { margin-left: 0; width: 100%; } .pw { grid-template-columns: 1fr; } .nm { font-size: 1.35rem; } .bigav { width: 70px; height: 70px; font-size: 2.2rem; } }
 </style>
 </head>
@@ -398,16 +404,25 @@
     <button type="button" class="icon-btn" id="closeWeatherBtn" aria-label="Kapat" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
   </div>
   <div class="wx-tabs" id="precipTabs">
-    <button type="button" data-precip="none">Kapalı</button>
+    <button type="button" data-precip="none">🚫 Kapalı</button>
     <button type="button" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" data-precip="storm">⛈️ Fırtına</button>
+    <button type="button" data-precip="hail">🧊 Dolu</button>
     <button type="button" data-precip="snow">❄️ Kar</button>
+    <button type="button" data-precip="fog">🌫️ Sis</button>
+    <button type="button" data-precip="wind">💨 Rüzgâr</button>
+    <button type="button" data-precip="leaves">🍂 Yaprak</button>
+    <button type="button" data-precip="sakura">🌸 Kiraz</button>
+    <button type="button" data-precip="stars">✨ Yıldızlar</button>
+    <button type="button" data-precip="aurora">🌌 Aurora</button>
+    <button type="button" data-precip="sun">☀️ Güneşli</button>
   </div>
   <div class="wx-row wx-line">
     <span>☁️ Bulutlu hava</span>
     <button type="button" id="cloudToggle" class="wx-switch" aria-label="Bulutlu havayı aç veya kapat"></button>
   </div>
   <div class="wx-row">
-    <div class="wx-line"><label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel">Normal</b></div>
+    <div class="wx-line"><label for="weatherDensityRange">Yoğunluk</label><b id="weatherDensityLabel">Normal</b></div>
     <input type="range" id="weatherDensityRange" min="20" max="500" step="10" value="100">
     <div class="wx-line wx-ends"><span>Az</span><span>Çok</span></div>
   </div>
@@ -489,7 +504,7 @@
 <main class="relative z-10 w-full mx-auto px-4 py-8 flex-1" id="prof"></main>
 
 <footer class="relative z-10 text-center py-5 text-xs text-slate-500">
-  hakanastily.com · Tüm oyunlarda ortak tema, hava ve ses ayarları aktiftir.
+  hakanastily.com
 </footer>
 
 <div id="toast"></div>
@@ -654,45 +669,46 @@ function saveSoon(key, value) {
 // Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
 // HTML: #rainCanvas, #weatherPopover, #themePopover
 const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
+// Türler: simge, taban sayı (genişlik / bölen, en az, en çok), yoğunluk adları
+const WEATHERS = {
+  rain: { i: '🌧️', n: [18, 32, 85], t: ['Çiseliyor', 'Normal', 'Yoğun', 'Sağanak'] }, storm: { i: '⛈️', n: [9, 60, 170], t: ['Hafif', 'Normal', 'Sert', 'Kasırga'] },
+  hail: { i: '🧊', n: [26, 26, 60], t: ['Seyrek', 'Normal', 'Yoğun', 'Çok yoğun'] }, snow: { i: '❄️', n: [15, 40, 100], t: ['Serpiştiriyor', 'Normal', 'Yoğun', 'Tipi'] },
+  fog: { i: '🌫️', n: [190, 6, 11], t: ['İnce', 'Normal', 'Yoğun', 'Göz gözü görmüyor'] }, wind: { i: '💨', n: [70, 12, 26], t: ['Esinti', 'Normal', 'Sert', 'Fırtına gibi'] },
+  leaves: { i: '🍂', n: [60, 12, 28], t: ['Tek tük', 'Normal', 'Yoğun', 'Hazan'] }, sakura: { i: '🌸', n: [46, 16, 36], t: ['Tek tük', 'Normal', 'Yoğun', 'Çiçek yağmuru'] },
+  stars: { i: '✨', n: [11, 60, 150], t: ['Seyrek', 'Normal', 'Yoğun', 'Samanyolu'] }, aurora: { i: '🌌', n: [600, 2, 4], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }, sun: { i: '☀️', n: [400, 3, 5], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }
+};
 let weather = { ...DEFAULT_WEATHER };
 let weatherParticles = [];
 let weatherClouds = [];
-let weatherRaf = null;
+let weatherRaf = null, weatherT = 0, weatherClock = 0, weatherBolt = 0, weatherNext = 5, weatherShot = null;
 const rainCanvas = $('rainCanvas');
 const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+const weatherCalm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function weatherCount() {
-  const w = window.innerWidth;
-  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
-  return Math.round(base * weather.density);
+  const k = WEATHERS[weather.precip];
+  if (!k) return 0;
+  const glow = weather.precip === 'aurora' || weather.precip === 'sun';
+  return Math.round(Math.min(k.n[2], Math.max(k.n[1], window.innerWidth / k.n[0])) * (glow ? 1 : weather.density));
 }
 function makeWeatherParticle(w, h) {
-  if (weather.precip === 'snow') return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    r: 1.2 + Math.random() * 2.6,
-    vy: 0.65 + Math.random() * 1.15,
-    vx: (Math.random() - 0.5) * 0.4,
-    phase: Math.random() * Math.PI * 2,
-    sway: 0.35 + Math.random() * 0.65,
-    alpha: 0.22 + Math.random() * 0.5,
-    tint: Math.random() < 0.28
-  };
-  return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    len: 9 + Math.random() * 14,
-    vy: 2.3 + Math.random() * 2.9,
-    vx: -0.45 - Math.random() * 0.4,
-    alpha: 0.09 + Math.random() * 0.2,
-    tint: Math.random() < 0.45
-  };
+  const R = Math.random, x = R() * w, y = R() * h, p = weather.precip;
+  if (p === 'snow') return { x, y, r: 1.2 + R() * 2.6, vy: 0.65 + R() * 1.15, vx: (R() - 0.5) * 0.4, phase: R() * 6.28, sway: 0.35 + R() * 0.65, alpha: 0.22 + R() * 0.5, tint: R() < 0.28 };
+  if (p === 'hail') return { x, y, r: 1.6 + R() * 2.2, vy: 7 + R() * 4, vx: -0.8 - R() * 0.8, alpha: 0.35 + R() * 0.45, b: 0, fl: h * (0.86 + R() * 0.13) };
+  if (p === 'fog') return { x: x * 1.4 - w * 0.2, y: h * (0.25 + R() * 0.75), r: 260 + R() * 320, vx: (0.16 + R() * 0.3) * (R() < 0.5 ? -1 : 1), phase: R() * 6.28, alpha: 0.2 + R() * 0.16 };
+  if (p === 'wind') return { x, y, len: 120 + R() * 220, vx: 5 + R() * 6, amp: 6 + R() * 16, phase: R() * 6.28, alpha: 0.13 + R() * 0.2, tint: R() < 0.4, loop: R() < 0.22 };
+  if (p === 'leaves' || p === 'sakura') { const L = p === 'leaves'; return { x, y, r: L ? 8 + R() * 9 : 5.5 + R() * 5.5, vy: (L ? 0.55 : 0.45) + R() * 0.7, vx: 0.25 + R() * 0.7, phase: R() * 6.28, sway: 0.6 + R() * 1, a: R() * 6.28, va: (R() - 0.5) * 0.05, alpha: 0.5 + R() * 0.4, c: Math.floor(R() * 4) }; }
+  if (p === 'stars') return { x, y: y * 0.85, r: 0.5 + R() * R() * 1.7, phase: R() * 6.28, f: 0.6 + R() * 1.8, alpha: 0.25 + R() * 0.65, tint: R() < 0.2 };
+  if (p === 'aurora' || p === 'sun') return { phase: R() * 6.28, k: R() };
+  const s = p === 'storm';
+  return { x, y, len: (s ? 17 : 9) + R() * (s ? 20 : 14), vy: (s ? 8 : 2.3) + R() * (s ? 5 : 2.9), vx: (s ? -2.6 : -0.45) - R() * (s ? 1.1 : 0.4), alpha: (s ? 0.12 : 0.09) + R() * 0.2, tint: R() < (s ? 0.2 : 0.45) };
 }
 
 function initWeatherEntities() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
+  weatherShot = null; weatherBolt = 0; weatherNext = weatherClock + 3 + Math.random() * 4;
 
   const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
   weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
@@ -727,8 +743,8 @@ function weatherSprite(kind, r, g, b) {
   const key = r + ',' + g + ',' + b;
   const old = weatherSprites[kind];
   if (old && old.key === key) return old.cv;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const cv = document.createElement('canvas'), big = kind === 'cloud' || kind === 'fog' || kind === 'glow';
+  cv.width = cv.height = big ? 128 : 16;
   const h = cv.width / 2, c = cv.getContext('2d');
   const grad = c.createRadialGradient(h, h, 0, h, h, h);
   const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
@@ -736,8 +752,13 @@ function weatherSprite(kind, r, g, b) {
     grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
     grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'fog') {
+    grad.addColorStop(0, mix(0.22, 165, 8) + '0.9)');
+    grad.addColorStop(0.5, mix(0.22, 150, 8) + '0.4)');
+    grad.addColorStop(1, mix(0.22, 150, 8) + '0)');
   } else {
     grad.addColorStop(0, `rgba(${key}, 1)`);
+    if (big) grad.addColorStop(0.35, `rgba(${key}, 0.38)`);
     grad.addColorStop(1, `rgba(${key}, 0)`);
   }
   c.fillStyle = grad;
@@ -745,21 +766,54 @@ function weatherSprite(kind, r, g, b) {
   weatherSprites[kind] = { key, cv };
   return cv;
 }
+const LEAF_COL = ['#c2571a', '#d98a2b', '#9c3d1e', '#b8a13a'], PETAL_COL = ['#ffc7dc', '#ffb0cd', '#ffe1ec', '#f99bbf'];
+function weatherLeaf(petal, i) { // yaprak ve çiçek bir kez çizilir, sonra kopyalanır
+  const k = (petal ? 'p' : 'l') + i;
+  if (weatherSprites[k]) return weatherSprites[k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const c = cv.getContext('2d'); c.translate(24, 24); c.fillStyle = (petal ? PETAL_COL : LEAF_COL)[i]; c.beginPath();
+  if (petal) { c.moveTo(0, 20); c.bezierCurveTo(-22, 6, -16, -18, -4, -19); c.lineTo(0, -13); c.lineTo(4, -19); c.bezierCurveTo(16, -18, 22, 6, 0, 20); c.fill(); c.strokeStyle = 'rgba(214, 72, 128, 0.35)'; }
+  else { c.moveTo(0, -22); c.bezierCurveTo(17, -10, 15, 10, 0, 19); c.bezierCurveTo(-15, 10, -17, -10, 0, -22); c.fill(); c.strokeStyle = 'rgba(50, 20, 5, 0.5)'; }
+  c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, petal ? 14 : 23); c.lineTo(0, petal ? -4 : -16); if (!petal) [-8, 0, 8].forEach(y => { c.moveTo(0, y + 4); c.lineTo(7, y - 2); c.moveTo(0, y + 4); c.lineTo(-7, y - 2); }); c.stroke();
+  return weatherSprites[k] = cv;
+}
+let auroraCv = null;
 
-function drawWeatherFrame() {
+function drawWeatherFrame(now) {
   const active = weather.precip !== 'none' || weather.clouds;
   if (!active || !rainCtx) {
     weatherRaf = null;
     return;
   }
+  now = now || performance.now();
+  weatherRaf = requestAnimationFrame(drawWeatherFrame);
+  const p = weather.precip, slow = window.weatherLite || p === 'fog' || p === 'stars' || p === 'aurora' || p === 'sun';
+  if (slow && now - weatherT < 31) return;
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const spd = weather.speed;
-  rainCtx.clearRect(0, 0, w, h);
-
+  // kare hızından bağımsız: 1 = saniyede 60 karelik adım
+  const step = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)), spd = weather.speed * step, D = weather.density, X = rainCtx;
+  weatherT = now; weatherClock += step / 60;
+  const T = weatherClock * weather.speed;
+  X.clearRect(0, 0, w, h);
   const [r, g, b] = currentAccent2Rgb;
 
-  if (weather.clouds) {
+  if (p === 'sun') {
+    const q = Math.min(1.5, 0.65 + D * 0.35), sx = w * 0.86, sy = -h * 0.04, R = Math.max(w, h);
+    X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.34 * q; X.drawImage(weatherSprite('glow', 255, 196, 104), sx - R * 0.75, sy - R * 0.75, R * 1.5, R * 1.5);
+    for (let i = 0; i < 9; i++) { const a = 1.75 + i * 0.19 + Math.sin(T * 0.12 + i * 1.7) * 0.05, a2 = a + 0.045 + 0.025 * Math.sin(T * 0.3 + i * 2.1), L = R * 1.35, G = X.createLinearGradient(sx, sy, sx + Math.cos(a) * L, sy + Math.sin(a) * L), k = 0.1 * q * (0.6 + 0.4 * Math.sin(T * 0.4 + i * 2.6)); G.addColorStop(0, `rgba(255, 226, 160, ${k})`); G.addColorStop(1, 'rgba(255, 226, 160, 0)'); X.globalAlpha = 1; X.fillStyle = G; X.beginPath(); X.moveTo(sx, sy); X.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); X.lineTo(sx + Math.cos(a2) * L, sy + Math.sin(a2) * L); X.fill(); }
+    X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
+  } else if (p === 'aurora') {
+    const cw = 160, ch = 70, A = auroraCv || (auroraCv = document.createElement('canvas')), c = A.getContext('2d'); if (A.width !== cw) { A.width = cw; A.height = ch; } c.clearRect(0, 0, cw, ch); c.globalCompositeOperation = 'lighter';
+    [[70, 255, 170], [60, 190, 255], [r, g, b]].forEach((C, j) => { for (let x = 0; x < cw; x += 2) { const y = 30 + j * 5 + Math.sin(x * 0.035 + T * 0.22 + j * 2) * 9 + Math.sin(x * 0.09 - T * 0.31 + j) * 4, H = 20 + 12 * Math.sin(x * 0.06 + T * 0.4 + j * 1.7), k = Math.min(0.85, (0.15 + 0.11 * Math.sin(x * 0.13 + T * 0.7 + j * 3)) * (0.7 + D * 0.4)); const G = c.createLinearGradient(0, y - H, 0, y + 7); G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.75, `rgba(${C}, ${Math.max(0, k)})`); G.addColorStop(1, `rgba(${C}, 0)`); c.fillStyle = G; c.fillRect(x, y - H, 2, H + 7); } });
+    X.imageSmoothingQuality = 'high'; X.drawImage(A, 0, -h * 0.05, w, h * 0.72);
+  } else if (p === 'stars') {
+    for (const d of weatherParticles) { X.globalAlpha = d.alpha * (0.6 + 0.4 * Math.sin(T * d.f + d.phase)); X.fillStyle = d.tint ? `rgb(${r}, ${g}, ${b})` : '#fff'; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill(); }
+    if (!weatherShot && weatherClock > weatherNext && !weatherCalm()) weatherShot = { x: w * (0.3 + Math.random() * 0.7), y: h * Math.random() * 0.3, t: 0 };
+    if (weatherShot) { const s = weatherShot; s.t += step / 60 * weather.speed; const k = s.t / 0.9; if (k >= 1) { weatherShot = null; weatherNext = weatherClock + 4 + Math.random() * 7; } else { const x = s.x - k * 420, y = s.y + k * 190, G = X.createLinearGradient(x, y, x + 130, y - 59); G.addColorStop(0, `rgba(255, 255, 255, ${0.9 * Math.sin(k * Math.PI)})`); G.addColorStop(1, 'rgba(255, 255, 255, 0)'); X.globalAlpha = 1; X.strokeStyle = G; X.lineWidth = 1.8; X.beginPath(); X.moveTo(x, y); X.lineTo(x + 130, y - 59); X.stroke(); } }
+    X.globalAlpha = 1;
+  }
+
+  if (weather.clouds || p === 'storm') {
     for (let i = 0; i < weatherClouds.length; i++) {
       const c = weatherClouds[i];
       c.x += c.vx * spd;
@@ -767,41 +821,36 @@ function drawWeatherFrame() {
         c.x = -210 * c.scale;
         c.y = 32 + Math.random() * (h * 0.38);
       }
-      for (let j = 0; j < c.puffs.length; j++) {
-        const pf = c.puffs[j];
-        const px = c.x + pf.ox;
-        const py = c.y + pf.oy;
-        const rad = pf.rx;
-        rainCtx.globalAlpha = c.alpha;
-        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
-        rainCtx.globalAlpha = 1;
-      }
+      X.globalAlpha = c.alpha;
+      for (const pf of c.puffs) X.drawImage(weatherSprite('cloud', r, g, b), c.x + pf.ox - pf.rx, c.y + pf.oy - pf.ry, pf.rx * 2, pf.ry * 2);
+      X.globalAlpha = 1;
     }
   }
 
-  if (weather.precip === 'rain') {
-    rainCtx.lineCap = 'round';
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+  if (p === 'rain' || p === 'storm') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
       d.x += d.vx * spd;
       d.y += d.vy * spd;
       if (d.y > h + 20) {
         d.y = -20 - Math.random() * 30;
-        d.x = Math.random() * (w + 60);
+        d.x = Math.random() * (w * (p === 'storm' ? 1.35 : 1) + 60);
       }
-      if (d.x < -30) d.x = w + 20;
-      rainCtx.strokeStyle = d.tint
-        ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
-        : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
-      rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
-      rainCtx.beginPath();
-      rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + spd * 0.25));
-      rainCtx.stroke();
+      if (d.x < -30 && p === 'rain') d.x = w + 20;
+      X.strokeStyle = d.tint ? `rgba(${r}, ${g}, ${b}, ${d.alpha})` : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+      X.lineWidth = d.tint ? 1.2 : 0.9;
+      const L = d.len * Math.min(1.45, 0.75 + weather.speed * 0.25);
+      X.beginPath();
+      X.moveTo(d.x, d.y);
+      X.lineTo(d.x + (p === 'storm' ? d.vx / d.vy * L : d.vx * 2.4), d.y + L);
+      X.stroke();
     }
-  } else if (weather.precip === 'snow') {
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+    if (p === 'storm' && !weatherCalm()) { // uzaktan çakan yumuşak şimşek: yavaş söner, göz yormaz
+      if (weatherClock > weatherNext) { weatherBolt = 1; weatherNext = weatherClock + 7 + Math.random() * 9; weatherBoltX = w * (0.15 + Math.random() * 0.7); }
+      if (weatherBolt > 0.01) { weatherBolt *= Math.pow(0.95, step); X.globalAlpha = weatherBolt * 0.3; const R = Math.max(w, h) * 0.6; X.drawImage(weatherSprite('glow', 205, 218, 255), weatherBoltX - R, -R * 1.05, R * 2, R * 2); X.globalAlpha = 1; }
+    }
+  } else if (p === 'snow') {
+    for (const d of weatherParticles) {
       d.phase += 0.018 * spd;
       d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd;
       d.y += d.vy * spd;
@@ -812,41 +861,63 @@ function drawWeatherFrame() {
       if (d.x < -12) d.x = w + 10;
       else if (d.x > w + 12) d.x = -10;
       const rs = d.r * 1.6;
-      rainCtx.globalAlpha = d.alpha;
-      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
-      rainCtx.globalAlpha = 1;
+      X.globalAlpha = d.alpha;
+      X.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'hail') {
+    X.fillStyle = '#e4efff';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; d.y += d.vy * spd; if (d.b) { d.vy += 0.42 * spd; }
+      if (!d.b && d.y > d.fl) { d.b = 1; d.y = d.fl; d.vy = -2.2 - Math.random() * 1.8; d.vx = (Math.random() - 0.5) * 2; } else if (d.b && d.y > d.fl && d.vy > 0) { d.b = 0; d.y = -10 - Math.random() * 60; d.x = Math.random() * w * 1.1; d.vy = 7 + Math.random() * 4; d.vx = -0.8 - Math.random() * 0.8; }
+      X.globalAlpha = d.alpha; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill();
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'fog') {
+    for (const d of weatherParticles) { d.x += d.vx * spd; if (d.x - d.r > w) d.x = -d.r; else if (d.x + d.r < 0) d.x = w + d.r; X.globalAlpha = d.alpha * (0.75 + 0.25 * Math.sin(T * 0.3 + d.phase)); X.drawImage(weatherSprite('fog', r, g, b), d.x - d.r, d.y - d.r * 0.42, d.r * 2, d.r * 0.84); }
+    X.globalAlpha = 1;
+  } else if (p === 'wind') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; if (d.x - d.len > w) { d.x = -Math.random() * 200; d.y = Math.random() * h; } const G = X.createLinearGradient(d.x - d.len, 0, d.x, 0), C = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255'; G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.7, `rgba(${C}, ${d.alpha})`); G.addColorStop(1, `rgba(${C}, 0)`); X.strokeStyle = G; X.lineWidth = 1.3;
+      const Y = x => d.y + Math.sin(x * 0.012 + d.phase) * d.amp; X.beginPath(); for (let i = 0; i <= 12; i++) { const x = d.x - d.len + d.len * i / 12; i ? X.lineTo(x, Y(x)) : X.moveTo(x, Y(x)); } X.stroke();
+      if (d.loop) { X.strokeStyle = `rgba(${C}, ${d.alpha * 0.8})`; X.beginPath(); X.arc(d.x - d.len * 0.3, Y(d.x - d.len * 0.3) - 9, 9, 1.6, 6.6); X.stroke(); }
+    }
+  } else if (p === 'leaves' || p === 'sakura') {
+    for (const d of weatherParticles) {
+      d.phase += 0.02 * spd; d.a += (d.va + Math.sin(d.phase) * 0.012) * spd; d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd; d.y += (d.vy + Math.cos(d.phase * 1.3) * 0.25) * spd;
+      if (d.y > h + 20) { d.y = -20; d.x = Math.random() * w; } if (d.x > w + 20) d.x = -18; else if (d.x < -20) d.x = w + 18;
+      X.save(); X.translate(d.x, d.y); X.rotate(d.a); X.scale(0.35 + 0.65 * Math.abs(Math.cos(d.phase * 0.8)), 1); X.globalAlpha = d.alpha; X.drawImage(weatherLeaf(p === 'sakura', d.c), -d.r, -d.r, d.r * 2, d.r * 2); X.restore();
     }
   }
-
-  weatherRaf = requestAnimationFrame(drawWeatherFrame);
 }
+let weatherBoltX = 0;
 
 function updateWeatherUI() {
-  const active = weather.precip !== 'none' || weather.clouds;
+  const active = weather.precip !== 'none' || weather.clouds, k = WEATHERS[weather.precip];
   const wb = $('weatherBtn');
   if (wb) {
     wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
-    wb.textContent = weather.precip === 'rain' ? '🌧️'
-      : weather.precip === 'snow' ? '❄️'
-      : weather.clouds ? '☁️' : '⛅';
+    wb.textContent = k ? k.i : weather.clouds ? '☁️' : '⛅';
   }
   $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.precip === weather.precip);
+    btn.setAttribute('aria-pressed', btn.dataset.precip === weather.precip);
   });
   $('cloudToggle').classList.toggle('on', !!weather.clouds);
   $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
   $('weatherSpeedRange').value = Math.round(weather.speed * 100);
   $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
-  const d = weather.density, snow = weather.precip === 'snow';
+  const d = weather.density;
   $('weatherDensityRange').value = Math.round(d * 100);
-  $('weatherDensityRange').disabled = weather.precip === 'none';
-  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
-    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
+  $('weatherDensityRange').disabled = !k;
+  $('weatherDensityLabel').textContent = !k ? 'Kapalı' : k.t[d < 0.7 ? 0 : d < 1.6 ? 1 : d < 3.2 ? 2 : 3];
 }
 
 function applyWeather(next, save = false, rebuild = false) {
   const prevPrecip = weather.precip;
   weather = { ...DEFAULT_WEATHER, ...weather, ...next };
+  if (weather.precip !== 'none' && !Object.hasOwn(WEATHERS, weather.precip)) weather.precip = 'rain';
   weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
   weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
   // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
@@ -985,22 +1056,62 @@ window.addEventListener('storage', e => {
   const auth = () => { const L = tab === 'login'; return `<div class="liquid-glass pc auth"><h2>${L ? 'Oturum aç' : 'Hesap oluştur'}</h2><p class="muted">${!FX.api ? 'Hesap sistemi yakında açılıyor. O zamana kadar coinlerin ve istatistiklerin bu tarayıcıda durur.' : L ? 'Coinlerin, teman ve istatistiklerin her cihazda seninle gelsin.' : 'Zorunlu değil. Hesap açana siyah beyaz tik ' + FX.tick('user') + ' verilir, buradaki coinlerin de hesabına geçer.'}</p>
     <form id="af"><label>Kullanıcı adı<span class="fld"><input class="fx-in" id="an" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="14" placeholder="${L ? 'Kullanıcı adın' : '3–14 karakter'}"></span></label><label>Şifre<span class="fld"><input class="fx-in" id="ap" type="password" autocomplete="${L ? 'current' : 'new'}-password" maxlength="72" placeholder="${L ? 'Şifren' : 'En az 6 karakter'}"><button type="button" data-eye>Göster</button></span></label>${L ? '' : '<label>Şifre (tekrar)<span class="fld"><input class="fx-in" id="ap2" type="password" autocomplete="new-password" maxlength="72" placeholder="Aynısını tekrar yaz"></span></label>'}
     <div class="err" id="ae" role="alert"></div><button class="fx-b p" id="ab" style="padding:13px" ${FX.api ? '' : 'disabled'}>${L ? 'Giriş yap' : 'Hesabı oluştur'}</button></form><div class="alt">${L ? 'Hesabınız yok mu? <button type="button" data-tab="reg">Oluşturun</button>' : 'Zaten hesabınız var mı? <button type="button" data-tab="login">Oturum açın</button>'}</div></div>`; };
-  const head = m => `<div class="liquid-glass pc"><div class="hd"><button type="button" class="bigav" data-av title="Simgeni değiştir">${esc(ls('flix_avatar', null) || '😎')}<small>✎</small></button><div><div class="nm">${esc(m.name)}${FX.tick(m.role)}</div><p class="muted">${m.guest ? 'Kayıtların yalnızca bu tarayıcıda duruyor.' : (m.role === 'admin' ? 'Yönetici' : 'Onaylı üye') + ' · ' + day(m.created) + ' tarihinden beri'}</p></div><div class="co">${FX.coin(54, '3d')}<div><b id="pcoin">${nf(m.coins)}</b><span class="muted">FlixCoin</span></div></div></div>
-    <div class="avs" id="avs" ${avOpen ? '' : 'hidden'}>${AV.map(a => `<button type="button" data-a="${a}" class="${a === ls('flix_avatar', '') ? 'on' : ''}">${a}</button>`).join('')}</div><div class="row"><button type="button" class="fx-b p" data-gift ${m.gift ? '' : 'disabled'}>${m.gift ? '🎁 Günlük hediyeni al (+25)' : '🎁 Hediyeni aldın, yarın yine gel'}</button>${m.guest ? '' : '<button type="button" class="fx-b" data-out>Çıkış yap</button>'}</div></div>`;
+  const head = m => `<div class="liquid-glass pc"><div class="hd"><button type="button" class="bigav" data-av title="Fotoğrafını ya da simgeni değiştir">${FX.face(FX.vf(), ls('flix_avatar', null) || '😎')}<small>✎</small></button><div><div class="nm">${esc(m.name)}${FX.tick(m.guest ? '' : FX.vf())}</div><p class="muted">${m.guest ? 'Kayıtların yalnızca bu tarayıcıda duruyor.' : (m.role === 'admin' ? 'Yönetici' : 'Onaylı üye') + ' · ' + day(m.created) + ' tarihinden beri'}</p></div><div class="co">${FX.coin(54, '3d')}<div><b id="pcoin">${nf(m.coins)}</b><span class="muted">FlixCoin</span></div></div></div>
+    <div id="avs" ${avOpen ? '' : 'hidden'}><div class="phr">${m.guest ? '<p class="muted">Kendi fotoğrafını koymak için hesap aç.</p>' : `<button type="button" class="fx-b p" data-ph>📷 Fotoğraf seç</button>${m.look && m.look.ph ? '<button type="button" class="fx-b" data-phx>Fotoğrafı kaldır</button>' : ''}<p class="muted">Fotoğrafını birlikte oynadığın herkes görür. Fotoğraf yoksa aşağıdaki simgen çıkar.</p>`}</div><div class="avs">${AV.map(a => `<button type="button" data-a="${a}" class="${a === ls('flix_avatar', '') ? 'on' : ''}">${a}</button>`).join('')}</div></div><div class="row"><button type="button" class="fx-b p" data-gift ${m.gift ? '' : 'disabled'}>${m.gift ? '🎁 Günlük hediyeni al (+25)' : '🎁 Hediyeni aldın, yarın yine gel'}</button>${m.guest ? '' : '<button type="button" class="fx-b" data-out>Çıkış yap</button>'}</div></div>`;
   const stats = m => { const S = m.stats || {}, L = Object.keys(FX.games), T = L.reduce((a, k) => { const s = S[k] || { p: 0, w: 0, c: 0 }; a.p += s.p; a.w += s.w; a.c += s.c; return a; }, { p: 0, w: 0, c: 0 }), rate = s => (s.p ? Math.round(s.w / s.p * 100) : 0); return `<div class="liquid-glass pc"><h2>İstatistiklerin</h2><div class="sum"><div><b>${nf(T.p)}</b><span>Oyun</span></div><div><b>${nf(T.w)}</b><span>Galibiyet</span></div><div><b>%${rate(T)}</b><span>Kazanma oranı</span></div><div><b>${nf(T.c)}</b><span>Kazanılan coin</span></div></div><div class="gs">${L.sort((a, b) => ((S[b] || {}).p || 0) - ((S[a] || {}).p || 0)).map(k => { const s = S[k] || { p: 0, w: 0, c: 0 }; return `<a class="gr ${s.p ? '' : 'z'}" href="${GI[k][1]}"><i>${GI[k][0]}</i><b>${FX.games[k]}</b><em>${s.p ? '%' + rate(s) : ''}</em><small>${s.p ? `${nf(s.p)} oyun · ${nf(s.w)} galibiyet` : 'Henüz oynamadın'}</small><small>${s.c ? '+' + nf(s.c) + ' coin' : ''}</small><span class="bar"><u style="width:${rate(s)}%"></u></span></a>`; }).join('')}</div></div>`; };
+  const items = m => { const L = m.owned.filter(k => FX.items[k]), A = m.role === 'admin'; return `<div class="liquid-glass pc"><h2>Eşyalarım</h2><p class="muted" style="margin-bottom:12px">${L.length ? 'Okey marketinden aldıkların. ' + (A ? 'Yönetici olduğun için sildiğin eşyanın coini geri gelir.' : 'Sildiğin eşyanın coini geri gelmez.') : 'Henüz eşyan yok. Okeydeki marketten ıstaka ve masa alabilirsin.'}</p>${L.length ? `<div class="its">${L.map(k => `<div class="it"><i>${k.startsWith('rack') ? '🀄' : '🟩'}</i><div><b>${esc(FX.items[k][0])}</b><small>${k.startsWith('rack') ? 'Istaka' : 'Masa'} · ${FX.items[k][1]} coin</small></div><button type="button" class="fx-b" data-drop="${k}">Sil</button></div>`).join('')}</div>${L.length > 1 ? '<button type="button" class="fx-b" data-drop="" style="margin-top:12px">Hepsini sil</button>' : ''}` : ''}</div>`; };
   const pass = () => `<div class="liquid-glass pc"><h2>Şifreni değiştir</h2><form class="pw" id="pf"><input type="text" autocomplete="username" value="${esc(FX.me().name)}" hidden><input class="fx-in" id="po" type="password" autocomplete="current-password" placeholder="Şu anki şifren" aria-label="Şu anki şifren"><input class="fx-in" id="pn" type="password" autocomplete="new-password" placeholder="Yeni şifren (en az 6)" aria-label="Yeni şifren"><button class="fx-b p">Değiştir</button></form><div class="err" id="pe" role="alert" style="margin-top:8px"></div></div>`;
-  const admin = () => `<div class="liquid-glass pc"><h2>Yönetim</h2><form class="fx-add" id="aq" style="margin:0 0 12px"><input class="fx-in" id="aqi" placeholder="Kullanıcı ara..." aria-label="Kullanıcı ara"><button class="fx-b">Ara</button></form><div class="adm" id="al"><p class="muted">Yükleniyor...</p></div></div>`;
-  function draw(m = FX.me()) { const k = [m.guest, m.name, m.role, tab, avOpen].join(); if (k === key) { $('pcoin').textContent = nf(m.coins); const s = document.createElement('div'); s.innerHTML = head(m); document.querySelector('[data-gift]').replaceWith(s.querySelector('[data-gift]')); $('stt').innerHTML = stats(m); return; } const first = !key; key = k; $('prof').innerHTML = (m.guest ? auth() : '') + head(m) + `<div id="stt">${stats(m)}</div>` + (m.guest ? '' : pass() + (m.role === 'admin' ? admin() : '')); if (!first) document.querySelectorAll('#prof > *').forEach(e => { if (m.guest && !e.classList.contains('auth')) e.style.animation = 'none'; }); if (m.role === 'admin' && !m.guest) users(''); }
-  async function users(q) { const e = $('al'); if (!e) return; try { const r = await FX.call('admin/users', { q }); e.innerHTML = `<p class="muted">${nf(r.total)} hesap · toplam ${nf(r.coins || 0)} coin</p><table><tr><th>Kullanıcı</th><th>Coin</th><th>Oyun</th><th>Son giriş</th><th></th></tr>${r.users.map(u => `<tr class="${u.ban ? 'ban' : ''}" data-id="${u.id}" data-n="${esc(u.name)}"><td><b>${esc(u.name)}</b>${FX.tick(u.role)}</td><td>${nf(u.coins)}</td><td>${u.games}</td><td>${day(u.seen)}</td><td><button type="button" class="fx-b" data-ad="coin">± Coin</button>${u.role === 'admin' ? '' : `<button type="button" class="fx-b" data-ad="pw">Şifre ver</button><button type="button" class="fx-b" data-ad="ban" data-v="${u.ban ? 0 : 1}">${u.ban ? 'Hesabı aç' : 'Hesabı kapat'}</button>`}</td></tr>`).join('')}</table>`; } catch (er) { e.innerHTML = `<p class="muted">${esc(er.message)}</p>`; } }
+  const admin = () => `<div class="liquid-glass pc"><h2>Yönetim</h2><form class="fx-add" id="aq" style="margin:0 0 12px"><input class="fx-in" id="aqi" placeholder="Kullanıcı ara..." aria-label="Kullanıcı ara"><button class="fx-b">Ara</button></form><form class="fx-add" id="sayf" style="margin:0 0 14px"><input class="fx-in" id="sayi" maxlength="140" placeholder="Sitedeki üyelere duyuru yaz..." aria-label="Duyuru"><button class="fx-b p">📢 Duyur</button></form><div class="adm" id="al"><p class="muted">Yükleniyor...</p></div></div>`;
+  function draw(m = FX.me()) { const k = [m.guest, m.name, FX.vf(), tab, avOpen].join(); if (k === key) { $('pcoin').textContent = nf(m.coins); const s = document.createElement('div'); s.innerHTML = head(m); document.querySelector('[data-gift]').replaceWith(s.querySelector('[data-gift]')); $('stt').innerHTML = stats(m); const w = m.owned.join(); if ($('its').dataset.k !== w) { $('its').dataset.k = w; $('its').innerHTML = items(m); } return; } const first = !key; key = k; $('prof').innerHTML = (m.guest ? auth() : '') + head(m) + `<div id="stt">${stats(m)}</div><div id="its" data-k="${m.owned.join()}">${items(m)}</div>` + (m.guest ? '' : pass() + (m.role === 'admin' ? admin() : '')); if (!first) document.querySelectorAll('#prof > *').forEach(e => { if (m.guest && !e.classList.contains('auth')) e.style.animation = 'none'; }); if (m.role === 'admin' && !m.guest) users(''); }
+  // ---------- yönetim ----------
+  let UL = [], sel = 0, ut = 0; const PN = { index: 'Ana sayfa', games: 'Oyun merkezi', profil: 'Profil', oyun: 'FlixPoly', okey: 'Okey', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü' };
+  const uvf = u => [u.role, u.ph || '', u.title || '', u.luck ? 'L' : ''].join('~');
+  async function users(q, quiet) {
+    const e = $('al'); if (!e) return; clearTimeout(ut); ut = setTimeout(() => (document.hidden ? 0 : users($('aqi') ? $('aqi').value.trim() : '', 1)), 12000);
+    try { const r = await FX.call('admin/users', { q }); UL = r.users; const L = [...UL].sort((a, b) => b.on - a.on || b.seen - a.seen), sc = e.scrollLeft; e.innerHTML = `<p class="muted">${nf(r.total)} hesap · toplam ${nf(r.coins || 0)} coin · ${UL.filter(u => u.on).length} kişi şu an sitede</p><table><tr><th>Kullanıcı</th><th>Durum</th><th>Coin</th><th>Oyun</th><th></th></tr>${L.map(u => `<tr class="${u.ban ? 'ban' : ''}"><td><span class="uav">${FX.face(uvf(u), '👤')}</span><b>${esc(u.name)}</b>${FX.tick(uvf(u))}</td><td>${u.on ? `<span class="onl"></span>${PN[u.page] || 'Sitede'}` : `<span class="muted">${day(u.seen)}</span>`}</td><td>${nf(u.coins)}</td><td>${u.games}</td><td><button type="button" class="fx-b p" data-man="${u.id}">Yönet</button></td></tr>`).join('')}</table>`; e.scrollLeft = sc; if (sel) sheet(); } catch (er) { if (!quiet) e.innerHTML = `<p class="muted">${esc(er.message)}</p>`; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && $('aqi')) users($('aqi').value.trim(), 1); });
+  const JK = [['konfeti', '🎉 Konfeti'], ['domates', '🍅 Domates at'], ['kar', '❄️ Kar yağdır'], ['ters', '🙃 Ekranı ters çevir'], ['salla', '📳 Ekranı salla'], ['sifir', '💸 Coini 0 göster']];
+  function sheet(open) { // tek kişinin yönetim penceresi
+    let d = $('msh'); const u = UL.find(x => x.id === sel); if (!u) return; if (!d) { if (!open) return; d = document.createElement('dialog'); d.id = 'msh'; d.innerHTML = '<div class="mh"></div><div class="mb"></div>'; document.body.append(d); d.addEventListener('close', () => { sel = 0; }); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+    d.querySelector('.mh').innerHTML = `<span class="uav">${FX.face(uvf(u), '👤')}</span><div><b>${esc(u.name)}</b>${FX.tick(uvf(u))}<small>${u.on ? '🟢 ' + (PN[u.page] || 'Sitede') : 'Şu an sitede değil'} · ${nf(u.coins)} coin</small></div><button type="button" class="fx-b" data-mx aria-label="Kapat">✕</button>`;
+    d.querySelectorAll('[data-j], #mw button').forEach(b => { b.disabled = !u.on; }); if (!open) return;
+    d.querySelector('.mb').innerHTML = `<h3>Şakalar</h3><p class="muted">Kişi sitedeyken çalışır, birkaç saniyede kendiliğinden geçer.</p><div class="mg">${JK.map(([k, n]) => `<button type="button" class="fx-b" data-j="${k}">${n}</button>`).join('')}</div><div class="mg two"><button type="button" class="fx-b" data-j="ekran" data-v="1">⬛ Ekranını kapat</button><button type="button" class="fx-b" data-j="ekran" data-v="">⬜ Ekranını aç</button></div>
+      <h3>Onun adına yaz</h3><p class="muted">O an bulunduğu masanın sohbetine gider. Sonunda “yönetici yazdırdı” yazar.</p><form class="fx-add" id="mw"><input class="fx-in" id="mwi" maxlength="100" placeholder="Ne yazsın?" aria-label="Mesaj"><button class="fx-b p">Yazdır</button></form>
+      <h3>Unvan</h3><form class="fx-add" id="mu"><input class="fx-in" id="mui" maxlength="20" placeholder="Masanın Çaylağı" value="${esc(u.title)}" aria-label="Unvan"><button class="fx-b p">Tak</button><button type="button" class="fx-b" data-ux>Kaldır</button></form><p class="muted">Adının yanında 30 dakika durur.</p>
+      <h3>Şans (hile)</h3><p class="muted">30 dakika sürer. Masadakiler adının yanında 🍀 görür. Okeyde bir okey, Tek'te renk kartı, Piştide vale gelir. Kızma Birader'de altı daha sık çıkar, Blackjack'te yarı fazla jeton, FlixPoly'de 300 lira fazladan verir.</p><div class="mg two"><button type="button" class="fx-b" data-l="1">🍀 Şans ver</button><button type="button" class="fx-b" data-l="">Şansı kaldır</button></div>
+      <h3>Eşyaları</h3><div class="mi">${Object.entries(FX.items).map(([k, x]) => `<label><input type="checkbox" data-it="${k}" ${u.owned.includes(k) ? 'checked' : ''}><span>${esc(x[0])}<small>${k.startsWith('rack') ? 'Istaka' : 'Masa'}</small></span></label>`).join('')}</div>
+      <h3>Hesap</h3><div class="mg"><button type="button" class="fx-b" data-ad="coin">± Coin</button>${u.ph ? '<button type="button" class="fx-b" data-ad="ph">Fotoğrafı kaldır</button>' : ''}${u.role === 'admin' ? '' : `<button type="button" class="fx-b" data-ad="pw">Şifre ver</button><button type="button" class="fx-b" data-ad="ban" data-v="${u.ban ? 0 : 1}">${u.ban ? 'Hesabı aç' : 'Hesabı kapat'}</button>`}</div>`;
+    d.querySelectorAll('[data-j], #mw button').forEach(b => { b.disabled = !u.on; }); if (!d.open) d.showModal();
+  }
+  const note = t => { const d = $('msh'); if (!d || !d.open) return showToast(t); let n = d.querySelector('.mt'); if (!n) { n = document.createElement('div'); n.className = 'mt'; n.setAttribute('role', 'status'); d.append(n); } n.textContent = t; n.style.opacity = 1; clearTimeout(n.t); n.t = setTimeout(() => { n.style.opacity = 0; }, 2600); };
+  const troll = async (k, v = '') => { try { await FX.call('admin/troll', { id: sel, k, v }); note({ unvan: v ? 'Unvan takıldı.' : 'Unvan kaldırıldı.', sans: v ? 'Şans verildi.' : 'Şans kaldırıldı.', yaz: 'Yolda, birazdan yazacak.' }[k] || 'Yolda, birazdan ekranında.'); if (k === 'unvan' || k === 'sans') users($('aqi').value.trim(), 1); return true; } catch (e) { note(e.message); } };
+  // ---------- fotoğraf seçme ve kırpma ----------
+  function pickPhoto() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'phin'; i.hidden = true; document.body.append(i); i.onchange = () => { const f = i.files[0]; i.remove(); if (f) crop(f); }; i.click(); }
+  function crop(f) {
+    const m = new Image(), url = URL.createObjectURL(f); m.onerror = () => { URL.revokeObjectURL(url); showToast('Bu dosya açılamadı. JPG ya da PNG bir fotoğraf dene.'); };
+    m.onload = () => {
+      const d = document.createElement('dialog'); d.id = 'crp'; d.innerHTML = '<h3>Fotoğrafını ayarla</h3><p class="muted">Sürükleyerek yerini, çubukla boyutunu ayarla.</p><canvas width="480" height="480"></canvas><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Yakınlaştır"><div class="err" role="alert"></div><div class="mg two"><button type="button" class="fx-b" data-no>Vazgeç</button><button type="button" class="fx-b p" data-ok>Kaydet</button></div>'; document.body.append(d); d.showModal();
+      const c = d.querySelector('canvas'), x = c.getContext('2d'), z = d.querySelector('input'), N = 480, base = N / Math.min(m.naturalWidth, m.naturalHeight); let cx = 0.5, cy = m.naturalHeight > m.naturalWidth ? 0.42 : 0.5, p = null;
+      const put = (q, n) => { const s = base * +z.value * n / N, w = m.naturalWidth * s, h = m.naturalHeight * s; cx = Math.min(1 - n / 2 / w, Math.max(n / 2 / w, cx)); cy = Math.min(1 - n / 2 / h, Math.max(n / 2 / h, cy)); q.imageSmoothingQuality = 'high'; q.fillStyle = '#111'; q.fillRect(0, 0, n, n); q.drawImage(m, n / 2 - cx * w, n / 2 - cy * h, w, h); }, draw = () => put(x, N); draw(); z.oninput = draw;
+      c.onpointerdown = e => { p = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!p) return; const k = N / c.clientWidth / (base * +z.value); cx -= (e.clientX - p[0]) * k / m.naturalWidth; cy -= (e.clientY - p[1]) * k / m.naturalHeight; p = [e.clientX, e.clientY]; draw(); }; c.onpointerup = c.onpointercancel = () => { p = null; };
+      const end = () => { URL.revokeObjectURL(url); d.remove(); }; d.addEventListener('close', end); d.querySelector('[data-no]').onclick = () => d.close();
+      d.querySelector('[data-ok]').onclick = async e => { const b = e.target; b.disabled = true; const o = document.createElement('canvas'); let n = 224, q = 0.84, s; o.width = o.height = n; put(o.getContext('2d'), n); do { s = o.toDataURL('image/jpeg', q); q -= 0.12; } while (s.length > 44000 && q > 0.2); try { await FX.setPhoto(s); d.close(); showToast('Fotoğrafın hazır.'); SFX.chime(); } catch (er) { d.querySelector('.err').textContent = er.message; b.disabled = false; } };
+    }; m.src = url;
+  }
   const err = (i, t, ok) => { const e = $(i); if (e) { e.textContent = t; e.classList.toggle('ok', !!ok); if (t && !ok) e.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 260); } };
   document.addEventListener('submit', async e => {
     e.preventDefault(); if (e.target.id === 'af') { const n = $('an').value.trim(), p = $('ap').value; if (!n || !p) return err('ae', 'Kullanıcı adını ve şifreni yaz.'); if (tab === 'reg' && p !== $('ap2').value) return err('ae', 'Şifreler aynı değil.'); $('ab').disabled = true; err('ae', ''); try { const m = await (tab === 'login' ? FX.login(n, p) : FX.register(n, p)); tab = 'login'; draw(); showToast('Hoş geldin ' + m.name + '!'); SFX.chime(); } catch (er) { err('ae', er.message); if ($('ab')) $('ab').disabled = false; } }
-    if (e.target.id === 'pf') { try { await FX.call('password', { old: $('po').value, pass: $('pn').value }); $('po').value = $('pn').value = ''; err('pe', 'Şifren değişti. Diğer cihazlarda oturum kapatıldı.', 1); } catch (er) { err('pe', er.message); } } if (e.target.id === 'aq') users($('aqi').value.trim());
+    if (e.target.id === 'pf') { try { await FX.call('password', { old: $('po').value, pass: $('pn').value }); $('po').value = $('pn').value = ''; err('pe', 'Şifren değişti. Diğer cihazlarda oturum kapatıldı.', 1); } catch (er) { err('pe', er.message); } } if (e.target.id === 'aq') users($('aqi').value.trim()); if (e.target.id === 'sayf') { const v = $('sayi').value.trim(); if (!v) return; try { await FX.call('admin/say', { v }); $('sayi').value = ''; showToast('Duyuru yola çıktı.'); } catch (er) { showToast(er.message); } } if (e.target.id === 'mw') { const v = $('mwi').value.trim(); if (v && await troll('yaz', v)) $('mwi').value = ''; } if (e.target.id === 'mu') { const v = $('mui').value.trim(); if (v) troll('unvan', v); }
   });
   document.addEventListener('click', async e => {
     const q = s => e.target.closest(s); let b; if ((b = q('[data-tab]'))) { tab = b.dataset.tab; draw(); $('an').focus(); } else if ((b = q('[data-eye]'))) { const i = $('ap'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.textContent = s ? 'Gizle' : 'Göster'; } else if (q('[data-av]')) { avOpen = !avOpen; $('avs').hidden = !avOpen; key = key.replace(/(true|false)$/, avOpen); }
-    else if ((b = q('[data-a]'))) { localStorage.setItem('flix_avatar', JSON.stringify(b.dataset.a)); document.querySelector('.bigav').firstChild.textContent = b.dataset.a; $('avs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); FX.save(); } else if ((b = q('[data-gift]')) && $('prof').contains(b)) { b.disabled = true; try { await FX.daily(); } catch (er) { showToast(er.message); } } else if (q('[data-out]')) { await FX.logout(); showToast('Çıkış yaptın.'); }
-    else if ((b = q('[data-ad]'))) { const tr = b.closest('tr'), id = +tr.dataset.id, n = tr.dataset.n, a = b.dataset.ad; try { if (a === 'coin') { const v = prompt(n + ' için kaç coin? Eksiltmek için başına - koy.', '100'); if (v === null || !Math.trunc(+v)) return; await FX.call('admin/coins', { id, amount: Math.trunc(+v) }); if (n === FX.me().name) location.reload(); } else if (a === 'pw') { const v = prompt(n + ' için yeni şifre (en az 6 karakter):', ''); if (!v) return; await FX.call('admin/reset', { id, pass: v }); showToast(n + ' için yeni şifre ayarlandı.'); } else { if (b.dataset.v === '1' && !confirm(n + ' hesabı kapatılsın mı?')) return; await FX.call('admin/ban', { id, ban: +b.dataset.v }); } users($('aqi').value.trim()); } catch (er) { showToast(er.message); } }
+    else if ((b = q('[data-a]'))) { localStorage.setItem('flix_avatar', JSON.stringify(b.dataset.a)); if (!document.querySelector('.bigav .fx-ph')) document.querySelector('.bigav').firstChild.textContent = b.dataset.a; $('avs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); FX.save(); } else if ((b = q('[data-gift]')) && $('prof').contains(b)) { b.disabled = true; try { await FX.daily(); } catch (er) { showToast(er.message); } } else if (q('[data-out]')) { await FX.logout(); showToast('Çıkış yaptın.'); }
+    else if (q('[data-ph]')) pickPhoto(); else if (q('[data-phx]')) { try { await FX.setPhoto(null); showToast('Fotoğrafın kaldırıldı.'); } catch (er) { showToast(er.message); } }
+    else if ((b = q('[data-drop]'))) { const k = b.dataset.drop, A = FX.me().role === 'admin'; if (!confirm((k ? FX.items[k][0] : 'Bütün eşyaların') + ' silinsin mi?' + (A ? ' Coini geri gelir.' : ' Coini geri gelmez.'))) return; try { const c = await FX.drop(k || null); showToast(c ? `Silindi, ${nf(c)} coin geri geldi.` : 'Silindi.'); } catch (er) { showToast(er.message); } }
+    else if ((b = q('[data-man]'))) { sel = +b.dataset.man; sheet(1); } else if (q('[data-mx]')) $('msh').close(); else if ((b = q('[data-j]'))) troll(b.dataset.j, b.dataset.v || ''); else if (q('[data-ux]')) { $('mui').value = ''; troll('unvan'); } else if ((b = q('[data-l]'))) troll('sans', b.dataset.l);
+    else if ((b = q('[data-it]'))) { try { const r = await FX.call('admin/item', { id: sel, item: b.dataset.it, give: b.checked ? 1 : 0 }); UL.find(u => u.id === sel).owned = r.owned; note(b.checked ? 'Eşya verildi.' : 'Eşya silindi.'); } catch (er) { b.checked = !b.checked; note(er.message); } }
+    else if ((b = q('[data-ad]'))) { const id = sel, n = UL.find(u => u.id === id).name, a = b.dataset.ad; try { if (a === 'coin') { const v = prompt(n + ' için kaç coin? Eksiltmek için başına - koy.', '100'); if (v === null || !Math.trunc(+v)) return; await FX.call('admin/coins', { id, amount: Math.trunc(+v) }); note('Coin güncellendi.'); if (n === FX.me().name) FX.pull(); } else if (a === 'ph') { await FX.call('admin/photo', { id }); note('Fotoğraf kaldırıldı.'); if (n === FX.me().name) FX.pull(); } else if (a === 'pw') { const v = prompt(n + ' için yeni şifre (en az 6 karakter):', ''); if (!v) return; await FX.call('admin/reset', { id, pass: v }); note(n + ' için yeni şifre ayarlandı.'); } else { if (b.dataset.v === '1' && !confirm(n + ' hesabı kapatılsın mı?')) return; await FX.call('admin/ban', { id, ban: +b.dataset.v }); note('Tamam.'); } await users($('aqi').value.trim(), 1); if (sel) sheet(1); } catch (er) { note(er.message); } }
   });
   FX.on(draw); draw();
 })();

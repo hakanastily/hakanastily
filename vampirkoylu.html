@@ -917,7 +917,7 @@
   .wx-head { margin-bottom: 12px; }
   .wx-head h3 { font-size: 0.88rem; font-weight: 700; margin: 0; }
   .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; margin-bottom: 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.08); }
-  .wx-tabs button { padding: 6px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .wx-tabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
   .wx-tabs button.active { color: #fff; background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.5); }
   .wx-row { padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.76rem; color: #cbd5e1; }
   .wx-row:last-child { margin-bottom: 0; }
@@ -1256,6 +1256,9 @@
   body.noside #gameView.view #side { display: none; }
   @media (max-width: 700px) { .ph-day .vdock .status { display: none; } .ghost.ph-day .vdock .status { display: block; } }
   .vseats:has(.vseat.top) { z-index: 10; }
+  #vsky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(#3f8fd6, #8cc8ee 52%, #d9efe6 82%, #f6e6bd); } #vsky[hidden] { display: none; } #vsky i { position: absolute; width: 320px; height: 96px; border-radius: 50%; background: radial-gradient(closest-side at 32% 58%, rgba(255, 255, 255, 0.95), transparent), radial-gradient(closest-side at 56% 42%, #fff, transparent), radial-gradient(closest-side at 76% 62%, rgba(255, 255, 255, 0.9), transparent); animation: vcl 70s linear infinite alternate; } #vsky i:nth-child(1) { left: 4%; top: 13%; } #vsky i:nth-child(2) { left: 56%; top: 9%; scale: 1.25; animation-duration: 95s; } #vsky i:nth-child(3) { left: 30%; top: 27%; scale: 0.7; animation-duration: 80s; } #vsky i:nth-child(4) { left: 80%; top: 32%; scale: 0.85; } @keyframes vcl { to { translate: 90px 0; } } @media (prefers-reduced-motion: reduce) { #vsky i { animation: none; } }
+  .vsun #lobbyView .lobby-card { background: rgba(var(--bg-rgb), 0.84); } .vsun .topnav { background: rgba(var(--bg-rgb), 0.86); }
+  .vsun #side { background: rgba(var(--bg-rgb), 0.8); }
 </style>
 </head>
 <body>
@@ -1285,16 +1288,25 @@
     <button type="button" class="icon-btn" id="closeWeatherBtn" aria-label="Kapat" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
   </div>
   <div class="wx-tabs" id="precipTabs">
-    <button type="button" data-precip="none">Kapalı</button>
+    <button type="button" data-precip="none">🚫 Kapalı</button>
     <button type="button" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" data-precip="storm">⛈️ Fırtına</button>
+    <button type="button" data-precip="hail">🧊 Dolu</button>
     <button type="button" data-precip="snow">❄️ Kar</button>
+    <button type="button" data-precip="fog">🌫️ Sis</button>
+    <button type="button" data-precip="wind">💨 Rüzgâr</button>
+    <button type="button" data-precip="leaves">🍂 Yaprak</button>
+    <button type="button" data-precip="sakura">🌸 Kiraz</button>
+    <button type="button" data-precip="stars">✨ Yıldızlar</button>
+    <button type="button" data-precip="aurora">🌌 Aurora</button>
+    <button type="button" data-precip="sun">☀️ Güneşli</button>
   </div>
   <div class="wx-row wx-line">
     <span>☁️ Bulutlu hava</span>
     <button type="button" id="cloudToggle" class="wx-switch" aria-label="Bulutlu havayı aç veya kapat"></button>
   </div>
   <div class="wx-row">
-    <div class="wx-line"><label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel">Normal</b></div>
+    <div class="wx-line"><label for="weatherDensityRange">Yoğunluk</label><b id="weatherDensityLabel">Normal</b></div>
     <input type="range" id="weatherDensityRange" min="20" max="500" step="10" value="100">
     <div class="wx-line wx-ends"><span>Az</span><span>Çok</span></div>
   </div>
@@ -1607,45 +1619,46 @@ function saveSoon(key, value) {
 // Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
 // HTML: #rainCanvas, #weatherPopover, #themePopover
 const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
+// Türler: simge, taban sayı (genişlik / bölen, en az, en çok), yoğunluk adları
+const WEATHERS = {
+  rain: { i: '🌧️', n: [18, 32, 85], t: ['Çiseliyor', 'Normal', 'Yoğun', 'Sağanak'] }, storm: { i: '⛈️', n: [9, 60, 170], t: ['Hafif', 'Normal', 'Sert', 'Kasırga'] },
+  hail: { i: '🧊', n: [26, 26, 60], t: ['Seyrek', 'Normal', 'Yoğun', 'Çok yoğun'] }, snow: { i: '❄️', n: [15, 40, 100], t: ['Serpiştiriyor', 'Normal', 'Yoğun', 'Tipi'] },
+  fog: { i: '🌫️', n: [190, 6, 11], t: ['İnce', 'Normal', 'Yoğun', 'Göz gözü görmüyor'] }, wind: { i: '💨', n: [70, 12, 26], t: ['Esinti', 'Normal', 'Sert', 'Fırtına gibi'] },
+  leaves: { i: '🍂', n: [60, 12, 28], t: ['Tek tük', 'Normal', 'Yoğun', 'Hazan'] }, sakura: { i: '🌸', n: [46, 16, 36], t: ['Tek tük', 'Normal', 'Yoğun', 'Çiçek yağmuru'] },
+  stars: { i: '✨', n: [11, 60, 150], t: ['Seyrek', 'Normal', 'Yoğun', 'Samanyolu'] }, aurora: { i: '🌌', n: [600, 2, 4], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }, sun: { i: '☀️', n: [400, 3, 5], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }
+};
 let weather = { ...DEFAULT_WEATHER };
 let weatherParticles = [];
 let weatherClouds = [];
-let weatherRaf = null;
+let weatherRaf = null, weatherT = 0, weatherClock = 0, weatherBolt = 0, weatherNext = 5, weatherShot = null;
 const rainCanvas = $('rainCanvas');
 const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+const weatherCalm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function weatherCount() {
-  const w = window.innerWidth;
-  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
-  return Math.round(base * weather.density);
+  const k = WEATHERS[weather.precip];
+  if (!k) return 0;
+  const glow = weather.precip === 'aurora' || weather.precip === 'sun';
+  return Math.round(Math.min(k.n[2], Math.max(k.n[1], window.innerWidth / k.n[0])) * (glow ? 1 : weather.density));
 }
 function makeWeatherParticle(w, h) {
-  if (weather.precip === 'snow') return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    r: 1.2 + Math.random() * 2.6,
-    vy: 0.65 + Math.random() * 1.15,
-    vx: (Math.random() - 0.5) * 0.4,
-    phase: Math.random() * Math.PI * 2,
-    sway: 0.35 + Math.random() * 0.65,
-    alpha: 0.22 + Math.random() * 0.5,
-    tint: Math.random() < 0.28
-  };
-  return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    len: 9 + Math.random() * 14,
-    vy: 2.3 + Math.random() * 2.9,
-    vx: -0.45 - Math.random() * 0.4,
-    alpha: 0.09 + Math.random() * 0.2,
-    tint: Math.random() < 0.45
-  };
+  const R = Math.random, x = R() * w, y = R() * h, p = weather.precip;
+  if (p === 'snow') return { x, y, r: 1.2 + R() * 2.6, vy: 0.65 + R() * 1.15, vx: (R() - 0.5) * 0.4, phase: R() * 6.28, sway: 0.35 + R() * 0.65, alpha: 0.22 + R() * 0.5, tint: R() < 0.28 };
+  if (p === 'hail') return { x, y, r: 1.6 + R() * 2.2, vy: 7 + R() * 4, vx: -0.8 - R() * 0.8, alpha: 0.35 + R() * 0.45, b: 0, fl: h * (0.86 + R() * 0.13) };
+  if (p === 'fog') return { x: x * 1.4 - w * 0.2, y: h * (0.25 + R() * 0.75), r: 260 + R() * 320, vx: (0.16 + R() * 0.3) * (R() < 0.5 ? -1 : 1), phase: R() * 6.28, alpha: 0.2 + R() * 0.16 };
+  if (p === 'wind') return { x, y, len: 120 + R() * 220, vx: 5 + R() * 6, amp: 6 + R() * 16, phase: R() * 6.28, alpha: 0.13 + R() * 0.2, tint: R() < 0.4, loop: R() < 0.22 };
+  if (p === 'leaves' || p === 'sakura') { const L = p === 'leaves'; return { x, y, r: L ? 8 + R() * 9 : 5.5 + R() * 5.5, vy: (L ? 0.55 : 0.45) + R() * 0.7, vx: 0.25 + R() * 0.7, phase: R() * 6.28, sway: 0.6 + R() * 1, a: R() * 6.28, va: (R() - 0.5) * 0.05, alpha: 0.5 + R() * 0.4, c: Math.floor(R() * 4) }; }
+  if (p === 'stars') return { x, y: y * 0.85, r: 0.5 + R() * R() * 1.7, phase: R() * 6.28, f: 0.6 + R() * 1.8, alpha: 0.25 + R() * 0.65, tint: R() < 0.2 };
+  if (p === 'aurora' || p === 'sun') return { phase: R() * 6.28, k: R() };
+  const s = p === 'storm';
+  return { x, y, len: (s ? 17 : 9) + R() * (s ? 20 : 14), vy: (s ? 8 : 2.3) + R() * (s ? 5 : 2.9), vx: (s ? -2.6 : -0.45) - R() * (s ? 1.1 : 0.4), alpha: (s ? 0.12 : 0.09) + R() * 0.2, tint: R() < (s ? 0.2 : 0.45) };
 }
 
 function initWeatherEntities() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
+  weatherShot = null; weatherBolt = 0; weatherNext = weatherClock + 3 + Math.random() * 4;
 
   const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
   weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
@@ -1680,8 +1693,8 @@ function weatherSprite(kind, r, g, b) {
   const key = r + ',' + g + ',' + b;
   const old = weatherSprites[kind];
   if (old && old.key === key) return old.cv;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const cv = document.createElement('canvas'), big = kind === 'cloud' || kind === 'fog' || kind === 'glow';
+  cv.width = cv.height = big ? 128 : 16;
   const h = cv.width / 2, c = cv.getContext('2d');
   const grad = c.createRadialGradient(h, h, 0, h, h, h);
   const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
@@ -1689,8 +1702,13 @@ function weatherSprite(kind, r, g, b) {
     grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
     grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'fog') {
+    grad.addColorStop(0, mix(0.22, 165, 8) + '0.9)');
+    grad.addColorStop(0.5, mix(0.22, 150, 8) + '0.4)');
+    grad.addColorStop(1, mix(0.22, 150, 8) + '0)');
   } else {
     grad.addColorStop(0, `rgba(${key}, 1)`);
+    if (big) grad.addColorStop(0.35, `rgba(${key}, 0.38)`);
     grad.addColorStop(1, `rgba(${key}, 0)`);
   }
   c.fillStyle = grad;
@@ -1698,25 +1716,54 @@ function weatherSprite(kind, r, g, b) {
   weatherSprites[kind] = { key, cv };
   return cv;
 }
+const LEAF_COL = ['#c2571a', '#d98a2b', '#9c3d1e', '#b8a13a'], PETAL_COL = ['#ffc7dc', '#ffb0cd', '#ffe1ec', '#f99bbf'];
+function weatherLeaf(petal, i) { // yaprak ve çiçek bir kez çizilir, sonra kopyalanır
+  const k = (petal ? 'p' : 'l') + i;
+  if (weatherSprites[k]) return weatherSprites[k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const c = cv.getContext('2d'); c.translate(24, 24); c.fillStyle = (petal ? PETAL_COL : LEAF_COL)[i]; c.beginPath();
+  if (petal) { c.moveTo(0, 20); c.bezierCurveTo(-22, 6, -16, -18, -4, -19); c.lineTo(0, -13); c.lineTo(4, -19); c.bezierCurveTo(16, -18, 22, 6, 0, 20); c.fill(); c.strokeStyle = 'rgba(214, 72, 128, 0.35)'; }
+  else { c.moveTo(0, -22); c.bezierCurveTo(17, -10, 15, 10, 0, 19); c.bezierCurveTo(-15, 10, -17, -10, 0, -22); c.fill(); c.strokeStyle = 'rgba(50, 20, 5, 0.5)'; }
+  c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, petal ? 14 : 23); c.lineTo(0, petal ? -4 : -16); if (!petal) [-8, 0, 8].forEach(y => { c.moveTo(0, y + 4); c.lineTo(7, y - 2); c.moveTo(0, y + 4); c.lineTo(-7, y - 2); }); c.stroke();
+  return weatherSprites[k] = cv;
+}
+let auroraCv = null;
 
-let weatherT = 0;
 function drawWeatherFrame(now) {
-  now = now || performance.now();
-  if (window.weatherLite && now - weatherT < 31) { weatherRaf = requestAnimationFrame(drawWeatherFrame); return; }
-  const wdt = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)); weatherT = now;
   const active = weather.precip !== 'none' || weather.clouds;
   if (!active || !rainCtx) {
     weatherRaf = null;
     return;
   }
+  now = now || performance.now();
+  weatherRaf = requestAnimationFrame(drawWeatherFrame);
+  const p = weather.precip, slow = window.weatherLite || p === 'fog' || p === 'stars' || p === 'aurora' || p === 'sun';
+  if (slow && now - weatherT < 31) return;
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const spd = weather.speed * wdt;
-  rainCtx.clearRect(0, 0, w, h);
-
+  // kare hızından bağımsız: 1 = saniyede 60 karelik adım
+  const step = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)), spd = weather.speed * step, D = weather.density, X = rainCtx;
+  weatherT = now; weatherClock += step / 60;
+  const T = weatherClock * weather.speed;
+  X.clearRect(0, 0, w, h);
   const [r, g, b] = currentAccent2Rgb;
 
-  if (weather.clouds) {
+  if (p === 'sun') {
+    const q = Math.min(1.5, 0.65 + D * 0.35), sx = w * 0.86, sy = -h * 0.04, R = Math.max(w, h);
+    X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.34 * q; X.drawImage(weatherSprite('glow', 255, 196, 104), sx - R * 0.75, sy - R * 0.75, R * 1.5, R * 1.5);
+    for (let i = 0; i < 9; i++) { const a = 1.75 + i * 0.19 + Math.sin(T * 0.12 + i * 1.7) * 0.05, a2 = a + 0.045 + 0.025 * Math.sin(T * 0.3 + i * 2.1), L = R * 1.35, G = X.createLinearGradient(sx, sy, sx + Math.cos(a) * L, sy + Math.sin(a) * L), k = 0.1 * q * (0.6 + 0.4 * Math.sin(T * 0.4 + i * 2.6)); G.addColorStop(0, `rgba(255, 226, 160, ${k})`); G.addColorStop(1, 'rgba(255, 226, 160, 0)'); X.globalAlpha = 1; X.fillStyle = G; X.beginPath(); X.moveTo(sx, sy); X.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); X.lineTo(sx + Math.cos(a2) * L, sy + Math.sin(a2) * L); X.fill(); }
+    X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
+  } else if (p === 'aurora') {
+    const cw = 160, ch = 70, A = auroraCv || (auroraCv = document.createElement('canvas')), c = A.getContext('2d'); if (A.width !== cw) { A.width = cw; A.height = ch; } c.clearRect(0, 0, cw, ch); c.globalCompositeOperation = 'lighter';
+    [[70, 255, 170], [60, 190, 255], [r, g, b]].forEach((C, j) => { for (let x = 0; x < cw; x += 2) { const y = 30 + j * 5 + Math.sin(x * 0.035 + T * 0.22 + j * 2) * 9 + Math.sin(x * 0.09 - T * 0.31 + j) * 4, H = 20 + 12 * Math.sin(x * 0.06 + T * 0.4 + j * 1.7), k = Math.min(0.85, (0.15 + 0.11 * Math.sin(x * 0.13 + T * 0.7 + j * 3)) * (0.7 + D * 0.4)); const G = c.createLinearGradient(0, y - H, 0, y + 7); G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.75, `rgba(${C}, ${Math.max(0, k)})`); G.addColorStop(1, `rgba(${C}, 0)`); c.fillStyle = G; c.fillRect(x, y - H, 2, H + 7); } });
+    X.imageSmoothingQuality = 'high'; X.drawImage(A, 0, -h * 0.05, w, h * 0.72);
+  } else if (p === 'stars') {
+    for (const d of weatherParticles) { X.globalAlpha = d.alpha * (0.6 + 0.4 * Math.sin(T * d.f + d.phase)); X.fillStyle = d.tint ? `rgb(${r}, ${g}, ${b})` : '#fff'; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill(); }
+    if (!weatherShot && weatherClock > weatherNext && !weatherCalm()) weatherShot = { x: w * (0.3 + Math.random() * 0.7), y: h * Math.random() * 0.3, t: 0 };
+    if (weatherShot) { const s = weatherShot; s.t += step / 60 * weather.speed; const k = s.t / 0.9; if (k >= 1) { weatherShot = null; weatherNext = weatherClock + 4 + Math.random() * 7; } else { const x = s.x - k * 420, y = s.y + k * 190, G = X.createLinearGradient(x, y, x + 130, y - 59); G.addColorStop(0, `rgba(255, 255, 255, ${0.9 * Math.sin(k * Math.PI)})`); G.addColorStop(1, 'rgba(255, 255, 255, 0)'); X.globalAlpha = 1; X.strokeStyle = G; X.lineWidth = 1.8; X.beginPath(); X.moveTo(x, y); X.lineTo(x + 130, y - 59); X.stroke(); } }
+    X.globalAlpha = 1;
+  }
+
+  if (weather.clouds || p === 'storm') {
     for (let i = 0; i < weatherClouds.length; i++) {
       const c = weatherClouds[i];
       c.x += c.vx * spd;
@@ -1724,41 +1771,36 @@ function drawWeatherFrame(now) {
         c.x = -210 * c.scale;
         c.y = 32 + Math.random() * (h * 0.38);
       }
-      for (let j = 0; j < c.puffs.length; j++) {
-        const pf = c.puffs[j];
-        const px = c.x + pf.ox;
-        const py = c.y + pf.oy;
-        const rad = pf.rx;
-        rainCtx.globalAlpha = c.alpha;
-        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
-        rainCtx.globalAlpha = 1;
-      }
+      X.globalAlpha = c.alpha;
+      for (const pf of c.puffs) X.drawImage(weatherSprite('cloud', r, g, b), c.x + pf.ox - pf.rx, c.y + pf.oy - pf.ry, pf.rx * 2, pf.ry * 2);
+      X.globalAlpha = 1;
     }
   }
 
-  if (weather.precip === 'rain') {
-    rainCtx.lineCap = 'round';
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+  if (p === 'rain' || p === 'storm') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
       d.x += d.vx * spd;
       d.y += d.vy * spd;
       if (d.y > h + 20) {
         d.y = -20 - Math.random() * 30;
-        d.x = Math.random() * (w + 60);
+        d.x = Math.random() * (w * (p === 'storm' ? 1.35 : 1) + 60);
       }
-      if (d.x < -30) d.x = w + 20;
-      rainCtx.strokeStyle = d.tint
-        ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
-        : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
-      rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
-      rainCtx.beginPath();
-      rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + weather.speed * 0.25));
-      rainCtx.stroke();
+      if (d.x < -30 && p === 'rain') d.x = w + 20;
+      X.strokeStyle = d.tint ? `rgba(${r}, ${g}, ${b}, ${d.alpha})` : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+      X.lineWidth = d.tint ? 1.2 : 0.9;
+      const L = d.len * Math.min(1.45, 0.75 + weather.speed * 0.25);
+      X.beginPath();
+      X.moveTo(d.x, d.y);
+      X.lineTo(d.x + (p === 'storm' ? d.vx / d.vy * L : d.vx * 2.4), d.y + L);
+      X.stroke();
     }
-  } else if (weather.precip === 'snow') {
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+    if (p === 'storm' && !weatherCalm()) { // uzaktan çakan yumuşak şimşek: yavaş söner, göz yormaz
+      if (weatherClock > weatherNext) { weatherBolt = 1; weatherNext = weatherClock + 7 + Math.random() * 9; weatherBoltX = w * (0.15 + Math.random() * 0.7); }
+      if (weatherBolt > 0.01) { weatherBolt *= Math.pow(0.95, step); X.globalAlpha = weatherBolt * 0.3; const R = Math.max(w, h) * 0.6; X.drawImage(weatherSprite('glow', 205, 218, 255), weatherBoltX - R, -R * 1.05, R * 2, R * 2); X.globalAlpha = 1; }
+    }
+  } else if (p === 'snow') {
+    for (const d of weatherParticles) {
       d.phase += 0.018 * spd;
       d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd;
       d.y += d.vy * spd;
@@ -1769,41 +1811,63 @@ function drawWeatherFrame(now) {
       if (d.x < -12) d.x = w + 10;
       else if (d.x > w + 12) d.x = -10;
       const rs = d.r * 1.6;
-      rainCtx.globalAlpha = d.alpha;
-      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
-      rainCtx.globalAlpha = 1;
+      X.globalAlpha = d.alpha;
+      X.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'hail') {
+    X.fillStyle = '#e4efff';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; d.y += d.vy * spd; if (d.b) { d.vy += 0.42 * spd; }
+      if (!d.b && d.y > d.fl) { d.b = 1; d.y = d.fl; d.vy = -2.2 - Math.random() * 1.8; d.vx = (Math.random() - 0.5) * 2; } else if (d.b && d.y > d.fl && d.vy > 0) { d.b = 0; d.y = -10 - Math.random() * 60; d.x = Math.random() * w * 1.1; d.vy = 7 + Math.random() * 4; d.vx = -0.8 - Math.random() * 0.8; }
+      X.globalAlpha = d.alpha; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill();
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'fog') {
+    for (const d of weatherParticles) { d.x += d.vx * spd; if (d.x - d.r > w) d.x = -d.r; else if (d.x + d.r < 0) d.x = w + d.r; X.globalAlpha = d.alpha * (0.75 + 0.25 * Math.sin(T * 0.3 + d.phase)); X.drawImage(weatherSprite('fog', r, g, b), d.x - d.r, d.y - d.r * 0.42, d.r * 2, d.r * 0.84); }
+    X.globalAlpha = 1;
+  } else if (p === 'wind') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; if (d.x - d.len > w) { d.x = -Math.random() * 200; d.y = Math.random() * h; } const G = X.createLinearGradient(d.x - d.len, 0, d.x, 0), C = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255'; G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.7, `rgba(${C}, ${d.alpha})`); G.addColorStop(1, `rgba(${C}, 0)`); X.strokeStyle = G; X.lineWidth = 1.3;
+      const Y = x => d.y + Math.sin(x * 0.012 + d.phase) * d.amp; X.beginPath(); for (let i = 0; i <= 12; i++) { const x = d.x - d.len + d.len * i / 12; i ? X.lineTo(x, Y(x)) : X.moveTo(x, Y(x)); } X.stroke();
+      if (d.loop) { X.strokeStyle = `rgba(${C}, ${d.alpha * 0.8})`; X.beginPath(); X.arc(d.x - d.len * 0.3, Y(d.x - d.len * 0.3) - 9, 9, 1.6, 6.6); X.stroke(); }
+    }
+  } else if (p === 'leaves' || p === 'sakura') {
+    for (const d of weatherParticles) {
+      d.phase += 0.02 * spd; d.a += (d.va + Math.sin(d.phase) * 0.012) * spd; d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd; d.y += (d.vy + Math.cos(d.phase * 1.3) * 0.25) * spd;
+      if (d.y > h + 20) { d.y = -20; d.x = Math.random() * w; } if (d.x > w + 20) d.x = -18; else if (d.x < -20) d.x = w + 18;
+      X.save(); X.translate(d.x, d.y); X.rotate(d.a); X.scale(0.35 + 0.65 * Math.abs(Math.cos(d.phase * 0.8)), 1); X.globalAlpha = d.alpha; X.drawImage(weatherLeaf(p === 'sakura', d.c), -d.r, -d.r, d.r * 2, d.r * 2); X.restore();
     }
   }
-
-  weatherRaf = requestAnimationFrame(drawWeatherFrame);
 }
+let weatherBoltX = 0;
 
 function updateWeatherUI() {
-  const active = weather.precip !== 'none' || weather.clouds;
+  const active = weather.precip !== 'none' || weather.clouds, k = WEATHERS[weather.precip];
   const wb = $('weatherBtn');
   if (wb) {
     wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
-    wb.textContent = weather.precip === 'rain' ? '🌧️'
-      : weather.precip === 'snow' ? '❄️'
-      : weather.clouds ? '☁️' : '⛅';
+    wb.textContent = k ? k.i : weather.clouds ? '☁️' : '⛅';
   }
   $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.precip === weather.precip);
+    btn.setAttribute('aria-pressed', btn.dataset.precip === weather.precip);
   });
   $('cloudToggle').classList.toggle('on', !!weather.clouds);
   $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
   $('weatherSpeedRange').value = Math.round(weather.speed * 100);
   $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
-  const d = weather.density, snow = weather.precip === 'snow';
+  const d = weather.density;
   $('weatherDensityRange').value = Math.round(d * 100);
-  $('weatherDensityRange').disabled = weather.precip === 'none';
-  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
-    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
+  $('weatherDensityRange').disabled = !k;
+  $('weatherDensityLabel').textContent = !k ? 'Kapalı' : k.t[d < 0.7 ? 0 : d < 1.6 ? 1 : d < 3.2 ? 2 : 3];
 }
 
 function applyWeather(next, save = false, rebuild = false) {
   const prevPrecip = weather.precip;
   weather = { ...DEFAULT_WEATHER, ...weather, ...next };
+  if (weather.precip !== 'none' && !Object.hasOwn(WEATHERS, weather.precip)) weather.precip = 'rain';
   weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
   weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
   // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
@@ -2280,7 +2344,7 @@ const GAME = {
       const [x, y] = MS.at(i), p = v.p[i], pos = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px`; if (v.wait) return `<div class="vseat" style="${pos}"><div class="vw">${seatBox(v, i, {})}</div></div>`;
       const r = g.roles[i], dead = !g.alive[i], can = this.tappable(v, i), sel = (ph === 'night' && g.pick === i) || (ph === 'vote' && (loc ? g.lv === i : g.votes[me] === i)) || this.sel === i, S1 = mk(i, 'sus'), S2 = mk(i, 'ok'), sn = g.seen[i], mt = Object.keys(g.mate).filter(a => g.mate[a] === i);
       return `<div class="vseat ${this.pop === i ? 'top' + (x > MS.w - 90 ? ' pr' : x < 90 ? ' pl' : '') + (y < MS.h * 0.5 ? ' pt' : '') : ''}" style="${pos}"><button type="button" class="vs ${dead ? 'dead' : ''} ${can ? 'can' : ''} ${sel ? 'sel' : ''} ${i === me && !loc ? 'mine' : ''} ${r === 'vampir' ? 'isv' : ''}" data-tap="${i}" ${can ? '' : 'tabindex="-1"'} aria-label="${esc(p.n)}${dead ? ', oyundan çıktı' : ''}">${seatHTML(i, {})}${r && (dead || i !== me || ph === 'end') ? `<span class="vr" title="${ROLE[r].n}">${ROLE[r].i}</span>` : ''}${dead && !r ? '<span class="vr">🪦</span>' : ''}${!dead && sn !== undefined ? `<span class="vr sn">${sn ? '🦇' : '✅'}</span>` : ''}</button>
-        ${by[i] ? `<div class="vvotes">${by[i].map(a => `<i data-v="${a}">${v.p[a].av}</i>`).join('')}</div>` : S1 || S2 ? `<div class="vmarks">${S1 ? `<i>🤨 ${S1}</i>` : ''}${S2 ? `<i>🤝 ${S2}</i>` : ''}</div>` : mt.length ? `<div class="vmarks"><i>🦇 ${mt.length}</i></div>` : ''}
+        ${by[i] ? `<div class="vvotes">${by[i].map(a => `<i data-v="${a}">${faceOf(v.p[a])}</i>`).join('')}</div>` : S1 || S2 ? `<div class="vmarks">${S1 ? `<i>🤨 ${S1}</i>` : ''}${S2 ? `<i>🤝 ${S2}</i>` : ''}</div>` : mt.length ? `<div class="vmarks"><i>🦇 ${mt.length}</i></div>` : ''}
         ${this.pop === i ? `<div class="vpop"><button type="button" data-mk="sus">🤨 Şüphelen</button><button type="button" data-mk="ok">🤝 Güven</button><button type="button" data-mk="dm">🔒 Özel yaz</button></div>` : ''}</div>`;
     }).join(''));
     // alt çubuk
@@ -2297,7 +2361,7 @@ const GAME = {
     // ortadaki pencere: bekleme, rol kartı, telefonu elden ele verme
     const cov = $('cover'), mates = g.role === 'vampir' ? this.mateNames(v) : '', key = v.wait ? 'wait' : loc && (ph === 'card' || ph === 'night') && !g.open ? 'pass' + g.pk + me : ph === 'card' ? 'card' + me : this.peek && R ? 'peek' + g.pk + me : '';
     const html = !key ? '' : v.wait ? `<div class="vwait">${waitBox(v)}${host && v.p.length < 5 ? '<button type="button" class="btn btn-sm" data-room="fill">🤖 Botlarla doldur</button>' : ''}</div>`
-      : key.startsWith('pass') ? `<div class="aset vpass"><div class="abig">${v.p[me].av}</div><h2>Telefonu ${esc(v.p[me].n)} alsın</h2><p>${ph === 'card' ? 'Rolüne yalnız sen bak.' : 'Gece seçimini yaparken kimse görmesin.'}</p><button type="button" class="btn btn-primary" data-act="open">Benim, aç</button></div>`
+      : key.startsWith('pass') ? `<div class="aset vpass"><div class="abig fx-phs">${faceOf(v.p[me])}</div><h2>Telefonu ${esc(v.p[me].n)} alsın</h2><p>${ph === 'card' ? 'Rolüne yalnız sen bak.' : 'Gece seçimini yaparken kimse görmesin.'}</p><button type="button" class="btn btn-primary" data-act="open">Benim, aç</button></div>`
       : `<div class="vcw ${this.flip || key.startsWith('peek') ? 'fl' : ''}" data-flip>${this.roleCard(g.role, '', mates)}${ph === 'card' ? (loc ? '<button type="button" class="btn btn-primary" data-act="pass">Tamam, gizle</button>' : `<button type="button" class="btn btn-primary" data-act="ok" ${g.ready.me ? 'disabled' : ''}>${g.ready.me ? `Bekleniyor ${g.ready.n}/${g.ready.of}` : 'Hazırım'}</button>`) : '<button type="button" class="btn" data-v="peek">Gizle</button>'}</div>`;
     if (cov.dataset.k !== key) { if (cov.firstElementChild && cov.dataset.k !== 'wait') ghost(cov.firstElementChild, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.85 }], { duration: 200 }); cov.dataset.k = key; cov.innerHTML = html; if (key && key !== 'wait') anim(cov.firstElementChild, [{ scale: 0.75, opacity: 0, translate: '0 20px' }, { scale: 1, opacity: 1, translate: '0 0' }], { duration: 520, easing: MV.spring }); } else if (key) morph(cov, html);
     // haber ve bölüm yazıları
@@ -2317,10 +2381,10 @@ const GAME = {
       if (e.type === 'vote') { SFX.chip ? SFX.chip() : SFX.tap(); if (e.t >= 0) this.flyVote(e.a, e.t, v); }
     });
   },
-  flyVote(a, t, v) { const q = i => document.querySelector(`#vseats [data-seat="${i}"] .face`), A = q(a), B = document.querySelector(`#vseats .vvotes [data-v="${a}"]`) || q(t); if (!A || !B || calm()) return; const f = center(A.getBoundingClientRect()), to = center(B.getBoundingClientRect()), e = document.createElement('div'); e.className = 'vfly'; e.textContent = v.p[a].av; document.body.append(e); B.style.visibility = B.dataset.v ? 'hidden' : ''; const T = (x, y, s) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`, n = e.animate([{ transform: T(f.x, f.y, 1) }, { transform: T((f.x + to.x) / 2, Math.min(f.y, to.y) - 50, 1.5), offset: 0.5 }, { transform: T(to.x, to.y, 0.7) }], { duration: 560, easing: 'cubic-bezier(0.4, 0, 0.5, 1)' }); n.onfinish = n.oncancel = () => { e.remove(); B.style.visibility = ''; }; setTimeout(() => { e.remove(); B.style.visibility = ''; }, 900); },
+  flyVote(a, t, v) { const q = i => document.querySelector(`#vseats [data-seat="${i}"] .face`), A = q(a), B = document.querySelector(`#vseats .vvotes [data-v="${a}"]`) || q(t); if (!A || !B || calm()) return; const f = center(A.getBoundingClientRect()), to = center(B.getBoundingClientRect()), e = document.createElement('div'); e.className = 'vfly'; e.innerHTML = faceOf(v.p[a]); document.body.append(e); B.style.visibility = B.dataset.v ? 'hidden' : ''; const T = (x, y, s) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`, n = e.animate([{ transform: T(f.x, f.y, 1) }, { transform: T((f.x + to.x) / 2, Math.min(f.y, to.y) - 50, 1.5), offset: 0.5 }, { transform: T(to.x, to.y, 0.7) }], { duration: 560, easing: 'cubic-bezier(0.4, 0, 0.5, 1)' }); n.onfinish = n.oncancel = () => { e.remove(); B.style.visibility = ''; }; setTimeout(() => { e.remove(); B.style.visibility = ''; }, 900); },
   sideTopHTML(v) { const g = v.g; if (!g.roles) return ''; return `<div class="vsum">${GAME.mix(vRoles(v.opt, v.p.length))}</div>`; },
   newsHTML(v) {
-    const g = v.g, w = g.news, d = w.dead, r = d >= 0 ? g.roles[d] : null, nm = d >= 0 ? esc(v.p[d].n) : '', face = d >= 0 ? `<div class="vnf ${r ? 'fl' : ''}" style="--c:${r ? ROLE[r].c : '#94a3b8'}"><div><span class="a">${v.p[d].av}</span><span class="b">${r ? `<i>${ROLE[r].i}</i><b>${ROLE[r].n}</b>` : '<i>🪦</i>'}</span></div></div>` : `<div class="vni">${w.k === 'dawn' ? '🌅' : '⚖️'}</div>`;
+    const g = v.g, w = g.news, d = w.dead, r = d >= 0 ? g.roles[d] : null, nm = d >= 0 ? esc(v.p[d].n) : '', face = d >= 0 ? `<div class="vnf ${r ? 'fl' : ''}" style="--c:${r ? ROLE[r].c : '#94a3b8'}"><div><span class="a fx-phs">${faceOf(v.p[d])}</span><span class="b">${r ? `<i>${ROLE[r].i}</i><b>${ROLE[r].n}</b>` : '<i>🪦</i>'}</span></div></div>` : `<div class="vni">${w.k === 'dawn' ? '🌅' : '⚖️'}</div>`;
     const [t, s] = w.k === 'dawn' ? (d >= 0 ? [`${nm} evinde yok`, 'Gece vampirler uğramış.'] : ['Herkes sağ salim', v.g.saved ? '🩺 Koruduğun kişi kurtuldu!' : 'Bu gece kimse eksilmedi.']) : w.k === 'judge' ? (d >= 0 ? [`${nm} köyden gönderildi`, r ? (r === 'vampir' ? 'Köy haklıydı, vampirdi!' : r === 'soytari' ? 'Tam da istediği buydu!' : 'Vampir değildi...') : `${w.n ? w.n + ' oy aldı.' : 'Karar verildi.'}`] : ['Kimse gitmedi', 'Oylar bölündü ya da boş kaldı.']) : d >= 0 ? [`${nm} de gitti`, `${esc(v.p[w.by].n)} onu yanında götürdü.${r === 'vampir' ? ' Vampirdi!' : ''}`] : ['Avcı kimseyi seçmedi', ''];
     return `<div class="vnews ${r === 'vampir' ? 'good' : ''}">${face}<h2>${t}</h2><p>${s}</p></div>`;
   },
@@ -2354,6 +2418,8 @@ class Bits { // patlama parçaları, süt damlaları, konfeti
 // ==================== KÖY: 3D ADA + 2D MASAL HARİTASI ====================
 const HC = ['#e11d48', '#0ea5e9', '#f59e0b', '#a855f7', '#22c55e', '#f97316', '#14b8a6', '#ec4899', '#6366f1', '#84cc16', '#06b6d4', '#d946ef'], BCOL = ['#fb7185', '#fcd34d', '#5eead4', '#c084fc', '#93c5fd', '#fdba74', '#86efac', '#f9a8d4', '#67e8f9', '#fca5a5'];
 const lerp = (a, b, k) => a + (b - a) * k;
+// Gündüz göğü: sahnenin arkasında duran açık mavi katman. 0 gece, 1 gündüz
+let dayNow = -1; function daySky(k) { k = Math.round(Math.max(0, Math.min(1, k)) * 100) / 100; if (k === dayNow) return; dayNow = k; let e = $('vsky'); if (!e) { e = document.createElement('div'); e.id = 'vsky'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.prepend(e); } e.style.opacity = k; e.hidden = !k; document.body.classList.toggle('vsun', k > 0.5); }
 function wallTex(M, glow) { return M.canvasTex(256, 192, c => { // duvar; glow: yalnız pencerelerin ışığı
   c.fillStyle = glow ? '#000' : '#f3e4c8'; c.fillRect(0, 0, 256, 192); if (!glow) { c.fillStyle = 'rgba(120,80,40,.1)'; for (let i = 0; i < 60; i++) c.fillRect(Math.random() * 256, Math.random() * 192, 14, 2); c.fillStyle = '#7a4a28'; [[0, 0, 256, 14], [0, 178, 256, 14], [0, 0, 14, 192], [242, 0, 14, 192]].forEach(r => c.fillRect(...r)); }
   [[34, 52], [164, 52]].forEach(([x, y]) => { if (!glow) { c.fillStyle = '#7a4a28'; c.fillRect(x - 7, y - 7, 72, 74); c.fillStyle = '#33415c'; c.fillRect(x, y, 58, 60); } else { const g = c.createRadialGradient(x + 29, y + 34, 4, x + 29, y + 30, 44); g.addColorStop(0, '#fff0b0'); g.addColorStop(1, '#ff9a2e'); c.fillStyle = g; c.fillRect(x, y, 58, 60); } c.fillStyle = glow ? '#000' : '#7a4a28'; c.fillRect(x + 26, y, 6, 60); c.fillRect(x, y + 27, 58, 6); });
@@ -2432,7 +2498,7 @@ const VIL = {
     const dt = Math.min(0.05, (t - (this.last || t)) / 1000), now = performance.now(), sec = calm() ? 0 : now / 1000, ez = k => 1 - Math.exp(-dt * k); this.last = t; if (t - (this.chk || 0) > 600) { this.chk = t; if (this.tkey !== this.key()) { paintFelt(); this.table(); } }
     this.nt += (this.night - this.nt) * (calm() ? 1 : ez(1.7)); const n = this.nt, g = this.v.g; if (Math.abs(this.night - n) > 0.01) this.awake = t + 200;
     if (turned) { this.camKey = cam; this.camera(); this.place(); }
-    this.hemi.color.setRGB(lerp(1, 0.42, n), lerp(0.98, 0.5, n), 1); this.hemi.intensity = lerp(0.85, 0.42, n); this.sun.color.setRGB(lerp(1, 0.5, n), lerp(0.93, 0.62, n), lerp(0.8, 1, n)); this.sun.intensity = lerp(1.25, 0.55, n); this.stars.material.opacity = n * 0.9; this.stars.visible = n > 0.02;
+    this.hemi.color.setRGB(lerp(1, 0.42, n), lerp(0.98, 0.5, n), 1); daySky(1 - n); this.hemi.intensity = lerp(1.1, 0.42, n); this.sun.color.setRGB(lerp(1, 0.5, n), lerp(0.93, 0.62, n), lerp(0.8, 1, n)); this.sun.intensity = lerp(1.25, 0.55, n); this.stars.material.opacity = n * 0.9; this.stars.visible = n > 0.02;
     const mx = this.RX * 0.98, mz = -this.RZ - 4; this.moon.position.set(mx, 1.2 + n * 1.6, mz); this.moon.scale.setScalar(Math.max(0.001, n * 0.85)); this.moon.visible = n > 0.02; this.moon.ball.rotation.y = sec * 0.05; this.day.position.set(mx, 1.2 + (1 - n) * 1.6, mz); this.day.scale.setScalar(Math.max(0.001, (1 - n) * 0.8)); this.day.visible = n < 0.98;
     this.fl.forEach((m, i) => { const s = 0.85 + Math.sin(sec * (9 + i * 3) + i) * 0.13 + Math.sin(sec * 17 + i * 2) * 0.06, k = lerp(0.55, 1.15, n); m.scale.set(k, s * k, k); m.position.set(Math.sin(sec * 5 + i) * 0.03, m.h * s * k / 2 + 0.1, 0); }); this.fp.intensity = lerp(0.25, 1.7, n) * (0.88 + Math.sin(sec * 11) * 0.08 + Math.sin(sec * 23) * 0.05);
     let live = this.bits.step(dt); const tap = this.v;
@@ -2462,6 +2528,7 @@ const VIL = {
   },
   // ---------- 2D masal haritası ----------
   draw2(v) {
+    daySky(this.night ? 0 : 1);
     const g = v.g, k = this.hs, X = this.rx2 + 58 * k, Y = this.ry2 + 40 * k, cx = this.cx, cy = this.cy, f = x => x.toFixed(1), tr = [], Q = Array.from({ length: this.n }, (_, i) => this.ring(i));
     for (let i = 0; i < 150 && tr.length < 20; i++) { const a = i * 2.399, r = 0.97 + (i * 0.37 % 1) * 0.1, x = Math.sin(a) * X * 0.93 * r, y = Math.cos(a) * Y * 0.9 * r; if (y > this.ry2 * 0.5 || Q.some(([hx, hy]) => Math.abs(hx - x) < 44 * k && y > hy - 60 * k && y < hy + 34 * k)) continue; tr.push([cx + x, cy + y, (0.7 + (i * 0.61 % 1) * 0.5) * k]); } tr.sort((a, b) => a[1] - b[1]);
     const hs = Q.map(([x, y], i) => ({ x: cx + x, y: cy + y, i })).sort((a, b) => a.y - b.y), mx = cx + Math.min(X * 0.62, this.w / 2 - 50), my = this.I.t + 34 * k + 6, kx = cx - X * 0.5, ky = cy - Y * 0.9;
@@ -2500,7 +2567,7 @@ const VMENU = {
   },
   frame(t) {
     this.raf = null; if (!this.on) return; this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; } const dt = Math.min(0.04, (t - (this.last || t)) / 1000), now = performance.now(), sec = now / 1000, still = calm(), T = (now - this.T0) / 1000; this.last = t; this.size(); if (t - (this.chk || 0) > 900) { this.chk = t; this.hill.material.color.copy(MS.col(shade(feltHex(), 1.05, 10))); }
-    this.n += (this.want2 - this.n) * (still ? 1 : 1 - Math.exp(-dt * 2.4)); const n = this.n; this.hemi.intensity = lerp(0.95, 0.5, n); this.hemi.color.setRGB(lerp(1, 0.55, n), lerp(0.97, 0.6, n), 1); this.dl.color.setRGB(1, lerp(0.92, 0.9, n), lerp(0.78, 0.95, n)); this.dl.intensity = lerp(0.95, 0.42, n);
+    this.n += (this.want2 - this.n) * (still ? 1 : 1 - Math.exp(-dt * 2.4)); const n = this.n; daySky(1 - n); this.hemi.intensity = lerp(1.35, 0.5, n); this.hemi.color.setRGB(lerp(1, 0.55, n), lerp(0.97, 0.6, n), 1); this.dl.color.setRGB(1, lerp(0.92, 0.9, n), lerp(0.78, 0.95, n)); this.dl.intensity = lerp(1.25, 0.42, n);
     const pl = (o, k) => { o.visible = k > 0.02; o.position.set(this.mx, this.my - (1 - k) * 4.5, -2.2); o.scale.setScalar(Math.max(0.001, this.mr * (0.6 + 0.4 * k))); }; pl(this.moon, n); pl(this.sun, 1 - n); this.moon.ball.rotation.y = still ? 0 : sec * 0.08; this.castle.gl.color.setRGB(lerp(0.3, 1, n), lerp(0.22, 0.55, n), 0.22);
     this.hs.forEach((h, i) => { if (!h.g.visible) return; const lit = h.on && T > 0.5 + i * 0.28 ? lerp(0.12, 1.2, n) : 0; h.lit += (lit - h.lit) * (1 - Math.exp(-dt * 7)); h.g.wm.emissiveIntensity = h.lit * (still ? 1 : 0.94 + Math.sin(sec * 4 + i * 2) * 0.06); h.vy -= 13 * dt; h.hop = Math.max(0, h.hop + h.vy * dt); if (!h.hop) h.vy = 0; const e = Math.min(1, Math.max(0, (T - i * 0.09) / 0.7)) - 1, s = still ? 1 : 1 + 2.2 * e * e * e + 1.2 * e * e; h.g.position.set(h.x, h.y + h.hop, h.z); h.g.scale.setScalar(Math.max(0.001, h.k * s)); });
     this.bats.forEach((b, i) => {
@@ -3046,7 +3113,9 @@ function commit() {
   receive(JSON.parse(JSON.stringify(v)), mode === 'local' && S.started ? GAME.localPid(S) : 0);
   scheduleBots();
 }
-const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().me().role : '') : p.vf || ''; }; // siyah beyaz üye tiki
+const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, luckOf = i => !!FXO() && FXO().lucky(vfOf(i)), faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
+// Fotoğraf, unvan ya da şans değişince masadakilere bildir
+addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
     gid: S.gid, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
@@ -3194,7 +3263,7 @@ function hostHears(c, d) {
   if (!S || d.ping) return;
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
-  if (typeof d.pf === 'string') { if (FXO() && !c.pfd) { c.pfd = 1; FXO().verify(d.pf, code).then(r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
+  if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -3363,7 +3432,7 @@ function drawRoom() {
   const seats = [];
   for (let i = 0; i < GAME.max; i++) {
     const p = V.p[i];
-    if (p) seats.push(`<div class="room-seat" data-seat="${i}"><span class="av">${p.av}</span><span class="nm">${esc(p.n)}${i === me ? ' <small style="color:var(--accent2)">(sen)</small>' : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</span>${host && i ? `<button type="button" class="btn btn-sm" data-room="kick" data-i="${i}" aria-label="${esc(p.n)} çıkar">✕</button>` : ''}</div>`);
+    if (p) seats.push(`<div class="room-seat" data-seat="${i}"><span class="av">${faceOf(p)}</span><span class="nm">${esc(p.n)}${i === me ? ' <small style="color:var(--accent2)">(sen)</small>' : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</span>${host && i ? `<button type="button" class="btn btn-sm" data-room="kick" data-i="${i}" aria-label="${esc(p.n)} çıkar">✕</button>` : ''}</div>`);
     else if (i < GAME.min || i === V.p.length) seats.push('<div class="room-seat empty"><span class="nm">Boş koltuk</span></div>');
   }
   const ok = V.p.length >= GAME.min;
@@ -3387,7 +3456,7 @@ function drawRoom2() {
   const body = el.querySelector('.room-body'), top = body ? body.scrollTop : 0, bots = V.p.filter(p => p.bot).length, full = V.p.length >= GAME.max, ok = V.p.length >= GAME.min;
   el.classList.toggle('wide', !!(cur && cur.wide));
   const main = () => `<div class="room-code">${V.code ? `<span><small>Oda kodu</small><b>${esc(V.code)}</b></span><button type="button" class="btn btn-sm" data-room="copy">Linki Kopyala</button>` : `<span><small>${esc(host && netNote ? netNote : 'Oda kodu hazırlanıyor...')}</small></span>`}</div>
-    <div class="room-list">${V.p.map((p, i) => `<div class="room-seat" data-seat="${i}"><span class="av">${p.av}</span><span class="nm">${esc(p.n)}${i === me ? ' <small style="color:var(--accent2)">(sen)</small>' : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</span>${host && i ? `<button type="button" class="btn btn-sm" data-room="kick" data-i="${i}" aria-label="${esc(p.n)} çıkar">✕</button>` : ''}</div>`).join('')}</div>
+    <div class="room-list">${V.p.map((p, i) => `<div class="room-seat" data-seat="${i}"><span class="av">${faceOf(p)}</span><span class="nm">${esc(p.n)}${i === me ? ' <small style="color:var(--accent2)">(sen)</small>' : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</span>${host && i ? `<button type="button" class="btn btn-sm" data-room="kick" data-i="${i}" aria-label="${esc(p.n)} çıkar">✕</button>` : ''}</div>`).join('')}</div>
     ${host ? `<div class="stepper"><span>Botlar</span><button type="button" data-room="bot-" ${bots ? '' : 'disabled'} aria-label="Bot çıkar">−</button><b>${bots}</b><button type="button" data-room="bot" ${full ? 'disabled' : ''} aria-label="Bot ekle">+</button><small>${full ? 'Oda dolu' : `${GAME.max - V.p.length} boş yer`}</small></div>` : ''}
     ${host ? ALL_OPTS().map(o => pills(o.k, o.label, o.vals, V.opt[o.k])).join('') : `<p class="opt-sum">${esc(optSummary(V.opt))}</p>`}`;
   el.innerHTML = `${tabs.length > 1 ? `<div class="feed-tabs">${tabs.map(([k, l]) => `<button type="button" class="feed-tab ${k === (cur ? cur.k : 'room') ? 'active' : ''}" data-room="tab" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
@@ -3456,7 +3525,7 @@ $('overBox').onclick = e => {
 function seatHTML(pid, { sub = '', badge = '', on = false, cls = '' } = {}) {
   const p = V.p[pid];
   return `<div class="seat ${on ? 'on' : ''} ${p.away ? 'away' : ''} ${cls}" data-seat="${pid}">
-    <div class="face">${p.av}${on && V.sec ? '<svg class="ring" viewBox="0 0 44 44"><circle data-ring cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100 100"/></svg>' : ''}${badge !== '' ? `<span class="badge">${badge}</span>` : ''}</div>
+    <div class="face">${faceOf(p)}${on && V.sec ? '<svg class="ring" viewBox="0 0 44 44"><circle data-ring cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100 100"/></svg>' : ''}${badge !== '' ? `<span class="badge">${badge}</span>` : ''}</div>
     <div class="who"><span>${esc(p.n)}</span>${FXO() ? FXO().tick(p.vf) : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</div>${sub !== '' ? `<div class="sub">${sub}</div>` : ''}</div>`;
 }
 let lastTick = -1;
@@ -3585,7 +3654,7 @@ function drawChat(pop) {
   const l = $('chatList');
   if (!chatLog.length) { l.innerHTML = '<div class="chat-empty">Masadakilerle buradan konuşabilirsin 👋</div>'; return; }
   l.innerHTML = chatLog.map((m, i) => m.sys ? `<div class="chat-sys ${m.tone}">${esc(m.t)}</div>`
-    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined || m.ch ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${esc(m.n)}${FXO() ? FXO().tick(m.vf) : ''}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : m.ch ? `<i class="dm">${esc(m.ch)}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
+    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined || m.ch ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${FXO() && FXO().face(m.vf, '') ? `<span class="fx-phs">${FXO().face(m.vf, '')}</span> ` : ''}${esc(m.n)}${FXO() ? FXO().tick(m.vf) : ''}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : m.ch ? `<i class="dm">${esc(m.ch)}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
   l.scrollTop = l.scrollHeight;
 }
 function sendChat(text) {

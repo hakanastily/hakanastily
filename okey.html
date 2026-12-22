@@ -319,6 +319,7 @@
     border: 1px solid var(--glass-border);
     margin-bottom: 11px;
   }
+  #precipTabs .pop-tab { font-size: 0.7rem; padding: 7px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pop-tabs-3 {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1288,9 +1289,18 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
   </div>
   <span class="field-label">Yağış Türü</span>
   <div class="pop-tabs-3" id="precipTabs">
-    <button type="button" class="pop-tab" data-precip="none">Kapalı</button>
-    <button type="button" class="pop-tab active" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" class="pop-tab" data-precip="none">🚫 Kapalı</button>
+    <button type="button" class="pop-tab" data-precip="rain">🌧️ Yağmur</button>
+    <button type="button" class="pop-tab" data-precip="storm">⛈️ Fırtına</button>
+    <button type="button" class="pop-tab" data-precip="hail">🧊 Dolu</button>
     <button type="button" class="pop-tab" data-precip="snow">❄️ Kar</button>
+    <button type="button" class="pop-tab" data-precip="fog">🌫️ Sis</button>
+    <button type="button" class="pop-tab" data-precip="wind">💨 Rüzgâr</button>
+    <button type="button" class="pop-tab" data-precip="leaves">🍂 Yaprak</button>
+    <button type="button" class="pop-tab" data-precip="sakura">🌸 Kiraz</button>
+    <button type="button" class="pop-tab" data-precip="stars">✨ Yıldızlar</button>
+    <button type="button" class="pop-tab" data-precip="aurora">🌌 Aurora</button>
+    <button type="button" class="pop-tab" data-precip="sun">☀️ Güneşli</button>
   </div>
   <div class="color-row">
     <span>☁️ Bulutlu Hava</span>
@@ -1298,7 +1308,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
   </div>
   <div style="padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid var(--glass-border);">
     <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-bottom:6px;">
-      <label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel" style="color:#fff;">Normal</b>
+      <label for="weatherDensityRange">Yoğunluk</label><b id="weatherDensityLabel" style="color:#fff;">Normal</b>
     </div>
     <input type="range" id="weatherDensityRange" class="vol-slider" min="20" max="500" step="10" value="100">
     <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--muted);margin-top:4px;">
@@ -1708,45 +1718,46 @@ function loadTheme() {
 // Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
 // HTML: #rainCanvas, #weatherPopover, #themePopover
 const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
+// Türler: simge, taban sayı (genişlik / bölen, en az, en çok), yoğunluk adları
+const WEATHERS = {
+  rain: { i: '🌧️', n: [18, 32, 85], t: ['Çiseliyor', 'Normal', 'Yoğun', 'Sağanak'] }, storm: { i: '⛈️', n: [9, 60, 170], t: ['Hafif', 'Normal', 'Sert', 'Kasırga'] },
+  hail: { i: '🧊', n: [26, 26, 60], t: ['Seyrek', 'Normal', 'Yoğun', 'Çok yoğun'] }, snow: { i: '❄️', n: [15, 40, 100], t: ['Serpiştiriyor', 'Normal', 'Yoğun', 'Tipi'] },
+  fog: { i: '🌫️', n: [190, 6, 11], t: ['İnce', 'Normal', 'Yoğun', 'Göz gözü görmüyor'] }, wind: { i: '💨', n: [70, 12, 26], t: ['Esinti', 'Normal', 'Sert', 'Fırtına gibi'] },
+  leaves: { i: '🍂', n: [60, 12, 28], t: ['Tek tük', 'Normal', 'Yoğun', 'Hazan'] }, sakura: { i: '🌸', n: [46, 16, 36], t: ['Tek tük', 'Normal', 'Yoğun', 'Çiçek yağmuru'] },
+  stars: { i: '✨', n: [11, 60, 150], t: ['Seyrek', 'Normal', 'Yoğun', 'Samanyolu'] }, aurora: { i: '🌌', n: [600, 2, 4], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }, sun: { i: '☀️', n: [400, 3, 5], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }
+};
 let weather = { ...DEFAULT_WEATHER };
 let weatherParticles = [];
 let weatherClouds = [];
-let weatherRaf = null;
+let weatherRaf = null, weatherT = 0, weatherClock = 0, weatherBolt = 0, weatherNext = 5, weatherShot = null;
 const rainCanvas = $('rainCanvas');
 const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
+const weatherCalm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function weatherCount() {
-  const w = window.innerWidth;
-  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
-  return Math.round(base * weather.density);
+  const k = WEATHERS[weather.precip];
+  if (!k) return 0;
+  const glow = weather.precip === 'aurora' || weather.precip === 'sun';
+  return Math.round(Math.min(k.n[2], Math.max(k.n[1], window.innerWidth / k.n[0])) * (glow ? 1 : weather.density));
 }
 function makeWeatherParticle(w, h) {
-  if (weather.precip === 'snow') return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    r: 1.2 + Math.random() * 2.6,
-    vy: 0.65 + Math.random() * 1.15,
-    vx: (Math.random() - 0.5) * 0.4,
-    phase: Math.random() * Math.PI * 2,
-    sway: 0.35 + Math.random() * 0.65,
-    alpha: 0.22 + Math.random() * 0.5,
-    tint: Math.random() < 0.28
-  };
-  return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    len: 9 + Math.random() * 14,
-    vy: 2.3 + Math.random() * 2.9,
-    vx: -0.45 - Math.random() * 0.4,
-    alpha: 0.09 + Math.random() * 0.2,
-    tint: Math.random() < 0.45
-  };
+  const R = Math.random, x = R() * w, y = R() * h, p = weather.precip;
+  if (p === 'snow') return { x, y, r: 1.2 + R() * 2.6, vy: 0.65 + R() * 1.15, vx: (R() - 0.5) * 0.4, phase: R() * 6.28, sway: 0.35 + R() * 0.65, alpha: 0.22 + R() * 0.5, tint: R() < 0.28 };
+  if (p === 'hail') return { x, y, r: 1.6 + R() * 2.2, vy: 7 + R() * 4, vx: -0.8 - R() * 0.8, alpha: 0.35 + R() * 0.45, b: 0, fl: h * (0.86 + R() * 0.13) };
+  if (p === 'fog') return { x: x * 1.4 - w * 0.2, y: h * (0.25 + R() * 0.75), r: 260 + R() * 320, vx: (0.16 + R() * 0.3) * (R() < 0.5 ? -1 : 1), phase: R() * 6.28, alpha: 0.2 + R() * 0.16 };
+  if (p === 'wind') return { x, y, len: 120 + R() * 220, vx: 5 + R() * 6, amp: 6 + R() * 16, phase: R() * 6.28, alpha: 0.13 + R() * 0.2, tint: R() < 0.4, loop: R() < 0.22 };
+  if (p === 'leaves' || p === 'sakura') { const L = p === 'leaves'; return { x, y, r: L ? 8 + R() * 9 : 5.5 + R() * 5.5, vy: (L ? 0.55 : 0.45) + R() * 0.7, vx: 0.25 + R() * 0.7, phase: R() * 6.28, sway: 0.6 + R() * 1, a: R() * 6.28, va: (R() - 0.5) * 0.05, alpha: 0.5 + R() * 0.4, c: Math.floor(R() * 4) }; }
+  if (p === 'stars') return { x, y: y * 0.85, r: 0.5 + R() * R() * 1.7, phase: R() * 6.28, f: 0.6 + R() * 1.8, alpha: 0.25 + R() * 0.65, tint: R() < 0.2 };
+  if (p === 'aurora' || p === 'sun') return { phase: R() * 6.28, k: R() };
+  const s = p === 'storm';
+  return { x, y, len: (s ? 17 : 9) + R() * (s ? 20 : 14), vy: (s ? 8 : 2.3) + R() * (s ? 5 : 2.9), vx: (s ? -2.6 : -0.45) - R() * (s ? 1.1 : 0.4), alpha: (s ? 0.12 : 0.09) + R() * 0.2, tint: R() < (s ? 0.2 : 0.45) };
 }
 
 function initWeatherEntities() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
+  weatherShot = null; weatherBolt = 0; weatherNext = weatherClock + 3 + Math.random() * 4;
 
   const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
   weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
@@ -1781,8 +1792,8 @@ function weatherSprite(kind, r, g, b) {
   const key = r + ',' + g + ',' + b;
   const old = weatherSprites[kind];
   if (old && old.key === key) return old.cv;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const cv = document.createElement('canvas'), big = kind === 'cloud' || kind === 'fog' || kind === 'glow';
+  cv.width = cv.height = big ? 128 : 16;
   const h = cv.width / 2, c = cv.getContext('2d');
   const grad = c.createRadialGradient(h, h, 0, h, h, h);
   const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
@@ -1790,8 +1801,13 @@ function weatherSprite(kind, r, g, b) {
     grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
     grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'fog') {
+    grad.addColorStop(0, mix(0.22, 165, 8) + '0.9)');
+    grad.addColorStop(0.5, mix(0.22, 150, 8) + '0.4)');
+    grad.addColorStop(1, mix(0.22, 150, 8) + '0)');
   } else {
     grad.addColorStop(0, `rgba(${key}, 1)`);
+    if (big) grad.addColorStop(0.35, `rgba(${key}, 0.38)`);
     grad.addColorStop(1, `rgba(${key}, 0)`);
   }
   c.fillStyle = grad;
@@ -1799,21 +1815,54 @@ function weatherSprite(kind, r, g, b) {
   weatherSprites[kind] = { key, cv };
   return cv;
 }
+const LEAF_COL = ['#c2571a', '#d98a2b', '#9c3d1e', '#b8a13a'], PETAL_COL = ['#ffc7dc', '#ffb0cd', '#ffe1ec', '#f99bbf'];
+function weatherLeaf(petal, i) { // yaprak ve çiçek bir kez çizilir, sonra kopyalanır
+  const k = (petal ? 'p' : 'l') + i;
+  if (weatherSprites[k]) return weatherSprites[k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const c = cv.getContext('2d'); c.translate(24, 24); c.fillStyle = (petal ? PETAL_COL : LEAF_COL)[i]; c.beginPath();
+  if (petal) { c.moveTo(0, 20); c.bezierCurveTo(-22, 6, -16, -18, -4, -19); c.lineTo(0, -13); c.lineTo(4, -19); c.bezierCurveTo(16, -18, 22, 6, 0, 20); c.fill(); c.strokeStyle = 'rgba(214, 72, 128, 0.35)'; }
+  else { c.moveTo(0, -22); c.bezierCurveTo(17, -10, 15, 10, 0, 19); c.bezierCurveTo(-15, 10, -17, -10, 0, -22); c.fill(); c.strokeStyle = 'rgba(50, 20, 5, 0.5)'; }
+  c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, petal ? 14 : 23); c.lineTo(0, petal ? -4 : -16); if (!petal) [-8, 0, 8].forEach(y => { c.moveTo(0, y + 4); c.lineTo(7, y - 2); c.moveTo(0, y + 4); c.lineTo(-7, y - 2); }); c.stroke();
+  return weatherSprites[k] = cv;
+}
+let auroraCv = null;
 
-function drawWeatherFrame() {
+function drawWeatherFrame(now) {
   const active = weather.precip !== 'none' || weather.clouds;
   if (!active || !rainCtx) {
     weatherRaf = null;
     return;
   }
+  now = now || performance.now();
+  weatherRaf = requestAnimationFrame(drawWeatherFrame);
+  const p = weather.precip, slow = window.weatherLite || p === 'fog' || p === 'stars' || p === 'aurora' || p === 'sun';
+  if (slow && now - weatherT < 31) return;
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const spd = weather.speed;
-  rainCtx.clearRect(0, 0, w, h);
-
+  // kare hızından bağımsız: 1 = saniyede 60 karelik adım
+  const step = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)), spd = weather.speed * step, D = weather.density, X = rainCtx;
+  weatherT = now; weatherClock += step / 60;
+  const T = weatherClock * weather.speed;
+  X.clearRect(0, 0, w, h);
   const [r, g, b] = currentAccent2Rgb;
 
-  if (weather.clouds) {
+  if (p === 'sun') {
+    const q = Math.min(1.5, 0.65 + D * 0.35), sx = w * 0.86, sy = -h * 0.04, R = Math.max(w, h);
+    X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.34 * q; X.drawImage(weatherSprite('glow', 255, 196, 104), sx - R * 0.75, sy - R * 0.75, R * 1.5, R * 1.5);
+    for (let i = 0; i < 9; i++) { const a = 1.75 + i * 0.19 + Math.sin(T * 0.12 + i * 1.7) * 0.05, a2 = a + 0.045 + 0.025 * Math.sin(T * 0.3 + i * 2.1), L = R * 1.35, G = X.createLinearGradient(sx, sy, sx + Math.cos(a) * L, sy + Math.sin(a) * L), k = 0.1 * q * (0.6 + 0.4 * Math.sin(T * 0.4 + i * 2.6)); G.addColorStop(0, `rgba(255, 226, 160, ${k})`); G.addColorStop(1, 'rgba(255, 226, 160, 0)'); X.globalAlpha = 1; X.fillStyle = G; X.beginPath(); X.moveTo(sx, sy); X.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); X.lineTo(sx + Math.cos(a2) * L, sy + Math.sin(a2) * L); X.fill(); }
+    X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
+  } else if (p === 'aurora') {
+    const cw = 160, ch = 70, A = auroraCv || (auroraCv = document.createElement('canvas')), c = A.getContext('2d'); if (A.width !== cw) { A.width = cw; A.height = ch; } c.clearRect(0, 0, cw, ch); c.globalCompositeOperation = 'lighter';
+    [[70, 255, 170], [60, 190, 255], [r, g, b]].forEach((C, j) => { for (let x = 0; x < cw; x += 2) { const y = 30 + j * 5 + Math.sin(x * 0.035 + T * 0.22 + j * 2) * 9 + Math.sin(x * 0.09 - T * 0.31 + j) * 4, H = 20 + 12 * Math.sin(x * 0.06 + T * 0.4 + j * 1.7), k = Math.min(0.85, (0.15 + 0.11 * Math.sin(x * 0.13 + T * 0.7 + j * 3)) * (0.7 + D * 0.4)); const G = c.createLinearGradient(0, y - H, 0, y + 7); G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.75, `rgba(${C}, ${Math.max(0, k)})`); G.addColorStop(1, `rgba(${C}, 0)`); c.fillStyle = G; c.fillRect(x, y - H, 2, H + 7); } });
+    X.imageSmoothingQuality = 'high'; X.drawImage(A, 0, -h * 0.05, w, h * 0.72);
+  } else if (p === 'stars') {
+    for (const d of weatherParticles) { X.globalAlpha = d.alpha * (0.6 + 0.4 * Math.sin(T * d.f + d.phase)); X.fillStyle = d.tint ? `rgb(${r}, ${g}, ${b})` : '#fff'; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill(); }
+    if (!weatherShot && weatherClock > weatherNext && !weatherCalm()) weatherShot = { x: w * (0.3 + Math.random() * 0.7), y: h * Math.random() * 0.3, t: 0 };
+    if (weatherShot) { const s = weatherShot; s.t += step / 60 * weather.speed; const k = s.t / 0.9; if (k >= 1) { weatherShot = null; weatherNext = weatherClock + 4 + Math.random() * 7; } else { const x = s.x - k * 420, y = s.y + k * 190, G = X.createLinearGradient(x, y, x + 130, y - 59); G.addColorStop(0, `rgba(255, 255, 255, ${0.9 * Math.sin(k * Math.PI)})`); G.addColorStop(1, 'rgba(255, 255, 255, 0)'); X.globalAlpha = 1; X.strokeStyle = G; X.lineWidth = 1.8; X.beginPath(); X.moveTo(x, y); X.lineTo(x + 130, y - 59); X.stroke(); } }
+    X.globalAlpha = 1;
+  }
+
+  if (weather.clouds || p === 'storm') {
     for (let i = 0; i < weatherClouds.length; i++) {
       const c = weatherClouds[i];
       c.x += c.vx * spd;
@@ -1821,41 +1870,36 @@ function drawWeatherFrame() {
         c.x = -210 * c.scale;
         c.y = 32 + Math.random() * (h * 0.38);
       }
-      for (let j = 0; j < c.puffs.length; j++) {
-        const pf = c.puffs[j];
-        const px = c.x + pf.ox;
-        const py = c.y + pf.oy;
-        const rad = pf.rx;
-        rainCtx.globalAlpha = c.alpha;
-        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
-        rainCtx.globalAlpha = 1;
-      }
+      X.globalAlpha = c.alpha;
+      for (const pf of c.puffs) X.drawImage(weatherSprite('cloud', r, g, b), c.x + pf.ox - pf.rx, c.y + pf.oy - pf.ry, pf.rx * 2, pf.ry * 2);
+      X.globalAlpha = 1;
     }
   }
 
-  if (weather.precip === 'rain') {
-    rainCtx.lineCap = 'round';
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+  if (p === 'rain' || p === 'storm') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
       d.x += d.vx * spd;
       d.y += d.vy * spd;
       if (d.y > h + 20) {
         d.y = -20 - Math.random() * 30;
-        d.x = Math.random() * (w + 60);
+        d.x = Math.random() * (w * (p === 'storm' ? 1.35 : 1) + 60);
       }
-      if (d.x < -30) d.x = w + 20;
-      rainCtx.strokeStyle = d.tint
-        ? `rgba(${r}, ${g}, ${b}, ${d.alpha})`
-        : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
-      rainCtx.lineWidth = d.tint ? 1.2 : 0.9;
-      rainCtx.beginPath();
-      rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x + d.vx * 2.4, d.y + d.len * Math.min(1.45, 0.75 + spd * 0.25));
-      rainCtx.stroke();
+      if (d.x < -30 && p === 'rain') d.x = w + 20;
+      X.strokeStyle = d.tint ? `rgba(${r}, ${g}, ${b}, ${d.alpha})` : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
+      X.lineWidth = d.tint ? 1.2 : 0.9;
+      const L = d.len * Math.min(1.45, 0.75 + weather.speed * 0.25);
+      X.beginPath();
+      X.moveTo(d.x, d.y);
+      X.lineTo(d.x + (p === 'storm' ? d.vx / d.vy * L : d.vx * 2.4), d.y + L);
+      X.stroke();
     }
-  } else if (weather.precip === 'snow') {
-    for (let i = 0; i < weatherParticles.length; i++) {
-      const d = weatherParticles[i];
+    if (p === 'storm' && !weatherCalm()) { // uzaktan çakan yumuşak şimşek: yavaş söner, göz yormaz
+      if (weatherClock > weatherNext) { weatherBolt = 1; weatherNext = weatherClock + 7 + Math.random() * 9; weatherBoltX = w * (0.15 + Math.random() * 0.7); }
+      if (weatherBolt > 0.01) { weatherBolt *= Math.pow(0.95, step); X.globalAlpha = weatherBolt * 0.3; const R = Math.max(w, h) * 0.6; X.drawImage(weatherSprite('glow', 205, 218, 255), weatherBoltX - R, -R * 1.05, R * 2, R * 2); X.globalAlpha = 1; }
+    }
+  } else if (p === 'snow') {
+    for (const d of weatherParticles) {
       d.phase += 0.018 * spd;
       d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd;
       d.y += d.vy * spd;
@@ -1866,40 +1910,63 @@ function drawWeatherFrame() {
       if (d.x < -12) d.x = w + 10;
       else if (d.x > w + 12) d.x = -10;
       const rs = d.r * 1.6;
-      rainCtx.globalAlpha = d.alpha;
-      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
-      rainCtx.globalAlpha = 1;
+      X.globalAlpha = d.alpha;
+      X.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'hail') {
+    X.fillStyle = '#e4efff';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; d.y += d.vy * spd; if (d.b) { d.vy += 0.42 * spd; }
+      if (!d.b && d.y > d.fl) { d.b = 1; d.y = d.fl; d.vy = -2.2 - Math.random() * 1.8; d.vx = (Math.random() - 0.5) * 2; } else if (d.b && d.y > d.fl && d.vy > 0) { d.b = 0; d.y = -10 - Math.random() * 60; d.x = Math.random() * w * 1.1; d.vy = 7 + Math.random() * 4; d.vx = -0.8 - Math.random() * 0.8; }
+      X.globalAlpha = d.alpha; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill();
+    }
+    X.globalAlpha = 1;
+  } else if (p === 'fog') {
+    for (const d of weatherParticles) { d.x += d.vx * spd; if (d.x - d.r > w) d.x = -d.r; else if (d.x + d.r < 0) d.x = w + d.r; X.globalAlpha = d.alpha * (0.75 + 0.25 * Math.sin(T * 0.3 + d.phase)); X.drawImage(weatherSprite('fog', r, g, b), d.x - d.r, d.y - d.r * 0.42, d.r * 2, d.r * 0.84); }
+    X.globalAlpha = 1;
+  } else if (p === 'wind') {
+    X.lineCap = 'round';
+    for (const d of weatherParticles) {
+      d.x += d.vx * spd; if (d.x - d.len > w) { d.x = -Math.random() * 200; d.y = Math.random() * h; } const G = X.createLinearGradient(d.x - d.len, 0, d.x, 0), C = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255'; G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.7, `rgba(${C}, ${d.alpha})`); G.addColorStop(1, `rgba(${C}, 0)`); X.strokeStyle = G; X.lineWidth = 1.3;
+      const Y = x => d.y + Math.sin(x * 0.012 + d.phase) * d.amp; X.beginPath(); for (let i = 0; i <= 12; i++) { const x = d.x - d.len + d.len * i / 12; i ? X.lineTo(x, Y(x)) : X.moveTo(x, Y(x)); } X.stroke();
+      if (d.loop) { X.strokeStyle = `rgba(${C}, ${d.alpha * 0.8})`; X.beginPath(); X.arc(d.x - d.len * 0.3, Y(d.x - d.len * 0.3) - 9, 9, 1.6, 6.6); X.stroke(); }
+    }
+  } else if (p === 'leaves' || p === 'sakura') {
+    for (const d of weatherParticles) {
+      d.phase += 0.02 * spd; d.a += (d.va + Math.sin(d.phase) * 0.012) * spd; d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd; d.y += (d.vy + Math.cos(d.phase * 1.3) * 0.25) * spd;
+      if (d.y > h + 20) { d.y = -20; d.x = Math.random() * w; } if (d.x > w + 20) d.x = -18; else if (d.x < -20) d.x = w + 18;
+      X.save(); X.translate(d.x, d.y); X.rotate(d.a); X.scale(0.35 + 0.65 * Math.abs(Math.cos(d.phase * 0.8)), 1); X.globalAlpha = d.alpha; X.drawImage(weatherLeaf(p === 'sakura', d.c), -d.r, -d.r, d.r * 2, d.r * 2); X.restore();
     }
   }
-
-  weatherRaf = requestAnimationFrame(drawWeatherFrame);
 }
+let weatherBoltX = 0;
 
 function updateWeatherUI() {
-  const active = weather.precip !== 'none' || weather.clouds;
+  const active = weather.precip !== 'none' || weather.clouds, k = WEATHERS[weather.precip];
   const wb = $('weatherBtn');
   if (wb) {
     wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
-    wb.textContent = weather.precip === 'rain' ? '🌧️'
-      : weather.precip === 'snow' ? '❄️'
-      : weather.clouds ? '☁️' : '⛅';
+    wb.textContent = k ? k.i : weather.clouds ? '☁️' : '⛅';
   }
   $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.precip === weather.precip);
+    btn.setAttribute('aria-pressed', btn.dataset.precip === weather.precip);
   });
   $('cloudToggle').classList.toggle('on', !!weather.clouds);
+  $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
   $('weatherSpeedRange').value = Math.round(weather.speed * 100);
   $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
-  const d = weather.density, snow = weather.precip === 'snow';
+  const d = weather.density;
   $('weatherDensityRange').value = Math.round(d * 100);
-  $('weatherDensityRange').disabled = weather.precip === 'none';
-  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
-    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
+  $('weatherDensityRange').disabled = !k;
+  $('weatherDensityLabel').textContent = !k ? 'Kapalı' : k.t[d < 0.7 ? 0 : d < 1.6 ? 1 : d < 3.2 ? 2 : 3];
 }
 
 function applyWeather(next, save = false, rebuild = false) {
   const prevPrecip = weather.precip;
   weather = { ...DEFAULT_WEATHER, ...weather, ...next };
+  if (weather.precip !== 'none' && !Object.hasOwn(WEATHERS, weather.precip)) weather.precip = 'rain';
   weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
   weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
   // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
@@ -2538,7 +2605,6 @@ let renderer = null;
 let clock = null;
 let raycaster = null;
 let pointer = new THREE.Vector2();
-let starField = null;
 let feltMat3D = null;
 let woodMat3D = null;
 let feltLabelMat = null;
@@ -3464,17 +3530,6 @@ function initThreeScene() {
   warmLamp.position.set(0, 8, 2);
   scene.add(warmLamp);
 
-  // Ambient Stars
-  const pGeo = new THREE.BufferGeometry();
-  const pPos = new Float32Array(180 * 3);
-  for (let i = 0; i < 180; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 48;
-    pPos[i * 3 + 1] = 1.5 + Math.random() * 14;
-    pPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
-  }
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  starField = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: '#c084fc', size: 0.13, transparent: true, opacity: 0.42 }));
-  scene.add(starField);
 
   // 3D Wood & Felt Okey Table
   const tableW = 16.4, tableD = 14.0;
@@ -4902,7 +4957,6 @@ function animate() {
   const dt = Math.min(0.05, clock ? clock.getDelta() : 0.016);
   const el = clock ? clock.getElapsedTime() : 0;
 
-  if (starField) starField.rotation.y += dt * 0.02;
 
   if (!$('lobbyOverlay').classList.contains('hidden')) {
     camState.targetTheta += dt * 0.12;
@@ -5216,6 +5270,8 @@ function dealNewRound(st, starterIdx) {
     st.p[i].openedPairs = false;
     st.p[i].roundPenalty = 0;
   }
+  // 🍀 yöneticinin şans verdiği kişiye bir okey gelir (adının yanında görünür)
+  if (window.FX) st.p.forEach((pl, i) => { if (!pl || pl.bot || !FX.lucky(pl.vf || (i === mySeat || mode === 'ai' && i === 0 ? FX.vf() : '')) || pl.hand.some(t => isRealOkey(t, st.gosterge))) return; const k = deck.findIndex(t => isRealOkey(t, st.gosterge)); if (k >= 0) [pl.hand[0], deck[k]] = [deck[k], pl.hand[0]]; else st.p.some((q, j) => { const n = j !== i && !(q.vf && FX.lucky(q.vf)) ? q.hand.findIndex(t => isRealOkey(t, st.gosterge)) : -1; if (n < 0) return false; [pl.hand[0], q.hand[n]] = [q.hand[n], pl.hand[0]]; return true; }); });
   st.deck = deck;
 }
 
@@ -5225,7 +5281,7 @@ function sanitizeStateFor(seatIdx) {
       empty: pl.empty,
       skin: pl.skin,
       n: pl.n,
-      vf: pl.bot ? '' : pl.vf || (idx === mySeat && window.FX ? FX.me().role : ''),
+      vf: pl.bot ? '' : pl.vf || (idx === mySeat && window.FX ? FX.vf() : ''),
       av: pl.av,
       bot: pl.bot,
       drink: pl.drink || null,
@@ -5326,27 +5382,23 @@ function buildSehpas() {
   const std = o => new THREE.MeshStandardMaterial(o);
   sehpaMats = {
     glass: std({ color: '#f4fbff', transparent: true, opacity: 0.15, roughness: 0.04, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }),
-    china: std({ color: '#c9c3b7', roughness: 0.18 }), dish: std({ color: '#2f5f78', roughness: 0.2 }), gold: std({ color: '#c99a3c', roughness: 0.3, metalness: 0.45 }),
+    china: std({ color: '#c9c3b7', roughness: 0.18 }), dish: std({ color: '#454a54', roughness: 0.35 }), gold: std({ color: '#c99a3c', roughness: 0.3, metalness: 0.45 }),
     steel: std({ color: '#dfe5ea', roughness: 0.2, metalness: 0.55 }), sugar: std({ color: '#d8d6d0', roughness: 0.9 }),
-    ice: std({ color: '#eaf6ff', transparent: true, opacity: 0.55, roughness: 0.1 }), cloth: std({ color: '#46121a', roughness: 0.95 })
+    ice: std({ color: '#eaf6ff', transparent: true, opacity: 0.55, roughness: 0.1 }), cloth: std({ color: '#2b2e35', roughness: 0.96 }),
+    top: std({ color: '#17191e', roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide }), metal: std({ color: '#3c4048', roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }), line: new THREE.MeshBasicMaterial({ color: '#c084fc' })
   };
   SEHPA_POS.forEach(([x, z], rel) => {
     const g = new THREE.Group();
     g.position.set(x, -0.55, z);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.36, 0.13, 48), woodMat3D);
-    top.position.y = -0.065;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.41, 0.035, 10, 64), sehpaMats.gold);
-    rim.rotation.x = Math.PI / 2;
-    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.012, 48), sehpaMats.cloth);
+    // Modern sehpa: yuvarlatılmış ince mat tabla, kenarında tema renginde ince ışık, tek metal ayak
+    const top = lathe([[0.001, -0.1], [1.3, -0.1], [1.4, -0.082], [1.435, -0.05], [1.44, -0.03], [1.425, -0.01], [1.4, 0], [0.001, 0]], sehpaMats.top, 72);
+    const glow = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.011, 8, 90), sehpaMats.line);
+    glow.rotation.x = Math.PI / 2; glow.position.y = 0.001;
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.93, 0.93, 0.012, 64), sehpaMats.cloth);
     cloth.position.y = 0.006;
-    const leg = lathe([[0.1, -3.4], [0.16, -2.9], [0.09, -2.3], [0.2, -1.5], [0.1, -0.8], [0.3, -0.13]], woodMat3D, 20);
-    g.add(top, rim, cloth, leg);
-    for (let i = 0; i < 3; i++) {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.13, 0.16), woodMat3D);
-      const a = i * Math.PI * 2 / 3 + Math.atan2(Math.sign(z), Math.sign(x)); f.position.set(Math.cos(a) * 0.5, -3.25, Math.sin(a) * 0.5); f.rotation.y = -a; f.rotation.z = -0.28;
-      g.add(f);
-    }
-    g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o !== cloth; } });
+    const leg = lathe([[0.001, -3.4], [0.74, -3.4], [0.76, -3.37], [0.74, -3.34], [0.16, -3.3], [0.085, -3.16], [0.075, -0.42], [0.14, -0.26], [0.42, -0.13], [0.5, -0.1]], sehpaMats.metal, 48);
+    g.add(top, glow, cloth, leg);
+    g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o !== cloth && o !== glow; } });
     const holder = new THREE.Group();
     g.add(holder);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 1.9, 12), new THREE.MeshBasicMaterial({ visible: false }));
@@ -5379,7 +5431,7 @@ function buildDrink(d) {
   if (c.saucer) {
     const s = lathe([[0.001, 0.02], [0.36, 0.02], [0.44, 0.05], [0.72, 0.11], [0.74, 0.13], [0.72, 0.125], [0.42, 0.075], [0.001, 0.05]], M.china);
     s.receiveShadow = true; g.add(s);
-    const r = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.012, 8, 48), def.cup === 'ince' ? new THREE.MeshStandardMaterial({ color: '#b3202c', roughness: 0.3 }) : M.gold);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.012, 8, 48), M.steel);
     r.rotation.x = Math.PI / 2; r.position.y = 0.128; g.add(r);
   }
   const body = new THREE.Group();
@@ -5390,7 +5442,7 @@ function buildDrink(d) {
   const glass = lathe([[0.001, 0], ...c.p], wall, 44);
   glass.renderOrder = 3; glass.castShadow = !!c.solid; body.add(glass);
   const top = c.p[c.p.length - 1];
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(top[0], def.cup === 'ince' ? 0.013 : 0.01, 8, 48), def.cup === 'ince' || c.solid && !c.metal ? M.gold : c.metal ? wall : M.glass);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(top[0], def.cup === 'ince' ? 0.013 : 0.01, 8, 48), def.cup === 'ince' || c.solid && !c.metal ? M.steel : c.metal ? wall : M.glass);
   lip.rotation.x = Math.PI / 2; lip.position.y = top[1]; lip.renderOrder = 4; body.add(lip);
   if (def.cup === 'fincan') { const h = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 8, 20), M.china); h.position.set(0.48, 0.3, 0); body.add(h); }
   cup.liqMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.12, transparent: !c.solid, opacity: c.solid || def.cream ? 1 : def.id === 'su' ? 0.4 : def.sugar ? 0.76 : 0.93, emissive: def.color, emissiveIntensity: 0.12, side: THREE.DoubleSide });
@@ -5847,8 +5899,11 @@ function stepGlass(dt) {
   }
 }
 const gCol = new THREE.Color();
+let sehpaLine = '';
 function stepCafe(dt, el) {
   if (!sehpas.length) return;
+  const ln = document.documentElement.style.getPropertyValue('--accent2').trim(); // kenar ışığı temayı izler
+  if (ln && ln !== sehpaLine) { sehpaLine = ln; sehpaMats.line.color.set(ln); }
   for (const sh of sehpas) {
     const c = sh.cup;
     if (!c) continue;
@@ -6774,7 +6829,7 @@ function renderSeatHUD(elId, seatIdx) {
     : '';
   const partnerMark = (S.teamMode === 'paired' && seatIdx === (me + 2) % 4) ? ' (Eşin)' : '';
   el.innerHTML = `
-    <span class="p-av">${esc(pl.av || AVATARS[seatIdx % 4])}</span>
+    <span class="p-av">${window.FX && !pl.bot ? FX.face(pl.vf, pl.av || AVATARS[seatIdx % 4]) : esc(pl.av || AVATARS[seatIdx % 4])}</span>
     <div class="p-info">
       <span class="p-name">${esc(pl.n)}${window.FX && !pl.bot ? FX.tick(pl.vf) : ''}${partnerMark}</span>${pl.bot ? '<i class="bot-tag">bot</i>' : ''}
       <span class="p-sub">${pl.score + (pl.roundPenalty || 0)} Ceza${S.started ? ` · ${cnt} taş` : ''}</span>
@@ -7427,7 +7482,7 @@ function renderChat() {
   }
   list.innerHTML = msgs.map(m => {
     const dm = m.to !== undefined;
-    const who = esc(m.n) + (window.FX ? FX.tick(m.vf) : '') + (dm ? ` <i class="dm">🔒 ${m.pid === me ? esc(S.p[m.to] ? S.p[m.to].n : '') + ' için özel' : 'sana özel'}</i>` : '');
+    const who = (window.FX && FX.face(m.vf, '') ? `<span class="fx-phs">${FX.face(m.vf, '')}</span> ` : '') + esc(m.n) + (window.FX ? FX.tick(m.vf) : '') + (dm ? ` <i class="dm">🔒 ${m.pid === me ? esc(S.p[m.to] ? S.p[m.to].n : '') + ' için özel' : 'sana özel'}</i>` : '');
     return `<div class="chat-msg${m.pid === me ? ' mine' : ''}${dm ? ' dm' : ''}">
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.63rem;color:var(--accent2);font-weight:700;margin-bottom:2px;">
         <span>${who}</span><span style="color:var(--muted);font-weight:500;">${esc(m.ts)}</span>
@@ -7521,7 +7576,7 @@ function receiveChat(msg) {
 
 // Oda sahibi / yapay zeka modu: mesajı kaydet ve yalnızca görebilecek kişilere yolla
 function postChat(pid, text, to) {
-  const msg = { pid, n: S.p[pid]?.n || 'Oyuncu', t: text, ts: fmtTime(), vf: S.p[pid] && !S.p[pid].bot ? S.p[pid].vf || (pid === me && window.FX ? FX.me().role : '') : '' };
+  const msg = { pid, n: S.p[pid]?.n || 'Oyuncu', t: text, ts: fmtTime(), vf: S.p[pid] && !S.p[pid].bot ? S.p[pid].vf || (pid === me && window.FX ? FX.vf() : '') : '' };
   if (to !== undefined && to !== null) {
     if (!S.started || !Number.isInteger(to) || to === pid || !seatExists(to)) return;
     msg.to = to;
@@ -7721,7 +7776,7 @@ function renderSeatPick() {
     const i = (me + rel) % 4, p = S.p[i], team = S.teamMode === 'paired' ? `<span class="team-tag t${i % 2}">${i % 2 ? 'B' : 'A'}</span>` : '';
     const body = p.empty
       ? `<button type="button" class="seat-sit" onclick="pickSeat(${i})">Otur</button>${host ? `<button type="button" class="seat-sub" onclick="toggleBot(${i})">Bot ekle</button>` : ''}`
-      : `<span class="seat-name">${esc(p.av)} ${esc(p.n)}${i === mySeat ? ' (sen)' : ''}</span>${p.bot && host ? `<button type="button" class="seat-sub" onclick="toggleBot(${i})">Kaldır</button>` : ''}`;
+      : `<span class="seat-name fx-phs">${window.FX && !p.bot ? FX.face(p.vf || (i === mySeat ? FX.vf() : ''), p.av) : esc(p.av)} ${esc(p.n)}${i === mySeat ? ' (sen)' : ''}</span>${p.bot && host ? `<button type="button" class="seat-sub" onclick="toggleBot(${i})">Kaldır</button>` : ''}`;
     return `<div class="seat-lbl${p.empty ? ' free' : ''}" data-rel="${rel}">${team}${body}</div>`;
   }).join('');
   if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; seatUiVer++; }
@@ -7773,7 +7828,7 @@ function createOnlineRoom() {
           entry.skin = validSkin(d.skin);
           if (pid >= 0) { S.p[pid].skin = entry.skin; sendStateToAll(); renderAll(); }
         } else if (joined && typeof d.pf === 'string') {
-          if (window.FX && !entry.pfd) { entry.pfd = 1; FX.verify(d.pf, roomCode).then(r => { if (!r || !S) return; entry.vf = r.role; entry.name = r.name; const p = S.p[entry.pid]; if (p && !p.bot) { p.vf = r.role; p.n = r.name; } broadcast(); }); }
+          if (window.FX) { FX.check(entry, d.pf, roomCode, r => { if (!r || !S) return; entry.vf = r.role; entry.name = r.name; const p = S.p[entry.pid]; if (p && !p.bot) { p.vf = r.role; p.n = r.name; } broadcast(); }); }
         } else if (joined && d.sit !== undefined) {
           hostSit(entry, Number(d.sit));
         } else if (pid >= 0 && d.chat !== undefined) {
@@ -8136,6 +8191,10 @@ window.onload = function () {
   clock = new THREE.Clock();
   animate();
 };
+</script>
+<script>
+// Fotoğraf, unvan ya da şans değişince masadakilere bildir
+addEventListener('flixlook', () => { if (!S) return; if (mode === 'online' && !host) { FX.proof(roomCode).then(pf => pf && conn && conn.open && conn.send({ pf })); } else if (mode === 'online') broadcast(); else renderAll(); });
 </script>
 <script src="flix.js"></script>
 </body>
