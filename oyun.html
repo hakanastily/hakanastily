@@ -2029,6 +2029,7 @@
     border-color: rgba(var(--accent2-rgb), 0.45);
   }
   .q-emoji:active { transform: scale(0.94); }
+  .chat-msg.priv { border-style: dashed; border-color: rgba(252, 211, 77, 0.55); background: rgba(252, 211, 77, 0.1); } .dm { margin-left: 6px; font-style: normal; font-size: 0.9em; color: #fde68a; }
   .chat-form {
     display: flex;
     gap: 6px;
@@ -2516,6 +2517,7 @@
           <button type="button" class="q-emoji" data-qe="😱" title="Olamaz">😱</button>
           <button type="button" class="q-emoji" data-qe="👑" title="Kral">👑</button>
         </div>
+        <div class="chat-to" hidden><label for="chatTo">Kime:</label><select id="chatTo"></select></div>
         <div id="chatForm" class="chat-form">
           <input id="chatInput" class="input chat-input" autocomplete="off" enterkeyhint="send" placeholder="Odaya mesaj yaz..." maxlength="160">
           <button type="button" id="chatSend" class="btn btn-primary btn-sm chat-send" title="Gönder">➤</button>
@@ -4079,10 +4081,11 @@ function sync() {
     else if (S.paused) { S.paused = false; if (S.turnSec > 0) S.turnDeadline = Date.now() + S.turnSec * 1000; }
   }
   if (mode === 'online' && host) {
+    if (window.FX && S.p[getViewerIndex()]) S.p[getViewerIndex()].vf = FX.me().role;
     const fxPayload = turnFx.slice();
     turnFx = [];
     conns.forEach((c, k) => {
-      if (c.open) c.send({ s: S, me: c.pid, fx: fxPayload });
+      if (c.open) c.send({ s: { ...S, chat: (S.chat || []).filter(m => canSee(m, c.pid)) }, me: c.pid, fx: fxPayload });
     });
   }
   draw();
@@ -4321,7 +4324,7 @@ function draw() {
       <div class="p-left">
         <span class="p-badge-icon" style="color:${col};">${renderPawnInner(x.pawn)}</span>
         <div style="min-width:0;">
-          <div class="p-name">${esc(x.n)}${x.bot ? ' <span class="bot-tag">bot</span>' : ''}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
+          <div class="p-name">${esc(x.n)}${window.FX && mode !== 'local' && !x.bot ? FX.tick(x.vf || (isMe ? FX.me().role : '')) : ''}${x.bot ? ' <span class="bot-tag">bot</span>' : ''}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
         </div>
         ${active ? '<span class="p-turn-tag">SIRA</span>' : ''}
       </div>
@@ -4411,6 +4414,7 @@ function draw() {
       return `<div class="deed-row"><span>${esc(x.n)}</span><b>${x.out ? 'Elendi' : `${fmtMoney(x.m)} · ${cnt} mülk`}</b></div>`;
     }).join('');
     openModal('winModal');
+    if (window.FX && mode !== 'local') FX.result('flixpoly', { win: S.p[viewer] && S.p[viewer].n === S.winner, humans: S.p.filter(x => !x.bot).length });
     SFX.win();
     launchConfetti();
   }
@@ -4685,11 +4689,22 @@ function showSpeechBubble(pid, text) {
   setTimeout(() => el.remove(), 2700);
 }
 
+// Özel mesajı yalnızca gönderen ve alan görür
+const canSee = (m, i) => m.to === undefined || m.pid === i || m.to === i;
+let chatTo = null, chatToName = '';
+function renderChatTo() {
+  const sel = $('chatTo'), v = getViewerIndex(), L = mode === 'local' || !S || !S.started ? [] : S.p.map((p, i) => i).filter(i => i !== v && !S.p[i].out), key = v + '|' + L.map(i => i + S.p[i].n).join('|');
+  if (sel.dataset.key === key) return; sel.dataset.key = key; chatTo = null; L.forEach(i => { if (S.p[i].n === chatToName) chatTo = i; });
+  sel.innerHTML = '<option value="">Herkese</option>' + L.map(i => `<option value="${i}" ${i === chatTo ? 'selected' : ''}>🔒 ${esc(S.p[i].n)}</option>`).join(''); sel.parentElement.hidden = !L.length; paintTo();
+}
+const paintTo = () => { $('chatInput').placeholder = chatTo === null ? 'Mesaj yaz...' : `${chatToName} için özel mesaj...`; };
+$('chatTo').onchange = () => { const v = $('chatTo').value; chatTo = v === '' ? null : +v; chatToName = chatTo === null ? '' : S.p[chatTo].n; paintTo(); };
 function renderChat() {
+  if (S) renderChatTo();
   const list = $('chatList');
   if (!list || !S) return;
-  const msgs = S.chat || [];
   const viewer = getViewerIndex();
+  const msgs = (S.chat || []).filter(m => mode === 'local' || canSee(m, viewer));
   if (!msgs.length) {
     list.innerHTML = `<div class="chat-empty">Odadaki oyuncularla buradan sohbet edebilirsin 👋</div>`;
     return;
@@ -4701,9 +4716,9 @@ function renderChat() {
     const isMine = m.pid === viewer;
     const col = pcol(m.pid);
     const isNew = idx >= prevCount;
-    return `<div class="chat-msg${isMine ? ' mine' : ''}${isNew ? ' pop' : ''}">
+    return `<div class="chat-msg${isMine ? ' mine' : ''}${m.to !== undefined ? ' priv' : ''}${isNew ? ' pop' : ''}">
       <div class="chat-meta">
-        <span class="chat-author" style="color:${col};">${esc(m.n)}</span>
+        <span class="chat-author" style="color:${col};">${esc(m.n)}${window.FX ? FX.tick(m.vf) : ''}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === viewer ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : ''}</span>
         <span class="chat-time">${esc(m.ts)}</span>
       </div>
       <div class="chat-text">${esc(m.t)}</div>
@@ -4728,6 +4743,7 @@ function receiveChat(msg) {
   if (!Array.isArray(S.chat)) S.chat = [];
   S.chat.push(msg);
   if (S.chat.length > 60) S.chat.shift();
+  if (mode !== 'local' && !canSee(msg, getViewerIndex())) return;
   const list = $('chatList');
   if (list) list.dataset.cnt = '0';
   renderChat();
@@ -4800,7 +4816,7 @@ const BOT_INTENTS = [
   ['mulkum', /kac (mulk|yer|tapu)|mulkun kac|tapun/],
   ['takas', /takas|satar misin|bana sat|satsana|versene|satilik/],
   ['durum', /kim kazan|kim onde|en zengin kim|kim zengin|durum ne|siralama/],
-  ['hizli', /hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
+  ['hizli', /\bseri\b|hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
   ['iddia', /yenecegim|yenicem|yenerim|kazanacagim|kazanicam|bu el benim|hepinizi|sampiyon/],
   ['kotuel', /kotu zar|zar.{0,12}(kotu|berbat|tutm)|battim|param bitti|iflas|sansim yok|sanssiz|hep kira/],
   ['kotuel', /sansli|sansa bak/],
@@ -4901,14 +4917,19 @@ function botLine(i, intent, askerPid, o) {
   else if (per.style !== 'esnaf') t = t[0].toLocaleUpperCase('tr') + t.slice(1);
   return t.trim();
 }
-function botSay(i, text, delay) {
+function botSay(i, text, delay, to) {
   const game = S;
-  setTimeout(() => { if (S === game && S.p[i] && S.p[i].bot) postChat(i, text); }, delay);
+  setTimeout(() => { if (S === game && S.p[i] && S.p[i].bot) postChat(i, text, to); }, delay);
 }
 const typingTime = t => 700 + Math.min(2600, t.length * 48) + Math.random() * 600;
 
 // İnsan yazınca hangi bot, ne cevap verir
-function botsHear(pid, text) {
+function botsHear(pid, text, to) {
+  if (to !== undefined) { // özel yazılana yalnızca o bot, özelden cevap verir
+    if (!S.p[to] || !S.p[to].bot || S.p[to].out) return;
+    const it = botIntent(text), line = it === 'kriz' ? 'Bunu yazmana üzüldüm, ciddiye alıyorum. Ben bir oyun botuyum, sana yardım edemem ama yalnız kalma: şu an tehlikedeysen 112’yi ara, güvendiğin birine de hemen haber ver.' : botLine(to, it, pid);
+    return botSay(to, line, typingTime(line), pid);
+  }
   const all = S.p.map((x, k) => k).filter(k => S.p[k].bot && !S.p[k].out);
   if (!all.length) return;
   const intent = botIntent(text);
@@ -4972,13 +4993,14 @@ setInterval(() => {
 }, 12000);
 
 // Mesajı kaydet, herkese yolla; insan yazdıysa botlar duysun
-function postChat(pid, text) {
+function postChat(pid, text, to) {
   const p = S && S.p[pid];
   if (!p) return;
-  const msg = { pid, n: p.n, t: text, ts: fmtChatTime(Date.now()) };
+  const msg = { pid, n: p.n, t: text, ts: fmtChatTime(Date.now()), vf: p.bot ? '' : p.vf || (pid === getViewerIndex() && mode !== 'local' && window.FX ? FX.me().role : '') };
+  if (Number.isInteger(to)) { if (!S.p[to] || to === pid) return; msg.to = to; msg.toN = S.p[to].n; }
   receiveChat(msg);
-  if (mode === 'online' && host) conns.forEach(c => c.open && c.send({ chat: msg }));
-  if (!p.bot && (mode === 'ai' || (mode === 'online' && host))) botsHear(pid, text);
+  if (mode === 'online' && host) conns.forEach(c => c.open && canSee(msg, c.pid) && c.send({ chat: msg }));
+  if (!p.bot && (mode === 'ai' || (mode === 'online' && host))) botsHear(pid, text, msg.to);
 }
 
 function sendChat(rawText) {
@@ -4988,13 +5010,14 @@ function sendChat(rawText) {
   const viewer = getViewerIndex();
   const sender = S.p[viewer];
   if (!sender) return;
+  const to = mode !== 'local' && chatTo !== null && S.p[chatTo] && chatTo !== viewer ? chatTo : undefined;
 
   if (mode === 'online' && !host) {
-    if (conn && conn.open) conn.send({ chat: text });
+    if (conn && conn.open) conn.send({ chat: text, to });
     return;
   }
 
-  postChat(viewer, text);
+  postChat(viewer, text, to);
 }
 
 // ==================== 13. CONFETTI & CLIPBOARD ====================
@@ -5232,12 +5255,14 @@ function createOnlineRoom() {
           say(`${S.p[c.pid].n} odaya katıldı!`, 'good');
           SFX.chime();
           sync();
+        } else if (c.pid !== undefined && typeof d.pf === 'string') {
+          if (window.FX && !c.pfd) { c.pfd = 1; FX.verify(d.pf, code).then(r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; if (!S.winner) p.n = r.name; sync(); }); }
         } else if (c.pid !== undefined && d.a === 'color') {
           setPlayerColor(c.pid, d.i);
         } else if (c.pid !== undefined && d.chat !== undefined) {
           const text = String(d.chat || '').trim().slice(0, 160);
           if (text) {
-            postChat(c.pid, text);
+            postChat(c.pid, text, Number.isInteger(d.to) ? d.to : undefined);
           }
         } else if (c.pid !== undefined && d.a && d.a !== 'start') {
           act(c.pid, d.a, d.i);
@@ -5293,6 +5318,7 @@ function joinOnlineRoom() {
       conn.on('open', () => {
         $('msg').textContent = '';
         conn.send({ join: $('playerName').value, pawn: selectedPawn });
+        if (window.FX) FX.proof(code).then(pf => pf && conn && conn.open && conn.send({ pf }));
       });
       conn.on('data', d => {
         if (!d) return;
@@ -6949,5 +6975,6 @@ window.onload = function () {
   try { if (localStorage.getItem('flixpoly_view') === '3d') setView(true); } catch (e) {}
 };
 </script>
+<script src="flix.js"></script>
 </body>
 </html>
