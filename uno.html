@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Flix Tek | hakanastily</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23c084fc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%236b21a8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Cg%20transform=%22rotate(-14%2024%2034)%22%3E%3Crect%20x=%2212%22%20y=%2215%22%20width=%2224%22%20height=%2236%22%20rx=%225%22%20fill=%22%233b82f6%22/%3E%3C/g%3E%3Cg%20transform=%22rotate(10%2040%2033)%22%3E%3Crect%20x=%2227%22%20y=%2213%22%20width=%2225%22%20height=%2237%22%20rx=%225%22%20fill=%22%23f5b81f%22/%3E%3Ctext%20x=%2239.500%22%20y=%2239%22%20font-size=%2221%22%20font-weight=%22800%22%20text-anchor=%22middle%22%20fill=%22%23fff%22%20font-family=%22Arial%22%3E1%3C/text%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
-<meta name="description" content="Renkli kart oyunu: +2, +4, pas ve yön kartlarıyla botlara karşı ya da arkadaşlarınla çevrimiçi oyna.">
+<meta name="description" content="Renkli kart oyunu: klasik kartlar ve açıp kapatabildiğin özel kartlarla arkadaşlarınla ya da botlarla oyna, 2D ve 3D.">
 <meta property="og:title" content="Flix Tek | hakanastily">
-<meta property="og:description" content="Renkli kart oyunu: +2, +4, pas ve yön kartlarıyla botlara karşı ya da arkadaşlarınla çevrimiçi oyna.">
+<meta property="og:description" content="Renkli kart oyunu: klasik kartlar ve açıp kapatabildiğin özel kartlarla arkadaşlarınla ya da botlarla oyna, 2D ve 3D.">
 <meta property="og:image" content="https://hakanastily.com/logo.png">
 <meta property="og:url" content="https://hakanastily.com/uno.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -991,6 +991,19 @@
   .room-seat .btn { width: auto; }
   .opt-sum { font-size: 0.76rem; color: var(--muted); text-align: center; line-height: 1.5; }
 
+  .chat-to { display: flex; align-items: center; gap: 7px; font-size: 0.72rem; color: var(--muted); }
+  .chat-to select { flex: 1; min-width: 0; padding: 6px 9px; border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(var(--bg-rgb), 0.85); color: var(--text); font: inherit; font-weight: 600; }
+  .chat-to select.on { border-color: #fcd34d; color: #fde68a; }
+  .chat-msg.priv { background: rgba(252, 211, 77, 0.1); border-color: rgba(252, 211, 77, 0.35); }
+  .chat-author .dm { font-style: normal; font-weight: 600; font-size: 0.66rem; color: #fde68a; margin-left: 6px; }
+  .room-card { min-height: 0; } .room-card.wide { max-width: 760px; }
+  .room-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 13px; }
+  .room-list { display: flex; flex-direction: column; gap: 6px; }
+  .stepper { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--glass-border); font-size: 0.86rem; font-weight: 600; }
+  .stepper small { margin-left: auto; color: var(--muted); font-weight: 500; } .stepper b { min-width: 16px; text-align: center; font-size: 1.05rem; }
+  .stepper button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(var(--accent2-rgb), 0.5); background: rgba(var(--accent-rgb), 0.3); color: #fff; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+  .stepper button:disabled { opacity: 0.3; cursor: default; }
+
   /* Koltuk */
   .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; transition: opacity 0.2s; }
   .seat .face { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 1.45rem; background: rgba(var(--bg-rgb), 0.75); border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
@@ -1046,6 +1059,7 @@
     body.drawer #chatBtn { display: inline-flex !important; } body.drawer #chatBtn[hidden] { display: none !important; }
     body.drawer #side { position: fixed; right: 12px; top: 68px; bottom: 12px; z-index: 55; background: rgba(var(--bg-rgb), 0.93); transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s; }
     body.drawer #side.open { transform: none; visibility: visible; }
+    body.drawer #gameView:has(#side.open) { padding-right: 334px; }
   }
   @media (min-width: 901px) { body:not(.drawer) #chatBtn { display: none; } body.noside #side { display: none; } }
   @media (max-width: 480px) {
@@ -1205,6 +1219,28 @@
   .u-shard { position: fixed; z-index: 46; width: 13px; height: 13px; border-radius: 3px; pointer-events: none; opacity: 0; }
   @media (max-width: 480px) { .hp { width: 68px; height: 90px; margin: -45px 0 0 -34px; } }
   #play:has(#uPick) .me-bar { opacity: 0; transition: opacity 0.2s; }
+  /* 3D menü ve oda */
+  #menu3 { position: fixed; inset: 0; z-index: 1; touch-action: none; } #menu3 canvas { border-radius: 0; cursor: inherit; }
+  .topnav { z-index: 60; }
+  #lobbyView, .m3on #gameView { position: relative; z-index: 2; pointer-events: none; } #lobbyView > *, .m3on #gameView > #side, .m3on #room { pointer-events: auto; }
+  .m3on #stage { pointer-events: none; }
+  #lobbyView { flex-direction: column; } #lobbyView .lobby-card { max-width: 370px; background: rgba(var(--bg-rgb), 0.66); backdrop-filter: blur(14px); }
+  .m3on .room-card { background: rgba(var(--bg-rgb), 0.8); }
+  .lobby-title { display: flex; justify-content: center; gap: 9px; -webkit-text-fill-color: initial; background: none; }
+  .ltile { --h: #fff; width: 66px; height: 92px; display: grid; place-items: center; border-radius: 13px; background: linear-gradient(150deg, rgba(255, 255, 255, 0.28), transparent 50%), var(--h); border: 4px solid #fff; color: #fff; -webkit-text-fill-color: #fff; font-size: 2.9rem; font-weight: 900; transform: rotate(var(--r)); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .ltile:hover { transform: rotate(0deg) translateY(-9px) scale(1.06); }
+  .m3hint { margin-top: 12px; font-size: 0.74rem; color: rgba(255, 255, 255, 0.5); pointer-events: none !important; } body:not(.m3on) .m3hint { display: none; }
+  .cinfo { flex-shrink: 0; min-height: 42px; padding: 9px 12px; border-radius: 12px; background: linear-gradient(rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.22)), rgb(var(--bg-rgb)); border: 1px solid rgba(var(--accent2-rgb), 0.3); font-size: 0.8rem; line-height: 1.4; position: sticky; top: 0; z-index: 2; }
+  .cset { display: flex; gap: 8px; align-items: center; } .cset small { margin-left: auto; color: var(--muted); font-size: 0.74rem; }
+  .room-body > * { flex-shrink: 0; } .room-body > p.field-label { margin: 0 0 -5px; }
+  .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 9px; }
+  .ctile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 4px 8px; border-radius: 14px; border: 1.5px solid var(--glass-border); background: rgba(255, 255, 255, 0.03); color: var(--muted); font-size: 0.7rem; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+  .ctile .cpic { width: 48px; border-radius: 6px; background: #fff; display: block; line-height: 0; filter: grayscale(1) brightness(0.5); transition: filter 0.2s, transform 0.2s; } .ctile svg { width: 100%; display: block; }
+  .ctile .crule { width: 48px; height: 68px; display: grid; place-items: center; border-radius: 6px; font-size: 1.7rem; background: #2a2338; color: #fff; opacity: 0.4; }
+  .ctile.on { color: #fff; border-color: rgba(var(--accent2-rgb), 0.75); background: rgba(var(--accent-rgb), 0.22); } .ctile.on .cpic { filter: none; transform: translateY(-2px); } .ctile.on .crule { opacity: 1; background: var(--accent); }
+  .hp small { font-size: 0.62rem; opacity: 0.85; }
+  .u-tekbig { position: fixed; z-index: 80; pointer-events: none; font-weight: 900; font-size: clamp(4.6rem, 15vw, 9rem); line-height: 1; letter-spacing: -0.03em; color: #fff; transform: rotate(-6deg); } .u-tekbig span { display: block; padding: 0 10px; background: linear-gradient(180deg, #fff 10%, #fde047 45%, #f59e0b); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 5px 0 #7c2d12) drop-shadow(0 0 26px rgba(245, 158, 11, 0.9)); }
+  @media (max-height: 700px) { .ltile { width: 50px; height: 68px; font-size: 2.1rem; } .m3hint { display: none; } }
 </style>
 </head>
 <body>
@@ -1371,6 +1407,7 @@
       <div id="chatPane" class="chat-pane">
         <div id="chatList" class="chat-list" aria-live="polite"></div>
         <div class="chat-quick" id="chatQuick"></div>
+        <div class="chat-to" hidden><label for="chatTo">Kime:</label><select id="chatTo"></select></div>
         <div class="chat-form">
           <input id="chatInput" class="input chat-input" autocomplete="off" enterkeyhint="send" placeholder="Mesaj yaz..." maxlength="160" aria-label="Mesaj">
           <button type="button" id="chatSend" class="btn btn-primary btn-sm chat-send" aria-label="Gönder">➤</button>
@@ -1384,9 +1421,10 @@
 <div id="rulesModal" class="modal-bg"><div class="modal-box liquid-glass"><div class="modal-pad"><h2>Nasıl oynanır?</h2><div class="rules"><p>• Ortadaki kartla <b>aynı renk</b>, <b>aynı sayı</b> ya da aynı işaretten bir kart at. Uygun kartın yoksa desteden çek; çektiğin uyuyorsa hemen atabilirsin.</p>
 <p>• <b>⊘ Pas</b>: sıradaki oynayamaz. <b>⇄ Yön</b>: dönüş yönü değişir (iki kişide pas gibi çalışır). <b>+2</b>: sıradaki iki kart çeker ve oynayamaz.</p>
 <p>• <b>Renk kartı</b> ve <b>+4</b> jokerdir: sıran gelince elinde ne olursa olsun atarsın, yeni rengi sen seçersin.</p>
-<p>• <b>Üst üste</b> açıksa sana gelen +2'yi kendi +2'nle, her cezayı da +4'le bir sonrakine aktarabilirsin.</p>
+<p>• <b>Üst üste atma</b> açıksa sana gelen cezayı, aynı büyüklükte ya da daha büyük bir ceza kartıyla sonrakine aktarırsın.</p>
+<p>• <b>Özel kartlar:</b> Oda kuran, <b>Kart Ayarları</b> sekmesinden hangi kartların destede olacağını seçer. Her kartın ne yaptığı orada yazar.</p>
 <p>• Tek kartın kalınca <b>TEK!</b> düğmesine bas. Basmadan son kartı atmaya kalkarsan kart eline döner, <b>2 ceza kartı</b> çekersin ve sıran geçer. Rakipler de seni <b>Yakala!</b> ile yakalayabilir.</p>
-<p>• Eli bitiren, rakiplerin elindeki kartların puanını alır: sayılar kendi değeri, işaretler 20, renk ve +4 kartları 50.</p>
+<p>• Kartını ilk bitiren kazanır.</p>
 </div><button type="button" class="btn" data-close="rulesModal">Tamam</button></div></div></div>
 <div id="leaveModal" class="modal-bg"><div class="modal-box liquid-glass"><div class="modal-pad"><h2>Oyundan çıkılsın mı?</h2><p class="rules" id="leaveNote" style="text-align:center;"></p><div class="two"><button type="button" class="btn" data-close="leaveModal">Kal</button><button type="button" class="btn btn-danger" id="leaveYes">Çık</button></div></div></div></div>
 <div id="overModal" class="modal-bg"><div class="modal-box liquid-glass"><div class="modal-pad" id="overBox"></div></div></div>
@@ -1876,28 +1914,57 @@ const UCOL = ['kırmızı', 'mavi', 'yeşil', 'sarı'], UHEX = ['#e5484d', '#3b8
 const UCARDS = [];
 for (let c = 0; c < 4; c++) { UCARDS.push({ c, v: '0' }); for (let k = 0; k < 2; k++) '123456789SRD'.split('').forEach(v => UCARDS.push({ c, v })); }
 for (let k = 0; k < 4; k++) UCARDS.push({ c: 4, v: 'W' }, { c: 4, v: 'F' });
-const uPts = id => { const v = UCARDS[id].v; return v === 'W' || v === 'F' ? 50 : 'SRD'.includes(v) ? 20 : +v; };
+// Özel kartlar (numaralar sabit kalsın diye klasiklerin arkasına eklenir)
+for (let c = 0; c < 4; c++) UCARDS.push({ c, v: 'A' }, { c, v: 'E' });
+[['X', 3], ['Y', 2], ['K', 4], ['H', 2], ['G', 3], ['B', 2], ['C', 2], ['M', 2]].forEach(([v, n]) => { for (let k = 0; k < n; k++) UCARDS.push({ c: 4, v }); });
+const UPLUS = { D: 2, F: 4, X: 6, Y: 10 };
+const UKIND = {
+  S: ['Pas', 'Sıradaki oyuncu oynayamaz.'], R: ['Yön', 'Dönüş yönü tersine döner.'], D: ['+2', 'Sıradaki 2 kart çeker.'], W: ['Renk', 'İstediğin rengi seçersin.'], F: ['+4', 'Rengi seçersin, sıradaki 4 kart çeker.'],
+  A: ['Herkese Pas', 'Herkes pas geçer, sıra yine sana gelir.'], E: ['Renk Boşalt', 'Elindeki o renkten bütün kartları birden atarsın.'], X: ['+6', 'Rengi seçersin, sıradaki 6 kart çeker.'], Y: ['+10', 'Rengi seçersin, sıradaki 10 kart çeker.'],
+  K: ['Kalkan', 'Sana gelen cezayı atana geri yollarsın. Ceza yokken renk seçer.'], H: ['El Değiştir', 'Seçtiğin kişiyle bütün elini değiştirirsin.'], G: ['Hediye', 'Seçtiğin kişiye elinden rastgele 2 kart verirsin.'], B: ['Bomba', 'Senden başka herkes 2 kart çeker.'],
+  C: ['Rulet', 'Rengi seçersin, sıradaki o renk gelene kadar kart çeker.'], M: ['Karıştır', 'Herkesin eli toplanır, karıştırılıp yeniden dağıtılır.']
+};
+const URULE = { stack: ['Üst üste atma', 'Gelen cezayı kendi ceza kartınla sonrakine aktarırsın.'], n7: ['7 el değiştirir', '7 atan, seçtiği kişiyle elini değiştirir.'], n0: ['0 elleri döndürür', '0 atılınca herkes elini yanındakine verir.'] };
+const UCLASSIC = 'SRDWF', UCDEF = () => ({ ...Object.fromEntries(Object.keys(UKIND).map(k => [k, UCLASSIC.includes(k) ? 1 : 0])), stack: 1, n7: 0, n0: 0 });
+const uPts = id => { const { c, v } = UCARDS[id]; return c === 4 ? 50 : v >= '0' && v <= '9' ? +v : 20; };
+const uNeedsT = (v, o) => v === 'H' || v === 'G' || (v === '7' && o.cards.n7);
 // Koltuk açıları: kendimden başlayıp saat yönünde (90 sol, 180 karşı, 270 sağ)
 const uAngles = k => (k === 1 ? [180] : k === 2 ? [105, 255] : k === 3 ? [90, 180, 270] : k === 4 ? [80, 145, 215, 280] : [74, 122, 180, 238, 286]);
-const uName = id => { const { c, v } = UCARDS[id]; return v === 'W' ? 'renk kartı' : v === 'F' ? '+4' : `${UCOL[c]} ${{ S: 'pas', R: 'yön', D: '+2' }[v] || v}`; };
+const uName = id => { const { c, v } = UCARDS[id]; return v === 'W' ? 'renk kartı' : UKIND[v] ? (c === 4 ? UKIND[v][0] : `${UCOL[c]} ${UKIND[v][0].toLocaleLowerCase('tr')}`) : `${UCOL[c]} ${v}`; };
 const GAME = {
-  id: 'uno', drawer: true, min: 2, max: 6, bots: [1, 2, 3, 4, 5], defBots: 3,
-  options: [
-    { k: 'goal', label: 'Oyun sonu', vals: [[0, 'Tek el'], [200, '200 puan'], [500, '500 puan']], def: 0 },
-    { k: 'stack', label: '+2 ve +4 üst üste', vals: [[1, 'Açık'], [0, 'Kapalı']], def: 1 }
-  ],
-  start(s) { s.g = { round: 0, scores: s.p.map(() => 0), first: rnd(s.p.length) }; this.newRound(s); },
+  id: 'uno', drawer: true, roomOnly: true, min: 2, max: 6, bots: [3],
+  options: [],
+  fixOpts(o) { o.cards = { ...UCDEF(), ...(o.cards || {}) }; },
+  roomTabs: [{ k: 'cards', label: '🃏 Kart Ayarları', wide: true, html(v, host) {
+    const o = v.opt.cards, ex = k => UCARDS.findIndex(c => c.v === k && (c.c === 4 || c.c === { S: 0, R: 1, D: 2, A: 3, E: 1 }[k])), n = GAME.deckOf(v.opt).length, f = GAME.focus;
+    const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id)}</span>`}<b>${name}</b></button>`;
+    const info = f && (UKIND[f] || URULE[f]);
+    return `<div class="cinfo">${info ? `<b>${info[0]}:</b> ${info[1]}` : host ? 'Dokunduğun kart açılır ya da kapanır. Parlak olanlar destede.' : 'Kartları oda sahibi seçiyor. Ne işe yaradığını görmek için dokun.'}</div>
+      ${host ? `<div class="cset"><button type="button" class="btn btn-sm" data-room="preset" data-k="classic">Klasik</button><button type="button" class="btn btn-sm" data-room="preset" data-k="all">Hepsini Aç</button><small>Deste: ${n} kart</small></div>` : ''}
+      <p class="field-label">Klasik kartlar</p><div class="cgrid">${[...UCLASSIC].map(k => tile(k, UKIND[k][0], ex(k))).join('')}</div>
+      <p class="field-label">Özel kartlar</p><div class="cgrid">${Object.keys(UKIND).filter(k => !UCLASSIC.includes(k)).map(k => tile(k, UKIND[k][0], ex(k))).join('')}</div>
+      <p class="field-label">Ev kuralları</p><div class="cgrid">${tile('stack', URULE.stack[0], null)}${tile('n7', URULE.n7[0], UCARDS.findIndex(c => c.v === '7' && c.c === 0))}${tile('n0', URULE.n0[0], UCARDS.findIndex(c => c.v === '0' && c.c === 2))}</div>`;
+  } }],
+  roomAct(a, b) {
+    const o = lobbyOpts.cards;
+    if (a === 'card') { const k = b.dataset.k; if (!(k in UCDEF())) return false; o[k] = o[k] ? 0 : 1; this.focus = k; SFX.card(); }
+    else if (a === 'preset') { Object.keys(o).forEach(k => { o[k] = b.dataset.k === 'all' ? 1 : UCDEF()[k]; }); this.focus = null; SFX.sweep(); }
+    else return false;
+    S.opt.cards = { ...o }; return true;
+  },
+  deckOf(opt) { return UCARDS.map((_, i) => i).filter(i => { const v = UCARDS[i].v; return !UKIND[v] || opt.cards[v]; }); },
+  start(s) { s.opt.cards = { ...UCDEF(), ...s.opt.cards }; s.g = { round: 0, first: rnd(s.p.length) }; this.newRound(s); },
   newRound(s) {
-    const g = s.g, d = shuffle(UCARDS.map((_, i) => i));
+    const g = s.g, d = shuffle(this.deckOf(s.opt));
     const hands = s.p.map(() => d.splice(0, 7));
     const k = d.findIndex(id => UCARDS[id].v >= '0' && UCARDS[id].v <= '9'), top = d.splice(k, 1)[0];
-    Object.assign(g, { round: g.round + 1, phase: 'play', hands, draw: d, disc: [top], col: UCARDS[top].c, dir: 1, turn: g.first % s.p.length, pend: 0, ptype: '', drawn: -1, vuln: -1, said: {}, lastBy: -1, win: -1, n: 0, rdy: {} });
-    fx('deal'); say(`${g.round}. el başladı, açılan kart ${uName(top)}.`);
+    Object.assign(g, { round: g.round + 1, phase: 'play', hands, draw: d, disc: [top], col: UCARDS[top].c, dir: 1, turn: g.first % s.p.length, pend: 0, ptype: '', pfrom: -1, drawn: -1, vuln: -1, said: {}, lastBy: -1, win: -1, n: 0 });
+    fx('deal'); say(`Kartlar dağıtıldı, açılan kart ${uName(top)}.`);
     commit();
   },
   legal(s, pid, id) {
     const g = s.g, c = UCARDS[id], top = UCARDS[g.disc[g.disc.length - 1]];
-    if (g.pend) return s.opt.stack && (c.v === 'F' || (c.v === 'D' && g.ptype === 'D')) ? '' : `Önce ${g.pend} kart çekmelisin${s.opt.stack ? ' ya da üstüne ceza kartı at' : ''}.`;
+    if (g.pend) return c.v === 'K' || (s.opt.cards.stack && UPLUS[c.v] >= UPLUS[g.ptype]) ? '' : `Önce ${g.pend} kart çekmelisin${s.opt.cards.stack ? ' ya da üstüne en az onun kadar bir ceza kartı at' : ''}.`;
     if (g.drawn >= 0 && id !== g.drawn && c.c !== 4) return 'Yalnızca yeni çektiğin kartı atabilirsin ya da pas geç.';
     if (c.c === 4) return ''; // jokerler her zaman
     return c.c === g.col || c.v === top.v ? '' : 'Bu kart uymuyor: renk, sayı ya da işaret tutmalı.';
@@ -1913,7 +1980,6 @@ const GAME = {
   step(s, k = 1) { const g = s.g; for (let i = 0; i < k; i++) g.turn = nextPid(g.turn, g.dir); g.drawn = -1; g.n++; },
   act(s, pid, a, d) {
     const g = s.g;
-    if (a === 'next' && g.phase === 'sum') { if (allReady(s, pid)) this.after(s); return; }
     if (g.phase !== 'play') return;
     if (a === 'tek') {
       if (g.hands[pid].length > 2 || g.said[pid] || (g.hands[pid].length === 2 && g.turn !== pid)) return;
@@ -1950,20 +2016,55 @@ const GAME = {
     }
     const card = UCARDS[d.c], wild = card.c === 4;
     if (wild && ![0, 1, 2, 3].includes(d.col)) return;
+    const n = s.p.length, nx = nextPid(pid, g.dir), v = card.v, needT = uNeedsT(v, s.opt) && h.length > 1, was = g.pend;
+    let t = needT ? (n === 2 ? 1 - pid : d.t) : -1;
+    if (needT && (!Number.isInteger(t) || t < 0 || t >= n || t === pid)) return;
     h.splice(i, 1); g.disc.push(d.c); g.lastBy = pid; g.col = wild ? d.col : card.c; g.vuln = -1; g.drawn = -1;
-    fx('play', { pid, v: card.v, col: g.col });
-    if (h.length === 1) { if (!g.said[pid]) { g.vuln = pid; this.botsCatch(s, pid); } } else g.said[pid] = false;
-    const two = s.p.length === 2;
+    fx('play', { pid, v, col: g.col });
+    if (wild) say(`${s.p[pid].n} ${v === 'W' ? '' : uName(d.c) + ' attı, '}rengi ${UCOL[g.col]} yaptı.`);
     let hop = 1;
-    if (card.v === 'S') { hop = 2; say(`${s.p[nextPid(pid, g.dir)].n} pas geçti.`); botsReact('pas', pid); }
-    if (card.v === 'R') { g.dir *= -1; if (two) hop = 2; say('Yön değişti.'); }
-    if (card.v === 'D' || card.v === 'F') {
-      const n = card.v === 'D' ? 2 : 4; g.pend += n; g.ptype = card.v;
-      if (!s.opt.stack || !h.length) { const t = nextPid(pid, g.dir), tot = g.pend; this.give(s, t, tot); g.pend = 0; hop = 2; fx('draw', { pid: t, n: tot }); say(`${s.p[t].n} ${tot} kart çekti.`, 'bad'); }
-      if (n === 4) botsReact('dort', pid);
+    if (v === 'S') { hop = 2; say(`${s.p[nx].n} pas geçti.`); botsReact('pas', pid); }
+    if (v === 'R') { g.dir *= -1; if (n === 2) hop = 2; say('Yön değişti.'); }
+    if (v === 'A') { hop = n; say(`${s.p[pid].n} herkese pas dedi.`); botsReact('pas', pid); }
+    if (v === 'E') {
+      const out = h.filter(x => UCARDS[x].c === card.c);
+      g.hands[pid] = h.filter(x => UCARDS[x].c !== card.c); g.disc.splice(g.disc.length - 1, 0, ...out);
+      if (out.length) say(`${s.p[pid].n} ${out.length} ${UCOL[card.c]} kart daha boşalttı.`, 'good');
     }
-    if (wild) say(`${s.p[pid].n} rengi ${UCOL[g.col]} yaptı.`);
-    if (!h.length) return this.endRound(s, pid);
+    if (UPLUS[v]) {
+      g.pend += UPLUS[v]; g.ptype = v; g.pfrom = pid;
+      if (g.pend >= 6) botsReact('dort', pid);
+      if (!g.hands[pid].length || (!s.opt.cards.stack && !s.opt.cards.K)) { const tot = g.pend; this.give(s, nx, tot); g.pend = 0; hop = 2; fx('draw', { pid: nx, n: tot }); say(`${s.p[nx].n} ${tot} kart çekti.`, 'bad'); }
+    }
+    if (!g.hands[pid].length) return this.endRound(s, pid);
+    const swap = (a, b) => { [g.hands[a], g.hands[b]] = [g.hands[b], g.hands[a]]; g.said[a] = g.said[b] = false; fx('swap', { a, b }); say(`${s.p[a].n} ile ${s.p[b].n} el değiştirdi.`, 'bad'); botsReact('degis', a); };
+    if (v === 'H' || (v === '7' && s.opt.cards.n7)) swap(pid, t);
+    if (v === '0' && s.opt.cards.n0) {
+      const old = [...g.hands]; old.forEach((x, k) => { g.hands[nextPid(k, g.dir)] = x; }); g.said = {};
+      fx('big', { t: 'ELLER DÖNDÜ' }); say('Herkes elini yanındakine verdi.', 'bad'); botsReact('degis', pid);
+    }
+    if (v === 'G') {
+      const k = Math.min(2, g.hands[pid].length - 1);
+      for (let j = 0; j < k; j++) g.hands[t].push(g.hands[pid].splice(rnd(g.hands[pid].length), 1)[0]);
+      g.said[t] = false; fx('gift', { pid, to: t, n: k }); say(`${s.p[pid].n}, ${s.p[t].n} oyuncusuna ${k} kart hediye etti.`, 'bad');
+    }
+    if (v === 'B') { s.p.forEach((_, k) => { if (k !== pid) { this.give(s, k, 2); fx('draw', { pid: k, n: 2 }); } }); fx('big', { t: 'BOMBA!' }); say('Bomba patladı, herkes 2 kart çekti.', 'bad'); botsReact('ceza', pid); }
+    if (v === 'C') {
+      let k = 0;
+      do { const len = g.hands[nx].length; this.give(s, nx, 1); if (g.hands[nx].length === len) break; k++; } while (k < 25 && UCARDS[g.hands[nx][g.hands[nx].length - 1]].c !== g.col);
+      hop = 2; fx('draw', { pid: nx, n: k }); say(`Rulet: ${s.p[nx].n} ${UCOL[g.col]} gelene kadar ${k} kart çekti.`, 'bad'); if (k > 3) botsReact('ceza', nx);
+    }
+    if (v === 'M') {
+      const all = shuffle(g.hands.flat()); g.hands = s.p.map(() => []); g.said = {};
+      for (let k = 0, w = nx; all.length; k++, w = nextPid(w, g.dir)) g.hands[w].push(all.pop());
+      fx('big', { t: 'ELLER KARIŞTI' }); fx('shuffle'); say('Bütün eller karıştırılıp yeniden dağıtıldı.', 'bad'); botsReact('degis', pid);
+    }
+    if (g.hands[pid].length === 1) { if (!g.said[pid]) { g.vuln = pid; this.botsCatch(s, pid); } } else g.said[pid] = false;
+    if (v === 'K' && was) { // kalkan: ceza atana döner
+      const back = g.pfrom; g.pfrom = pid; g.turn = back; g.drawn = -1; g.n++;
+      fx('big', { t: 'KALKAN!' }); say(`${s.p[pid].n} cezayı ${s.p[back].n} oyuncusuna geri yolladı.`, 'good'); botsReact('kalkan', pid);
+      return commit();
+    }
     this.step(s, hop); commit();
   },
   botsCatch(s, v) {
@@ -1971,42 +2072,42 @@ const GAME = {
     s.p.forEach((p, i) => { if (i !== v && isAuto(i) && Math.random() < 0.45) later(1500 + rnd(1800), () => { if (s.g.vuln === v && s.g === g) this.act(s, i, 'catch'); }); });
   },
   endRound(s, pid) {
-    const g = s.g, pts = g.hands.map(h => h.reduce((t, x) => t + uPts(x), 0)), tot = pts.reduce((a, b) => a + b, 0);
-    g.scores[pid] += tot; g.win = pid; g.sum = pts; g.tot = tot; g.vuln = -1; g.pend = 0;
-    g.done = !s.opt.goal || g.scores[pid] >= s.opt.goal;
-    say(`${s.p[pid].n} eli bitirdi: +${tot} puan.`, 'good');
-    if (g.done) {
-      g.phase = 'end';
-      const ord = s.p.map((_, i) => i).sort((a, b) => s.opt.goal ? g.scores[b] - g.scores[a] : g.hands[a].length - g.hands[b].length || pts[a] - pts[b]);
-      return finish({ title: `${s.p[pid].n} kazandı!`, win: [pid], rows: ord.map(i => ({ pid: i, n: s.p[i].n, t: s.opt.goal ? g.scores[i] + ' puan' : g.hands[i].length ? g.hands[i].length + ' kart kaldı' : 'bitirdi' })) });
-    }
-    g.phase = 'sum'; commit(); botsReact(s.p[pid].bot ? 'bittiben' : 'bitti', pid);
-    const r = g.round; later(9000, () => { if (s.g.phase === 'sum' && s.g.round === r) this.after(s); });
+    const g = s.g; g.win = pid; g.vuln = -1; g.pend = 0; g.phase = 'end';
+    say(`${s.p[pid].n} kartlarını bitirdi!`, 'good');
+    const ord = s.p.map((_, i) => i).sort((a, b) => g.hands[a].length - g.hands[b].length);
+    finish({ title: `${s.p[pid].n} kazandı!`, win: [pid], rows: ord.map(i => ({ pid: i, n: s.p[i].n, t: g.hands[i].length ? g.hands[i].length + ' kart kaldı' : 'bitirdi' })) });
   },
-  after(s) { s.g.first = s.g.win; this.newRound(s); },
   turnKey(s) { const g = s.g; return g.phase === 'play' ? `${g.round}.${g.n}` : null; },
   waiting(s) { return s.g.phase === 'play' ? [s.g.turn] : []; },
   myTurn: (v, i) => v.g.phase === 'play' && v.g.turn === i,
-  leader: s => { const l = s.g.hands.map((h, i) => s.g.scores[i] * 0.05 - h.length); return l.indexOf(Math.max(...l)); },
+  leader: s => { const l = s.g.hands.map(h => -h.length); return l.indexOf(Math.max(...l)); },
   words: (s, i) => ({ kart: s.g && s.g.hands ? s.g.hands[i].length : 7, renk: s.g ? UCOL[s.g.col] : '' }),
   timeout(s, pid) { const g = s.g; if (g.turn === pid) this.act(s, pid, g.drawn >= 0 ? 'pass' : 'draw'); },
   bestCol(s, pid, minus) { const n = [0, 0, 0, 0]; s.g.hands[pid].forEach(x => { if (x !== minus && UCARDS[x].c < 4) n[UCARDS[x].c] += 1 + uPts(x) / 40; }); const m = Math.max(...n); return m ? n.indexOf(m) : rnd(4); },
   bot(s, pid) {
     const g = s.g, h = g.hands[pid], ok = h.filter(x => !this.legal(s, pid, x));
     if (!ok.length) return this.act(s, pid, g.drawn >= 0 ? 'pass' : 'draw');
-    const nx = g.hands[nextPid(pid, g.dir)].length, best = this.bestCol(s, pid, -1);
-    const val = x => { const { c, v } = UCARDS[x]; return (c === 4 ? (h.length <= 3 ? 6 : -9) : uPts(x) * 0.25 + (c === best ? 3 : 0)) + ('SRDF'.includes(v) ? (nx <= 2 ? 16 : 1) : 0) + Math.random() * 2; };
+    const nx = g.hands[nextPid(pid, g.dir)].length, best = this.bestCol(s, pid, -1), few = s.p.map((_, i) => i).filter(i => i !== pid).sort((a, b) => g.hands[a].length - g.hands[b].length)[0], gap = h.length - 1 - g.hands[few].length;
+    const val = x => {
+      const { c, v } = UCARDS[x]; let q = (c === 4 ? (h.length <= 3 ? 6 : -9) : Math.min(20, uPts(x)) * 0.25 + (c === best ? 3 : 0)) + Math.random() * 2;
+      if ('SRA'.includes(v) || UPLUS[v]) q += nx <= 2 ? 16 : 1;
+      if (v === 'H' || (v === '7' && s.opt.cards.n7)) q += h.length > 1 ? gap * 5 - 6 : 0;
+      if (v === 'M') q += gap * 3 - 4; if (v === 'G' || v === 'B' || v === 'C') q += 8; if (v === 'K') q += g.pend ? 14 : -6;
+      if (v === 'E') q += h.filter(y => UCARDS[y].c === c).length * 3; if (v === '0' && s.opt.cards.n0) q -= 4;
+      return q;
+    };
     const c = ok.sort((a, b) => val(b) - val(a))[0];
     if ((h.length === 2 && Math.random() < 0.8) || (h.length === 1 && !g.said[pid] && Math.random() < 0.8)) this.act(s, pid, 'tek');
-    this.act(s, pid, 'play', { c, col: this.bestCol(s, pid, c) });
+    this.act(s, pid, 'play', { c, col: this.bestCol(s, pid, c), t: few });
   },
   view(s, pid) {
     const g = s.g, h = [...g.hands[pid]].sort((a, b) => a - b), my = g.phase === 'play' && g.turn === pid;
-    return { phase: g.phase, round: g.round, hand: h, why: h.map(x => (my ? this.legal(s, pid, x) : 'Sıra sende değil.')), counts: g.hands.map(x => x.length), draw: g.draw.length, disc: g.disc.slice(-5), dn: g.disc.length, col: g.col, dir: g.dir, turn: g.turn, pend: g.pend, drawn: my ? g.drawn : -1, vuln: g.vuln, said: !!g.said[pid], lastBy: g.lastBy, scores: g.scores, sum: g.phase === 'sum' ? g.sum : null, tot: g.tot, win: g.win };
+    return { phase: g.phase, round: g.round, hand: h, why: h.map(x => (my ? this.legal(s, pid, x) : 'Sıra sende değil.')), counts: g.hands.map(x => x.length), draw: g.draw.length, disc: g.disc.slice(-5), dn: g.disc.length, col: g.col, dir: g.dir, turn: g.turn, pend: g.pend, drawn: my ? g.drawn : -1, vuln: g.vuln, said: !!g.said[pid], lastBy: g.lastBy, win: g.win };
   },
-  build() { this.pick = -1; UD.reset(); if (U3.on) U3.mount(); },
+  build() { this.pick = -1; this.sel = {}; UD.reset(); if (U3.on) U3.mount(); },
   leave() { this.pick = -1; UD.reset(); U3.clear(); },
-  sideTopHTML(v) { const g = v.g; return v.p.map((p, i) => `<div class="rank-row ${g.turn === i ? 'on' : ''}"><span class="nm">${esc(p.n)}</span><small>${g.counts[i]} kart</small>${v.opt.goal ? `<b>${g.scores[i]}</b>` : ''}</div>`).join('') + (v.opt.goal ? `<p class="opt-sum">${g.round}. el · hedef ${v.opt.goal}</p>` : ''); },
+  sideTopHTML(v) { const g = v.g; return v.p.map((p, i) => `<div class="rank-row ${g.turn === i ? 'on' : ''}"><span class="nm">${esc(p.n)}</span><small>${g.counts[i]} kart</small></div>`).join(''); },
+  screen(k) { M3.show(k !== 'play'); },
   render(v, prev) {
     const g = v.g, n = v.p.length, my = this.myTurn(v, me), order = Array.from({ length: n - 1 }, (_, i) => (me + 1 + i) % n), hex = UHEX[g.col], can = g.why.some(w => !w);
     fitCards(0.12, 0.165, 92);
@@ -2014,12 +2115,14 @@ const GAME = {
     UD.sync(g.hand);
     const list = UD.list(g.hand), whyOf = id => g.why[g.hand.indexOf(id)], step = handStep(list.length, 0.66), tek = g.phase === 'play' && !g.said && (g.hand.length === 1 || (my && g.hand.length === 2 && can));
     const small = $('play').clientWidth < 560;
-    const sumP = g.phase === 'sum' ? `<div class="phase-panel"><div><h2>${esc(v.p[g.win].n)} eli bitirdi: +${g.tot}</h2>${v.p.map((p, i) => i).sort((a, b) => g.scores[b] - g.scores[a]).map(i => `<div class="rank-row"><span class="nm">${esc(v.p[i].n)}<br><small>${i === g.win ? 'kartı kalmadı' : `${g.counts[i]} kart · ${g.sum[i]} puan verdi`}</small></span><b style="color:var(--accent2)">${g.scores[i]}</b></div>`).join('')}${nextBtn('Sonraki El', v)}</div></div>` : '';
-    const dr = v.ev.find(e => e.type === 'draw' || e.type === 'caught' || e.type === 'forgot'), drn = dr ? dr.n || (dr.type === 'draw' ? 1 : 2) : 0, isDeal = v.ev.some(e => e.type === 'deal'), was = prev && prev.g ? prev.g.hand : [], freshN = {};
+    const sumP = '';
+    const drs = Object.fromEntries(v.ev.filter(e => ['draw', 'caught', 'forgot'].includes(e.type)).map(e => [e.pid, e.n || (e.type === 'draw' ? 1 : 2)])), isDeal = v.ev.some(e => e.type === 'deal' || e.type === 'shuffle'), was = prev && prev.g ? prev.g.hand : [], freshN = {};
     g.hand.filter(c => !was.includes(c)).forEach((c, i) => { freshN[c] = i; });
-    const lag = c => (isDeal ? list.indexOf(c) * 60 : dr && dr.pid === me && freshN[c] ? freshN[c] * 130 : 0), lagO = (i, j) => (isDeal ? j * 40 : dr && dr.pid === i ? Math.max(0, j - (g.counts[i] - drn)) * 130 : 0), thrown = v.ev.some(e => e.type === 'play');
+    const gap = k => Math.min(130, 900 / Math.max(1, k)), lag = c => (isDeal ? list.indexOf(c) * 60 : drs[me] && freshN[c] ? freshN[c] * gap(drs[me]) : 0), lagO = (i, j) => (isDeal ? j * 40 : drs[i] ? Math.max(0, j - (g.counts[i] - drs[i])) * gap(drs[i]) : 0), thrown = v.ev.some(e => e.type === 'play');
+    const sw = v.ev.find(e => e.type === 'swap' && (e.a === me || e.b === me)), gf = v.ev.find(e => e.type === 'gift' && e.to === me); this.src = sw ? (sw.a === me ? sw.b : sw.a) : gf ? gf.pid : -1;
+    const src = this.src >= 0 ? `[data-seat="${this.src}"] .face` : '#deck';
     this.lag = lag; this.lagO = lagO;
-    const bar = `<div class="me-bar">${seatHTML(me, { on: my, badge: g.counts[me], sub: v.opt.goal ? g.scores[me] + ' puan' : '' })}<span class="status ${my ? 'go' : ''}">${my ? (g.pend ? `+${g.pend} geldi` : g.drawn >= 0 ? 'Çektiğini atabilirsin' : UD.tips > 0 ? 'Sıra sende · kartı masaya sürükle' : 'Sıra sende') : g.phase === 'play' ? esc(v.p[g.turn].n) + ' oynuyor' : 'El bitti'}</span>${my && g.drawn >= 0 ? '<button type="button" class="btn btn-sm" data-act="pass">Pas geç</button>' : ''}${tek ? '<button type="button" class="btn btn-primary btn-aura u-tek" data-act="tek">TEK!</button>' : ''}</div>`;
+    const bar = `<div class="me-bar">${seatHTML(me, { on: my, badge: g.counts[me], sub: '' })}<span class="status ${my ? 'go' : ''}">${my ? (g.pend ? `+${g.pend} geldi` : g.drawn >= 0 ? 'Çektiğini atabilirsin' : UD.tips > 0 ? 'Sıra sende · kartı masaya sürükle' : 'Sıra sende') : g.phase === 'play' ? esc(v.p[g.turn].n) + ' oynuyor' : 'El bitti'}</span>${my && g.drawn >= 0 ? '<button type="button" class="btn btn-sm" data-act="pass">Pas geç</button>' : ''}${tek ? '<button type="button" class="btn btn-primary btn-aura u-tek" data-act="tek">TEK!</button>' : ''}</div>`;
     if (U3.on) U3.draw(v, { g, n, my, order, hex, can, bar, sumP });
     else flip($('play'), () => {
       // Kuş bakışı tam yuvarlak masa: her ölçü piksel, böylece kaç kişi olursa olsun daire bozulmaz
@@ -2029,7 +2132,7 @@ const GAME = {
       $('play').innerHTML = `<div class="u-oval" style="left:${W / 2 - rad}px;top:${top}px;width:${D}px;height:${D}px;--uc:${hex}"><span class="u-mark" ${py + ring / 2 + 34 > H - CW * 1.42 - 76 ? "hidden" : ""} style="top:${py + ring / 2 - top + 6}px">FLIX TEK</span></div><div class="tbl u-tbl">
         ${order.map((i, q) => {
           const k = Math.min(g.counts[i], small ? 6 : 9), a = ang[q];
-          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${seatHTML(i, { on: g.turn === i, badge: g.counts[i], sub: v.opt.goal ? g.scores[i] + ' puan' : '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
+          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${seatHTML(i, { on: g.turn === i, badge: g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
         }).join('')}
         <div class="mid" style="left:${W / 2 - ring / 2}px;top:${py - ring / 2}px;width:${ring}px;height:${ring}px;--cw:${cw}px">
           <svg class="u-dir ${g.dir < 0 ? 'rev' : ''}" viewBox="0 0 200 200" style="color:${hex}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M100 5A95 95 0 0 1 195 100"/><path d="M100 195A95 95 0 0 1 5 100"/></g><path d="M187 94l8 14 8-14Z M-3 106l8-14 8 14Z" fill="currentColor"/></svg>
@@ -2038,32 +2141,52 @@ const GAME = {
           <span class="u-col" style="background:${hex};color:${g.col === 3 ? '#3a2a00' : '#fff'}">${USYM[g.col]} ${UCOL[g.col]}</span>
         </div>
         <div class="u-me">${bar}
-        <div class="hand ${my ? '' : 'wait'}">${list.map((c, i) => (c === 'gap' ? `<div class="card u-gap" style="${fan(list.length, i, step)}"></div>` : this.card(c, { k: 'c' + c, from: '#deck', d: lag(c), hand: 1, why: whyOf(c), my, style: fan(list.length, i, step) }))).join('')}</div></div>
+        <div class="hand ${my ? '' : 'wait'}">${list.map((c, i) => (c === 'gap' ? `<div class="card u-gap" style="${fan(list.length, i, step)}"></div>` : this.card(c, { k: 'c' + c, from: src, d: lag(c), hand: 1, why: whyOf(c), my, style: fan(list.length, i, step) }))).join('')}</div></div>
       </div>${this.pick >= 0 ? this.picker() : ''}${sumP}`;
     });
     v.ev.forEach(e => {
       if (e.type === 'deal') for (let i = 0; i < 7; i++) setTimeout(() => SFX.deal(), i * 60);
       if (e.type === 'forgot') { SFX.bad(); floaty(`[data-seat="${e.pid}"] .face`, 'TEK demedi! +' + e.n, '#fb7185'); if (e.pid === me) showToast(`TEK demeden son kart atılmaz. ${e.n} ceza kartı çektin.`); }
-      if (e.type === 'play') { SFX.deal(); setTimeout(() => { SFX.card(); uWave(e.v === 'W' || e.v === 'F' ? UHEX[e.col] : null); }, 400 * SPEED); if (e.v === 'S') floaty('#pile', 'PAS!'); if (e.v === 'R') floaty('#pile', 'YÖN DEĞİŞTİ'); if (e.v === 'F') floaty('#pile', '+4!', '#fcd34d'); }
+      if (e.type === 'big') setTimeout(() => { floaty('#pile', e.t, '#fcd34d'); if (e.t === 'BOMBA!') { SFX.boom(); uShake(1); } }, 420 * SPEED);
+      if (e.type === 'swap') { SFX.sweep(); [e.a, e.b].forEach(x => floaty(`[data-seat="${x}"] .face`, '⇄', '#93c5fd')); }
+      if (e.type === 'gift') { SFX.sweep(); floaty(`[data-seat="${e.to}"] .face`, `🎁 +${e.n}`, '#f9a8d4'); }
+      if (e.type === 'shuffle') SFX.sweep();
+      if (e.type === 'play') { SFX.deal(); setTimeout(() => { SFX.card(); uWave('WFXYKHGBCM'.includes(e.v) ? UHEX[e.col] : null); }, 400 * SPEED); if (e.v === 'S') floaty('#pile', 'PAS!'); if (e.v === 'R') floaty('#pile', 'YÖN DEĞİŞTİ'); if ('FXY'.includes(e.v)) floaty('#pile', `+${UPLUS[e.v]}!`, '#fcd34d'); if (e.v === 'A') floaty('#pile', 'HERKESE PAS!'); if (e.v === 'E') floaty('#pile', 'RENK BOŞALDI!'); }
       if (e.type === 'draw') { SFX.deal(); if (e.n) { SFX.bad(); floaty(`[data-seat="${e.pid}"] .face`, '+' + e.n, '#fb7185'); } }
-      if (e.type === 'tek') { SFX.good(); floaty(`[data-seat="${e.pid}"] .face`, 'TEK!', '#fcd34d'); }
+      if (e.type === 'tek') uTek(e.pid);
       if (e.type === 'caught') { SFX.bad(); floaty(`[data-seat="${e.pid}"] .face`, 'YAKALANDI +2', '#fb7185'); }
     });
   },
-  picker() { // kartın çevresinde beliren dört hologram
-    const c = UD.mid(), r = $('play').getBoundingClientRect(), R = Math.min(118, r.width * 0.27), pos = [[-1, -0.62], [1, -0.62], [-1, 0.72], [1, 0.72]];
-    const x = Math.max(R + 46, Math.min(r.width - R - 46, c.x - r.left)), y = Math.max(R * 0.62 + 66, c.y - r.top);
-    return `<div id="uPick" class="u-holo" role="group" aria-label="Renk seç"><div class="hx" style="left:${x}px;top:${y}px"><i class="hbase"></i>${UCOL.map((n, i) => `<button type="button" class="hp" data-ucol="${i}" aria-label="${n}" style="--h:${UHEX[i]};--x:${pos[i][0] * R}px;--y:${pos[i][1] * R}px;--tilt:${pos[i][0] * -16}deg;--dl:${i * 55}ms"><b>${USYM[i]}</b><span>${n}</span></button>`).join('')}<button type="button" class="hno" style="top:${R * 0.72 + 66}px" data-ucol="-1">Vazgeç</button></div></div>`;
+  // Kartın çevresinde beliren hologramlar: önce renk, gerekirse sonra kişi
+  picker() {
+    const who = this.ask === 'who', v = UCARDS[this.pick].v, c = UD.mid(), r = $('play').getBoundingClientRect(), R = Math.min(118, r.width * 0.27);
+    const it = who ? V.p.map((p, i) => ({ i, h: PCOL[i], b: p.av, t: p.n.split(' ')[0], s: `${V.g.counts[i]} kart` })).filter(x => x.i !== me) : UCOL.map((n, i) => ({ i, h: UHEX[i], b: USYM[i], t: n }));
+    const pos = it.length === 4 ? [[-1, -0.62], [1, -0.62], [-1, 0.72], [1, 0.72]] : it.map((_, k) => { const a = -Math.PI / 2 + (k - (it.length - 1) / 2) * (it.length > 4 ? 1.15 : 1.35); return [Math.cos(a) * 1.18, Math.sin(a) * 1.02]; });
+    const x = Math.max(R + 46, Math.min(r.width - R - 46, c.x - r.left)), y = Math.max(R * (who ? 1.02 : 0.62) + 66, c.y - r.top);
+    return `<div id="uPick" class="u-holo" role="group" aria-label="${who ? 'Kişi seç' : 'Renk seç'}"><div class="hx" style="left:${x}px;top:${y}px"><i class="hbase"></i>${it.map((q, k) => `<button type="button" class="hp" data-hp="${q.i}" ${who ? '' : `data-ucol="${q.i}"`} aria-label="${esc(q.t)}" style="--h:${q.h};--x:${pos[k][0] * R}px;--y:${pos[k][1] * R}px;--tilt:${pos[k][0] * -16}deg;--dl:${k * 55}ms"><b>${q.b}</b><span>${esc(q.t)}</span>${q.s ? `<small>${q.s}</small>` : ''}</button>`).join('')}<button type="button" class="hno" style="top:${R * 0.72 + 66}px" data-hp="-1" data-ucol="-1">${who ? (v === 'G' ? 'Kime veriyorsun? · ' : 'Kiminle değişiyorsun? · ') : ''}Vazgeç</button></div></div>`;
   },
   svg(id) {
     const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', fg = c < 4 ? UHEX[c] : '#17131f', ink = c === 3 ? '#8a5a00' : fg;
     const quad = (x, y, w) => UHEX.map((h, i) => `<rect x="${x + (i % 2) * w}" y="${y + (i > 1 ? w : 0)}" width="${w - 1}" height="${w - 1}" rx="${w * 0.16}" fill="${h}"/>`).join('');
-    const big = v === 'S' ? `<circle cx="50" cy="71" r="19" fill="none" stroke="${ink}" stroke-width="7"/><path d="M37 84 63 58" stroke="${ink}" stroke-width="7"/>`
-      : v === 'R' ? `<g fill="none" stroke="${ink}" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"><path d="M34 62h29m-9-10 10 10-10 9"/><path d="M66 82H37m9-10-10 10 10 9"/></g>`
-      : v === 'W' ? quad(30, 51, 20) : v === 'F' ? `<g opacity=".95">${quad(30, 51, 20)}</g><circle cx="50" cy="71" r="17" fill="#17131f"/><text x="49" y="79" font-size="22" text-anchor="middle" fill="#fff">+4</text>`
-      : `<text x="50" y="${v === 'D' ? 86 : 90}" font-size="${v === 'D' ? 40 : 54}" text-anchor="middle" fill="${ink}">${v === 'D' ? '+2' : v}</text>`;
-    const cn = v === 'S' ? '⊘' : v === 'R' ? '⇄' : v === 'D' ? '+2' : v === 'F' ? '+4' : v === 'W' ? '✦' : v;
-    const cor = `${v === 'S' ? '<g stroke="#fff" stroke-width="2.800" fill="none"><circle cx="16" cy="18" r="6.500"/><path d="M11.500 22.500l9-9"/></g>' : `<text x="8" y="25" font-size="${cn.length > 1 ? 17 : 21}" fill="#fff">${cn}</text>`}${c < 4 ? `<text x="9" y="39" font-size="11" fill="#fff" opacity=".85">${USYM[c]}</text>` : ''}`;
+    const sh = 'M50 47 70 54v17q0 17-20 25-20-8-20-25V54Z', ln = `fill="none" stroke="${c === 4 ? '#fff' : ink}" stroke-linecap="round" stroke-linejoin="round"`;
+    const plus = n => `<g opacity=".95">${quad(30, 51, 20)}</g><circle cx="50" cy="71" r="${n > 9 ? 19 : 17}" fill="#17131f"/><text x="49" y="${n > 9 ? 78 : 79}" font-size="${n > 9 ? 19 : 22}" text-anchor="middle" fill="#fff">+${n}</text>`;
+    const icon = {
+      S: () => `<circle cx="50" cy="71" r="19" fill="none" stroke="${ink}" stroke-width="7"/><path d="M37 84 63 58" stroke="${ink}" stroke-width="7"/>`,
+      R: () => `<g fill="none" stroke="${ink}" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"><path d="M34 62h29m-9-10 10 10-10 9"/><path d="M66 82H37m9-10-10 10 10 9"/></g>`,
+      D: () => `<text x="50" y="86" font-size="40" text-anchor="middle" fill="${ink}">+2</text>`,
+      A: () => `<g fill="none" stroke="${ink}" stroke-width="5"><circle cx="40" cy="62" r="11"/><path d="M32 70 48 54"/><circle cx="61" cy="80" r="11"/><path d="M53 88 69 72"/></g>`,
+      E: () => `<g ${ln} stroke-width="4"><rect x="31" y="57" width="21" height="29" rx="3" transform="rotate(-14 41 71)"/><rect x="40" y="55" width="21" height="29" rx="3" fill="#fff"/><rect x="49" y="57" width="21" height="29" rx="3" fill="#fff" transform="rotate(14 59 71)"/></g>`,
+      W: () => quad(30, 51, 20), F: () => plus(4), X: () => plus(6), Y: () => plus(10),
+      K: () => `<clipPath id="ks"><path d="${sh}"/></clipPath><g clip-path="url(#ks)">${quad(28, 47, 25)}</g><path d="${sh}" ${ln} stroke-width="4"/><path d="M41 70l7 8 12-15" ${ln} stroke-width="5"/>`,
+      H: () => `<g ${ln} stroke-width="5"><path d="M30 78a21 21 0 0 1 34-23l4 5m1-11v12H57" stroke="#7dd3fc"/><path d="M70 64a21 21 0 0 1-34 23l-4-5m-1 11V81h12" stroke="#fcd34d"/></g>`,
+      G: () => `<rect x="32" y="65" width="36" height="27" rx="3" fill="#e5484d"/><rect x="29" y="56" width="42" height="11" rx="3" fill="#f2b01e"/><path d="M50 56v36" stroke="#fff" stroke-width="5"/><path d="M50 56q-15-1-12-10 6-6 12 10 6-16 12-10 3 9-12 10Z" fill="none" stroke="#fff" stroke-width="4"/>`,
+      B: () => `<circle cx="47" cy="76" r="19" fill="#e5484d"/><path d="M57 60q4-12 14-8" ${ln} stroke-width="4"/><path d="M73 44l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fcd34d"/><text x="47" y="83" font-size="19" text-anchor="middle" fill="#fff">2</text>`,
+      C: () => UHEX.concat(UHEX).map((h, i) => { const a = i * Math.PI / 4, b = a + Math.PI / 4; return `<path d="M50 71 ${50 + 23 * Math.cos(a)} ${71 + 23 * Math.sin(a)}A23 23 0 0 1 ${50 + 23 * Math.cos(b)} ${71 + 23 * Math.sin(b)}Z" fill="${h}"/>`; }).join('') + '<circle cx="50" cy="71" r="7" fill="#fff"/><path d="M44 42h12l-6 10Z" fill="#fff"/>',
+      M: () => `<g ${ln} stroke-width="5"><path d="M30 60h8l22 22h9m-7-7 8 7-8 7" stroke="#86efac"/><path d="M30 82h8l22-22h9m-7-7 8 7-8 7" stroke="#f9a8d4"/></g>`
+    }[v];
+    const big = icon ? icon() : `<text x="50" y="90" font-size="54" text-anchor="middle" fill="${ink}">${v}</text>`;
+    const cn = { R: '⇄', D: '+2', F: '+4', X: '+6', Y: '+10', W: '✦' }[v] || v, mini = icon && !['R', 'D', 'F', 'X', 'Y', 'W', 'S'].includes(v);
+    const cor = `${v === 'S' ? '<g stroke="#fff" stroke-width="2.800" fill="none"><circle cx="16" cy="18" r="6.500"/><path d="M11.500 22.500l9-9"/></g>' : mini ? `<g transform="translate(17 19) scale(.4) translate(-50 -71)">${(c < 4 ? big.replaceAll(ink, '#fff').replaceAll('fill="#fff"', 'fill="none"') : big)}</g>` : `<text x="8" y="25" font-size="${cn.length > 1 ? 17 : 21}" fill="#fff">${cn}</text>`}${c < 4 ? `<text x="9" y="39" font-size="11" fill="#fff" opacity=".85">${USYM[c]}</text>` : ''}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 142" aria-hidden="true"><rect x="5" y="5" width="90" height="132" rx="8" fill="${bg}"/><path d="M5 104 95 38V13a8 8 0 0 0-8-8H13a8 8 0 0 0-8 8Z" fill="#fff" opacity=".13"/><g font-family="Inter,system-ui,sans-serif" font-weight="800"><rect x="22" y="43" width="56" height="56" rx="13" fill="${c === 4 ? '#2a2338' : '#fff'}" transform="rotate(45 50 71)"/>${big}${cor}<g transform="rotate(180 50 71)">${cor}</g></g></svg>`;
   },
   card(id, o) {
@@ -2079,6 +2202,9 @@ const GAME = {
     dortben: { _: ['kusura bakma, elimde bu vardı', 'dörtlü servis!', 'saklıyordum bunu'], kibar: ['Özür dilerim, mecbur kaldım.'], iddiali: ['Buyur, sana özel.'] },
     pas: { _: ['bir pas daha, sıra bana gelmeyecek galiba', 'pas pas nereye kadar', 'güzel engelledin {o}'] },
     pasben: { _: ['sen biraz dinlen', 'kusura bakma, pas', 'sıra bende kalsın'] },
+    degis: { _: ['elime ne geldi böyle', 'kartlarımı ezberlemiştim halbuki', 'kim kimin elini aldı şaşırdım'], iddiali: ['Hangi el gelirse gelsin kazanırım.'], buyuk: ['Benim gözlük nerede, bu kartlar kimin?'] },
+    kalkan: { _: ['geri gönderdi ya {o}', 'kalkan çıkardı, helal', 'kendi silahıyla vuruldu'], genc: ['oha counter'] },
+    kalkanben: { _: ['buyur, senin olsun', 'iade ediyorum', 'kalkanı saklamıştım'], iddiali: ['Bana ceza işlemez.'] },
     yakala: { _: ['{o} TEK demeyi unuttu 😄', 'uyanık olacaksın {o}', 'iki kart da benden selam {o}'], buyuk: ['Aklın nerede {o}, evladım.'] },
     yakalaben: { _: ['tam diyecektim ya', 'dilim sürçtü', 'tamam tamam, iki kart'], iddiali: ['Bilerek yaptım.'] },
     kartim: { _: ['{kart} kart var bende.', 'Saydım, {kart}. Sende?'], iddiali: ['{kart} kart, az kaldı, korkun.'] },
@@ -2103,9 +2229,29 @@ function uTry(id) { // kart masaya bırakıldı (ya da klavyede Enter)
   if (why) { SFX.bad(); showToast(why); UD.end(); return; }
   if (UD.tips > 0) LS.set('flix_uno_tips', --UD.tips);
   if (V.g.hand.length === 1 && !V.g.said) { UD.sent(); return send('play', { c: id, col: 0 }); } // TEK denmedi: ceza
-  if (UCARDS[id].c === 4) { GAME.pick = id; if (UD.d) UD.d.wait = true; const o = $('uPick'); if (o) o.remove(); ($('u3ui') || $('play')).insertAdjacentHTML('beforeend', GAME.picker()); return; }
-  UD.sent(); send('play', { c: id });
+  GAME.pick = id; GAME.sel = {}; if (UD.d) UD.d.wait = true;
+  uAsk();
 }
+function uAsk() { // eksik seçim varsa sor, yoksa oyna
+  const id = GAME.pick, { c, v } = UCARDS[id], o = GAME.sel, old = $('uPick'); if (old) old.remove();
+  const rivals = V.p.map((_, i) => i).filter(i => i !== me);
+  if (c === 4 && o.col === undefined) GAME.ask = 'col';
+  else if (uNeedsT(v, V.opt) && o.t === undefined && V.g.hand.length > 1 && rivals.length > 1) GAME.ask = 'who';
+  else { GAME.pick = -1; UD.sent(); return send('play', { c: id, ...o }); }
+  ($('u3ui') || $('play')).insertAdjacentHTML('beforeend', GAME.picker());
+}
+// TEK! diyenin üstünde kocaman yazı, masa sarsılır
+function uShake(k = 1) { const e = $('play'); if (calm() || !e) return; e.animate(Array.from({ length: 13 }, (_, i) => { const a = (1 - i / 12) * 15 * k; return { transform: `translate(${(Math.random() - 0.5) * 2 * a}px,${(Math.random() - 0.5) * 2 * a}px) rotate(${(Math.random() - 0.5) * a * 0.13}deg)` }; }).concat({ transform: 'none' }), { duration: 620 }); }
+function uTek(pid) {
+  const a = document.querySelector(`[data-seat="${pid}"] .face`); if (!a) return;
+  const p = center(a.getBoundingClientRect()), e = document.createElement('div');
+  e.className = 'u-tekbig'; e.innerHTML = '<span>TEK!</span>'; document.body.append(e);
+  const w = e.offsetWidth, h = e.offsetHeight;
+  e.style.left = Math.max(4, Math.min(innerWidth - w - 4, p.x - w / 2)) + 'px'; e.style.top = Math.max(58, Math.min(innerHeight - h - 4, p.y - h / 2)) + 'px';
+  if (!calm()) e.animate([{ transform: 'scale(4) rotate(-14deg)', opacity: 0 }, { transform: 'scale(.86) rotate(-7deg)', opacity: 1, offset: 0.14 }, { transform: 'scale(1.1) rotate(-7deg)', offset: 0.22 }, { transform: 'scale(1) rotate(-6deg)', opacity: 1, offset: 0.78 }, { transform: 'scale(1.25) rotate(-4deg)', opacity: 0 }], { duration: 1900, fill: 'forwards' });
+  setTimeout(() => { SFX.boom(); uShake(1.2); }, 190); setTimeout(() => e.remove(), 1850);
+}
+SFX.boom = function () { this.tone(92, 0.35, 'sine', 0.22); this.tone(60, 0.5, 'triangle', 0.18, 0.03); this.noise(0.25, 300, 0.4); };
 function uDraw() {
   if (!GAME.myTurn(V, me) || V.g.drawn >= 0) { showToast(V.g.turn === me ? 'Bu tur zaten kart çektin.' : 'Sıra sende değil.'); return UD.end(); }
   UD.sent(); send('draw');
@@ -2201,12 +2347,13 @@ $('play').addEventListener('click', e => {
     if (c) return uTry(+c.dataset.uc);
     if (e.target.closest('[data-udeck]')) return uDraw();
   }
-  const p = $('uPick'), k = e.target.closest('[data-ucol]');
-  if (!p || (!k && e.target !== p) || GAME.pick < 0) return;
-  const id = GAME.pick, col = k ? +k.dataset.ucol : -1; GAME.pick = -1;
-  if (col < 0) { p.remove(); return UD.end(); }
+  const p = $('uPick'), k = e.target.closest('[data-hp]');
+  if (!p || p.classList.contains('done') || (!k && e.target !== p) || GAME.pick < 0) return;
+  const q = k ? +k.dataset.hp : -1;
+  if (q < 0) { GAME.pick = -1; p.remove(); return UD.end(); }
   SFX.good(); p.classList.add('done'); k.classList.add('sel');
-  setTimeout(() => { p.remove(); UD.sent(); send('play', { c: id, col }); }, (calm() ? 0 : 300) * SPEED);
+  GAME.sel[GAME.ask === 'who' ? 't' : 'col'] = q;
+  const id = GAME.pick; setTimeout(() => { if (GAME.pick === id && V && V.started) uAsk(); }, (calm() ? 0 : 300) * SPEED);
 });
 
 // ==================== MASA RENGİ ====================
@@ -2371,7 +2518,7 @@ const U3 = {
   },
   mount() {
     $('play').innerHTML = '<div id="u3box"></div><div id="u3ui"></div>';
-    $('u3box').append(this.r.domElement);
+    $('u3box').append(this.r.domElement); this.w = this.h = 0;
     this.size();
     if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
   },
@@ -2422,11 +2569,12 @@ const U3 = {
     order.forEach((i, k) => { const m = Math.min(g.counts[i], 14); for (let j = 0; j < m; j++) this.put(`o${i}-${j}`, undefined, this.sc, this.oppPose(ang[k], j, m), deck, GAME.lagO(i, j)).opp = [ang[k], j, m]; });
     this.azAt = this.az;
     // elim
+    const from = this.seats.find(x => x.i === GAME.src), srcPose = from ? this.oppPose(from.a, 0, 1) : null;
     const list = UD.list(g.hand), d = UD.d; this.handIds = list;
     if (this.hov >= list.length) this.hov = -1;
     if (d && d.on) { this.hov = -1; const e = d.kind === 'card' ? this.ents.get('c' + d.id) : this.held(); if (e) e.seen = this.gen; }
     this.ents.forEach(e => { if (e.die) e.seen = this.gen; });
-    list.forEach((c, j) => { if (c === 'gap') return; const e = this.put('c' + c, c, this.hand, this.handPose(j, list.length), this.dropFrom || deck, GAME.lag(c)), w = g.why[g.hand.indexOf(c)]; e.j = j; e.m.material.color.set(my && w ? 0x74747e : my ? 0xffffff : 0xb4b4bd); });
+    list.forEach((c, j) => { if (c === 'gap') return; const e = this.put('c' + c, c, this.hand, this.handPose(j, list.length), this.dropFrom || srcPose || deck, GAME.lag(c)), w = g.why[g.hand.indexOf(c)]; e.j = j; e.m.material.color.set(my && w ? 0x74747e : my ? 0xffffff : 0xb4b4bd); });
     this.dropFrom = null;
     this.ents.forEach((e, k) => { if (e.seen !== this.gen) { e.m.parent && e.m.parent.remove(e.m); if (e.m.material !== this.blank) e.m.material.dispose(); this.ents.delete(k); } });
     [this.ringMat, this.glow.material, this.trimMat].forEach(m => m.color.copy(this.col(hex))); this.dir = g.dir;
@@ -2506,12 +2654,14 @@ const U3 = {
   bind() {
     const c = this.r.domElement, pts = new Map(); let moved = 0, pinch = 0;
     c.style.touchAction = 'none';
-    c.addEventListener('pointerdown', e => { 
+    c.addEventListener('pointerdown', e => {
+      if (M3.on) return; 
       const p = pts.size ? null : this.pick(e), r = c.getBoundingClientRect();
       if (p && p.card) { const q = new this.T.Vector3().setFromMatrixPosition(p.card.m.matrixWorld).project(this.cam); if (UD.start('card', p.card.id, e, { x: r.left + (q.x + 1) / 2 * r.width, y: r.top + (1 - q.y) / 2 * r.height })) return; }
       if (p && p.deck && this.my && V.g.drawn < 0) { const q = this.proj(-0.64, this.deckTop, 0); if (UD.start('deck', -1, e, { x: r.left + q[0], y: r.top + q[1] })) return; }
       pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; try { c.setPointerCapture(e.pointerId); } catch (er) {} });
     c.addEventListener('pointermove', e => {
+      if (M3.on) return;
       if (UD.d) { c.style.cursor = 'grabbing'; return; }
       const o = pts.get(e.pointerId);
       if (!o) { if (e.pointerType === 'mouse') { const p = this.pick(e); this.hover(p && p.card ? p.card.j : -1); c.style.cursor = p && (p.card || (this.my && V.g.drawn < 0)) ? 'grab' : 'default'; } return; }
@@ -2521,11 +2671,92 @@ const U3 = {
     });
     const up = e => pts.delete(e.pointerId);
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('pointerleave', () => this.hover(-1));
-    c.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(0.62, Math.min(1.35, this.zoom * (1 + Math.sign(e.deltaY) * 0.06))); }, { passive: false });
+    c.addEventListener('pointerleave', () => { if (!M3.on) this.hover(-1); });
+    c.addEventListener('wheel', e => { if (M3.on) return; e.preventDefault(); this.zoom = Math.max(0.62, Math.min(1.35, this.zoom * (1 + Math.sign(e.deltaY) * 0.06))); }, { passive: false });
   },
   view(k) { this.az = 0; this.zoom = 1; this.pol = k === 'top' ? 1.48 : 0.93; }
 };
+// ==================== 3D ANA MENÜ ====================
+// Boşlukta süzülen kartlar: tutulur, fırlatılır, birbirine çarpar, tıklanınca döner; sonra yavaşça yerine döner.
+const M3 = {
+  on: false, cards: [], drag: null, mx: 0, my: 0,
+  async show(want) {
+    this.want = want;
+    if (!want) { this.stop(); return; }
+    if (this.on || this.loading) return;
+    this.loading = true;
+    try { await U3.load(); U3.init(); } catch (e) { this.loading = false; return; } // 3D açılmazsa menü sade hâliyle çalışır
+    this.loading = false;
+    if (!this.want) return;
+    this.on = true; $('menu3').hidden = false; $('menu3').append(U3.r.domElement); document.body.classList.add('m3on');
+    if (!this.sc) this.make();
+    this.size(); this.last = 0; if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
+  },
+  stop() { if (!this.on) return; this.on = false; this.drag = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; $('menu3').hidden = true; document.body.classList.remove('m3on'); U3.w = U3.h = 0; },
+  make() {
+    const T = U3.T, sc = this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(45, 1, 0.1, 60); this.cam.position.z = 11;
+    sc.add(new T.HemisphereLight(0xffffff, 0x8877aa, 0.85)); const l = new T.DirectionalLight(0xffffff, 0.45); l.position.set(3, 5, 8); sc.add(l);
+    const names = ['0:7', '1:2', '4:F', '3:R', '2:S', '1:A', '4:K', '0:D', '4:B', '2:9', '3:E', '4:W', '1:5', '4:C', '2:4', '4:G'];
+    this.cards = names.map((s, i) => {
+      const [c, v] = s.split(':'), m = U3.makeCard(UCARDS.findIndex(x => x.c === +c && x.v === v)); m.scale.setScalar(1.75); m.castShadow = false; sc.add(m);
+      const a = Math.random() * 6; m.position.set(Math.cos(a) * 14, Math.sin(a) * 9, -4);
+      return { m, v: new T.Vector3(), w: new T.Vector3(), base: new T.Euler(), home: new T.Vector3(), ph: Math.random() * 6, flip: 0 };
+    });
+    const el = $('menu3'), ndc = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
+    this.ray = new T.Raycaster(); this.q = new T.Quaternion(); this.q2 = new T.Quaternion(); this.e = new T.Euler();
+    const hit = e => { const [x, y] = ndc(e); this.ray.setFromCamera(new T.Vector2(x, y), this.cam); const h = this.ray.intersectObjects(this.cards.map(c => c.m), true)[0]; return h && this.cards.find(c => c.m === h.object || c.m === h.object.parent); };
+    const at = e => { const [x, y] = ndc(e), H = 2 * (11 - 2.4) * Math.tan(Math.PI / 8); return new T.Vector3(x * H * this.cam.aspect / 2, y * H / 2, 2.4); };
+    el.addEventListener('pointerdown', e => { const c = hit(e); if (!c) return; this.drag = { c, id: e.pointerId, p: at(e), v: new T.Vector3(), t: performance.now(), mv: 0 }; try { el.setPointerCapture(e.pointerId); } catch (er) {} SFX.init && SFX.deal(); el.style.cursor = 'grabbing'; });
+    el.addEventListener('pointermove', e => {
+      const [x, y] = ndc(e); this.mx = x; this.my = y; const d = this.drag;
+      if (!d) { if (e.pointerType === 'mouse') el.style.cursor = hit(e) ? 'grab' : 'default'; return; }
+      if (d.id !== e.pointerId) return;
+      const p = at(e), n = performance.now(), dt = Math.max(8, n - d.t) / 1000; d.v.lerp(p.clone().sub(d.p).divideScalar(dt), 0.5); d.mv += p.distanceTo(d.p); d.p = p; d.t = n;
+    });
+    const up = e => { const d = this.drag; if (!d || d.id !== e.pointerId) return; this.drag = null; el.style.cursor = ''; if (d.mv < 0.12) { d.c.flip += Math.PI; SFX.card(); return; } if (performance.now() - d.t < 120) { d.c.v.copy(d.v).clampLength(0, 26); d.c.w.set(-d.v.y * 0.35, d.v.x * 0.35, (Math.random() - 0.5) * 6); d.c.free = 1.6; } SFX.sweep(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  },
+  size() {
+    const w = innerWidth, h = innerHeight; if (w === this.w && h === this.h && U3.r.domElement.width === Math.floor(w * U3.r.getPixelRatio())) return;
+    this.w = w; this.h = h; U3.r.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    // yerler: ortadaki panelin çevresi
+    const H = 2 * 11 * Math.tan(Math.PI / 8), W = H * w / h, tall = w < 700, n = this.cards.length;
+    this.cards.forEach((c, i) => {
+      c.m.visible = !tall || i < 10;
+      const k = tall ? 10 : n, a = i / k * Math.PI * 2 + 0.3, r = i % 2 ? 1 : 0.78;
+      c.home.set(Math.cos(a) * (tall ? W * 0.42 : W * 0.4) * r, Math.sin(a) * H * 0.4 * (tall ? 1.02 : r), (i % 3) * 0.9 - 1.6);
+      if (!tall && Math.abs(c.home.x) < 3.3) c.home.x += c.home.x < 0 ? -2.4 : 2.4;
+      c.m.scale.setScalar(tall ? 1.15 : 1.75); c.base.set((i * 37 % 10 - 5) * 0.05, (i * 53 % 10 - 5) * 0.07, (i * 71 % 10 - 5) * 0.08);
+    });
+  },
+  frame(t) {
+    this.raf = null; if (!this.on) return;
+    this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
+    const dt = Math.min(0.04, (t - (this.last || t)) / 1000), T = U3.T, now = t / 1000, still = calm(); this.last = t; this.size();
+    if (t - (this.chk || 0) > 900) { this.chk = t; if (U3.themeKey !== U3.key()) { U3.table(); this.cards.forEach(c => { c.m.children[0].material = U3.backMat; }); } }
+    this.cam.position.x += (this.mx * 0.7 - this.cam.position.x) * 0.05; this.cam.position.y += (this.my * 0.45 - this.cam.position.y) * 0.05; this.cam.lookAt(0, 0, 0);
+    const vis = this.cards.filter(c => c.m.visible), d = this.drag;
+    vis.forEach((c, i) => {
+      const p = c.m.position;
+      if (d && d.c === c) { c.v.copy(d.p).sub(p).multiplyScalar(14); c.w.set(-c.v.y * 0.25, c.v.x * 0.25, 0); }
+      else {
+        c.free = Math.max(0, (c.free || 0) - dt); const pull = c.free > 0 ? 0.6 : 5;
+        c.v.x += (c.home.x + (still ? 0 : Math.sin(now * 0.6 + c.ph) * 0.18) - p.x) * pull * dt; c.v.y += (c.home.y + (still ? 0 : Math.cos(now * 0.75 + c.ph) * 0.22) - p.y) * pull * dt; c.v.z += (c.home.z - p.z) * pull * dt;
+        c.v.multiplyScalar(Math.pow(c.free > 0 ? 0.55 : 0.12, dt));
+      }
+      for (let j = i + 1; j < vis.length; j++) { const o = vis[j], dx = p.x - o.m.position.x, dy = p.y - o.m.position.y, dz = (p.z - o.m.position.z) * 0.5, q = Math.hypot(dx, dy, dz) || 0.01, R = c.m.scale.x * 1.02; if (q < R) { const f = (R - q) * 16 * dt / q; c.v.x += dx * f; c.v.y += dy * f; o.v.x -= dx * f; o.v.y -= dy * f; o.w.z += dx * f * 0.6; o.w.x += dy * f * 0.4; } }
+      p.addScaledVector(c.v, dt);
+      const s = c.w.length(); if (s > 0.01) { this.q.setFromAxisAngle(c.w.clone().divideScalar(s), s * dt); c.m.quaternion.premultiply(this.q); c.w.multiplyScalar(Math.pow(0.25, dt)); }
+      this.e.set(c.base.x + (still ? 0 : Math.sin(now * 0.5 + c.ph) * 0.12), c.base.y + c.flip + (still ? 0 : Math.sin(now * 0.4 + c.ph * 2) * 0.22), c.base.z); this.q2.setFromEuler(this.e); c.m.quaternion.slerp(this.q2, Math.min(1, dt * (c.free > 0 ? 0.5 : 4)));
+    });
+    U3.r.render(this.sc, this.cam);
+  }
+};
+document.body.insertAdjacentHTML('afterbegin', '<div id="menu3" hidden aria-hidden="true"></div>');
+document.querySelector('.lobby-title').innerHTML = '<span class="ltile" style="--h:#e5484d;--r:-9deg">T</span><span class="ltile" style="--h:#f2b01e;--r:3deg">E</span><span class="ltile" style="--h:#3b82f6;--r:-4deg">K</span>';
+document.querySelector('.lobby-title').setAttribute('aria-label', 'Flix Tek');
+document.querySelector('.lobby-sub').textContent = 'Oda kur, kartlarını seç, oyna.';
+$('lobbyView').insertAdjacentHTML('beforeend', '<p class="m3hint">Kartları tut, fırlat, çevir</p>');
 $('stage').insertAdjacentHTML('beforeend', '<div class="u3tools"><button type="button" class="btn btn-sm" id="u3btn">🧊 3D\'ye geç</button><button type="button" class="btn btn-sm" id="uTblBtn" aria-expanded="false">🎨<span> Masa</span></button><span id="u3cam" hidden><button type="button" class="btn btn-sm" data-cam="seat">Koltuk</button><button type="button" class="btn btn-sm" data-cam="top">Üstten</button></span><div id="uTbl" hidden><p>Çuha</p><div>' + FELTS.map(f => `<button type="button" data-felt="${f[0]}" title="${f[1]}" aria-label="${f[1]}"></button>`).join('') + '</div><p>Kenar</p><div>' + RIMS.map(f => `<button type="button" data-rim="${f[0]}" title="${f[1]}" aria-label="${f[1]}" style="background:${f[0]}"></button>`).join('') + '</div></div></div>');
 $('u3btn').onclick = () => { SFX.tap(); U3.toggle(!U3.on); };
 $('u3cam').onclick = e => { const b = e.target.closest('[data-cam]'); if (b) { SFX.tap(); U3.view(b.dataset.cam); } };
@@ -2622,7 +2853,7 @@ function freshState(players) {
 }
 function say(t, tone = '') { S.log.unshift({ t, tone }); if (S.log.length > 60) S.log.length = 60; }
 function fx(type, d) { S.ev.push({ type, ...d }); }
-const turnSec = () => (GAME.timer ? GAME.timer(S) : mode === 'online' ? S.opt.sec || 0 : 0);
+const turnSec = () => (GAME.timer ? GAME.timer(S) : mode === 'online' && (!GAME.roomOnly || S.p.filter(p => !p.bot && !p.away).length > 1) ? S.opt.sec || 0 : 0);
 function commit() {
   if (!host || !S) return;
   S.step++;
@@ -2706,7 +2937,7 @@ function startGame() {
 function reset() {
   clearLaters();
   S = V = null;
-  chatLog = []; unread = 0;
+  chatLog = []; unread = 0; chatTo = null; chatToKey = '';
   conns.forEach(c => { try { c.close(); } catch (e) {} });
   conns = [];
   const old = peer; peer = null; conn = null;
@@ -2737,21 +2968,38 @@ function needPeer() {
   return false;
 }
 const PEER_ERR = { 'peer-unavailable': 'Böyle bir oda yok ya da kapanmış.', network: 'Sunucuya ulaşılamadı. İnternetini kontrol et.', 'browser-incompatible': 'Tarayıcın çevrimiçi oyunu desteklemiyor.', 'unavailable-id': 'Kod dolu çıktı, tekrar dene.' };
+let netNote = '';
 function createRoom() {
-  if (!needPeer()) return;
+  if (!GAME.roomOnly && !needPeer()) return;
   const name = myName();
-  reset(); mode = 'online'; host = true; me = 0;
-  code = Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
-  lobbyMsg('Oda kuruluyor...', true);
-  const p = peer = new Peer(PEER_PREFIX + code, peerOpts());
+  reset(); mode = 'online'; host = true; me = 0; netNote = '';
+  if (GAME.roomOnly) { // oda hemen açılır, bağlantı arkadan kurulur; internet yoksa botlarla oynanır
+    code = ''; S = freshState([newPlayer(name, myAv)]);
+    if (!window.Peer) netNote = 'Çevrimiçi bağlantı yok, botlarla oynayabilirsin.';
+    commit();
+    if (!window.Peer) return;
+  } else lobbyMsg('Oda kuruluyor...', true);
+  openPeer(name, 0);
+}
+function openPeer(name, tries) {
+  const want = Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
+  if (!GAME.roomOnly) code = want;
+  const p = peer = new Peer(PEER_PREFIX + want, peerOpts());
   p.on('error', e => {
     if (p !== peer) return;
+    if (GAME.roomOnly) {
+      if (code) return;
+      if (e.type === 'unavailable-id' && tries < 3) { peer = null; try { p.destroy(); } catch (er) {} return openPeer(name, tries + 1); }
+      netNote = 'Çevrimiçi bağlantı kurulamadı, botlarla oynayabilirsin.'; if (S && !S.started) commit(); return;
+    }
     if (!S) { lobbyMsg(PEER_ERR[e.type] || 'Oda kurulamadı (' + e.type + '). Tekrar dene.'); reset(); }
   });
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
   p.on('open', () => {
-    if (p !== peer || S) return;
+    if (p !== peer || (S && code)) return;
     lobbyMsg('');
+    if (GAME.roomOnly) { code = want; netNote = ''; if (S && !S.started) commit(); return; }
+    if (S) return;
     S = freshState([newPlayer(name, myAv)]);
     commit();
   });
@@ -2770,7 +3018,7 @@ function hostHears(c, d) {
     c.rate = c.rate.filter(t => now - t < 5000);
     if (c.rate.length >= 7) return;
     c.rate.push(now);
-    return userChat(c.pid, String(d.chat).trim().slice(0, 160));
+    return userChat(c.pid, String(d.chat).trim().slice(0, 160), Number.isInteger(d.to) ? d.to : undefined);
   }
   if (d.x !== undefined) { if (GAME.onStream) GAME.onStream(S, c.pid, d.x); return; }
   if (typeof d.a === 'string') doAct(c.pid, d.a, d.d);
@@ -2785,7 +3033,8 @@ function seatGuest(c, d) {
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
-    const np = { ...newPlayer(n, d.av), cid: id };
+    const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
+    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id };
     if (!S.started || GAME.lateJoin) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
@@ -2798,7 +3047,7 @@ function seatGuest(c, d) {
   }
   c.pid = pid;
   conns = conns.filter(x => x.pid !== undefined && x !== c); conns.push(c);
-  post(c, { hist: chatLog.slice(-40), code });
+  post(c, { hist: chatLog.filter(m => m.to === undefined).slice(-40), code });
   if (GAME.syncStream) { const x = GAME.syncStream(S, pid); if (x) post(c, { x }); }
   sysChat(`${S.p[pid].n} ${back ? 'geri döndü' : 'katıldı'}`, 'good');
   if (S.started) say(`${S.p[pid].n} masaya oturdu.`, 'good');
@@ -2878,6 +3127,7 @@ function showLobby() {
   $('navBack').textContent = '← Oyunlar'; $('chatBtn').hidden = true; $('side').classList.remove('open');
   document.querySelectorAll('.bubble,.floaty,.fly-clone').forEach(e => e.remove());
   closeModal('overModal'); shownOver = null;
+  if (GAME.screen) GAME.screen('menu');
 }
 function receive(v, pid) {
   const prev = V && V.gid === v.gid ? V : null;
@@ -2889,7 +3139,8 @@ function receive(v, pid) {
     drawChat();
   }
   $('room').hidden = V.started; $('play').hidden = !V.started;
-  if (!V.started) drawRoom();
+  if (GAME.screen) GAME.screen(V.started ? 'play' : 'room');
+  if (!V.started) { closeModal('overModal'); $('play').innerHTML = ''; if (GAME.roomOnly) drawRoom2(); else drawRoom(); }
   else {
     if (!prev || !prev.started) { $('play').innerHTML = ''; shownOver = null; closeModal('overModal'); if (GAME.build) GAME.build(); }
     try { GAME.render(V, prev && prev.started ? prev : null); } catch (e) { console.error(e); }
@@ -2899,6 +3150,7 @@ function receive(v, pid) {
   }
   $('sideTop').innerHTML = V.started && GAME.sideTopHTML ? GAME.sideTopHTML(V) : '';
   $('logPane').innerHTML = V.log.map(l => `<div class="log-line ${l.tone}">${esc(l.t)}</div>`).join('') || '<div class="chat-empty">Henüz bir şey olmadı.</div>';
+  drawChatTo();
   paintTimers();
   if (V.over && shownOver !== V.gid) { shownOver = V.gid; const g = V.gid; setTimeout(() => { if (V && V.gid === g && V.over) showOver(); }, 900 * SPEED); }
 }
@@ -2917,12 +3169,32 @@ function drawRoom() {
     ${host ? `<button type="button" class="btn" data-room="bot" ${V.p.length >= GAME.max ? 'disabled' : ''}>+ Bot Ekle</button><button type="button" class="btn btn-primary ${ok ? 'btn-aura' : ''}" data-room="start" ${ok ? '' : 'disabled'}>${ok ? 'Oyunu Başlat' : `En az ${GAME.min} oyuncu gerekli`}</button>`
       : '<p class="opt-sum">Oda sahibinin başlatması bekleniyor...</p>'}`;
 }
+// Oda içinde ayarlanan oyunlar: botlar, süre ve oyunun kendi sekmeleri burada
+let roomTab = 'room';
+function drawRoom2() {
+  const tabs = [['room', 'Oda'], ...(GAME.roomTabs || []).map(t => [t.k, t.label])], cur = (GAME.roomTabs || []).find(t => t.k === roomTab), el = $('room');
+  const body = el.querySelector('.room-body'), top = body ? body.scrollTop : 0, bots = V.p.filter(p => p.bot).length, full = V.p.length >= GAME.max, ok = V.p.length >= GAME.min;
+  el.classList.toggle('wide', !!(cur && cur.wide));
+  const main = () => `<div class="room-code">${V.code ? `<span><small>Oda kodu</small><b>${esc(V.code)}</b></span><button type="button" class="btn btn-sm" data-room="copy">Linki Kopyala</button>` : `<span><small>${esc(host && netNote ? netNote : 'Oda kodu hazırlanıyor...')}</small></span>`}</div>
+    <div class="room-list">${V.p.map((p, i) => `<div class="room-seat" data-seat="${i}"><span class="av">${p.av}</span><span class="nm">${esc(p.n)}${i === me ? ' <small style="color:var(--accent2)">(sen)</small>' : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</span>${host && i ? `<button type="button" class="btn btn-sm" data-room="kick" data-i="${i}" aria-label="${esc(p.n)} çıkar">✕</button>` : ''}</div>`).join('')}</div>
+    ${host ? `<div class="stepper"><span>Botlar</span><button type="button" data-room="bot-" ${bots ? '' : 'disabled'} aria-label="Bot çıkar">−</button><b>${bots}</b><button type="button" data-room="bot" ${full ? 'disabled' : ''} aria-label="Bot ekle">+</button><small>${full ? 'Oda dolu' : `${GAME.max - V.p.length} boş yer`}</small></div>` : ''}
+    ${host ? ALL_OPTS().map(o => pills(o.k, o.label, o.vals, V.opt[o.k])).join('') : `<p class="opt-sum">${esc(optSummary(V.opt))}</p>`}`;
+  el.innerHTML = `${tabs.length > 1 ? `<div class="feed-tabs">${tabs.map(([k, l]) => `<button type="button" class="feed-tab ${k === (cur ? cur.k : 'room') ? 'active' : ''}" data-room="tab" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
+    <div class="room-body">${cur ? cur.html(V, host) : main()}</div>
+    ${host ? `<button type="button" class="btn btn-primary ${ok ? 'btn-aura' : ''}" data-room="start" ${ok ? '' : 'disabled'}>${ok ? 'Oyunu Başlat' : 'Başlamak için bot ekle ya da arkadaşını çağır'}</button>` : '<p class="opt-sum">Oda sahibinin başlatması bekleniyor...</p>'}`;
+  el.querySelector('.room-body').scrollTop = top;
+}
 $('room').onclick = e => {
+  const o = e.target.closest('[data-opt]');
+  if (o && host && S && !S.started) { S.opt[o.dataset.opt] = lobbyOpts[o.dataset.opt] = JSON.parse(o.dataset.v); LS.set('flix_opts_' + GAME.id, lobbyOpts); SFX.tap(); return commit(); }
   const b = e.target.closest('[data-room]');
   if (!b) return;
   const a = b.dataset.room;
   if (a === 'copy') return copyLink();
+  if (a === 'tab') { roomTab = b.dataset.t; return drawRoom2(); }
   if (!host || !S || S.started) return;
+  if (GAME.roomAct && GAME.roomAct(a, b)) { LS.set('flix_opts_' + GAME.id, lobbyOpts); return commit(); }
+  if (a === 'bot-') { for (let i = S.p.length - 1; i > 0; i--) if (S.p[i].bot) { S.p.splice(i, 1); conns.forEach(x => { if (x.pid > i) x.pid--; }); break; } return commit(); }
   if (a === 'bot' && S.p.length < GAME.max) { S.p.push(makeBot()); commit(); }
   if (a === 'kick') {
     const i = +b.dataset.i, c = conns.find(x => x.pid === i);
@@ -2948,17 +3220,17 @@ function showOver() {
   const won = mode !== 'local' && (o.win || []).includes(me);
   $('overBox').innerHTML = `<div style="font-size:2.4rem;text-align:center;">${won || mode === 'local' ? '👑' : '🏁'}</div><h2>${esc(o.title)}</h2>${o.sub ? `<p class="rules" style="text-align:center;">${esc(o.sub)}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:5px;">${(o.rows || []).map((r, i) => `<div class="rank-row ${r.pid === me && mode !== 'local' ? 'on' : ''}"><b>${i + 1}.</b><span class="nm">${esc(r.n)}</span><b>${esc(r.t)}</b></div>`).join('')}</div>
-    <div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}<button type="button" class="btn" data-over="leave">Menüye Dön</button></div>`;
+    <div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
   openModal('overModal');
   if (won || mode === 'local') { SFX.win(); confetti(); } else SFX.good();
 }
 $('overBox').onclick = e => {
   const b = e.target.closest('[data-over]');
   if (!b) return;
-  if (b.dataset.over === 'again' && host) {
+  if (['again', 'room'].includes(b.dataset.over) && host) {
     if (mode === 'online') { // ayrılanlar yer tutmasın
       for (let i = S.p.length - 1; i > 0; i--) if (S.p[i].away) { S.p.splice(i, 1); conns.forEach(x => { if (x.pid > i) x.pid--; }); }
-      if (S.p.length < GAME.min) { S.started = false; S.over = null; closeModal('overModal'); return commit(); }
+      if (S.p.length < GAME.min || b.dataset.over === 'room') { clearLaters(); S.started = false; S.over = null; closeModal('overModal'); return commit(); }
     }
     startGame();
   }
@@ -3058,9 +3330,16 @@ function confetti() {
 
 // ---------- sohbet ----------
 function pushChat(m) { chatLog.push(m); if (chatLog.length > 80) chatLog.shift(); }
-function postChat(pid, text) { // yalnız kuran kişide
+function postChat(pid, text, to) { // yalnız kuran kişide; to verilirse özel mesajdır, sadece iki tarafa gider
   if (!S || !S.p[pid] || !text) return;
   const m = { pid, n: S.p[pid].n, t: text, at: Date.now() };
+  if (to !== undefined) {
+    if (!S.p[to] || to === pid) return;
+    m.to = to; m.toN = S.p[to].n;
+    conns.filter(c => c.pid === pid || c.pid === to).forEach(c => post(c, { chat: m }));
+    if (pid === 0 || to === 0) receiveChat(m);
+    return;
+  }
   toAll({ chat: m }); receiveChat(m);
 }
 function sysChat(t, tone = '', only) {
@@ -3068,11 +3347,11 @@ function sysChat(t, tone = '', only) {
   if (only !== undefined) { const c = conns.find(x => x.pid === only); if (c) post(c, { chat: m }); else if (only === 0) receiveChat(m); return; }
   toAll({ chat: m }); receiveChat(m);
 }
-function userChat(pid, text) {
+function userChat(pid, text, to) {
   if (!text) return;
   if (GAME.onChat && S.started && !S.over && GAME.onChat(S, pid, text)) return;
-  postChat(pid, text);
-  botsHear(pid, text);
+  postChat(pid, text, to);
+  botsHear(pid, text, to);
 }
 function receiveChat(m) {
   pushChat(m);
@@ -3081,7 +3360,7 @@ function receiveChat(m) {
   if (m.pid !== me || mode === 'local') SFX.chat();
   const hidden = innerWidth <= 900 || GAME.drawer ? !$('side').classList.contains('open') || feed !== 'chat' : feed !== 'chat';
   if (hidden && m.pid !== me && !(GAME.chatAlways && innerWidth <= 900)) { unread++; paintUnread(); }
-  bubble(m.pid, m.t);
+  bubble(m.pid, m.t, m.to !== undefined);
 }
 function paintUnread() { ['unread1', 'unread2'].forEach(id => { $(id).hidden = !unread; $(id).textContent = unread > 9 ? '9+' : unread; }); }
 const PCOL = ['#c4b5fd', '#7dd3fc', '#fcd34d', '#f9a8d4', '#86efac', '#fdba74', '#5eead4', '#fca5a5', '#a5b4fc', '#d9f99d'];
@@ -3089,22 +3368,37 @@ function drawChat(pop) {
   const l = $('chatList');
   if (!chatLog.length) { l.innerHTML = '<div class="chat-empty">Masadakilerle buradan konuşabilirsin 👋</div>'; return; }
   l.innerHTML = chatLog.map((m, i) => m.sys ? `<div class="chat-sys ${m.tone}">${esc(m.t)}</div>`
-    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${esc(m.n)}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
+    : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${esc(m.n)}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
   l.scrollTop = l.scrollHeight;
 }
 function sendChat(text) {
   text = String(text || '').trim().slice(0, 160);
   if (!text || !V) return;
-  if (host) userChat(mode === 'local' && S.started ? GAME.localPid(S) : 0, text); else if (conn) post(conn, { chat: text });
+  const to = mode !== 'local' && chatTo !== null && V.p[chatTo] && chatTo !== me ? chatTo : undefined;
+  if (host) userChat(mode === 'local' && S.started ? GAME.localPid(S) : 0, text, to); else if (conn) post(conn, { chat: text, to });
 }
-function bubble(pid, text) {
+// Kime yazılacağı: herkes ya da tek kişi
+let chatTo = null, chatToKey = '';
+function drawChatTo() {
+  const sel = $('chatTo'); if (!V) return;
+  const list = mode === 'local' ? [] : V.p.map((p, i) => i).filter(i => i !== me), key = me + '|' + list.map(i => i + V.p[i].n).join('|');
+  if (key === chatToKey) return;
+  const keep = chatTo !== null ? chatToName : null; chatToKey = key;
+  chatTo = null; list.forEach(i => { if (keep !== null && V.p[i].n === keep) chatTo = i; });
+  sel.innerHTML = '<option value="">Herkese</option>' + list.map(i => `<option value="${i}" ${i === chatTo ? 'selected' : ''}>🔒 ${esc(V.p[i].n)}</option>`).join('');
+  sel.parentElement.hidden = !list.length; paintChatTo();
+}
+let chatToName = '';
+function paintChatTo() { const on = chatTo !== null; $('chatTo').classList.toggle('on', on); if (!GAME.chatAlways) $('chatInput').placeholder = on ? `${chatToName} için özel mesaj...` : 'Mesaj yaz...'; }
+$('chatTo').onchange = () => { const v = $('chatTo').value; chatTo = v === '' ? null : +v; chatToName = chatTo === null ? '' : V.p[chatTo].n; paintChatTo(); $('chatInput').focus(); };
+function bubble(pid, text, priv) {
   if (GAME.noBubbles && V && V.started) return;
   const a = document.querySelector(`#stage [data-seat="${pid}"]`);
   if (!a || document.hidden) return;
   document.querySelectorAll(`.bubble[data-b="${pid}"]`).forEach(e => e.remove());
   const r = a.getBoundingClientRect(), b = document.createElement('div');
   b.className = 'bubble' + (/^\p{Extended_Pictographic}{1,2}$/u.test(text) ? ' big' : ''); b.dataset.b = pid;
-  b.textContent = text.length > 110 ? text.slice(0, 108) + '…' : text;
+  b.textContent = (priv ? '🔒 ' : '') + (text.length > 110 ? text.slice(0, 108) + '…' : text);
   document.body.append(b);
   const w = b.offsetWidth, h = b.offsetHeight, below = r.top < innerHeight * 0.45;
   b.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
@@ -3119,6 +3413,7 @@ const ALL_OPTS = () => [
   ...(mode === 'online' && !GAME.timer ? [{ k: 'sec', label: 'Hamle süresi', vals: [[15, '15 sn'], [30, '30 sn'], [60, '60 sn'], [0, 'Sınırsız']], def: 30 }] : [])
 ];
 let lobbyOpts = { sec: 30, bots: GAME.defBots ?? GAME.bots[GAME.bots.length - 1], ...Object.fromEntries((GAME.options || []).map(o => [o.k, o.def])), ...LS.get('flix_opts_' + GAME.id, {}) };
+if (GAME.fixOpts) GAME.fixOpts(lobbyOpts);
 (GAME.options || []).forEach(o => { if (!o.vals.some(v => v[0] === lobbyOpts[o.k])) lobbyOpts[o.k] = o.def; });
 if (!GAME.bots.includes(lobbyOpts.bots)) lobbyOpts.bots = GAME.defBots ?? GAME.bots[0];
 let localN = GAME.local ? GAME.local[0] : 2;
@@ -3127,6 +3422,7 @@ function pills(k, label, vals, cur) {
   return `<div><span class="field-label">${label}</span><div class="opt-row ${vals.length > 4 ? 'wrap' : ''}">${vals.map(([v, t]) => `<button type="button" class="timer-pill ${v === cur ? 'active' : ''}" data-opt="${k}" data-v='${esc(JSON.stringify(v))}' aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
 }
 function drawLobby() {
+  if (GAME.roomOnly) { mode = 'online'; $('modeSeg').hidden = true; $('optBox').hidden = true; ['bot', 'local'].forEach(m => $('panel-' + m).classList.remove('active')); $('panel-online').classList.add('active'); $('createBtn').textContent = 'Oda Kur'; return; }
   const tabs = [['bot', GAME.botTab || 'Botlara Karşı'], ['online', 'Çevrimiçi'], ...(GAME.local ? [['local', 'Aynı Cihazda']] : [])];
   if (!tabs.some(t => t[0] === mode)) mode = 'bot';
   $('modeSeg').className = 'seg-control' + (tabs.length === 3 ? ' n3' : '');
@@ -3178,7 +3474,7 @@ $('navBack').onclick = e => {
 const setFeed = f => { feed = f; $('tabChat').classList.toggle('active', f === 'chat'); $('tabLog').classList.toggle('active', f === 'log'); $('chatPane').hidden = f !== 'chat'; $('logPane').hidden = f !== 'log'; if (f === 'chat') { unread = 0; paintUnread(); drawChat(); } };
 $('tabChat').onclick = () => setFeed('chat');
 $('tabLog').onclick = () => setFeed('log');
-$('chatBtn').onclick = () => { if ($('side').classList.toggle('open')) setFeed('chat'); };
+$('chatBtn').onclick = () => { if ($('side').classList.toggle('open')) setFeed('chat'); if (GAME.drawer) window.dispatchEvent(new Event('resize')); };
 $('stage').addEventListener('pointerdown', () => { if (innerWidth <= 900) $('side').classList.remove('open'); });
 if (GAME.drawer) document.body.classList.add('drawer');
 $('chatQuick').innerHTML = (GAME.emojis || ['👋', '👏', '😂', '😱', '😡', '🔥']).map(x => `<button type="button" class="q-emoji" data-qe="${x}">${x}</button>`).join('');
@@ -3197,8 +3493,9 @@ function initCore() {
   $('playerName').value = LS.get('flix_player_name', '') || '';
   paintAv();
   const room = new URLSearchParams(location.search).get('oda');
-  if (room) { mode = 'online'; $('codeInput').value = room; }
+  if (room) { mode = 'online'; $('codeInput').value = room; if (GAME.roomOnly) { $('joinBtn').classList.add('btn-primary', 'btn-aura'); $('createBtn').classList.remove('btn-primary', 'btn-aura'); } }
   drawLobby();
+  if (GAME.screen) GAME.screen('menu');
 }
 
 // ==================== İSKAMBİL ====================
@@ -3381,18 +3678,25 @@ function botLine(i, intent, askerPid, o) {
   else if (per.style !== 'esnaf') t = t[0].toLocaleUpperCase('tr') + t.slice(1);
   return t.trim();
 }
-function botSay(i, text, delay) {
+function botSay(i, text, delay, to) {
   const gid = S.gid;
-  setTimeout(() => { if (S && S.gid === gid && S.p[i] && S.p[i].bot) postChat(i, text); }, delay * SPEED);
+  setTimeout(() => { if (S && S.gid === gid && S.p[i] && S.p[i].bot) postChat(i, text, to); }, delay * SPEED);
 }
+const KRIZ = 'Bunu yazmana üzüldüm, ciddiye alıyorum. Ben bir oyun botuyum, sana yardım edemem ama yalnız kalma: şu an tehlikedeysen 112’yi ara, güvendiğin birine de hemen haber ver.';
 const typingTime = t => 700 + Math.min(2600, t.length * 48) + Math.random() * 600;
 const botList = except => S.p.map((p, i) => i).filter(i => S.p[i].bot && i !== except && !(GAME.mute && S.started && GAME.mute(S, i)));
-function botsHear(pid, text) {
+function botsHear(pid, text, to) {
+  if (to !== undefined) { // özel mesaja yalnızca o bot, özelden cevap verir
+    if (!S.p[to] || !S.p[to].bot) return;
+    let it = botIntent(text); if (!S.started && (GAME.intents || []).some(x => x[0] === it)) it = 'soru';
+    const line = it === 'kriz' ? KRIZ : botLine(to, it, pid);
+    return botSay(to, line, typingTime(line), pid);
+  }
   const all = botList(pid);
   if (!all.length) return;
   let intent = botIntent(text);
   if (!S.started && (GAME.intents || []).some(x => x[0] === intent)) intent = 'soru';
-  if (intent === 'kriz') return botSay(all[0], 'Bunu yazmana üzüldüm, ciddiye alıyorum. Ben bir oyun botuyum, sana yardım edemem ama yalnız kalma: şu an tehlikedeysen 112’yi ara, güvendiğin birine de hemen haber ver.', 900);
+  if (intent === 'kriz') return botSay(all[0], KRIZ, 900);
   const words = plainTr(text).split(' ');
   const named = all.filter(i => words.some(w => w.length > 1 && w.startsWith(plainTr(S.p[i].n.split(' ')[0]))));
   const humans = S.p.filter(p => !p.bot && !p.away).length;
