@@ -2022,10 +2022,12 @@ const BMENU = {
     sc.add(new T.HemisphereLight(0xffffff, 0x554466, 0.72)); const L = this.sun = new T.SpotLight(0xfff1dd, 1, 50, 0.8, 0.7, 0.5); L.position.set(3, 15, 2); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.radius = 5; L.shadow.bias = -0.0008; L.shadow.camera.near = 6; L.shadow.camera.far = 26; sc.add(L, L.target);
     this.felt = new T.Mesh(new T.PlaneGeometry(40, 30), new T.ShadowMaterial({ opacity: 0.45 })); this.felt.rotation.x = -Math.PI / 2; this.felt.receiveShadow = true; sc.add(this.felt); // zemin görünmez, yalnız gölge düşer: arkada sitenin kendi arka planı kalır
     this.objs = []; this.chips = []; this.ray = new T.Raycaster(); this.q = new T.Quaternion(); this.Y = new T.Vector3(0, 1, 0); this.plane = new T.Plane(this.Y, 0);
-    this.cards = shuffle(Array.from({ length: 52 }, (_, i) => i)).slice(0, 46).map(id => { const m = MS.make({ id }); sc.add(m); return { m, id, x: 0, z: 0, vx: 0, vz: 0, f: Math.PI, up: 0, out: 0, s: 1 }; });
-    const el = $('menu3'), at = e => this.ground(e.clientX, e.clientY), hit = e => { const h = this.ray.intersectObjects(this.cards.filter(c => c.m.visible).map(c => c.m), true)[0]; return h ? this.cards.findIndex(c => c.m === h.object || c.m === h.object.parent) : -1; };
-    el.addEventListener('pointermove', e => { at(e); const k = hit(e); if (e.pointerType === 'mouse') { this.hov = k; el.style.cursor = 'pointer'; } this.stir = 1; });
-    el.addEventListener('pointerleave', () => { this.hov = -1; });
+    // kartlar derinliğe göre değil sıra ile üst üste çizilir: hareket ederken birbirini kesemez
+    const back = MS.back1.clone(); back.depthTest = false;
+    this.cards = shuffle(Array.from({ length: 52 }, (_, i) => i)).slice(0, 46).map(id => { const m = MS.make({ id }); m.material.depthTest = false; m.children[0].material = back; sc.add(m); return { m, id, q: 0 }; });
+    const el = $('menu3'), at = e => this.ground(e.clientX, e.clientY), hit = () => { const h = this.ray.intersectObjects(this.cards.filter(c => c.m.visible).map(c => c.m), true).map(x => x.object.userData.card ? x.object : x.object.parent).sort((a, b) => b.renderOrder - a.renderOrder)[0]; return h ? this.cards.findIndex(c => c.m === h) : -1; };
+    el.addEventListener('pointermove', e => { const p = at(e); el.style.cursor = 'pointer'; if (e.pointerType === 'mouse') this.near(p); this.stir = 1; });
+    el.addEventListener('pointerleave', () => { this.hu1 = null; this.stir = 1; });
     el.addEventListener('pointerdown', e => { if (this.T0 === undefined || performance.now() - this.T0 < 1900) return; const p = at(e), k = hit(e); this.stir = 1; if (k >= 0) return this.choose(k, e); if (p) this.toss(p.x, p.z, pickOf(CHIPS)[0]); });
   },
   ground(px, py) { this.ray.setFromCamera(new MS.T.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), this.cam); return this.ray.ray.intersectPlane(this.plane, new MS.T.Vector3()); },
@@ -2040,11 +2042,14 @@ const BMENU = {
     let d = 0; const len = [0]; for (let i = 1; i < 121; i++) len.push(d += Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1])); this.len = len.map(x => x / d); const c = this.ground(w / 2, cy); this.mid = [c.x, c.z];
     this.nest = tall ? [] : [[0.07, 0.84], [0.93, 0.84], [0.13, 0.94], [0.87, 0.94]].map(([x, y]) => { const p = this.ground(w * x, h * y); return [p.x, p.z]; });
   },
+  near(p) { // fare yayın neresinde: 0-1 arası, yaydan uzaktaysa yok
+    let b = 1e9, k = 0; if (p) this.path.forEach((q, i) => { const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < b) { b = d; k = i; } }); this.hu1 = b < 0.95 * this.k ? this.len[k] : null;
+  },
   on_(u) { u = Math.max(0, Math.min(1, u)); let i = 1; while (i < 120 && this.len[i] < u) i++; const k = (u - this.len[i - 1]) / (this.len[i] - this.len[i - 1] || 1), a = this.path[i - 1], b = this.path[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; },
-  replay() { this.T0 = undefined; this.sel = []; this.hov = -1; this.wv = null; this.chips.forEach(c => this.sc.remove(c.m)); this.chips = []; this.nested = 0; this.cards.forEach(c => { c.f = Math.PI; c.out = c.up = 0; }); this.say(); },
+  replay() { this.T0 = undefined; this.sel = []; this.hu1 = null; this.hu = this.hs = 0; this.wv = null; this.chips.forEach(c => this.sc.remove(c.m)); this.chips = []; this.nested = 0; this.cards.forEach(c => { c.q = 0; }); this.say(); },
   say(t, c = '') { const e = document.querySelector('.m3hint'); if (!e) return; e.className = 'm3hint ' + c; e.textContent = t || GAME.menuHint; if (t) anim(e, [{ scale: 1.25 }, { scale: 1 }], { duration: 420, easing: MV.pop }); },
   toss(x, z, val, delay = 0) { // fiş havadan gelir, düştüğü yerde yığın olur
-    const m = MS.make({ val }); m.visible = false; this.sc.add(m); const near = this.chips.filter(c => !c.gone && Math.hypot(c.x - x, c.z - z) < 0.42 * this.k); if (near.length) { x = near[0].x; z = near[0].z; }
+    const m = MS.make({ val }); m.visible = false; m.renderOrder = 200; this.sc.add(m); const near = this.chips.filter(c => !c.gone && Math.hypot(c.x - x, c.z - z) < 0.42 * this.k); if (near.length) { x = near[0].x; z = near[0].z; }
     this.chips.push({ m, x, z, lvl: near.length, t0: performance.now() + delay, fx: x * 0.35, fz: 8.5, a: Math.random() * 6 }); const live = this.chips.filter(c => !c.gone); if (live.length > 34) live[8].gone = performance.now(); this.stir = 1;
   },
   choose(k, e) {
@@ -2063,17 +2068,21 @@ const BMENU = {
     if (!still && T > 2.1 && !this.wv && now > (this.nextW || 0)) this.wv = { t: now, back: this.wb = !this.wb };
     const W = this.wv && (now - this.wv.t) / 1000; if (W > 2.6) { this.wv = null; this.nextW = now + 5200; }
     if (T > 1.5 && !this.nested) { this.nested = 1; this.nest.forEach((p, i) => { const v = [500, 100, 50, 10][i]; for (let j = 0; j < (i < 2 ? 5 : 3); j++) this.toss(p[0], p[1], v, (i * 2 + j) * 75); }); }
-    const busy = T < 3 || this.wv || this.chips.some(c => c.busy) || this.stir > 0; if (this.stir) this.stirT = t + 700; this.stir = 0;
+    const busy = T < 3 || this.wv || this.chips.some(c => c.busy) || this.stir > 0 || this.hs > 0.01 || this.cards.some(c => c.q > 0 && c.q < 1); if (this.stir) this.stirT = t + 700; this.stir = 0;
     if (!busy && t > (this.stirT || 0) && t - (this.last || 0) < 31) return;
-    const dt = Math.min(0.034, (t - (this.last || t)) / 1000); this.last = t; const n = this.n, k = this.k, hov = this.hov >= 0 && T > 2 && this.hov < n ? this.hov : -1;
+    const dt = Math.min(0.034, (t - (this.last || t)) / 1000); this.last = t; const n = this.n, k = this.k, S = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    // farenin altındaki kabarıklık yayılarak kayar; fare yayın öbür ucuna atlarsa önce söner, sonra orada doğar
+    if (this.hu1 !== null && this.hs < 0.05) this.hu = this.hu1;
+    const far = this.hu1 !== null && Math.abs(this.hu1 - this.hu) > 0.22 , goal = this.hu1 !== null && !far && T > 2 ? 1 : 0; this.hs += (goal - this.hs) * (1 - Math.exp(-dt * (goal ? 7 : 9))); if (this.hu1 !== null && !far) this.hu += (this.hu1 - this.hu) * (1 - Math.exp(-dt * 10));
     this.cards.forEach((c, i) => {
-      c.m.visible = i < n; if (i >= n) return; const u0 = i / (n - 1), sel = this.sel.includes(i), near = hov >= 0 ? i - hov : 99, push = Math.abs(near) < 5 && near ? Math.sign(near) * Math.pow(1 - Math.abs(near) / 5, 2) * 0.016 : 0;
-      const u = Math.min(u0, open) + (open >= 1 ? push : 0), [px, pz] = this.on_(u), dx = px - this.mid[0], dz = pz - this.mid[1], l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
-      const wu = this.wv ? (this.wv.back ? 1 - u0 : u0) : 0, wk = this.wv ? Math.max(0, Math.min(1, (W - wu * 1.55) / 0.95)) : 0, ws = wk * wk * (3 - 2 * wk), e = 1 - Math.exp(-dt * 11);
-      c.out += ((sel ? 0.5 : i === hov ? 0.22 : 0) - c.out) * e; c.up += ((sel ? 0.55 : i === hov ? 0.3 : 0) - c.up) * e; c.f += ((sel ? 0 : Math.PI) - c.f) * (1 - Math.exp(-dt * 9)); c.s += ((sel ? 1.14 : 1) - c.s) * e;
-      const f = c.f + (sel ? 0 : ws * Math.PI * 2), fly = Math.sin(Math.min(1, ws) * Math.PI), drop = still ? 0 : Math.max(0, 1 - T / 0.4), m = c.m;
-      m.position.set(px + ox * c.out * k, 0.03 + i * 0.011 + c.up + Math.abs(Math.sin(f)) * 0.46 * k + fly * 0.16 + drop * drop * 7 * (1 + i * 0.012), pz + oz * c.out * k); m.scale.setScalar(k * c.s);
-      m.quaternion.setFromEuler(new MS.T.Euler(-Math.PI / 2 + c.up * 0.25, Math.atan2(-ox, -oz), 0, 'YXZ')).multiply(this.q.setFromAxisAngle(this.Y, f)); m.children[0].visible = Math.cos(f) < 0.25;
+      c.m.visible = i < n; if (i >= n) return; const u0 = i / (n - 1), si = this.sel.indexOf(i), sel = si >= 0, x = (u0 - this.hu) * (n - 1), bump = Math.exp(-x * x / 6) * this.hs, m = c.m;
+      c.q = still ? +sel : Math.max(0, Math.min(1, c.q + (sel ? dt : -dt) / 0.8)); const q = c.q; // seçilen kart: önce yaydan çıkar, boşta döner, sonra üste yerleşir
+      const u = Math.min(u0, open) + (open >= 1 ? 0.55 * x * Math.exp(-x * x / 18) * this.hs * Math.min(1, i / 5, (n - 1 - i) / 5) / (n - 1) : 0), [px, pz] = this.on_(u), dx = px - this.mid[0], dz = pz - this.mid[1], l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
+      const wu = this.wv ? (this.wv.back ? 1 - u0 : u0) : 0, wk = this.wv ? Math.max(0, Math.min(1, (W - wu * 1.45) / 1.1)) : 0, ws = wk * wk * (3 - 2 * wk), f = Math.PI * (1 - S(0.36, 0.8, q)) + (q > 0 ? 0 : ws * Math.PI * 2);
+      const out = 1.32 * S(0, 0.42, q) - 0.75 * S(0.7, 1, q) + 0.36 * bump * (1 - q), up = 0.85 * S(0.36, 0.7, q), drop = still ? 0 : Math.max(0, 1 - T / 0.4);
+      m.position.set(px + ox * out * k, 0.03 + i * 0.011 + up + Math.abs(Math.sin(f)) * 0.46 * k + drop * drop * 7 * (1 + i * 0.012), pz + oz * out * k); m.scale.setScalar(k * (1 + 0.12 * S(0.4, 1, q) + 0.03 * bump));
+      m.quaternion.setFromEuler(new MS.T.Euler(-Math.PI / 2, Math.atan2(-ox, -oz), 0, 'YXZ')).multiply(this.q.setFromAxisAngle(this.Y, f)); m.children[0].visible = Math.cos(f) < 0.25;
+      m.renderOrder = m.children[0].renderOrder = q > 0.4 ? 60 + i / 100 + Math.max(0, si) : i;
     });
     this.chips.forEach(c => {
       const q = (now - c.t0) / 1000, m = c.m; c.busy = q < 1.1 || c.gone; m.visible = q >= 0; if (q < 0) return; const a = Math.min(1, q / 0.55), b = Math.max(0, q - 0.55), y0 = (0.036 + c.lvl * 0.072) * k;
