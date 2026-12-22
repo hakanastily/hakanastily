@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Flix Tek | hakanastily</title>
+<title>Tek | hakanastily</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23c084fc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%236b21a8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Cg%20transform=%22rotate(-14%2024%2034)%22%3E%3Crect%20x=%2212%22%20y=%2215%22%20width=%2224%22%20height=%2236%22%20rx=%225%22%20fill=%22%233b82f6%22/%3E%3C/g%3E%3Cg%20transform=%22rotate(10%2040%2033)%22%3E%3Crect%20x=%2227%22%20y=%2213%22%20width=%2225%22%20height=%2237%22%20rx=%225%22%20fill=%22%23f5b81f%22/%3E%3Ctext%20x=%2239.500%22%20y=%2239%22%20font-size=%2221%22%20font-weight=%22800%22%20text-anchor=%22middle%22%20fill=%22%23fff%22%20font-family=%22Arial%22%3E1%3C/text%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
 <meta name="description" content="Renkli kart oyunu: klasik kartlar ve açıp kapatabildiğin özel kartlarla arkadaşlarınla ya da botlarla oyna, 2D ve 3D.">
-<meta property="og:title" content="Flix Tek | hakanastily">
+<meta property="og:title" content="Tek | hakanastily">
 <meta property="og:description" content="Renkli kart oyunu: klasik kartlar ve açıp kapatabildiğin özel kartlarla arkadaşlarınla ya da botlarla oyna, 2D ve 3D.">
 <meta property="og:image" content="https://hakanastily.com/logo.png">
 <meta property="og:url" content="https://hakanastily.com/uno.html">
@@ -1097,8 +1097,8 @@
   #play { --cw: clamp(50px, min(9vw, 13vh), 92px); }
   .card { position: relative; width: var(--cw); aspect-ratio: 100 / 142; flex-shrink: 0; padding: 0; border: 0; border-radius: calc(var(--cw) * 0.09); background: linear-gradient(160deg, #ffffff, #f1ecf7); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 0, 0, 0.25), 0 5px 12px rgba(0, 0, 0, 0.42); display: block; font-family: inherit; }
   .card svg { width: 100%; height: 100%; display: block; }
-  .card.back { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), linear-gradient(150deg, var(--accent), rgba(var(--bg-rgb), 1) 170%); box-shadow: inset 0 0 0 calc(var(--cw) * 0.055) #f6f1fb, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
-  .card.back::after { content: 'F'; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: calc(var(--cw) * 0.26); color: #fff; background: rgba(var(--bg-rgb), 0.4); border: 1.5px solid rgba(255, 255, 255, 0.55); }
+  .card.back { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), linear-gradient(150deg, #24232a, #0a0a0d); box-shadow: inset 0 0 0 calc(var(--cw) * 0.055) #f6f1fb, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
+  .card.back::after { content: 'F'; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: calc(var(--cw) * 0.26); color: #fff; background: rgba(0, 0, 0, 0.45); border: 1.5px solid rgba(255, 255, 255, 0.55); }
   button.card { cursor: pointer; transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s, box-shadow 0.2s; }
   .hand { display: flex; justify-content: center; align-items: flex-end; padding: 0 6px 12px; }
   .hand .card { transform: rotate(var(--r, 0deg)) translateY(var(--y, 0px)); transform-origin: 50% 130%; }
@@ -1343,7 +1343,7 @@
 <header class="topnav">
   <div class="nav-left">
     <a class="nav-back" id="navBack" href="games.html">← Oyunlar</a>
-    <span class="nav-badge"><span lang="en">Flix</span> Tek</span>
+    <span class="nav-badge">Tek</span>
   </div>
   <div class="nav-right">
     <button type="button" class="icon-btn" id="chatBtn" title="Sohbet" aria-label="Sohbet" hidden>💬<span class="unread-badge" id="unread2" hidden>0</span></button>
@@ -1456,7 +1456,7 @@
 <main id="lobbyView" class="view entering">
   <div class="lobby-card liquid-glass">
     <div class="lobby-head">
-      <h1 class="lobby-title"><span lang="en">Flix</span> Tek</h1>
+      <h1 class="lobby-title">Tek</h1>
       <p class="lobby-sub">Rengi ya da sayıyı tuttur, son kartta TEK! de.</p>
     </div>
     <div>
@@ -2316,7 +2316,7 @@ const GAME = {
       const W = $('play').clientWidth, H = $('play').clientHeight, flat = H < 400, hw = small ? 37 : flat ? 62 : 58, cw = Math.round(CW * (flat ? 0.68 : small ? 0.72 : 0.7)), ring = Math.round(cw * 3.45);
       const top0 = flat ? 14 : small ? 62 : 46, D = Math.min(W - (small ? 46 : 150), H * (small ? 0.8 : 0.93) - top0, small ? 560 : 900), top = small ? Math.max(top0, (H - CW * 1.42 - 70 - D) / 2 + 14) : top0, rad = D / 2, cy = top + rad, py = Math.min(cy, H - CW * 1.42 - (flat ? 42 : 78) - ring / 2);
       const ang = uAngles(n - 1), at = (a, r, sx = 1, sy = 1) => { const q = a * Math.PI / 180; return `left:${Math.max(hw, Math.min(W - hw, W / 2 - Math.sin(q) * r * sx)).toFixed(0)}px;top:${Math.max(flat ? 20 : 0, cy + Math.cos(q) * r * sy).toFixed(0)}px`; }, mr = rad - (small ? 46 : 66);
-      $('play').innerHTML = `<div class="u-oval" style="left:${W / 2 - rad}px;top:${top}px;width:${D}px;height:${D}px;--uc:${hex}"><span class="u-mark" ${py + ring / 2 + 34 > H - CW * 1.42 - 76 ? "hidden" : ""} style="top:${py + ring / 2 - top + 6}px">FLIX TEK</span></div><div class="tbl u-tbl">
+      $('play').innerHTML = `<div class="u-oval" style="left:${W / 2 - rad}px;top:${top}px;width:${D}px;height:${D}px;--uc:${hex}"><span class="u-mark" ${py + ring / 2 + 34 > H - CW * 1.42 - 76 ? "hidden" : ""} style="top:${py + ring / 2 - top + 6}px">TEK</span></div><div class="tbl u-tbl">
         ${order.map((i, q) => {
           const k = Math.min(g.counts[i], small ? 6 : 9), a = ang[q];
           return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${this.seatBox(v, i, { on: g.turn === i, badge: v.wait ? '' : g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
@@ -2674,7 +2674,7 @@ const U3 = {
       c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
       for (let i = 0; i < 9000; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.05)'; c.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2); }
       c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 4; c.beginPath(); c.arc(512, 512, 416, 0, 7); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,.1)'; c.font = '900 62px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('FLIX TEK', 512, 790);
+      c.fillStyle = 'rgba(255,255,255,.1)'; c.font = '900 62px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('TEK', 512, 790);
     });
     const oval = this.oval = new T.Group(); this.shape(); tb.add(oval);
     const top = new T.Mesh(new T.CircleGeometry(4.1, 72), new T.MeshStandardMaterial({ map: felt, roughness: 0.92 }));
@@ -3018,7 +3018,7 @@ const M3 = {
 };
 document.body.insertAdjacentHTML('afterbegin', '<div id="menu3" hidden aria-hidden="true"></div>');
 document.querySelector('.lobby-title').innerHTML = '<span class="ltile" style="--h:#e5484d;--r:-9deg">T</span><span class="ltile" style="--h:#f2b01e;--r:3deg">E</span><span class="ltile" style="--h:#3b82f6;--r:-4deg">K</span>';
-document.querySelector('.lobby-title').setAttribute('aria-label', 'Flix Tek');
+document.querySelector('.lobby-title').setAttribute('aria-label', 'Tek');
 document.querySelector('.lobby-sub').textContent = 'Oda kur, kartlarını seç, oyna.';
 $('lobbyView').insertAdjacentHTML('beforeend', '<p class="m3hint">Kartları tut, fırlat, çevir</p>');
 $('stage').insertAdjacentHTML('beforeend', '<div class="u3tools"><button type="button" class="btn btn-sm" id="u3btn">🧊 3D\'ye geç</button><button type="button" class="btn btn-sm" id="uTblBtn" aria-expanded="false">🎨<span> Masa</span></button><span id="u3cam" hidden><button type="button" class="btn btn-sm" data-cam="seat">Koltuk</button><button type="button" class="btn btn-sm" data-cam="top">Üstten</button></span><div id="uTbl" hidden><p>Çuha</p><div>' + FELTS.map(f => `<button type="button" data-felt="${f[0]}" title="${f[1]}" aria-label="${f[1]}"></button>`).join('') + '</div><p>Kenar</p><div>' + RIMS.map(f => `<button type="button" data-rim="${f[0]}" title="${f[1]}" aria-label="${f[1]}" style="background:${f[0]}"></button>`).join('') + '</div></div></div>');
@@ -3233,6 +3233,7 @@ const PEER_ERR = { 'peer-unavailable': 'Böyle bir oda yok ya da kapanmış.', n
 let netNote = '';
 function createRoom() {
   roomTab = 'room';
+  if (GAME.direct && GAME.direct()) { const n = myName(); reset(); mode = 'bot'; host = true; me = 0; S = freshState([newPlayer(n, myAv)]); return startGame(); } // oda gerekmeyen tür
   if (!GAME.roomOnly && !needPeer()) return;
   const name = myName();
   reset(); mode = 'online'; host = true; me = 0; netNote = '';
@@ -3298,7 +3299,7 @@ function seatGuest(c, d) {
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
     const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
     const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id };
-    if (!S.started || GAME.lateJoin) {
+    if (!S.started || (GAME.lateJoin && S.p.length < GAME.max)) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
       if (S.started) GAME.lateJoin(S, pid);
@@ -3517,7 +3518,7 @@ function showOver() {
   const won = mode !== 'local' && (o.win || []).includes(me);
   $('overBox').innerHTML = `<div style="font-size:2.4rem;text-align:center;">${won || mode === 'local' ? '👑' : '🏁'}</div><h2>${esc(o.title)}</h2>${o.sub ? `<p class="rules" style="text-align:center;">${esc(o.sub)}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:5px;">${(o.rows || []).map((r, i) => `<div class="rank-row ${r.pid === me && mode !== 'local' ? 'on' : ''}"><b>${i + 1}.</b><span class="nm">${esc(r.n)}</span><b>${esc(r.t)}</b></div>`).join('')}</div>
-    <div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
+    <div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
   openModal('overModal');
   if (won || mode === 'local') { SFX.win(); confetti(); } else SFX.good();
 }
@@ -3719,7 +3720,7 @@ function pills(k, label, vals, cur) {
   return `<div><span class="field-label">${label}</span><div class="opt-row ${vals.length > 4 ? 'wrap' : ''}">${vals.map(([v, t]) => `<button type="button" class="timer-pill ${v === cur ? 'active' : ''}" data-opt="${k}" data-v='${esc(JSON.stringify(v))}' aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
 }
 function drawLobby() {
-  if (GAME.roomOnly) { mode = 'online'; $('modeSeg').hidden = true; $('optBox').hidden = true; ['bot', 'local'].forEach(m => $('panel-' + m).classList.remove('active')); $('panel-online').classList.add('active'); $('createBtn').textContent = 'Oda Kur'; return; }
+  if (GAME.roomOnly) { mode = 'online'; $('modeSeg').hidden = true; $('optBox').hidden = !GAME.lobbyHTML; if (GAME.lobbyHTML) morph($('optBox'), GAME.lobbyHTML()); ['bot', 'local'].forEach(m => $('panel-' + m).classList.remove('active')); $('panel-online').classList.add('active'); $('createBtn').textContent = GAME.lobbyGo ? GAME.lobbyGo() : 'Oda Kur'; return; }
   const tabs = [['bot', GAME.botTab || 'Botlara Karşı'], ['online', 'Çevrimiçi'], ...(GAME.local ? [['local', 'Aynı Cihazda']] : [])];
   if (!tabs.some(t => t[0] === mode)) mode = 'bot';
   $('modeSeg').className = 'seg-control' + (tabs.length === 3 ? ' n3' : '');
@@ -3741,7 +3742,7 @@ $('optBox').onclick = e => {
   if (!b) return;
   const v = JSON.parse(b.dataset.v);
   if (b.dataset.opt === 'localN') localN = v; else { lobbyOpts[b.dataset.opt] = v; LS.set('flix_opts_' + GAME.id, lobbyOpts); }
-  drawLobby();
+  SFX.tap(); smoothH(document.querySelector('.lobby-card'), drawLobby);
 };
 $('avGrid').innerHTML = AVATARS.map(a => `<button type="button" data-av="${a}">${a}</button>`).join('');
 const paintAv = () => { $('avBtn').textContent = myAv; $('avGrid').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.av === myAv)); };
