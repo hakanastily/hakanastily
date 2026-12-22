@@ -82,8 +82,6 @@
 
   .liquid-glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(20px) saturate(155%);
-    -webkit-backdrop-filter: blur(20px) saturate(155%);
     border: 1px solid var(--glass-border);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.56), var(--specular);
   }
@@ -619,9 +617,6 @@
     border-color: rgba(var(--accent2-rgb), 0.85);
     box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.3), 0 0 22px rgba(var(--accent-rgb), 0.45);
   }
-  #hudSeatTop { top: 56px; left: 50%; transform: translateX(-50%); }
-  #hudSeatLeft { top: 43%; left: 12px; transform: translateY(-50%); }
-  #hudSeatRight { top: 43%; right: 262px; transform: translateY(-50%); }
 
   /* ==================== PERSISTENT HANDWRITTEN SCOREBOOK (YAZBOZ) ==================== */
   .yazboz-book {
@@ -911,8 +906,6 @@
   body.table-rack-mode #rackDock {
     padding: 7px 11px;
     background: rgba(var(--bg-rgb), 0.76);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     border-color: rgba(255, 255, 255, 0.12);
     width: min(96vw, 880px);
   }
@@ -1040,7 +1033,6 @@
     box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 0 0 2.5px var(--accent2), 0 12px 22px rgba(var(--accent-rgb), 0.55);
     z-index: 6;
   }
-  .okey-tile.dragging-source { opacity: 0.25; }
 
   .t-num {
     font-size: clamp(0.84rem, 1.8vw, 1.32rem);
@@ -1062,22 +1054,20 @@
   .tc-2 { color: #111827; }
   .tc-3 { color: #d97706; }
 
-  #dragGhost {
-    position: fixed;
-    width: 48px;
-    height: 66px;
-    pointer-events: none;
-    z-index: 200;
-    transform: translate(-50%, -50%) scale(1.1) rotate(-3deg);
-    display: none;
-  }
+  #dragGhost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 200; display: none; will-change: transform; }
+  #dragGhost .okey-tile { box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bfb195, 0 18px 26px rgba(0, 0, 0, 0.55); }
+  #rackRows { position: relative; }
+  #rackTiles { position: absolute; inset: 0; pointer-events: none; }
+  .tile2d { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; will-change: transform; }
+  .tile2d.held { opacity: 0; }
+  .okey-tile.turning { animation: tileTurn 0.26s ease-out; }
+  @keyframes tileTurn { from { transform: scaleX(0.05) translateY(-6px); } }
 
   /* ==================== MODALS & TOAST ==================== */
   .modal-bg {
     position: fixed;
     inset: 0;
     background: rgba(4, 2, 10, 0.76);
-    backdrop-filter: blur(10px);
     z-index: 90;
     display: flex;
     align-items: center;
@@ -1131,9 +1121,6 @@
   @media (max-width: 820px) {
     .cam-pills { display: none; }
     #tableInfoPill { top: 54px; left: 8px; padding: 5px 8px; font-size: 0.64rem; }
-    #hudSeatTop { top: 54px; left: auto; right: 8px; transform: none; }
-    #hudSeatLeft { top: 34%; left: 6px; }
-    #hudSeatRight { top: 34%; right: 6px; }
     .yazboz-book { top: auto; bottom: 72px; right: 6px; width: 192px; max-height: 185px; transform: none; }
     #centerStatusWrap { bottom: 162px; }
     body.table-rack-mode #centerStatusWrap { bottom: 58px; }
@@ -1148,6 +1135,79 @@
 #seatPick{position:fixed;z-index:500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);padding:16px;border-radius:16px;background:#1b1630f2;color:#fff;display:none;text-align:center}
 #seatPick .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #seatPick .seats div{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #fff3;border-radius:10px}
+
+  .okey-tile.flipped { background: linear-gradient(160deg, #f3ead9, #d8c9ad); }
+  .okey-tile.flipped > * { visibility: hidden; }
+  .tok { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #fcd34d; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tok i { width: 11px; height: 15px; border-radius: 3px; background: radial-gradient(circle at 50% 74%, #dc2626 1.6px, transparent 2px), linear-gradient(#fffaf0, #ecd9a8); box-shadow: 0 0 0 1px #b98a2c; }
+  .mk-lobby { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 12px; }
+  .modal-box.mk-box { max-width: 880px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .mk-note { font-size: 0.76rem; color: var(--muted); line-height: 1.5; margin: 8px 0 12px; }
+  .mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .mk-desc { font-size: 0.72rem; line-height: 1.45; color: var(--muted); flex: 1; }
+  .mk-acts { display: flex; gap: 6px; }
+  .mk-acts .btn { flex: 1; }
+  #tryBar { position: fixed; left: 12px; top: 62px; z-index: 95; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 12px; font-size: 0.8rem; color: #fff; }
+  .mk-item { display: flex; flex-direction: column; gap: 8px; padding: 9px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.03); }
+  .mk-item.on { border-color: var(--accent2); }
+  .mk-item canvas { width: 100%; height: auto; border-radius: 7px; display: block; }
+  .mk-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: #fff; }
+  .mk-item .btn:disabled { opacity: 0.55; cursor: default; }
+  @media (max-width: 480px) { .mk-grid { grid-template-columns: 1fr; } }
+
+  .popover, .modal-box { background: rgba(var(--bg-rgb), 0.985); }
+
+  /* ==================== SAĞ SÜTUN: masa bilgisi > sohbet > yazboz ==================== */
+  [hidden] { display: none !important; }
+  .info-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .info-top b { font-size: 0.84rem; }
+  .info-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; }
+  .info-grid > :nth-child(even) { text-align: right; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #tableInfoPill .gost { background: #fffdf4; padding: 1px 7px; border-radius: 5px; }
+  .hud-seat { left: 0; top: 0; transform: translate(-50%, -50%); cursor: pointer; background: rgba(var(--bg-rgb), 0.86); }
+  .chat-to { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chat-to button {
+    flex: 1 1 auto; padding: 4px 7px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 0.66rem; font-weight: 600;
+    color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border);
+  }
+  .chat-to button.on { color: #fff; background: rgba(var(--accent-rgb), 0.36); border-color: rgba(var(--accent2-rgb), 0.7); }
+  .chat-to button:focus-visible, .hud-seat:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .chat-msg.dm { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); }
+  .say b { display: block; font-size: 0.68rem; color: #6d28d9; }
+  .say.dm { background: #fde68a; }
+  .say.dm::after { border-top-color: #fde68a; }
+  @media (min-width: 821px) {
+    #sideCol {
+      position: fixed; top: 58px; right: 12px; bottom: 12px; width: 246px; z-index: 24;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    #sideCol > * { position: static; width: 100%; max-width: none; flex-shrink: 0; box-sizing: border-box; }
+    #tableInfoPill { padding: 10px 12px; gap: 7px; font-size: 0.73rem; }
+    #chatDrawer { display: none; flex: 1 1 260px; height: auto; min-height: 200px; max-height: 430px; padding: 10px 11px; gap: 7px; transform: none; transition: none; }
+    #chatDrawer.open { display: flex; transform: none; }
+    #sideCol .yazboz-book { flex: 0 1 auto; min-height: 120px; max-height: none; transform: none; }
+    #sideCol .yazboz-book.collapsed { min-height: 0; }
+    #sideCol .yazboz-body { min-height: 34px; }
+    #centerStatusWrap, #rackDock, #toast { left: calc((100vw - 258px) / 2); }
+    #rackDock { width: min(calc(100vw - 282px), 1040px); }
+    body:not(.table-rack-mode) #centerStatusWrap { bottom: calc(var(--dock-h, 196px) + 16px); }
+    body.table-rack-mode #rackDock { width: min(calc(100vw - 282px), 880px); }
+  }
+  @media (max-width: 820px) {
+    #sideCol { display: contents; }
+    #tableInfoPill { top: 72px; left: auto; right: 8px; min-width: 150px; }
+    #chatDrawer { top: 72px; }
+    #chatDrawer { z-index: 40; }
+    .hud-seat { padding: 4px 7px; }
+    .nav-badge { display: none; }
+    .topnav { left: 6px; right: 6px; }
+    .topnav .icon-btn { width: 31px; height: 31px; }
+    #centerStatusWrap, body.table-rack-mode #centerStatusWrap { bottom: calc(var(--dock-h, 60px) + 10px); width: max-content; max-width: 96vw; }
+    #sideCol .yazboz-book { top: 72px; bottom: auto; left: 6px; right: auto; width: calc(100vw - 180px); max-width: 212px; max-height: 158px; }
+    #sideCol .yazboz-body { min-height: 34px; }
+    .p-name { max-width: 74px; }
+    #hudSeatTop, #hudSeatLeft, #hudSeatRight { right: auto; transform: translate(-50%, -50%); }
+  }
 </style>
 </head>
 <body class="table-rack-mode">
@@ -1185,6 +1245,7 @@
         <path d="M14.5 17.5 4.5 15"/>
       </svg>
     </button>
+    <button type="button" class="icon-btn" id="marketBtn" title="Market" aria-label="Market">🛒</button>
     <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları">🔊</button>
     <button type="button" class="icon-btn" id="rulesBtn" title="101 Okey Kuralları">?</button>
   </div>
@@ -1205,6 +1266,15 @@
   <div class="color-row">
     <span>☁️ Bulutlu Hava</span>
     <button type="button" id="cloudToggle" class="toggle-switch" aria-label="Bulutlu Hava Aç/Kapat"></button>
+  </div>
+  <div style="padding:8px 10px;margin-bottom:8px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid var(--glass-border);">
+    <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-bottom:6px;">
+      <label for="weatherDensityRange">Yağış yoğunluğu</label><b id="weatherDensityLabel" style="color:#fff;">Normal</b>
+    </div>
+    <input type="range" id="weatherDensityRange" class="vol-slider" min="20" max="500" step="10" value="100">
+    <div style="display:flex;justify-content:space-between;font-size:0.62rem;color:var(--muted);margin-top:4px;">
+      <span>Az</span><span>Çok</span>
+    </div>
   </div>
   <div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid var(--glass-border);">
     <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-bottom:6px;">
@@ -1296,27 +1366,6 @@
   </div>
 </div>
 
-<!-- ==================== CHAT DRAWER ==================== -->
-<div id="chatDrawer" class="popover liquid-glass">
-  <div class="pop-head" style="margin-bottom:2px;">
-    <h3>💬 Masa Sohbeti</h3>
-    <button type="button" class="icon-btn" id="closeChatBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
-  </div>
-  <div id="chatList" class="chat-list"></div>
-  <div class="chat-quick" id="chatQuick">
-    <button type="button" class="q-emoji" data-qe="👋">👋</button>
-    <button type="button" class="q-emoji" data-qe="🔥">🔥</button>
-    <button type="button" class="q-emoji" data-qe="😱">😱</button>
-    <button type="button" class="q-emoji" data-qe="😂">😂</button>
-    <button type="button" class="q-emoji" data-qe="🍀">🍀</button>
-    <button type="button" class="q-emoji" data-qe="👑">👑</button>
-  </div>
-  <form id="chatForm" style="display:flex;gap:6px;" autocomplete="off">
-    <input id="chatInput" class="input" placeholder="Mesaj yaz..." maxlength="140" style="padding:7px 10px;font-size:0.78rem;">
-    <button type="submit" class="btn btn-primary btn-sm">➤</button>
-  </form>
-</div>
-
 <!-- ==================== LOBBY OVERLAY ==================== -->
 <div id="lobbyOverlay">
   <div class="lobby-card liquid-glass">
@@ -1373,17 +1422,41 @@
       </div>
     </div>
 
+    <button type="button" class="btn mk-lobby" id="lobbyMarketBtn"><span>Market: ıstakalar ve masa temaları</span><span class="tok"><i></i><span class="tok-count">0</span></span></button>
     <div id="lobbyMsg"></div>
   </div>
 </div>
 
 <!-- ==================== FLOATING GAME HUD ==================== -->
 <div id="hudLayer">
-  <div id="tableInfoPill" class="liquid-glass"></div>
 
   <div id="hudSeatTop" class="hud-seat liquid-glass"></div>
   <div id="hudSeatLeft" class="hud-seat liquid-glass"></div>
   <div id="hudSeatRight" class="hud-seat liquid-glass"></div>
+
+  <div id="sideCol">
+  <div id="tableInfoPill" class="liquid-glass"></div>
+<!-- ==================== CHAT DRAWER ==================== -->
+<div id="chatDrawer" class="popover liquid-glass">
+  <div class="pop-head" style="margin-bottom:2px;">
+    <h3>💬 Masa Sohbeti</h3>
+    <button type="button" class="icon-btn" id="closeChatBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
+  </div>
+  <div id="chatList" class="chat-list"></div>
+  <div class="chat-to" id="chatTo"></div>
+  <div class="chat-quick" id="chatQuick">
+    <button type="button" class="q-emoji" data-qe="👋">👋</button>
+    <button type="button" class="q-emoji" data-qe="🔥">🔥</button>
+    <button type="button" class="q-emoji" data-qe="😱">😱</button>
+    <button type="button" class="q-emoji" data-qe="😂">😂</button>
+    <button type="button" class="q-emoji" data-qe="🍀">🍀</button>
+    <button type="button" class="q-emoji" data-qe="👑">👑</button>
+  </div>
+  <form id="chatForm" style="display:flex;gap:6px;" autocomplete="off">
+    <input id="chatInput" class="input" placeholder="Mesaj yaz..." maxlength="140" style="padding:7px 10px;font-size:0.78rem;">
+    <button type="submit" class="btn btn-primary btn-sm">➤</button>
+  </form>
+</div>
 
   <!-- Always-Visible Handwritten Scorebook (Yazboz) -->
   <aside id="scorebook" class="yazboz-book" aria-label="Puan Defteri">
@@ -1399,6 +1472,7 @@
     <div class="yazboz-body" id="yazbozBody"></div>
     <div class="yazboz-totals" id="yazbozTotals"></div>
   </aside>
+  </div>
 
   <div id="centerStatusWrap">
     <div id="statusPill" class="status-pill liquid-glass">Hazırlanıyor...</div>
@@ -1442,7 +1516,7 @@
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;font-size:0.78rem;color:var(--muted);line-height:1.55;">
       <p>• <b style="color:#fff;">21 / 22 Taş:</b> Başlayan oyuncu 22 taşla ilk taşı atar, diğer 3 oyuncu 21 taşla başlar. Gerçek hayattaki gibi Okey taşında yıldız işareti yoktur; Gösterge'nin bir üstü Okey'dir.</p>
-      <p>• <b style="color:#fff;">Tek Seferlik Dizilim &amp; Manuel Oynanış:</b> Her el dağıtıldığında taşların bir kez düzenli yerleşir; oyun içinde yardım ve otomatik dizme yoktur. Taşları doğrudan 3D ıstakadan tutup sürükleyerek düzenleyebilirsin.</p>
+      <p>• <b style="color:#fff;">Tek Seferlik Dizilim &amp; Manuel Oynanış:</b> Her el dağıtıldığında taşların bir kez düzenli yerleşir; oyun içinde yardım ve otomatik dizme yoktur. Taşları doğrudan 3D ıstakadan tutup sürükleyerek düzenleyebilirsin. Bir taşa çift tıklayınca yüzü ters döner; atmak için taşı sağ köşeye sürükle ya da seçip Taş At'a bas.</p>
       <p>• <b style="color:#fff;">Ortadan Kapalı Taş Çekme:</b> Ortadaki desteden taşı tutup ıstakana sürükleyebilirsin. Taş ıstakana konulana kadar yüzü gözükmez; koymadan önce vazgeçersen ortaya geri bırakabilirsin.</p>
       <p>• <b style="color:#fff;">Hatalı Açılış &amp; Yandan Taş Cezası:</b> Açmaya çalıştığında taşlar 3D masaya dizilir; 101'e (veya 5 çifte) ulaşmazsa ya da hatalı per varsa taşlar geri döner ve <b style="color:var(--rose);">+101 ceza</b> yazılır. Yandan taş alıp açamadan geri bırakırsan da <b style="color:var(--rose);">+101 ceza</b> uygulanır.</p>
       <p>• <b style="color:#fff;">Eşli Mod (Eşe Katlama Yok):</b> Karşılıklı oturan oyuncular takım olur (Takım A &amp; Takım B). Katlamalı oyunda kendi eşinin açtığı puanı katlaman gerekmez; yalnızca rakip takımın açılışını geçmen yeterlidir.</p>
@@ -1463,6 +1537,24 @@
   </div>
 </div>
 
+<!-- ==================== MARKET ==================== -->
+<div id="marketModal" class="modal-bg">
+  <div class="modal-box liquid-glass mk-box" role="dialog" aria-label="Market">
+    <div class="pop-head">
+      <h3 style="font-size:1.1rem;">Market</h3>
+      <span class="tok" style="margin-left:auto;margin-right:10px;font-size:0.95rem;"><i></i><span class="tok-count">0</span> okey token</span>
+      <button type="button" class="icon-btn" id="closeMarketBtn" aria-label="Kapat" style="width:28px;height:28px;font-size:0.75rem;">✕</button>
+    </div>
+    <div class="pop-tabs" id="marketTabs" role="tablist">
+      <button type="button" class="pop-tab active" role="tab" data-tab="rack">Istakalar</button>
+      <button type="button" class="pop-tab" role="tab" data-tab="table">Masa temaları</button>
+    </div>
+    <p id="marketNote" class="mk-note"></p>
+    <div class="mk-grid" id="marketGrid"></div>
+    <p class="mk-note" style="margin:12px 0 0;">Okey token kazanmak için çevrimiçi bir maçı kazan. Maç sonunda masada farklı internet bağlantılarından en az 3 gerçek oyuncu olmalı. 1 el 20, 3 el 60, 5 el 100 token verir.</p>
+  </div>
+</div>
+
 <!-- ==================== LEAVE CONFIRM MODAL ==================== -->
 <div id="leaveModal" class="modal-bg">
   <div class="modal-box liquid-glass" style="max-width:340px;text-align:center;">
@@ -1475,6 +1567,7 @@
   </div>
 </div>
 
+<div id="tryBar" class="liquid-glass" hidden><span id="tryName"></span><button type="button" class="btn btn-sm" id="tryBack">Markete dön</button></div>
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
@@ -1499,7 +1592,22 @@ const THEME_PRESETS = {
   ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
   emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
 };
-const DEFAULT_TABLE_STYLE = { felt: '#0e4234', wood: '#c48a52', text: 'Flix 101' };
+const DEFAULT_TABLE_STYLE = { felt: '#0e4234', wood: '#c48a52', text: 'Flix 101', pattern: '' };
+
+// Renk seçici saniyede onlarca olay yollar: kare başına bir kez uygula, diske en son yaz
+function perFrame(fn) {
+  let queued = false;
+  return () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fn(); });
+  };
+}
+const saveTimers = {};
+function saveSoon(key, value) {
+  clearTimeout(saveTimers[key]);
+  saveTimers[key] = setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }, 300);
+}
 
 function hexToRgb(hex) {
   const clean = String(hex || '#07050c').replace('#', '');
@@ -1508,10 +1616,13 @@ function hexToRgb(hex) {
   return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+// ==================== [PAYLAŞILAN] TEMA ====================
 let currentAccent2Rgb = [192, 132, 252];
 
+let currentTheme = null;
 function applyTheme(t, save = false) {
   const th = { ...DEFAULT_THEME, ...t };
+  currentTheme = th;
   const isCust = th.mode === 'custom';
   const root = document.documentElement;
   const bgHex = isCust ? th.bg : '#000000';
@@ -1529,7 +1640,7 @@ function applyTheme(t, save = false) {
   root.style.setProperty('--accent2', acc2Hex);
   root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
   root.style.setProperty('--bg-center', isCust ? `rgba(${accRgb.join(', ')}, 0.34)` : '#3b0764');
-  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 10)}, ${Math.min(255, bgRgb[1] + 8)}, ${Math.min(255, bgRgb[2] + 16)}, 0.72)`);
+  root.style.setProperty('--glass-bg', `rgba(${Math.min(255, bgRgb[0] + 10)}, ${Math.min(255, bgRgb[1] + 8)}, ${Math.min(255, bgRgb[2] + 16)}, 0.9)`);
 
   $('tabOrig').classList.toggle('active', !isCust);
   $('tabCust').classList.toggle('active', isCust);
@@ -1539,11 +1650,11 @@ function applyTheme(t, save = false) {
   $('pickAccent2').value = th.accent2;
   $('pickBg').value = th.bg;
 
-  if (scene) scene.fog = new THREE.FogExp2(bgHex, 0.015);
+  if (scene && scene.fog) scene.fog.color.set(bgHex);
   if (accentLight) accentLight.color.set(accHex);
 
   if (save) {
-    try { localStorage.setItem(THEME_KEY, JSON.stringify(th)); } catch (e) {}
+    saveSoon(THEME_KEY, th);
   }
 }
 
@@ -1555,8 +1666,11 @@ function loadTheme() {
   applyTheme(DEFAULT_THEME, false);
 }
 
-// ==================== WEATHER ENGINE (SYNCED WITH index.html) ====================
-const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1 };
+// ==================== [PAYLAŞILAN] KAR / YAĞMUR / BULUT ====================
+// Diğer sayfalara taşınacak bölüm: buradan [PAYLAŞILAN SONU] işaretine kadar.
+// Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
+// HTML: #rainCanvas, #weatherPopover, #themePopover
+const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
 let weather = { ...DEFAULT_WEATHER };
 let weatherParticles = [];
 let weatherClouds = [];
@@ -1564,37 +1678,38 @@ let weatherRaf = null;
 const rainCanvas = $('rainCanvas');
 const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
 
+function weatherCount() {
+  const w = window.innerWidth;
+  const base = weather.precip === 'snow' ? Math.min(100, Math.max(40, w / 15)) : Math.min(85, Math.max(32, w / 18));
+  return Math.round(base * weather.density);
+}
+function makeWeatherParticle(w, h) {
+  if (weather.precip === 'snow') return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 1.2 + Math.random() * 2.6,
+    vy: 0.65 + Math.random() * 1.15,
+    vx: (Math.random() - 0.5) * 0.4,
+    phase: Math.random() * Math.PI * 2,
+    sway: 0.35 + Math.random() * 0.65,
+    alpha: 0.22 + Math.random() * 0.5,
+    tint: Math.random() < 0.28
+  };
+  return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    len: 9 + Math.random() * 14,
+    vy: 2.3 + Math.random() * 2.9,
+    vx: -0.45 - Math.random() * 0.4,
+    alpha: 0.09 + Math.random() * 0.2,
+    tint: Math.random() < 0.45
+  };
+}
+
 function initWeatherEntities() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const count = weather.precip === 'snow'
-    ? Math.min(100, Math.max(40, Math.floor(w / 15)))
-    : Math.min(85, Math.max(32, Math.floor(w / 18)));
-
-  weatherParticles = Array.from({ length: count }, () => {
-    if (weather.precip === 'snow') {
-      return {
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: 1.2 + Math.random() * 2.6,
-        vy: 0.65 + Math.random() * 1.15,
-        vx: (Math.random() - 0.5) * 0.4,
-        phase: Math.random() * Math.PI * 2,
-        sway: 0.35 + Math.random() * 0.65,
-        alpha: 0.22 + Math.random() * 0.5,
-        tint: Math.random() < 0.28
-      };
-    }
-    return {
-      x: Math.random() * w,
-      y: Math.random() * h,
-      len: 9 + Math.random() * 14,
-      vy: 2.3 + Math.random() * 2.9,
-      vx: -0.45 - Math.random() * 0.4,
-      alpha: 0.09 + Math.random() * 0.2,
-      tint: Math.random() < 0.45
-    };
-  });
+  weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
 
   const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
   weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
@@ -1617,11 +1732,35 @@ function initWeatherEntities() {
 
 function resizeRain() {
   if (!rainCanvas || !rainCtx) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = 1;
   rainCanvas.width = Math.floor(window.innerWidth * dpr);
   rainCanvas.height = Math.floor(window.innerHeight * dpr);
   rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   initWeatherEntities();
+}
+
+const weatherSprites = {};
+function weatherSprite(kind, r, g, b) {
+  const key = r + ',' + g + ',' + b;
+  const old = weatherSprites[kind];
+  if (old && old.key === key) return old.cv;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = kind === 'cloud' ? 128 : 16;
+  const h = cv.width / 2, c = cv.getContext('2d');
+  const grad = c.createRadialGradient(h, h, 0, h, h, h);
+  const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
+  if (kind === 'cloud') {
+    grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
+    grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else {
+    grad.addColorStop(0, `rgba(${key}, 1)`);
+    grad.addColorStop(1, `rgba(${key}, 0)`);
+  }
+  c.fillStyle = grad;
+  c.fillRect(0, 0, cv.width, cv.width);
+  weatherSprites[kind] = { key, cv };
+  return cv;
 }
 
 function drawWeatherFrame() {
@@ -1650,18 +1789,9 @@ function drawWeatherFrame() {
         const px = c.x + pf.ox;
         const py = c.y + pf.oy;
         const rad = pf.rx;
-        rainCtx.save();
-        rainCtx.translate(px, py);
-        rainCtx.scale(1, pf.ry / pf.rx);
-        const grad = rainCtx.createRadialGradient(0, 0, rad * 0.08, 0, 0, rad);
-        grad.addColorStop(0, `rgba(${Math.round(r * 0.45 + 115)}, ${Math.round(g * 0.45 + 115)}, ${Math.round(b * 0.45 + 135)}, ${c.alpha})`);
-        grad.addColorStop(0.55, `rgba(${Math.round(r * 0.3 + 45)}, ${Math.round(g * 0.3 + 45)}, ${Math.round(b * 0.3 + 65)}, ${c.alpha * 0.48})`);
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        rainCtx.fillStyle = grad;
-        rainCtx.beginPath();
-        rainCtx.arc(0, 0, rad, 0, Math.PI * 2);
-        rainCtx.fill();
-        rainCtx.restore();
+        rainCtx.globalAlpha = c.alpha;
+        rainCtx.drawImage(weatherSprite('cloud', r, g, b), px - rad, py - pf.ry, rad * 2, pf.ry * 2);
+        rainCtx.globalAlpha = 1;
       }
     }
   }
@@ -1698,14 +1828,10 @@ function drawWeatherFrame() {
       }
       if (d.x < -12) d.x = w + 10;
       else if (d.x > w + 12) d.x = -10;
-      const grad = rainCtx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 1.6);
-      const col = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255';
-      grad.addColorStop(0, `rgba(${col}, ${d.alpha})`);
-      grad.addColorStop(1, `rgba(${col}, 0)`);
-      rainCtx.fillStyle = grad;
-      rainCtx.beginPath();
-      rainCtx.arc(d.x, d.y, d.r * 1.6, 0, Math.PI * 2);
-      rainCtx.fill();
+      const rs = d.r * 1.6;
+      rainCtx.globalAlpha = d.alpha;
+      rainCtx.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
+      rainCtx.globalAlpha = 1;
     }
   }
 
@@ -1727,12 +1853,24 @@ function updateWeatherUI() {
   $('cloudToggle').classList.toggle('on', !!weather.clouds);
   $('weatherSpeedRange').value = Math.round(weather.speed * 100);
   $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
+  const d = weather.density, snow = weather.precip === 'snow';
+  $('weatherDensityRange').value = Math.round(d * 100);
+  $('weatherDensityRange').disabled = weather.precip === 'none';
+  $('weatherDensityLabel').textContent = weather.precip === 'none' ? 'Yağış kapalı'
+    : d < 0.7 ? (snow ? 'Serpiştiriyor' : 'Çiseliyor') : d < 1.6 ? 'Normal' : d < 3.2 ? 'Yoğun' : (snow ? 'Tipi' : 'Sağanak');
 }
 
 function applyWeather(next, save = false, rebuild = false) {
   const prevPrecip = weather.precip;
   weather = { ...DEFAULT_WEATHER, ...weather, ...next };
   weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
+  weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
+  // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
+  if (!rebuild && prevPrecip === weather.precip && weatherParticles.length) {
+    const n = weatherCount();
+    while (weatherParticles.length < n) weatherParticles.push(makeWeatherParticle(window.innerWidth, window.innerHeight));
+    weatherParticles.length = n;
+  }
   if (rebuild || prevPrecip !== weather.precip || !weatherParticles.length) initWeatherEntities();
   const active = weather.precip !== 'none' || weather.clouds;
   if (rainCanvas) rainCanvas.classList.toggle('off', !active);
@@ -1746,7 +1884,7 @@ function applyWeather(next, save = false, rebuild = false) {
   }
   if (save) {
     try {
-      localStorage.setItem(WEATHER_KEY, JSON.stringify(weather));
+      saveSoon(WEATHER_KEY, weather);
       localStorage.setItem(RAIN_KEY, active ? '1' : '0');
     } catch (e) {}
   }
@@ -1756,10 +1894,12 @@ function loadWeatherSetting() {
   try {
     const raw = localStorage.getItem(WEATHER_KEY);
     if (raw) return applyWeather(JSON.parse(raw), false, true);
-    if (localStorage.getItem(RAIN_KEY) === '0') return applyWeather({ precip: 'none', clouds: false, speed: 1 }, false, true);
+    if (localStorage.getItem(RAIN_KEY) === '0') return applyWeather({ precip: 'none', clouds: false, speed: 1, density: 1 }, false, true);
   } catch (e) {}
   applyWeather(DEFAULT_WEATHER, false, true);
 }
+
+// ==================== [PAYLAŞILAN SONU] ====================
 
 const SFX = {
   ctx: null,
@@ -1798,52 +1938,105 @@ const SFX = {
       o.stop(t + dur);
     } catch (e) {}
   },
-  clack(strength = 1) {
+  // Taş sesleri: gerçek çarpmadaki gibi kısa darbe gürültüsü + hızla sönen rezonanslar.
+  // [frekans, seviye, sönüm sn] — tile: melamin taş, wood: ıstaka gövdesi, felt: çuhalı masa
+  // Sönümler çok kısa: rezonans 'çınlamaz', kulak onu tok bir tıkırtı olarak duyar
+  modes: {
+    tile: [[620, 0.6, 0.0058], [1080, 0.85, 0.0036], [1690, 0.6, 0.0022], [2500, 0.22, 0.0013]],
+    wood: [[165, 0.7, 0.019], [290, 0.75, 0.013], [470, 0.5, 0.008], [760, 0.3, 0.005]],
+    felt: [[82, 1, 0.030], [140, 0.7, 0.020], [250, 0.35, 0.010]]
+  },
+  bufs: {},
+  hitBuf(kind) {
+    if (this.bufs[kind]) return this.bufs[kind][(Math.random() * this.bufs[kind].length) | 0];
+    const mixes = { tiles: { tile: 1, wood: 0.18 }, rack: { tile: 0.55, wood: 0.85 }, table: { tile: 0.42, felt: 1 } };
+    const sr = this.ctx.sampleRate, len = Math.floor(sr * 0.2);
+    this.bufs[kind] = Array.from({ length: 6 }, () => {
+      const buf = this.ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+      // Taş yüzeye düz oturmaz: birkaç ms arayla ikinci küçük bir temas olur
+      const hits = [[0, 1], [0.006 + Math.random() * 0.016, 0.25 + Math.random() * 0.3]];
+      for (const [t0, amp] of hits) {
+        const s0 = Math.floor(t0 * sr);
+        for (const part in mixes[kind]) for (const [f, a, tau] of this.modes[part]) {
+          const w = 2 * Math.PI * f * (0.86 + Math.random() * 0.28) / sr, ph = Math.random() * 6.28;
+          const g = a * amp * mixes[kind][part] * (0.7 + Math.random() * 0.6), k = 1 / (tau * sr);
+          for (let i = s0; i < len; i++) { const e = Math.exp(-(i - s0) * k); if (e < 0.0008) break; d[i] += g * e * Math.sin(w * (i - s0) + ph); }
+        }
+        // Temas gürültüsü alçak geçiren süzgeçten geçer: cam şıkırtısı yerine kuru 'tak'
+        const nk = 1 / (0.0021 * sr), nEnd = Math.min(len, s0 + Math.floor(0.014 * sr)), lp = 1 - Math.exp(-2 * Math.PI * 1700 / sr);
+        let n1 = 0, n2 = 0;
+        for (let i = s0; i < nEnd; i++) { n1 += ((Math.random() * 2 - 1) - n1) * lp; n2 += (n1 - n2) * lp; d[i] += n2 * 3.4 * amp * Math.exp(-(i - s0) * nk); }
+      }
+      let peak = 0;
+      for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+      for (let i = 0; i < len; i++) d[i] /= peak;
+      return buf;
+    });
+    return this.hitBuf(kind);
+  },
+  bus() {
+    if (!this.out) {
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.09;
+      comp.connect(this.ctx.destination);
+      // Oda yansıması: çok kısa ve kısık
+      const ir = this.ctx.createBuffer(2, Math.floor(this.ctx.sampleRate * 0.22), this.ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.16)); }
+      const conv = this.ctx.createConvolver(), wet = this.ctx.createGain();
+      conv.buffer = ir; wet.gain.value = 0.035;
+      this.out = this.ctx.createGain();
+      const soft = this.ctx.createBiquadFilter();
+      soft.type = 'lowpass'; soft.frequency.value = 3800; soft.Q.value = 0.4;
+      soft.connect(comp);
+      this.out.connect(soft); this.out.connect(conv); conv.connect(wet); wet.connect(comp);
+    }
+    return this.out;
+  },
+  hit(kind, vol = 0.5, delay = 0, pan = 0) {
     if (this.muted || this.volume <= 0) return;
     try {
       this.init();
-      if (!this.ctx) return;
-      const t = this.ctx.currentTime;
-      const v = Math.max(0.25, Math.min(1.2, strength)) * this.volume;
-      // Short filtered click for crisp acrylic/ivory tile impact
-      if (this.noiseBuf) {
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.noiseBuf;
-        const filt = this.ctx.createBiquadFilter();
-        filt.type = 'bandpass';
-        filt.frequency.setValueAtTime(2100 + Math.random() * 650, t);
-        filt.Q.setValueAtTime(3.2, t);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.22 * v, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
-        src.connect(filt);
-        filt.connect(ng);
-        ng.connect(this.ctx.destination);
-        src.start(t);
-        src.stop(t + 0.04);
-      }
-      this.tone(1320 + Math.random() * 240, 0.028, 'triangle', 0.075 * strength, 0);
-      this.tone(440 + Math.random() * 90, 0.042, 'sine', 0.06 * strength, 0.006);
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime + delay;
+      const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      src.buffer = this.hitBuf(kind);
+      src.playbackRate.value = 0.93 + Math.random() * 0.14;
+      g.gain.value = vol * this.volume;
+      src.connect(g);
+      if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.bus()); }
+      else g.connect(this.bus());
+      src.start(t);
     } catch (e) {}
   },
-  tileBrush(intensity = 0.6) {
-    this.clack(Math.max(0.3, Math.min(1, intensity)) * 0.72);
+  // Taşın çuhada/taş üstünde sürtünmesi
+  slide(dur = 0.2, vol = 0.12, delay = 0) {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (!this.hiss) {
+        this.hiss = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
+        const d = this.hiss.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const t = this.ctx.currentTime + delay;
+      const src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      src.buffer = this.hiss; src.loop = true;
+      f.type = 'bandpass'; f.Q.value = 0.8;
+      f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1250, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * this.volume, t + dur * 0.35);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(this.bus());
+      src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+    } catch (e) {}
   },
-  draw() {
-    this.tone(560, 0.04, 'sine', 0.055, 0);
-    this.tone(820, 0.048, 'triangle', 0.048, 0.022);
-  },
-  shuffle() {
-    for (let i = 0; i < 5; i++) {
-      setTimeout(() => this.clack(0.55 + Math.random() * 0.3), i * 48);
-    }
-  },
-  tap() { this.tone(640, 0.035, 'sine', 0.045); },
-  openMeld() {
-    this.tone(660, 0.09, 'sine', 0.075, 0);
-    this.tone(990, 0.14, 'triangle', 0.07, 0.065);
-    this.tone(1320, 0.18, 'sine', 0.06, 0.13);
-  },
+  clack(strength = 1) { this.hit('rack', 0.5 * Math.min(1.2, strength)); },
+  tap() { this.hit('tiles', 0.13); },
+  pick() { this.hit('rack', 0.17); },
+  draw() { this.slide(0.17, 0.12); this.hit('tiles', 0.2, 0.02); this.hit('rack', 0.42, 0.5); },
+  discard() { this.slide(0.12, 0.06, 0.3); this.hit('table', 0.7, 0.55); },
+  openMeld() { for (let i = 0; i < 9; i++) this.hit(i % 3 ? 'tiles' : 'table', 0.3 + Math.random() * 0.2, i * 0.055 + Math.random() * 0.02); },
   penalty() {
     this.tone(240, 0.14, 'sawtooth', 0.06, 0);
     this.tone(175, 0.22, 'sawtooth', 0.065, 0.11);
@@ -2290,9 +2483,7 @@ let pointer = new THREE.Vector2();
 let starField = null;
 let feltMat3D = null;
 let woodMat3D = null;
-let rackWoodMat3D = null;
-let rackCapMat3D = null;
-let rackScrewMat3D = null;
+let feltLabelMat = null;
 let deckGroup = null;
 let deckTopTileMesh = null;
 let deckHitMesh = null;
@@ -2320,6 +2511,8 @@ let isDealing = false;
 // 3D Rack & Center-Deck Drag & Drop state
 let drag3DState = null;
 let drag3DMesh = null;
+const drag3DVel = new THREE.Vector3();
+let drag3DFlip = 0;
 let drag3DTargetPos = new THREE.Vector3();
 let drag3DTargetRot = new THREE.Euler();
 let drag3DSlotMarker = null;
@@ -2362,97 +2555,138 @@ const DISCARD_WORLD = [
   { x: -6.3, z:  4.85, rot: Math.PI / 2  }  // 3: Left player's discard (bottom-left — Yandan Al!)
 ];
 
-function makeFeltTexture(feltHex = '#0e4234', labelText = 'Flix 101') {
+function canvasTex(cv, repeat) {
+  const tex = new THREE.CanvasTexture(cv);
+  if (repeat) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// Nötr çuha: renk malzemeden gelir, renk seçerken doku yeniden çizilmez
+function makeFeltTexture() {
   const cv = document.createElement('canvas');
-  cv.width = 1024;
-  cv.height = 1024;
+  cv.width = cv.height = 1024;
   const ctx = cv.getContext('2d');
-
-  const [r, g, b] = hexToRgb(feltHex);
-  const bright = `rgb(${Math.min(255, r + 24)}, ${Math.min(255, g + 28)}, ${Math.min(255, b + 24)})`;
-  const mid = `rgb(${r}, ${g}, ${b})`;
-  const dark = `rgb(${Math.max(0, Math.round(r * 0.42))}, ${Math.max(0, Math.round(g * 0.42))}, ${Math.max(0, Math.round(b * 0.42))})`;
-
   const grad = ctx.createRadialGradient(512, 512, 40, 512, 512, 570);
-  grad.addColorStop(0, bright);
-  grad.addColorStop(0.55, mid);
-  grad.addColorStop(1, dark);
+  grad.addColorStop(0, 'rgb(255,255,255)');
+  grad.addColorStop(0.55, 'rgb(204,204,204)');
+  grad.addColorStop(1, 'rgb(88,88,88)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 1024);
-
-  // Fine woven felt grain
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 9000; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
     ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
   }
+  return canvasTex(cv);
+}
 
-  // Subtle geometric table markings
+// Masa yazısı, çizgiler ve market desenleri ayrı saydam katmanda
+function makeFeltLabelTexture(labelText, pattern) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 1536;
+  const ctx = cv.getContext('2d');
+  ctx.scale(1.5, 1.5);
+  if (FELT_PATTERNS[pattern]) { FELT_PATTERNS[pattern](ctx); return canvasTex(cv); }
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.085)';
   ctx.lineWidth = 4;
   ctx.strokeRect(48, 48, 928, 928);
-
   ctx.beginPath();
   ctx.arc(512, 496, 175, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
   ctx.lineWidth = 3;
   ctx.stroke();
-
-  // Customizable Center Table Label
-  const cleanLabel = String(labelText || '').trim();
-  if (cleanLabel) {
+  const label = String(labelText || '').trim();
+  if (label) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fSize = cleanLabel.length > 12 ? 56 : 74;
-    ctx.font = `900 ${fSize}px Inter, system-ui, sans-serif`;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.095)';
-    ctx.fillText(cleanLabel, 512, 496);
+    ctx.font = `900 ${label.length > 12 ? 56 : 74}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillText(label, 512, 496);
   }
-
-  const tex = new THREE.CanvasTexture(cv);
-  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  return tex;
+  return canvasTex(cv);
 }
 
-function makeWoodTexture(woodHex = '#c48a52', shift = 0) {
-  const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 512;
-  const ctx = cv.getContext('2d');
-  const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
-  const [br, bg, bb] = hexToRgb(woodHex);
-  const r = clamp(br + shift);
-  const g = clamp(bg + shift * 0.85);
-  const b = clamp(bb + shift * 0.7);
 
-  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Subtle horizontal natural beechwood grain streaks
-  for (let i = 0; i < 160; i++) {
-    const y = Math.random() * 512;
-    const h = 1 + Math.random() * 4.5;
-    const delta = (Math.random() - 0.5) * 32;
-    ctx.fillStyle = `rgba(${clamp(r + delta)}, ${clamp(g + delta * 0.85)}, ${clamp(b + delta * 0.65)}, ${0.14 + Math.random() * 0.16})`;
-    ctx.fillRect(0, y, 512, h);
+// Masa çuhası desenleri: orta alan sakin, işçilik kenarda ve göbekte
+const FELT_PATTERNS = {
+  konak(c) {
+    const g = 'rgba(214, 178, 104, 0.62)';
+    c.strokeStyle = g; c.fillStyle = g; c.lineCap = 'round';
+    c.lineWidth = 5; c.strokeRect(58, 58, 908, 908); c.lineWidth = 1.8; c.strokeRect(74, 74, 876, 876);
+    for (const sx of [0, 1]) for (const sy of [0, 1]) {
+      c.save(); c.translate(sx * 1024, sy * 1024); c.scale(sx ? -1 : 1, sy ? -1 : 1); c.translate(94, 94);
+      c.lineWidth = 3.4; artKit.curl(c, 0, 0, 42, -1, 0); artKit.curl(c, 0, 0, 42, 1, Math.PI / 2);
+      c.lineWidth = 2; artKit.curl(c, 78, 6, 25, -1, 0.1); artKit.curl(c, 6, 78, 25, 1, Math.PI / 2 - 0.1);
+      artKit.star(c, 12, 12, 11, 4, 0.4); c.fill(); c.restore();
+    }
+    c.lineWidth = 2.4; c.beginPath(); c.ellipse(512, 512, 236, 160, 0, 0, 7); c.stroke(); c.lineWidth = 1.2; c.beginPath(); c.ellipse(512, 512, 222, 147, 0, 0, 7); c.stroke();
+    for (const d of [0, 1]) { c.save(); c.translate(512, 512); c.rotate(d * Math.PI); c.lineWidth = 2.4; artKit.curl(c, 0, -140, 34, 1, 0); artKit.curl(c, 0, -140, 34, -1, Math.PI); c.restore(); }
+  },
+  hali(c) {
+    const cream = '#dcc7a0', navy = '#1b2a45', wine = '#5b1a1f', rust = '#9c4a30';
+    c.globalAlpha = 0.86; c.fillStyle = navy; c.fillRect(0, 0, 1024, 1024);
+    const band = (i, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.strokeRect(i, i, 1024 - 2 * i, 1024 - 2 * i); };
+    band(30, 5, cream); band(136, 6, cream); band(150, 14, rust); band(162, 4, cream);
+    const rosette = (x, y, R, a, b) => { c.fillStyle = a; artKit.star(c, x, y, R, 8, 0.74); c.fill(); c.fillStyle = b; artKit.star(c, x, y, R * 0.6, 8, 0.6, Math.PI / 8); c.fill(); c.fillStyle = a; c.beginPath(); c.arc(x, y, R * 0.18, 0, 7); c.fill(); };
+    for (let i = 0; i < 9; i++) { const p = 83 + i * 107.2; for (const [x, y] of [[p, 83], [p, 941], [83, p], [941, p]]) { rosette(x, y, 33, i % 2 ? rust : cream, i % 2 ? cream : wine); } if (i < 8) for (const [x, y] of [[p + 53, 83], [p + 53, 941], [83, p + 53], [941, p + 53]]) { c.fillStyle = cream; artKit.star(c, x, y, 13, 4, 0.42); c.fill(); } }
+    c.fillStyle = wine; c.fillRect(165, 165, 694, 694);
+    c.save(); c.beginPath(); c.rect(165, 165, 694, 694); c.clip();
+    c.fillStyle = 'rgba(220,199,160,.2)'; for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { artKit.star(c, 188 + x * 47 + (y % 2) * 23, 188 + y * 47, 8, 4, 0.36); c.fill(); }
+    const lobed = (x, y, R, n, col, k = 1) => { c.fillStyle = col; c.beginPath(); for (let a = 0; a <= 6.2832; a += 0.03) { const q = R * (0.9 + 0.1 * Math.abs(Math.cos(a * n / 2))); c.lineTo(x + Math.cos(a) * q * k, y + Math.sin(a) * q); } c.fill(); };
+    for (const x of [165, 859]) for (const y of [165, 859]) { lobed(x, y, 178, 16, cream); lobed(x, y, 170, 16, navy); lobed(x, y, 104, 16, rust); lobed(x, y, 96, 16, navy); }
+    lobed(512, 512, 226, 16, cream, 1.12); lobed(512, 512, 217, 16, navy, 1.12);
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; c.save(); c.translate(512 + Math.cos(a) * 172, 512 + Math.sin(a) * 158); c.rotate(a + Math.PI / 2); c.fillStyle = i % 2 ? rust : cream; artKit.star(c, 0, 0, 22, 2, 0.4); c.fill(); c.restore(); }
+    lobed(512, 512, 118, 12, cream, 1.1); lobed(512, 512, 111, 12, wine, 1.1); rosette(512, 512, 74, cream, rust); c.restore();
+    c.globalAlpha = 1;
+  },
+  mehtap(c) {
+    const r = seeded(9);
+    c.strokeStyle = 'rgba(205, 220, 236, 0.4)'; c.lineWidth = 2; c.strokeRect(54, 54, 916, 916);
+    const m = c.createRadialGradient(512, 214, 8, 512, 214, 330); m.addColorStop(0, 'rgba(205,222,238,.34)'); m.addColorStop(1, 'rgba(150,185,215,0)');
+    c.save(); c.beginPath(); c.rect(54, 54, 916, 916); c.clip(); c.fillStyle = m; c.fillRect(0, 0, 1024, 700);
+    c.lineCap = 'round';
+    for (let i = 0; i < 300; i++) { const y = 210 + r() * 750, k = (y - 210) / 750, on = r() < 0.6; const x = 512 + (r() - 0.5) * (on ? 90 + k * 260 : 900); c.strokeStyle = `rgba(215,228,240,${on ? 0.42 - k * 0.2 : 0.09})`; c.lineWidth = 2 + k * 3; const l = 12 + r() * 46 * (0.6 + k); c.beginPath(); c.moveTo(x - l, y); c.quadraticCurveTo(x, y - 4 - k * 4, x + l, y); c.stroke(); }
+    c.restore();
+  },
+  deko(c) {
+    const g = 'rgba(206, 166, 92, 0.78)'; c.strokeStyle = g; c.fillStyle = g;
+    for (const [i, w] of [[50, 6], [64, 2], [74, 2]]) { c.lineWidth = w; c.strokeRect(i, i, 1024 - 2 * i, 1024 - 2 * i); }
+    for (const sx of [0, 1]) for (const sy of [0, 1]) { c.save(); c.translate(sx * 1024, sy * 1024); c.scale(sx ? -1 : 1, sy ? -1 : 1); c.translate(74, 74); c.lineWidth = 2.4; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; c.beginPath(); c.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); c.lineTo(Math.cos(a) * 170, Math.sin(a) * 170); c.stroke(); } for (const [R, w] of [[34, 4], [170, 4], [182, 1.6]]) { c.lineWidth = w; c.beginPath(); c.arc(0, 0, R, 0, Math.PI / 2); c.stroke(); } c.restore(); }
+    c.globalAlpha = 0.6; for (const [R, w] of [[190, 4], [178, 1.6], [92, 2.4]]) { c.lineWidth = w; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; c.lineTo(512 + Math.cos(a) * R, 512 + Math.sin(a) * R); } c.closePath(); c.stroke(); }
+    c.lineWidth = 1.8; for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; c.beginPath(); c.moveTo(512 + Math.cos(a) * 92, 512 + Math.sin(a) * 92); c.lineTo(512 + Math.cos(a) * (i % 2 ? 140 : 168), 512 + Math.sin(a) * (i % 2 ? 140 : 168)); c.stroke(); } c.globalAlpha = 1;
+  },
+  ebru(c) {
+    c.globalAlpha = 0.4; c.imageSmoothingQuality = 'high';
+    c.drawImage(artKit.ebru(512, 512, ['#3a2030', '#55313e', '#2c1a2b', '#7a4a4c', '#442638', '#a5775f'], 31, 0.0062), 0, 0, 1024, 1024);
+    c.globalAlpha = 1; c.strokeStyle = 'rgba(226,190,150,.6)'; c.lineWidth = 4; c.strokeRect(50, 50, 924, 924);
   }
+};
 
-  // Fine organic wood fibers
+let woodGrainTex = null;
+function getWoodGrain() {
+  if (woodGrainTex) return woodGrainTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = 'rgb(226,226,226)';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 170; i++) {
+    const v = Math.round(215 + (Math.random() - 0.5) * 78);
+    ctx.fillStyle = `rgba(${v}, ${v}, ${v}, ${0.2 + Math.random() * 0.22})`;
+    ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 4.5);
+  }
   ctx.lineWidth = 1.2;
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 60; i++) {
     const y = Math.random() * 512;
-    ctx.strokeStyle = `rgba(${clamp(r - 36)}, ${clamp(g - 32)}, ${clamp(b - 24)}, ${0.08 + Math.random() * 0.1})`;
+    ctx.strokeStyle = `rgba(120, 112, 104, ${0.12 + Math.random() * 0.16})`;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
     ctx.stroke();
   }
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  if (renderer) tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  return tex;
+  return (woodGrainTex = canvasTex(cv, true));
 }
+const boost = (color, hex, k) => { const [r, g, b] = hexToRgb(hex); color.setRGB(r / 255 * k, g / 255 * k, b / 255 * k); };
 
 // Tile face texture (High-res 256x352 with soft ivory finish; NO star or gold highlight on Real Okey!)
 function getTileFaceTexture(tile, gosterge) {
@@ -2619,17 +2853,17 @@ function getRoundedTileGeo() {
   return geo;
 }
 
+const tileMatCache = new Map();
 function make3DTileMesh(tile, gosterge, scale = 1) {
   let mats;
-  if (!tile) {
-    mats = [tileBackMat, tileBackMat, tileSideMat];
-  } else {
-    const faceMat = new THREE.MeshStandardMaterial({
-      map: getTileFaceTexture(tile, gosterge),
-      roughness: 0.22,
-      metalness: 0.04
-    });
-    mats = [faceMat, tileBackMat, tileSideMat];
+  if (!tile) mats = tileBackMats();
+  else {
+    const map = getTileFaceTexture(tile, gosterge);
+    mats = tileMatCache.get(map);
+    if (!mats) {
+      mats = [new THREE.MeshStandardMaterial({ map, roughness: 0.22, metalness: 0.04 }), tileBackMat, tileSideMat];
+      tileMatCache.set(map, mats);
+    }
   }
   const mesh = new THREE.Mesh(getRoundedTileGeo(), mats);
   if (scale !== 1) mesh.scale.setScalar(scale);
@@ -2637,12 +2871,290 @@ function make3DTileMesh(tile, gosterge, scale = 1) {
   mesh.receiveShadow = true;
   return mesh;
 }
+let backMats = null;
+function tileBackMats() { return backMats || (backMats = [tileBackMat, tileBackMat, tileSideMat]); }
+
+// Kapalı taşların hepsi tek çizim çağrısında
+function makeBackTiles(max) {
+  const im = new THREE.InstancedMesh(getRoundedTileGeo(), tileBackMats(), max);
+  im.castShadow = im.receiveShadow = true;
+  im.frustumCulled = false;
+  im.count = 0;
+  return im;
+}
+const instDummy = new THREE.Object3D();
+function opponentTileLocal(i, rel, out) {
+  const perRow = 11, stepX = rel === 2 ? 0.64 : 0.57;
+  const top = i < perRow;
+  return out.set((i % perRow - (perRow - 1) / 2) * stepX, top ? 1.18 : 0.49, top ? -0.11 : 0.33);
+}
 
 // Authentic 2-tier natural beechwood Turkish Okey ıstaka modeled after classic wooden racks:
 // clean horizontal bottom ledge, 2 sloped stepped shelves, solid rear backboard,
 // and dark chocolate side brackets with two metallic silver screws per side.
+// ==================== MARKET ISTAKALARI ====================
+// Gövde sade malzeme, süsleme arka yüzdeki panelde. art(c, W, H) paneli çizer; tohumlu rastgelelik
+// sayesinde aynı ıstaka her oyuncunun ekranında aynı görünür.
+function seeded(n) { return () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; }; }
+const artKit = {
+  wood(c, W, H, hex) {
+    c.fillStyle = hex; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'multiply';
+    for (let x = 0; x < W; x += 1024) c.drawImage(getWoodGrain().image, x, 0, 1024, H);
+    c.globalCompositeOperation = 'source-over';
+  },
+  star(c, x, y, r, n, k, rot = 0) {
+    c.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n - Math.PI / 2, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    c.closePath();
+  },
+  frame(c, W, H, inset, w, col) { c.strokeStyle = col; c.lineWidth = w; c.strokeRect(inset, inset, W - inset * 2, H - inset * 2); },
+  curl(c, x, y, r, dir, rot) { // telkari kıvrımı
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(1, dir); c.beginPath();
+    for (let t = 0; t <= 1; t += 0.02) { const a = t * 4.6 * Math.PI / 2, q = r * (1 - t * 0.86); c.lineTo(r - Math.cos(a) * q, -Math.sin(a) * q); }
+    c.stroke(); c.restore();
+  },
+  gold(c, W, H) { const g = c.createLinearGradient(0, 0, W, H); ['#a87a2c', '#f0d48a', '#b98a38', '#f4dc9c', '#a07428', '#e6c475'].forEach((x, i) => g.addColorStop(i / 5, x)); return g; },
+  noise(seed) {
+    const rnd = seeded(seed), g = Array.from({ length: 4096 }, rnd);
+    return (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const at = (a, b) => g[((a & 63) + (b & 63) * 64)];
+      return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
+    };
+  },
+  ebru(w, h, cols, seed, scale) { // battal ebru: kıvrılan boya katmanları ve damarlar
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d'), im = c.createImageData(w, h), n = artKit.noise(seed);
+    const rgb = cols.map(hexToRgb);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x * scale, v = y * scale;
+      const a = n(u, v) + 0.5 * n(u * 2.1, v * 2.1), b = n(u + 9, v + 4) + 0.5 * n(u * 2 + 7, v * 2);
+      const q = n(u + a * 3.2, v + b * 3.2) * 0.72 + n(u * 2.6 + b * 3, v * 2.6 + a * 3) * 0.28;
+      const t = q * rgb.length * 2.4, i = Math.floor(t), f = t - i;
+      const vein = f < 0.09 ? 0.62 : 1, p = rgb[i % rgb.length], k = (y * w + x) * 4;
+      im.data[k] = p[0] * vein; im.data[k + 1] = p[1] * vein; im.data[k + 2] = p[2] * vein; im.data[k + 3] = 255;
+    }
+    c.putImageData(im, 0, 0);
+    return cv;
+  },
+  tulip(c, x, y, s, rot, col, edge) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.fillStyle = col; c.strokeStyle = edge; c.lineWidth = 2.2;
+    for (const [a, w] of [[-0.42, 10], [0.42, 10], [0, 12]]) { c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 6); c.bezierCurveTo(-w * 1.6, -14, -w * 0.7, -40, 0, -58); c.bezierCurveTo(w * 0.7, -40, w * 1.6, -14, 0, 6); c.fill(); c.stroke(); c.restore(); }
+    c.restore();
+  },
+  carnation(c, x, y, s, rot, col, edge) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.fillStyle = col; c.strokeStyle = edge; c.lineWidth = 2;
+    for (let i = -3; i <= 3; i++) { c.save(); c.rotate(i * 0.36); c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -38); c.lineTo(-5, -33); c.lineTo(0, -42); c.lineTo(5, -33); c.lineTo(10, -38); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    c.fillStyle = '#2f7f6a'; c.beginPath(); c.ellipse(0, 3, 7, 11, 0, 0, 7); c.fill();
+    c.restore();
+  },
+  leaf(c, x, y, len, rot, bend, col) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0);
+    c.quadraticCurveTo(len * 0.5, -bend - len * 0.16, len, -bend * 0.4); c.quadraticCurveTo(len * 0.5, -bend + len * 0.1, 0, 0); c.fill(); c.restore();
+  }
+};
+let stoneCv = null;
+function stoneCanvas() { // siyah mermer
+  if (stoneCv) return stoneCv;
+  stoneCv = document.createElement('canvas'); stoneCv.width = stoneCv.height = 1024;
+  const c = stoneCv.getContext('2d'), r = seeded(77);
+  c.fillStyle = '#1d1f23'; c.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '70,74,84' : '5,6,8'},0.12)`; c.beginPath(); c.ellipse(r() * 1024, r() * 1024, 60 + r() * 160, 30 + r() * 70, r() * 3, 0, 7); c.fill(); }
+  for (let i = 0; i < 34; i++) {
+    let x = r() * 1024, y = r() * 1024, a = 0.4 + r() * 0.6;
+    for (let k = 0; k < 40; k++) {
+      const nx = x + Math.cos(a) * 24, ny = y + Math.sin(a) * 24;
+      c.strokeStyle = `rgba(226,224,218,${0.25 + r() * 0.6})`; c.lineWidth = 1 + r() * r() * 9;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke();
+      if (r() < 0.12) { c.lineWidth = 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.3) * 120, y + (r() - 0.3) * 120); c.stroke(); }
+      x = nx; y = ny; a += (r() - 0.5) * 0.55;
+    }
+  }
+  return stoneCv;
+}
+
+const RACK_SKINS = {
+  kayin: { name: 'Doğal ahşap', price: 0, note: 'Sade kayın. Masanın ahşap rengini alır.' },
+  tel: { name: 'Gül ağacı, altın tel', price: 60, note: 'Koyu kırmızı ahşapta ince altın çizgiler.', color: '#6b2a20', cap: '#33120e', screw: '#e2c274', rough: 0.24, art(c, W, H) {
+    artKit.wood(c, W, H, '#6a261d');
+    c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 5; c.shadowOffsetY = 2;
+    const g = artKit.gold(c, W, H);
+    artKit.frame(c, W, H, 26, 8, g); artKit.frame(c, W, H, 44, 3.5, g);
+    c.strokeStyle = g;
+    for (const sx of [0, 1]) for (const sy of [0, 1]) { c.save(); c.translate(sx * W, sy * H); c.scale(sx ? -1 : 1, sy ? -1 : 1); c.lineWidth = 5; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(40, 40, 28 + i * 19, 0, Math.PI / 2); c.stroke(); } c.restore(); }
+    for (let i = -14; i <= 14; i++) { const a = i / 14 * Math.PI / 2 - Math.PI / 2; c.lineWidth = i % 2 ? 4 : 7; c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * 60, H - 62 + Math.sin(a) * 60); c.lineTo(W / 2 + Math.cos(a) * (i % 2 ? 210 : 240), H - 62 + Math.sin(a) * (i % 2 ? 210 : 240)); c.stroke(); }
+    c.lineWidth = 8; for (const r of [52, 252]) { c.beginPath(); c.arc(W / 2, H - 62, r, Math.PI, 0); c.stroke(); }
+    c.lineWidth = 5; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const y = H - 62 - i * 14; c.beginPath(); c.moveTo(W / 2 + d * (270 + i * 26), y); c.lineTo(W / 2 + d * (850 - i * 60), y); c.stroke(); }
+  } },
+  sedef: { name: 'Ceviz, sedef kakma', price: 100, note: 'Sedef yıldızlı geleneksel kakma işi.', color: '#5d3a22', cap: '#2b180e', screw: '#e8e2d2', rough: 0.3, art(c, W, H) {
+    artKit.wood(c, W, H, '#523019');
+    const r = seeded(11), pearl = ['#f5f0e6', '#dceae6', '#efe0ea', '#e4e8f2', '#f7ead2'];
+    const inlay = (draw, dark) => { draw(); c.fillStyle = dark ? '#1c0f08' : pearl[(r() * 5) | 0]; c.fill(); c.strokeStyle = '#140a05'; c.lineWidth = 2; c.stroke(); };
+    for (const [i, w, col] of [[14, 3, '#c9a35a'], [70, 3, '#c9a35a'], [78, 2, '#efe6d4']]) artKit.frame(c, W, H, i, w, col);
+    const band = (x, y, k) => { inlay(() => artKit.star(c, x, y, 21, 8, 0.62, Math.PI / 8)); inlay(() => artKit.star(c, x, y, 8, 8, 0.6), true); };
+    const step = (W - 84) / 38;
+    for (let i = 0; i <= 38; i++) { const x = 42 + i * step; band(x, 42); band(x, H - 42); if (i < 38) for (const y of [42, H - 42]) for (const o of [-13, 13]) inlay(() => artKit.star(c, x + step / 2, y + o, 9, 2, 0.45), o > 0); }
+    for (let y = 42 + (H - 84) / 6; y < H - 50; y += (H - 84) / 6) { band(42, y); band(W - 42, y); }
+    const medal = (x, y, R) => {
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; inlay(() => { c.beginPath(); c.moveTo(x + Math.cos(a) * R * 0.45, y + Math.sin(a) * R * 0.45); c.lineTo(x + Math.cos(a + 0.2) * R * 0.74, y + Math.sin(a + 0.2) * R * 0.74); c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); c.lineTo(x + Math.cos(a - 0.2) * R * 0.74, y + Math.sin(a - 0.2) * R * 0.74); c.closePath(); }); }
+      inlay(() => artKit.star(c, x, y, R * 0.48, 12, 0.66), true); inlay(() => artKit.star(c, x, y, R * 0.36, 6, 0.58)); inlay(() => artKit.star(c, x, y, R * 0.14, 6, 0.58), true);
+    };
+    medal(W / 2, H / 2, 102);
+    for (const d of [-1, 1]) { medal(W / 2 + d * 330, H / 2, 66); medal(W / 2 + d * 640, H / 2, 66); c.strokeStyle = '#efe6d4'; c.lineWidth = 3; for (const [a, b] of [[112, 256], [404, 566], [714, 900]]) { c.beginPath(); c.moveTo(W / 2 + d * a, H / 2); c.lineTo(W / 2 + d * b, H / 2); c.stroke(); inlay(() => artKit.star(c, W / 2 + d * (a + b) / 2, H / 2, 17, 4, 0.5)); } }
+  } },
+  telkari: { name: 'Abanoz, gümüş telkari', price: 130, note: 'Siyah ahşapta kıvrımlı gümüş işçiliği.', color: '#2f2a2c', cap: '#aeb4bd', capMetal: true, screw: '#33363b', rough: 0.26, art(c, W, H) {
+    artKit.wood(c, W, H, '#262224');
+    const g = c.createLinearGradient(0, 0, W, H); ['#8f98a3', '#f2f5f8', '#a5adb7', '#ffffff', '#97a0ab'].forEach((x, i) => g.addColorStop(i / 4, x));
+    c.strokeStyle = g; c.lineCap = 'round'; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.shadowOffsetY = 2;
+    artKit.frame(c, W, H, 20, 8, g); artKit.frame(c, W, H, 36, 3, g);
+    const mid = H / 2, amp = 62, per = 236;
+    for (const d of [-1, 1]) {
+      const yAt = x => mid + Math.sin(x / per * Math.PI) * amp;
+      c.lineWidth = 10; c.beginPath(); for (let x = 96; x <= 930; x += 6) c.lineTo(W / 2 + d * x, yAt(x)); c.stroke();
+      for (let k = 0; k < 4; k++) {
+        const x = per * (k + 0.5), up = k % 2 ? 1 : -1;
+        c.lineWidth = 7.5; artKit.curl(c, W / 2 + d * (x - 74), yAt(x - 74), 56, up * d, d < 0 ? Math.PI : 0);
+        c.lineWidth = 5; artKit.curl(c, W / 2 + d * (x + 26), yAt(x + 26), 30, -up * d, d < 0 ? Math.PI : 0);
+        for (let i = 0; i < 6; i++) { c.fillStyle = g; c.beginPath(); c.arc(W / 2 + d * (x - 52 + i * 21), mid + up * (112 - Math.abs(i - 2.5) * 5), 5.5 - Math.abs(i - 2.5) * 0.9, 0, 7); c.fill(); }
+      }
+    }
+    for (let i = 0; i < 8; i++) { c.lineWidth = 5; artKit.curl(c, W / 2, mid, 44, i % 2 ? 1 : -1, i * Math.PI / 4); }
+    c.lineWidth = 4; c.beginPath(); c.arc(W / 2, mid, 100, 0, 7); c.stroke(); c.fillStyle = g; c.beginPath(); c.arc(W / 2, mid, 14, 0, 7); c.fill();
+  } },
+  ebru: { name: 'Ebru', price: 150, note: 'Lacivert, krem ve kiremit renkli battal ebru.', color: '#24364f', cap: '#18243a', screw: '#e0c48a', rough: 0.34, art(c, W, H) {
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(artKit.ebru(900, 169, ['#17304f', '#e9dfc8', '#2b5673', '#a5472f', '#122640', '#d9b26a', '#3f7383'], 42, 0.0105), 0, 0, W, H);
+    artKit.frame(c, W, H, 11, 22, '#18243a'); artKit.frame(c, W, H, 25, 5, artKit.gold(c, W, H));
+  } },
+  mermer: { name: 'Siyah mermer', price: 170, note: 'Beyaz damarlı taş, pirinç köşeler.', stone: true, color: '#d8d8d8', cap: '#b8904a', capMetal: true, screw: '#2a2a2c', rough: 0.14, art(c, W, H) {
+    c.drawImage(stoneCanvas(), 0, 0, 1024, 384, 0, 0, W, 768);
+    artKit.frame(c, W, H, 24, 6, artKit.gold(c, W, H));
+    c.fillStyle = artKit.gold(c, W, H); for (const x of [24, W - 24]) for (const y of [24, H - 24]) { artKit.star(c, x, y, 24, 4, 0.7); c.fill(); }
+  } },
+  iznik: { name: 'İznik bahçesi', price: 200, note: 'Lale ve karanfilli el çizimi çini pano.', color: '#1d3a63', cap: '#14294a', screw: '#e9dcc0', rough: 0.22, art(c, W, H) {
+    c.fillStyle = '#efece0'; c.fillRect(0, 0, W, H);
+    const navy = '#1f3f7d', red = '#b23a2a', teal = '#2b8089', green = '#2f7f6a';
+    c.lineCap = 'round';
+    const stem = (x0, y0, x1, y1, bx) => { c.strokeStyle = green; c.lineWidth = 4.5; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(bx, (y0 + y1) / 2 + 20, x1, y1); c.stroke(); };
+    const n = 5, step = (W - 130) / n;
+    for (let i = 0; i < n; i++) {
+      const x = 65 + step * (i + 0.5), y = H - 62;
+      for (const d of [-1, 1]) {
+        artKit.leaf(c, x, y, 165, d > 0 ? -0.35 : Math.PI + 0.35, 34 * d, teal);
+        stem(x, y, x + d * 62, 128, x + d * 8); artKit.tulip(c, x + d * 64, 128, 1.05, d * 0.26, i % 2 ? red : navy, '#13264c');
+        stem(x, y, x + d * 132, 186, x + d * 60); artKit.carnation(c, x + d * 134, 186, 1, d * 0.62, i % 2 ? navy : red, '#13264c');
+      }
+      stem(x, y, x, 112, x + 4); (i % 2 ? artKit.tulip : artKit.carnation)(c, x, 118, 1.3, 0, i % 2 ? navy : red, '#13264c');
+      c.fillStyle = navy; c.beginPath(); c.ellipse(x, y + 4, 30, 15, 0, 0, 7); c.fill();
+    }
+    artKit.frame(c, W, H, 21, 42, navy); artKit.frame(c, W, H, 46, 5, '#b23a2a');
+    for (let x = 42; x < W - 20; x += 49) for (const y of [21, H - 21]) { c.fillStyle = '#efece0'; artKit.star(c, x, y, 13, 6, 0.5); c.fill(); }
+    for (let y = 72; y < H - 40; y += 48) for (const x of [21, W - 21]) { c.fillStyle = '#efece0'; artKit.star(c, x, y, 13, 6, 0.5); c.fill(); }
+  } },
+  bogaz: { name: 'Boğaz akşamı', price: 240, note: 'Gün batımında İstanbul silüeti.', color: '#3a2a3a', cap: '#221a2c', screw: '#f0b27a', rough: 0.34, art(c, W, H) {
+    const hz = 262, r = seeded(5), sky = c.createLinearGradient(0, 0, 0, hz);
+    [['#27284f', 0], ['#6b4270', 0.42], ['#cf6d5c', 0.76], ['#f3b26d', 1]].forEach(([x, p]) => sky.addColorStop(p, x));
+    c.fillStyle = sky; c.fillRect(0, 0, W, hz);
+    const sun = c.createRadialGradient(1290, hz - 26, 6, 1290, hz - 26, 260); sun.addColorStop(0, 'rgba(255,236,190,1)'); sun.addColorStop(0.17, 'rgba(255,226,170,.95)'); sun.addColorStop(0.19, 'rgba(255,206,140,.42)'); sun.addColorStop(1, 'rgba(255,190,120,0)');
+    c.fillStyle = sun; c.fillRect(0, 0, W, hz);
+    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,205,170,.15)'; c.beginPath(); c.ellipse(r() * W, 50 + r() * 130, 130 + r() * 200, 5 + r() * 8, 0, 0, 7); c.fill(); }
+    const sea = c.createLinearGradient(0, hz, 0, H); sea.addColorStop(0, '#b0655f'); sea.addColorStop(0.35, '#5a3f66'); sea.addColorStop(1, '#22234a'); c.fillStyle = sea; c.fillRect(0, hz, W, H - hz);
+    for (let i = 0; i < 90; i++) { const y = hz + 4 + r() * r() * (H - hz - 10), k = (y - hz) / 120; c.fillStyle = `rgba(255,220,165,${0.5 - k * 0.35})`; c.fillRect(1290 + (r() - 0.5) * (70 + k * 170), y, 14 + r() * 50, 2 + k * 2); }
+    c.fillStyle = 'rgba(82,52,88,.75)'; c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= W; x += 32) c.lineTo(x, hz - 30 - Math.sin(x / 190) * 14 - Math.sin(x / 71) * 7); c.lineTo(W, hz); c.fill();
+    c.fillStyle = '#1e1a33';
+    c.beginPath(); c.moveTo(0, hz + 2); for (let x = 0; x <= 960; x += 16) c.lineTo(x, hz - 24 - Math.sin(x / 960 * Math.PI) * 26 - r() * 13); c.lineTo(1000, hz + 2); c.fill();
+    const mosque = (x, b, s, mins) => {
+      c.beginPath(); c.arc(x, b - 46 * s, 34 * s, Math.PI, 0); c.fill(); c.fillRect(x - 46 * s, b - 47 * s, 92 * s, 60 * s);
+      for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * 38 * s, b - 34 * s, 19 * s, Math.PI, 0); c.fill(); c.fillRect(x + d * 38 * s - 26 * s, b - 34 * s, 52 * s, 50 * s); }
+      c.fillRect(x - 1.5, b - 92 * s, 3, 14 * s);
+      for (const m of mins) { const mx = x + m * s; c.fillRect(mx - 3.4 * s, b - 122 * s, 6.8 * s, 134 * s); c.fillRect(mx - 6 * s, b - 92 * s, 12 * s, 4 * s); c.beginPath(); c.moveTo(mx - 4.4 * s, b - 121 * s); c.lineTo(mx, b - 150 * s); c.lineTo(mx + 4.4 * s, b - 121 * s); c.fill(); }
+    };
+    mosque(270, hz - 30, 1.02, [-92, -70, 70, 92]); mosque(560, hz - 38, 0.86, [-84, 84]); mosque(790, hz - 24, 0.6, [72]);
+    c.fillRect(932, hz - 112, 32, 114); c.beginPath(); c.moveTo(926, hz - 110); c.lineTo(948, hz - 158); c.lineTo(970, hz - 110); c.fill(); c.fillRect(927, hz - 96, 42, 5);
+    c.fillStyle = '#ffd58f'; for (let i = 0; i < 60; i++) c.fillRect(20 + r() * 900, hz - 6 - r() * 24, 3, 3);
+    c.strokeStyle = '#1e1a33'; c.fillStyle = '#1e1a33'; c.lineWidth = 5; c.fillRect(1420, hz - 122, 9, 128); c.fillRect(1790, hz - 122, 9, 128); c.fillRect(1400, hz - 34, 17, 40); c.fillRect(1802, hz - 34, 18, 40);
+    c.beginPath(); c.moveTo(1290, hz - 30); c.lineTo(1950, hz - 30); c.stroke(); c.lineWidth = 3;
+    const cab = x => hz - 118 + (1 - ((x - 1609) / 185) ** 2) * 80; c.beginPath(); for (let x = 1424; x <= 1794; x += 6) c.lineTo(x, cab(x)); c.stroke(); c.beginPath(); c.moveTo(1424, hz - 118); c.lineTo(1300, hz - 30); c.moveTo(1794, hz - 118); c.lineTo(1930, hz - 30); c.stroke();
+    c.lineWidth = 1.2; for (let x = 1440; x < 1794; x += 15) { c.beginPath(); c.moveTo(x, cab(x)); c.lineTo(x, hz - 30); c.stroke(); }
+    c.beginPath(); c.moveTo(1900, hz + 2); for (let x = 1900; x <= W; x += 16) c.lineTo(x, hz - 26 - r() * 14 - (x - 1900) * 0.12); c.lineTo(W, hz + 2); c.fill();
+    c.beginPath(); c.moveTo(1040, hz + 46); c.lineTo(1190, hz + 46); c.lineTo(1176, hz + 62); c.lineTo(1056, hz + 62); c.fill(); c.fillRect(1066, hz + 31, 100, 16); c.fillRect(1086, hz + 19, 60, 13); c.fillRect(1110, hz + 2, 13, 18);
+    c.lineWidth = 3; for (const [x, y, q] of [[1080, 84, 1], [1130, 62, 0.8], [1180, 98, 0.7], [700, 60, 0.7]]) { c.beginPath(); c.arc(x - 11 * q, y, 11 * q, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(x + 11 * q, y, 11 * q, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    artKit.frame(c, W, H, 9, 18, '#221a2c'); artKit.frame(c, W, H, 20, 4, '#e2a878');
+  } },
+  kapadokya: { name: 'Kapadokya sabahı', price: 280, note: 'Peribacaları üstünde sıcak hava balonları.', color: '#7b5a48', cap: '#4a3128', screw: '#f2d3a4', rough: 0.4, art(c, W, H) {
+    const r = seeded(23), sky = c.createLinearGradient(0, 0, 0, H);
+    [['#6f93b5', 0], ['#c9bfc4', 0.42], ['#f2c9a0', 0.72], ['#e9a87c', 1]].forEach(([x, p]) => sky.addColorStop(p, x)); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    const hill = (base, amp, col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 14) c.lineTo(x, base - Math.sin(x / (170 * k) + k * 4) * amp - Math.sin(x / (63 * k)) * amp * 0.4); c.lineTo(W, H); c.fill(); };
+    hill(236, 20, '#d0a294', 1.5); hill(270, 18, '#bb8470', 1);
+    const chim = (x, b, h, w, col, cap) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w, b); c.quadraticCurveTo(x - w * 0.55, b - h * 0.6, x - w * 0.34, b - h); c.lineTo(x + w * 0.34, b - h); c.quadraticCurveTo(x + w * 0.6, b - h * 0.55, x + w, b); c.fill(); c.fillStyle = cap; c.beginPath(); c.moveTo(x - w * 0.62, b - h + 4); c.quadraticCurveTo(x - w * 0.1, b - h - w * 1.5, x + w * 0.62, b - h + 4); c.fill(); };
+    for (let i = 0; i < 26; i++) chim(30 + i * 80 + r() * 40, 300 + r() * 16, 46 + r() * 44, 17 + r() * 9, '#a56b57', '#7d4b40');
+    hill(330, 12, '#8d5646', 0.8);
+    for (let i = 0; i < 14; i++) chim(70 + i * 148 + r() * 50, 388, 78 + r() * 52, 30 + r() * 14, '#7f4a3d', '#57302a');
+    const pal = [['#b23b34', '#f1dfc3'], ['#2f5f7c', '#ecd9b4'], ['#d08a34', '#7a2f2a'], ['#4c6b52', '#f0dcae'], ['#8a3b58', '#efc7a0']];
+    const balloon = (x, y, R, p) => {
+      c.save(); c.translate(x, y); c.beginPath(); c.moveTo(-R * 0.2, R * 1.32); c.bezierCurveTo(-R * 0.5, R * 0.9, -R, R * 0.5, -R, 0); c.arc(0, 0, R, Math.PI, 0); c.bezierCurveTo(R, R * 0.5, R * 0.5, R * 0.9, R * 0.2, R * 1.32); c.closePath();
+      c.save(); c.clip(); c.fillStyle = p[0]; c.fillRect(-R, -R, R * 2, R * 2.5); c.fillStyle = p[1]; for (const q of [-0.62, 0, 0.62]) { c.beginPath(); c.ellipse(q * R, 0.15 * R, R * (q ? 0.13 : 0.17), R * 1.22, 0, 0, 7); c.fill(); }
+      const sh = c.createLinearGradient(-R, 0, R, 0); sh.addColorStop(0, 'rgba(255,240,210,.35)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(40,10,20,.42)'); c.fillStyle = sh; c.fillRect(-R, -R, R * 2, R * 2.5); c.restore();
+      c.strokeStyle = '#4b2f28'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-R * 0.17, R * 1.3); c.lineTo(-R * 0.13, R * 1.62); c.moveTo(R * 0.17, R * 1.3); c.lineTo(R * 0.13, R * 1.62); c.stroke(); c.fillStyle = '#4b2f28'; c.fillRect(-R * 0.16, R * 1.6, R * 0.32, R * 0.22); c.restore();
+    };
+    [[190, 116, 50], [430, 76, 28], [620, 168, 36], [850, 90, 58], [1090, 178, 25], [1210, 82, 35], [1440, 132, 54], [1660, 74, 26], [1820, 142, 42]].forEach(([x, y, R], i) => balloon(x, y, R, pal[i % 5]));
+    artKit.frame(c, W, H, 9, 18, '#4a3128'); artKit.frame(c, W, H, 20, 4, '#f2d3a4');
+  } }
+};
+const validSkin = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(RACK_SKINS, id) ? id : 'kayin';
+
+function getSkinMats(id) {
+  if (skinMats[id]) return skinMats[id];
+  const k = RACK_SKINS[id];
+  const body = new THREE.MeshStandardMaterial({ map: k.stone ? canvasTex(stoneCanvas(), true) : getWoodGrain(), roughness: k.rough || 0.42, metalness: 0.05 });
+  if (k.color) boost(body.color, k.color, 1);
+  const cap = new THREE.MeshStandardMaterial({ color: k.cap || '#3b2116', roughness: 0.36, metalness: k.capMetal ? 0.4 : 0.06 });
+  const screw = new THREE.MeshStandardMaterial({ color: k.screw || '#e2e8f0', roughness: 0.25, metalness: k.screw ? 0.4 : 0.88 });
+  let panel = null;
+  if (k.art) {
+    const cv = document.createElement('canvas');
+    cv.width = 2048; cv.height = 384;
+    k.art(cv.getContext('2d'), 2048, 384);
+    const map = canvasTex(cv);
+    panel = new THREE.MeshStandardMaterial({ map, color: '#c4c4c4', roughness: 0.5, metalness: 0.02 });
+  }
+  skinMats[id] = { body, cap, screw, panel };
+  if (id === 'kayin') paintDefaultRacks();
+  return skinMats[id];
+}
+const skinMats = {};
+function paintRack(rg, id) {
+  if (rg.userData.skin === id) return;
+  rg.userData.skin = id;
+  const m = getSkinMats(id);
+  rg.traverse(o => {
+    const p = o.userData.part;
+    if (!p) return;
+    if (p === 'panel') { o.visible = !!m.panel; if (m.panel) o.material = m.panel; }
+    else o.material = m[p];
+  });
+  touchShadows();
+}
+function paintDefaultRacks() {
+  if (skinMats.kayin) boost(skinMats.kayin.body.color, tableStyle.wood, 1.12);
+}
+let tryRack = null; // markette 'Masada dene'
+function applyRackSkins() {
+  for (let rel = 0; rel < 4; rel++) {
+    const rg = rackGroups3D[rel];
+    if (!rg) continue;
+    const pl = S && S.p[(me + rel) % 4];
+    const id = validSkin(pl ? pl.skin : rel === 0 ? wallet.skin : null);
+    paintRack(rg, tryRack || id);
+  }
+}
+
 function createRealisticRack3D(width, isPlayer = false) {
   const rg = new THREE.Group();
+  const defMats = getSkinMats('kayin');
+  rg.userData.skin = 'kayin';
   const bodyW = width - 0.06;
 
   // Cross-section in (sx, sy); after rotateY(+PI/2): local X = extrusion, local Y = sy, local Z = -sx.
@@ -2678,10 +3190,21 @@ function createRealisticRack3D(width, isPlayer = false) {
   extrudeGeo.translate(0, 0, -bodyW / 2);
   extrudeGeo.rotateY(Math.PI / 2);
 
-  const bodyMesh = new THREE.Mesh(extrudeGeo, rackWoodMat3D);
+  const bodyMesh = new THREE.Mesh(extrudeGeo, defMats.body);
+  bodyMesh.userData.part = 'body';
   bodyMesh.castShadow = true;
   bodyMesh.receiveShadow = true;
   rg.add(bodyMesh);
+
+  // Arka yüzdeki işlemeli panel: rakiplerin gördüğü taraf
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.62, 1.32), defMats.body);
+  panel.position.set(0, 0.81, -0.592);
+  panel.rotation.set(0.0695, Math.PI, 0, 'YXZ');
+  panel.rotation.x = -0.0695;
+  panel.userData.part = 'panel';
+  panel.visible = false;
+  panel.receiveShadow = true;
+  rg.add(panel);
 
   // Dark chocolate-brown contoured side brackets (yan kapaklar) clamping left & right ends
   const capShape = new THREE.Shape();
@@ -2717,13 +3240,15 @@ function createRealisticRack3D(width, isPlayer = false) {
 
   [-1, 1].forEach(side => {
     const capX = side * (width / 2 - capThick / 2 + 0.02);
-    const cap = new THREE.Mesh(capGeo, rackCapMat3D);
+    const cap = new THREE.Mesh(capGeo, defMats.cap);
+    cap.userData.part = 'cap';
     cap.position.set(capX, 0, 0);
     cap.castShadow = true;
     cap.receiveShadow = true;
     rg.add(cap);
 
-    const band = new THREE.Mesh(midBandGeo, rackCapMat3D);
+    const band = new THREE.Mesh(midBandGeo, defMats.cap);
+    band.userData.part = 'cap';
     band.position.set(capX, 0.93, 0.22);
     band.rotation.x = -0.21;
     rg.add(band);
@@ -2734,7 +3259,8 @@ function createRealisticRack3D(width, isPlayer = false) {
       { y: 1.29, z: 0.115 }
     ].forEach(sp => {
       const screwGrp = new THREE.Group();
-      const head = new THREE.Mesh(screwGeo, rackScrewMat3D);
+      const head = new THREE.Mesh(screwGeo, defMats.screw);
+      head.userData.part = 'screw';
       head.rotation.x = Math.PI / 2 - 0.21;
       screwGrp.add(head);
 
@@ -2776,26 +3302,19 @@ function createRealisticRack3D(width, isPlayer = false) {
 
 function applyTableCustomization(next, save = false) {
   tableStyle = { ...DEFAULT_TABLE_STYLE, ...tableStyle, ...next };
-  if (feltMat3D) {
-    if (feltMat3D.map) feltMat3D.map.dispose();
-    feltMat3D.map = makeFeltTexture(tableStyle.felt, tableStyle.text);
-    feltMat3D.needsUpdate = true;
-  }
-  if (woodMat3D) {
-    if (woodMat3D.map) woodMat3D.map.dispose();
-    woodMat3D.map = makeWoodTexture(tableStyle.wood, -56);
-    woodMat3D.color.set('#ffffff');
-    woodMat3D.needsUpdate = true;
-  }
-  if (rackWoodMat3D) {
-    if (rackWoodMat3D.map) rackWoodMat3D.map.dispose();
-    rackWoodMat3D.map = makeWoodTexture(tableStyle.wood, 6);
-    rackWoodMat3D.color.set('#ffffff');
-    rackWoodMat3D.needsUpdate = true;
+  if (feltMat3D) boost(feltMat3D.color, tableStyle.felt, 1.3);
+  if (woodMat3D) boost(woodMat3D.color, tableStyle.wood, 0.72);
+  paintDefaultRacks();
+  const labelKey = tableStyle.text + '|' + (tableStyle.pattern || '');
+  if (feltLabelMat && feltLabelMat.userData.key !== labelKey) {
+    feltLabelMat.userData.key = labelKey;
+    if (feltLabelMat.map) feltLabelMat.map.dispose();
+    feltLabelMat.map = makeFeltLabelTexture(tableStyle.text, tableStyle.pattern);
+    feltLabelMat.needsUpdate = true;
   }
   if (rackMode === 'screen') {
     const [wr, wg, wb] = hexToRgb(tableStyle.wood);
-    $('rackDock').style.background = `linear-gradient(180deg, rgba(${Math.max(18, wr - 60)}, ${Math.max(14, wg - 50)}, ${Math.max(12, wb - 42)}, 0.94) 0%, rgba(${Math.max(10, wr - 110)}, ${Math.max(8, wg - 90)}, ${Math.max(8, wb - 74)}, 0.97) 100%)`;
+    $('rackDock').style.background = `linear-gradient(180deg, rgba(${Math.max(18, wr - 60)}, ${Math.max(14, wg - 50)}, ${Math.max(12, wb - 42)}, 1) 0%, rgba(${Math.max(10, wr - 110)}, ${Math.max(8, wg - 90)}, ${Math.max(8, wb - 74)}, 1) 100%)`;
   } else {
     $('rackDock').style.background = '';
   }
@@ -2805,7 +3324,7 @@ function applyTableCustomization(next, save = false) {
   if ($('tableTextInput').value !== tableStyle.text) $('tableTextInput').value = tableStyle.text;
 
   if (save) {
-    try { localStorage.setItem(TABLE_CUST_KEY, JSON.stringify(tableStyle)); } catch (e) {}
+    saveSoon(TABLE_CUST_KEY, tableStyle);
   }
 }
 
@@ -2823,6 +3342,7 @@ function setRackMode(nextMode, save = false, moveCamera = true) {
   document.body.classList.toggle('table-rack-mode', !isScreen);
   $('rackModeSwitch').classList.toggle('on', isScreen);
   applyTableCustomization({}, false);
+  if (isScreen && S) { measure2DRack(); rackInstant = true; sync2DRack(isDealing ? new Map() : new Map(getMyHand().map(t => [t.id, t]))); rackInstant = false; retarget2DRack(true); }
 
   if (moveCamera && S && $('lobbyOverlay').classList.contains('hidden')) {
     applyCamPreset('table');
@@ -2849,9 +3369,10 @@ function initThreeScene() {
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
@@ -2897,10 +3418,7 @@ function initThreeScene() {
 
   // 3D Wood & Felt Okey Table
   const tableW = 16.4, tableD = 14.0;
-  woodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, -56), roughness: 0.38, metalness: 0.1 });
-  rackWoodMat3D = new THREE.MeshStandardMaterial({ map: makeWoodTexture(tableStyle.wood, 6), roughness: 0.42, metalness: 0.05 });
-  rackCapMat3D = new THREE.MeshStandardMaterial({ color: '#3b2116', roughness: 0.34, metalness: 0.08 });
-  rackScrewMat3D = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.22, metalness: 0.88 });
+  woodMat3D = new THREE.MeshStandardMaterial({ map: getWoodGrain(), roughness: 0.38, metalness: 0.1 });
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.75, tableD), woodMat3D);
   base.position.y = -0.39;
@@ -2922,12 +3440,17 @@ function initThreeScene() {
   });
 
   // Customizable Felt Surface
-  feltMat3D = new THREE.MeshStandardMaterial({ map: makeFeltTexture(tableStyle.felt, tableStyle.text), roughness: 0.88, metalness: 0.04 });
+  feltMat3D = new THREE.MeshStandardMaterial({ map: makeFeltTexture(), roughness: 0.88, metalness: 0.04 });
   const felt = new THREE.Mesh(new THREE.PlaneGeometry(tableW - 0.9, tableD - 0.9), feltMat3D);
   felt.rotation.x = -Math.PI / 2;
   felt.position.y = 0.005;
   felt.receiveShadow = true;
   scene.add(felt);
+  feltLabelMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+  const feltLabel = new THREE.Mesh(felt.geometry, feltLabelMat);
+  feltLabel.rotation.x = -Math.PI / 2;
+  feltLabel.position.y = 0.011;
+  scene.add(feltLabel);
 
   // Center Deck Stack & Hitbox
   deckGroup = new THREE.Group();
@@ -3017,10 +3540,9 @@ function initThreeScene() {
   // 3D Rack Drag Target Slot Marker (axes match make3DTileMesh so rotateX stands it upright cleanly!)
   drag3DSlotMarker = new THREE.Mesh(
     getRoundedTileGeo(),
-    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.5, depthTest: false })
+    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.5, depthWrite: false })
   );
   drag3DSlotMarker.scale.setScalar(0.9);
-  drag3DSlotMarker.renderOrder = 5;
   scene.add(drag3DSlotMarker);
 
   // Face-Down Hovering Deck Tile (shown when player clicked the center deck before placing on rack)
@@ -3046,6 +3568,35 @@ function get3DSlotWorldTransform(slotIdx) {
   return new THREE.Vector3(px, py, pz + 5.75);
 }
 
+// Kritik sönümlü yay: hedef yolda değişse bile hız kesintisiz kalır, taş zıplamaz
+function smoothDamp(pos, vel, target, time, dt) {
+  const w = 2 / time, x = w * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  for (const a of ['x', 'y', 'z']) {
+    const d = pos[a] - target[a];
+    const t = (vel[a] + w * d) * dt;
+    vel[a] = (vel[a] - w * t) * e;
+    pos[a] = target[a] + (d + t) * e;
+  }
+}
+
+// Sürüklenen taş ıstakanın üstündeyken diğer taşlar yer açar (gerçek dizilim bırakınca değişir)
+let previewSlot = null;
+function previewRackMove(slot, tileId) {
+  if (slot === previewSlot) return;
+  previewSlot = slot;
+  const real = rackSlots;
+  if (slot !== null) {
+    rackSlots = real.slice();
+    if (tileId === null) insertTileAtRackSlot(-1, slot);
+    else moveRackTile(tileId, slot);
+  }
+  const map = new Map(getMyHand().map(t => [t.id, t]));
+  syncPlayer3DRack(map);
+  sync2DRack(map);
+  rackSlots = real;
+}
+
 function setDeckTopTileHidden(hidden) {
   if (deckTopTileMesh) deckTopTileMesh.visible = !hidden;
 }
@@ -3065,6 +3616,8 @@ function pickUpCenterDeckTile() {
 function returnCenterDeckTile(silent = false) {
   if (!carryingDeckTile) return;
   carryingDeckTile = false;
+  hide2DGhost();
+  mark2DSlot(null);
   if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
   if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
   setDeckTopTileHidden(false);
@@ -3076,6 +3629,8 @@ function returnCenterDeckTile(silent = false) {
 }
 
 function commitDeckDrawAtSlot(slotIdx, fromDrag = false) {
+  hide2DGhost();
+  mark2DSlot(null);
   if (!S || !S.started || S.roundOver || S.turn !== me || S.phase !== 'draw') return;
   carryingDeckTile = false;
   if (floatingDeckTileMesh) floatingDeckTileMesh.visible = false;
@@ -3086,10 +3641,15 @@ function commitDeckDrawAtSlot(slotIdx, fromDrag = false) {
 }
 
 function getHovered2DRackSlot(clientX, clientY) {
-  if (rackMode !== 'screen') return null;
-  const hit = document.elementFromPoint(clientX, clientY);
-  const slotEl = hit && hit.closest('.rack-slot');
-  return slotEl ? Number(slotEl.dataset.slot) : null;
+  if (rackMode !== 'screen' || !rack2D.w) return null;
+  const b = $('rackRows').getBoundingClientRect(), x = clientX - b.left, y = clientY - b.top;
+  if (x < -14 || x > b.width + 14 || y < -12 || y > b.height + 16) return null;
+  let best = null, bd = 1e9;
+  rack2D.rects.forEach((r, i) => {
+    const d = Math.abs(x - r.x - r.w / 2) + Math.abs(y - r.y - r.h / 2) * 1.5;
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
 }
 
 function setup3DControls(canvas) {
@@ -3106,9 +3666,20 @@ function setup3DControls(canvas) {
   };
 
   const cleanup3DDrag = () => {
+    // Bırakılan taş eski yuvasından değil, elin bıraktığı noktadan yerine otursun
+    if (drag3DMesh && drag3DState && drag3DState.source === 'rack') {
+      const entry = playerRackTilePool.get(drag3DState.tileId);
+      if (entry) {
+        entry.pos.copy(entry.mesh.parent.worldToLocal(drag3DMesh.position.clone()));
+        entry.vel.set(0, 0, 0);
+        entry.mesh.position.copy(entry.pos);
+      }
+    }
+    const wasDrag = drag3DState && drag3DState.dragging;
     if (drag3DMesh) { scene.remove(drag3DMesh); drag3DMesh = null; }
     if (drag3DSlotMarker) drag3DSlotMarker.visible = false;
-    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+    mark2DSlot(null);
+    hide2DGhost();
     if (drag3DState && drag3DState.source === 'rack' && playerRackSlotMeshes[drag3DState.fromSlot]) {
       playerRackSlotMeshes[drag3DState.fromSlot].visible = true;
     }
@@ -3116,6 +3687,12 @@ function setup3DControls(canvas) {
       setDeckTopTileHidden(false);
     }
     drag3DState = null;
+    previewSlot = null;
+    if (wasDrag && S) {
+      const map = new Map(getMyHand().map(t => [t.id, t]));
+      syncPlayer3DRack(map);
+      sync2DRack(map);
+    }
   };
 
   const placeSlotMarker = slot => {
@@ -3125,10 +3702,18 @@ function setup3DControls(canvas) {
     drag3DSlotMarker.rotation.set(Math.PI / 2 - 0.21, 0, 0);
   };
 
+  const rackPt = new THREE.Vector3();
+  const rackPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(
+    new THREE.Vector3(0, 0.44, 0.71).normalize(), new THREE.Vector3(0, 0.885, 5.85));
+
   const raycastRackSlot = () => {
     const slotHits = raycaster.intersectObjects(playerRackHitObjects.map(o => o.mesh), false);
     if (slotHits.length) return slotHits[0].object.userData.slotIdx;
-    return null;
+    // Yuva aralarına/kenarına gelince en yakın yuva
+    if (!raycaster.ray.intersectPlane(rackPlane, rackPt)) return null;
+    if (Math.abs(rackPt.x) > 4.8 || rackPt.y < 0.1 || rackPt.y > 1.62) return null;
+    const col = Math.max(0, Math.min(13, Math.round(rackPt.x / 0.635 + 6.5)));
+    return rackPt.y > 0.885 ? col : col + 14;
   };
 
   const onDown = (x, y) => {
@@ -3247,9 +3832,12 @@ function setup3DControls(canvas) {
       pointer.x = (x / window.innerWidth) * 2 - 1;
       pointer.y = -(y / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hoverSlot = raycastRackSlot();
+      const flat = getHovered2DRackSlot(x, y);
+      const hoverSlot = flat !== null ? null : raycastRackSlot();
+      if (flat !== null) show2DGhost(null, x, y, true); else hide2DGhost();
+      mark2DSlot(flat);
+      previewRackMove(flat !== null ? flat : hoverSlot, null);
       if (hoverSlot !== null) {
-        const wp = get3DSlotWorldTransform(hoverSlot);
         placeSlotMarker(hoverSlot);
         drag3DSlotMarker.visible = true;
       } else {
@@ -3261,16 +3849,19 @@ function setup3DControls(canvas) {
       const dist = Math.hypot(x - drag3DState.startX, y - drag3DState.startY);
       if (!drag3DState.dragging && dist > 5) {
         drag3DState.dragging = true;
+        drag3DVel.set(0, 0, 0);
+        drag3DFlip = drag3DState.source === 'rack' && flippedTiles.has(drag3DState.tileId) ? Math.PI : 0;
+        previewSlot = null;
         if (drag3DState.source === 'rack') {
           const tile = getMyHand().find(t => t.id === drag3DState.tileId);
           if (tile) {
             if (playerRackSlotMeshes[drag3DState.fromSlot]) {
               playerRackSlotMeshes[drag3DState.fromSlot].visible = false;
             }
-            drag3DMesh = make3DTileMesh(tile, S.gosterge, 1.02);
+            drag3DMesh = make3DTileMesh(tile, S.gosterge, 0.95);
             const startWp = get3DSlotWorldTransform(drag3DState.fromSlot);
             drag3DMesh.position.copy(startWp);
-            drag3DMesh.rotation.set(Math.PI / 2 - 0.21, 0, 0);
+            drag3DMesh.rotation.set(Math.PI / 2 - 0.21, 0, drag3DFlip);
             drag3DTargetPos.copy(startWp);
             drag3DTargetRot.set(Math.PI / 2 - 0.28, 0, 0);
             scene.add(drag3DMesh);
@@ -3304,20 +3895,21 @@ function setup3DControls(canvas) {
       pointer.y = -(y / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      const hoverSlot3D = raycastRackSlot();
       const hoverSlot2D = getHovered2DRackSlot(x, y);
-      document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
-      if (hoverSlot2D !== null) {
-        const el2d = document.querySelector(`.rack-slot[data-slot="${hoverSlot2D}"]`);
-        if (el2d) el2d.classList.add('drag-over');
-      }
+      const hoverSlot3D = hoverSlot2D !== null ? null : raycastRackSlot();
+      if (hoverSlot2D !== null) show2DGhost(drag3DState.source === 'deck' ? null : drag3DState.source === 'leftDiscard' ? drag3DState.tile : getMyHand().find(t => t.id === drag3DState.tileId), x, y, false);
+      else hide2DGhost();
+      mark2DSlot(hoverSlot2D);
 
       if (hoverSlot3D !== null) {
-        const wp = get3DSlotWorldTransform(hoverSlot3D);
         placeSlotMarker(hoverSlot3D);
+        previewRackMove(hoverSlot3D, drag3DState.source === 'rack' ? drag3DState.tileId : null);
         drag3DSlotMarker.visible = true;
         if (drag3DMesh) {
-          drag3DTargetPos.set(wp.x, wp.y + 0.24, wp.z + 0.38);
+          // Taş yuvadan yuvaya atlamaz, imleci sürekli takip eder
+          if (raycaster.ray.intersectPlane(rackPlane, rackPt)) {
+            drag3DTargetPos.set(rackPt.x, rackPt.y + 0.18, rackPt.z + 0.3);
+          }
           if (drag3DState.source === 'deck') {
             drag3DTargetRot.set(0.22, 0, 0);
           } else {
@@ -3326,6 +3918,7 @@ function setup3DControls(canvas) {
         }
       } else {
         drag3DSlotMarker.visible = false;
+        previewRackMove(hoverSlot2D, drag3DState.source === 'rack' ? drag3DState.tileId : null);
         if (raycaster.ray.intersectPlane(drag3DPlane, hitPt) && drag3DMesh) {
           drag3DTargetPos.set(
             Math.max(-7.8, Math.min(7.8, hitPt.x)),
@@ -3491,10 +4084,26 @@ function setup3DControls(canvas) {
   window.addEventListener('resize', () => {
     resizeRain();
     if (!camera || !renderer) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    layoutView();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
+}
+
+// Sağ sütun masayı kapatmasın diye sahneyi kalan alana ortala
+function layoutView() {
+  if (!camera) return;
+  const W = window.innerWidth, H = window.innerHeight;
+  if ($('hudLayer').classList.contains('active')) {
+    const wide = W > 820;
+    const free = wide ? W - 258 : W;
+    // Dar/dikey ekranda en azından kendi ıstakan tamamen görünsün
+    const k = Math.max(0.4, Math.min(1, free / ((wide ? 1.52 : 1.02) * H)));
+    camera.setViewOffset(W, H, W / 2 - free / 2 / k, H / 2 - H / 2 / k, W / k, H / k);
+  } else {
+    camera.clearViewOffset();
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+  }
 }
 
 function applyCamPreset(preset) {
@@ -3549,7 +4158,11 @@ function handle3DClick(clientX, clientY) {
 }
 
 function clearGroup(grp) {
-  while (grp && grp.children.length) grp.remove(grp.children[0]);
+  while (grp && grp.children.length) {
+    const o = grp.children[0];
+    grp.remove(o);
+    o.traverse(c => { if (c.geometry && c.geometry !== roundedTileGeo) c.geometry.dispose(); });
+  }
 }
 
 function resetPlayer3DRackPool() {
@@ -3563,7 +4176,12 @@ function resetPlayer3DRackPool() {
   playerRackSelBar = null;
 }
 
+// Gölge haritası yalnızca bir şey kıpırdarken yenilenir
+let shadowUntil = 0;
+function touchShadows(ms = 900) { shadowUntil = Math.max(shadowUntil, performance.now() + ms); }
+
 function syncPlayer3DRack(tileMap) {
+  touchShadows();
   const rg = rackGroups3D[0];
   const holder = rg && rg.getObjectByName('tilesHolder');
   if (!holder) return;
@@ -3639,27 +4257,15 @@ function syncPlayer3DRack(tileMap) {
         if (!entry) {
           const m = make3DTileMesh(tile, S.gosterge, 0.90);
           m.rotation.x = Math.PI / 2 - 0.21;
-          m.position.set(px, py + 0.34, pz + 0.22); // Soft drop-in onto wooden shelf
+          if (rackInstant) m.position.copy(goal);
+          else m.position.set(px, py + 0.34, pz + 0.22);
           holder.add(m);
-          entry = {
-            mesh: m,
-            slotIdx,
-            startPos: m.position.clone(),
-            targetPos: goal.clone(),
-            moveT: 0,
-            moveDur: 0.22,
-            hopH: 0.08
-          };
+          entry = { mesh: m, pos: m.position.clone(), vel: new THREE.Vector3(), targetPos: goal.clone(), flip: flippedTiles.has(tile.id) ? Math.PI : 0 };
+          entry.mesh.rotation.z = entry.flip;
           playerRackTilePool.set(tile.id, entry);
         } else {
-          if (entry.slotIdx !== slotIdx) {
-            entry.slotIdx = slotIdx;
-            entry.startPos.copy(entry.mesh.position);
-            entry.moveT = 0;
-            entry.moveDur = 0.24;
-            entry.hopH = 0.26;
-          }
           entry.targetPos.copy(goal);
+          entry.flip = flippedTiles.has(tile.id) ? Math.PI : 0;
         }
 
         const m = entry.mesh;
@@ -3731,9 +4337,12 @@ function startFailedOpenAnim(pid, tileGroups, reason) {
   }, 1150);
 }
 
-// Start-of-round 3D Tile Shuffle & Deal Animation (Realistic Physics Wash -> 5-Tile Stacks -> Deal)
+// El başı: taşlar kapalı karılır, 7'şerli 15 istife dizilir, artan taş son istife konur,
+// gösterge açılır, istifler sırayla oyunculara dağıtılır (gerçek 101 kurulumu)
+const DEAL_DUR = { wash: 2.5, stack: 1.85, gost: 0.8, deal: 3.05 };
 function startShuffleAndDealAnim(onDone) {
-  if (!scene || !shuffleGroup) {
+  flippedTiles.clear();
+  if (!scene || !shuffleGroup || !S) {
     if (onDone) onDone();
     return;
   }
@@ -3741,116 +4350,270 @@ function startShuffleAndDealAnim(onDone) {
   isDealing = true;
   clearGroup(deckGroup);
   clearGroup(gostergeGroup);
-  for (let rel = 0; rel < 4; rel++) {
-    if (rel === 0) resetPlayer3DRackPool();
-    else {
-      const h = rackGroups3D[rel] && rackGroups3D[rel].getObjectByName('tilesHolder');
-      if (h) clearGroup(h);
-    }
+  resetPlayer3DRackPool();
+  touchShadows();
+
+  // 15 istif, oyuncuların önünde saat yönünün tersine sıralı
+  const starterRel = (S.turn - me + 4) % 4;
+  const stacks = [];
+  for (let k = 0; k < 15; k++) {
+    const side = (starterRel + (k / 4 | 0)) % 4, col = k % 4;
+    const n = k < 12 ? 4 : 3;
+    const along = (col - (n - 1) / 2) * 0.66, away = side % 2 ? 4.7 : 3.55;
+    const a = side * Math.PI / 2;
+    stacks.push({ x: Math.cos(a) * along + Math.sin(a) * away, z: -Math.sin(a) * along + Math.cos(a) * away, rot: a, seat: k < 12 ? (starterRel + k) % 4 : -1 });
   }
 
-  const items = [];
-  const count = 48;
-  const seatRots = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-
-  // 10 realistic 5-tile stacks arranged in 2 neat rows at the center of the felt
-  const stackPositions = [];
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 5; col++) {
-      stackPositions.push({
-        x: (col - 2) * 0.86 + (Math.random() - 0.5) * 0.04,
-        z: (row === 0 ? -0.95 : 0.35) + (Math.random() - 0.5) * 0.04
-      });
-    }
-  }
-
-  // Create scattered face-down tiles across random positions on the felt
-  for (let i = 0; i < count; i++) {
-    const m = make3DTileMesh(null, null, 0.88);
-    const sx = (Math.random() - 0.5) * 7.2;
-    const sz = (Math.random() - 0.5) * 4.8 - 0.25;
-    const ry = Math.random() * Math.PI * 2;
-    m.position.set(sx, 0.075, sz);
-    m.rotation.set(0, ry, 0);
-    shuffleGroup.add(m);
-
-    // Assign to one of the 10 five-tile center stacks
-    const stIdx = Math.floor(i / 5) % stackPositions.length;
-    const layer = i % 5;
-    const stBase = stackPositions[stIdx];
-    const stackPos = new THREE.Vector3(
-      stBase.x + (Math.random() - 0.5) * 0.025,
-      0.075 + layer * 0.132,
-      stBase.z + (Math.random() - 0.5) * 0.025
-    );
-
-    // Assign destination seat and slot along that player's wooden rack
-    const seatIdx = Math.floor(i / 4) % 4;
-    const seat = SEAT_WORLD[seatIdx];
-    const spread = ((i % 12) - 5.5) * 0.56 + (Math.random() - 0.5) * 0.16;
-    const targetPos = new THREE.Vector3(
-      seat.x + (seatIdx === 0 || seatIdx === 2 ? spread : (Math.random() - 0.5) * 0.2),
-      0.56,
-      seat.z + (seatIdx === 1 || seatIdx === 3 ? spread : (Math.random() - 0.5) * 0.2)
-    );
-
-    items.push({
-      mesh: m,
-      x: sx,
-      z: sz,
-      y: 0.075,
-      vx: (Math.random() - 0.5) * 4.2,
-      vz: (Math.random() - 0.5) * 4.2,
-      vy: 0,
-      rotY: ry,
-      angVel: (Math.random() - 0.5) * 6,
-      tiltX: 0,
-      tiltZ: 0,
-      nudgeTimer: 0.1 + Math.random() * 0.45,
-      gatherFrom: null,
-      gatherRotY: 0,
-      stackPos,
-      stackRotY: (Math.random() - 0.5) * 0.09,
-      seatRotY: seatRots[seatIdx],
-      dealDelay: (Math.floor(i / 4) * 0.052) + (i % 4) * 0.012,
-      targetPos,
-      clacked: false,
-      stackedClacked: false
-    });
-  }
-
-  // 3 virtual sweeping "hands" moving across random paths to realistically wash-shuffle tiles
-  const hands = Array.from({ length: 3 }, () => {
-    const hx = (Math.random() - 0.5) * 6.4;
-    const hz = (Math.random() - 0.5) * 4.4 - 0.2;
-    return {
-      x: hx,
-      z: hz,
-      tx: (Math.random() - 0.5) * 6.8,
-      tz: (Math.random() - 0.5) * 4.6 - 0.2,
-      speed: 7.5 + Math.random() * 4.5,
-      timer: 0.25 + Math.random() * 0.35
-    };
-  });
-
-  SFX.tileBrush(0.8);
-  dealAnim = {
-    t: 0,
-    shuffleDur: 1.85,
-    stackDur: 0.58,
-    dealDur: 0.96,
-    items,
-    hands,
-    onDone,
-    nextSfxAt: 0.08,
-    stackSnapTaken: false,
-    stackLabelSet: false,
-    dealingLabelSet: false
+  // Benim taşlarım gerçek yüzleriyle ama kapalı gelir; ıstakada doğrulunca görünürler
+  const mine = [];
+  rackSlots.forEach((tid, slot) => { const t = tid !== null && getMyHand().find(x => x.id === tid); if (t) mine.push({ t, slot }); });
+  const slots = [];
+  const rackPos = (rel, i) => {
+    if (rel === 0) { const w = get3DSlotWorldTransform(mine[i] ? mine[i].slot : i); return w; }
+    const v = opponentTileLocal(i, rel, new THREE.Vector3());
+    return rackGroups3D[rel].localToWorld(v);
   };
+  const qE = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+  const qRack = rel => qE(0, rackGroups3D[rel].rotation.y, 0).multiply(qE(Math.PI / 2 - 0.21, 0, 0));
+  const dealt = [0, 0, 0, 0];
+  let rest = 0;
+  for (let k = 0; k < 15; k++) for (let layer = 0; layer < 7; layer++) {
+    let seat = stacks[k].seat;
+    if (k === 12 && layer === 6) seat = starterRel; // başlayan oyuncunun 22. taşı
+    const sl = { k, layer, seat, idx: 0, kind: 'back' };
+    if (seat >= 0) { sl.idx = dealt[seat]++; if (seat === 0 && mine[sl.idx]) sl.kind = 'mine' + sl.idx; }
+    else sl.idx = rest++;
+    slots.push(sl);
+  }
+  slots.push({ k: 14, layer: 7, seat: -2, idx: 0, kind: 'gost' });
+
+  const inst = makeBackTiles(106);
+  shuffleGroup.add(inst);
+  const items = [];
+  let n = 0;
+  for (const sl of slots) {
+    let mesh = null;
+    const st = stacks[sl.k];
+    const it = {
+      kind: sl.kind, x: (Math.random() - 0.5) * 9.4, z: (Math.random() - 0.5) * 6.6, y: 0.075,
+      vx: 0, vz: 0, spin: 0, rot: Math.random() * 6.28, lift: (n % 7) * 0.0035, inst: -1, scale: 0.88,
+      pos: new THREE.Vector3(), q: new THREE.Quaternion()
+    };
+    if (sl.kind !== 'back') {
+      const tile = sl.kind === 'gost' ? S.gosterge : mine[sl.idx].t;
+      mesh = make3DTileMesh(tile, S.gosterge, 0.88);
+      shuffleGroup.add(mesh);
+    } else it.inst = inst.count++;
+    it.mesh = mesh;
+    items.push(it);
+    n++;
+    sl.stackPos = new THREE.Vector3(st.x + (Math.random() - 0.5) * 0.03, 0.075 + sl.layer * 0.134, st.z + (Math.random() - 0.5) * 0.03);
+    sl.stackRot = st.rot + (Math.random() - 0.5) * 0.07;
+    sl.delay = sl.layer * 0.17 + ((sl.k * 7) % 15) * 0.012 + Math.random() * 0.05;
+    if (sl.seat >= 0) {
+      const rel = sl.seat, s0 = SEAT_WORLD[rel], pk = sl.idx / 7 | 0;
+      const inX = rel === 1 ? -1.55 : rel === 3 ? 1.55 : (pk - 1) * 1.5;
+      const inZ = rel === 0 ? -1.5 : rel === 2 ? 1.5 : (pk - 1) * 1.5;
+      sl.front = new THREE.Vector3(s0.x + inX, 0.075 + sl.layer * 0.134, s0.z + inZ);
+      sl.end = rackPos(rel, sl.idx);
+      sl.endQ = qRack(rel);
+      sl.endScale = rel === 0 ? 0.9 : 0.78;
+      sl.dealAt = (sl.k === 12 ? 12 : sl.k) * 0.15;
+    } else if (sl.seat === -1) {
+      const lv = sl.idx / 2 | 0;
+      sl.end = new THREE.Vector3(-0.75, 0.07 + lv * 0.145, -0.35);
+      sl.endQ = qE(0, 0, 0);
+      sl.endScale = 1;
+      sl.dealAt = 1.95 + (sl.k - 12) * 0.16;
+    }
+  }
+
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  dealAnim = {
+    t: reduce ? DEAL_DUR.wash : 0, items, slots, inst, onDone, phase: '', nextHit: 0,
+    // Her oyuncunun iki avucu masada daireler çizerek karar
+    palms: Array.from({ length: 8 }, (_, i) => ({ side: i >> 1, dir: i % 2 ? 1 : -1, ph: Math.random() * 6.28, sp: 5.2 + Math.random() * 1.8, x: 0, z: 0 })),
+    yawQ: (y, flipped) => qE(0, y, 0).multiply(flipped ? qE(Math.PI, 0, 0) : qE(0, 0, 0))
+  };
+}
+
+function skipDealAnim() {
+  if (dealAnim) dealAnim.t = 99;
+}
+
+function setDealPhase(d, name, label) {
+  if (d.phase === name) return false;
+  d.phase = name;
+  $('statusPill').textContent = label;
+  return true;
+}
+
+const smooth = p => p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p);
+function stepDealAnim(dt) {
+  const d = dealAnim, { items, slots, palms, inst } = d;
+  d.t += dt;
+  const T1 = DEAL_DUR.wash, T2 = T1 + DEAL_DUR.stack, T3 = T2 + DEAL_DUR.gost, T4 = T3 + DEAL_DUR.deal;
+  const t = d.t;
+
+  if (t >= T4) {
+    const cb = d.onDone;
+    dealAnim = null;
+    isDealing = false;
+    clearGroup(shuffleGroup);
+    rackInstant = true; // taşlar zaten yerinde, ikinci kez düşmesinler
+    try { if (cb) cb(); } finally { rackInstant = false; }
+    return;
+  }
+
+  if (t < T1) {
+    setDealPhase(d, 'wash', '🌀 Taşlar karılıyor...');
+    const env = Math.min(1, t / 0.35) * smooth((T1 - t) / 0.55);
+    for (const h of palms) {
+      h.ph += h.sp * h.dir * env * dt;
+      const a = h.side * Math.PI / 2, along = h.dir * 1.35 + Math.cos(h.ph) * 1.5, away = 1.9 + Math.sin(h.ph) * 1.25 + Math.sin(t * 1.7 + h.side) * 0.4;
+      const nx = (Math.cos(a) * along + Math.sin(a) * away) * 1.25, nz = -Math.sin(a) * along + Math.cos(a) * away;
+      h.vx = h.seen ? (nx - h.x) / dt : 0; h.vz = h.seen ? (nz - h.z) / dt : 0;
+      h.x = nx; h.z = nz; h.seen = true;
+      const k = 1 - Math.exp(-15 * dt);
+      for (const it of items) {
+        const rx = it.x - nx, rz = it.z - nz, r2 = rx * rx + rz * rz;
+        if (r2 > 0.92) continue;
+        // Avucun altındaki taş elle birlikte sürüklenir, kenardaki yana kaçar
+        const grip = k * (1 - r2 / 1.3), r = Math.sqrt(r2) || 0.01;
+        it.vx += (h.vx + rx / r * 0.9 - it.vx) * grip * env;
+        it.vz += (h.vz + rz / r * 0.9 - it.vz) * grip * env;
+        it.spin += (rx * h.vz - rz * h.vx) * grip * 0.55 * env;
+      }
+    }
+    let energy = 0;
+    const min = 0.62;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j], dx = b.x - a.x;
+      if (dx > min || dx < -min) continue;
+      const dz = b.z - a.z, d2 = dx * dx + dz * dz;
+      if (d2 >= min * min || d2 < 1e-6) continue;
+      const dist = Math.sqrt(d2), nx = dx / dist, nz = dz / dist, push = Math.min(0.03, (min - dist) * 0.3);
+      a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
+      const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+      if (vn < 0) {
+        const imp = -vn * 0.6;
+        a.vx -= nx * imp; a.vz -= nz * imp; b.vx += nx * imp; b.vz += nz * imp;
+        const tw = ((b.vx - a.vx) * -nz + (b.vz - a.vz) * nx) * 0.35;
+        a.spin += tw; b.spin += tw;
+        energy += imp;
+      }
+    }
+    for (const it of items) {
+      // Çuhada kuru sürtünme: el çekilince taş hemen durur
+      const v = Math.hypot(it.vx, it.vz), f = v > 0 ? Math.max(0, v - 13 * dt) / v : 0;
+      it.vx *= f; it.vz *= f;
+      it.spin *= Math.exp(-7 * dt);
+      it.x = Math.max(-5.3, Math.min(5.3, it.x + it.vx * dt));
+      it.z = Math.max(-4.0, Math.min(4.0, it.z + it.vz * dt));
+      it.rot += Math.max(-9, Math.min(9, it.spin)) * dt;
+      it.pos.set(it.x, 0.075 + it.lift, it.z);
+      it.q.copy(d.yawQ(it.rot, it.mesh !== null));
+    }
+    if (energy > 1.5 && t >= d.nextHit) {
+      d.nextHit = t + 0.02 + Math.random() * 0.035;
+      SFX.hit('tiles', Math.min(0.34, 0.06 + energy * 0.004) * (0.5 + Math.random() * 0.5), 0, (Math.random() - 0.5) * 1.2);
+      if (Math.random() < 0.12) SFX.slide(0.22, 0.07);
+    }
+  } else {
+    if (!d.assigned) {
+      // Her istif yeri kendine en yakın taşı alır; eller masanın bir ucundan öbürüne uzanmaz
+      d.assigned = true;
+      const free = new Set(items);
+      for (const sl of slots.filter(x => x.kind !== 'back').concat(slots.filter(x => x.kind === 'back'))) {
+        let best = null, bd = 1e9;
+        for (const it of free) {
+          if (it.kind !== sl.kind) continue;
+          const q = (it.x - sl.stackPos.x) ** 2 + (it.z - sl.stackPos.z) ** 2;
+          if (q < bd) { bd = q; best = it; }
+        }
+        free.delete(best);
+        sl.it = best;
+        if (!best.pos.lengthSq()) { best.pos.set(best.x, 0.075, best.z); best.q.copy(d.yawQ(best.rot, best.mesh !== null)); }
+        sl.fromPos = best.pos.clone();
+        sl.fromQ = best.q.clone();
+        // Dikdörtgen taş 180° simetrik: en kısa yöne dön
+        const turns = Math.round((best.rot - sl.stackRot) / Math.PI);
+        sl.stackQ = d.yawQ(sl.stackRot + turns * Math.PI, best.mesh !== null);
+        if (sl.seat === -1) sl.endQ = d.yawQ(turns * Math.PI, false);
+      }
+      SFX.slide(0.5, 0.08);
+    }
+    if (t < T2) setDealPhase(d, 'stack', "🧱 Yedişerli istifler diziliyor...");
+    else if (t < T3) setDealPhase(d, 'gost', '👀 Gösterge açılıyor...');
+    else setDealPhase(d, 'deal', '🎲 İstifler dağıtılıyor...');
+
+    for (const sl of slots) {
+      const it = sl.it, ts = t - T1 - sl.delay, p = Math.min(1, Math.max(0, ts / 0.4)), e = smooth(p);
+      it.scale = 0.88;
+      it.pos.lerpVectors(sl.fromPos, sl.stackPos, e);
+      it.pos.y += Math.sin(p * Math.PI) * (0.16 + sl.layer * 0.07);
+      it.q.copy(sl.fromQ).slerp(sl.stackQ, e);
+      if (p >= 1 && !sl.stacked) { sl.stacked = true; if (sl.k % 2 === sl.layer % 2) SFX.hit(sl.layer ? 'tiles' : 'table', 0.16 + Math.random() * 0.12, 0, sl.stackPos.x / 8); }
+
+      if (sl.seat === -2) {
+        const g = smooth((t - T2) / 0.65);
+        if (g > 0) {
+          it.pos.lerpVectors(sl.stackPos, dealGostPos, g);
+          it.pos.y += Math.sin(g * Math.PI) * 0.9;
+          it.q.copy(sl.stackQ).slerp(dealGostQ, g);
+          it.scale = 0.88 + 0.16 * g;
+          if (g >= 1 && !sl.landed) { sl.landed = true; SFX.hit('rack', 0.5); }
+        }
+        continue;
+      }
+      const td = t - T3 - sl.dealAt;
+      if (td <= 0) continue;
+      if (sl.seat === -1) {
+        const g = smooth(td / 0.6);
+        it.pos.lerpVectors(sl.stackPos, sl.end, g);
+        it.pos.y += Math.sin(g * Math.PI) * 0.25;
+        it.q.copy(sl.stackQ).slerp(sl.endQ, g);
+        it.scale = 0.88 + 0.12 * g;
+        if (g >= 1 && !sl.landed) { sl.landed = true; if (sl.layer === 0) SFX.hit('tiles', 0.45); }
+        continue;
+      }
+      // İstif blok halinde kayarak oyuncunun önüne gider; üstteki taşlar hafif geriden gelir
+      const g = smooth((td - sl.layer * 0.012) / 0.44);
+      it.pos.lerpVectors(sl.stackPos, sl.front, g);
+      it.pos.y += Math.sin(g * Math.PI) * 0.12;
+      if (g >= 1 && !sl.arrived) { sl.arrived = true; if (sl.layer === 0) { SFX.slide(0.16, 0.08); SFX.hit('table', 0.34, 0, sl.front.x / 8); } }
+      // Oyuncu taşları üstten birer birer alıp ıstakasına dizer
+      const pf = Math.min(1, Math.max(0, (td - 0.5 - (6 - sl.layer) * 0.05) / 0.36)), f = smooth(pf);
+      if (pf > 0) {
+        it.pos.lerpVectors(sl.front, sl.end, f);
+        it.pos.y += Math.sin(pf * Math.PI) * 0.75;
+        it.q.copy(sl.stackQ).slerp(sl.endQ, f);
+        it.scale = 0.88 + (sl.endScale - 0.88) * f;
+        if (pf >= 1 && !sl.landed) { sl.landed = true; if (sl.seat === 0 || sl.layer % 3 === 0) SFX.hit('rack', sl.seat === 0 ? 0.3 : 0.13, 0, sl.end.x / 9); }
+      }
+    }
+  }
+
+  for (const it of items) {
+    if (it.mesh) { it.mesh.position.copy(it.pos); it.mesh.quaternion.copy(it.q); it.mesh.scale.setScalar(it.scale); }
+    else { instDummy.position.copy(it.pos); instDummy.quaternion.copy(it.q); instDummy.scale.setScalar(it.scale); instDummy.updateMatrix(); inst.setMatrixAt(it.inst, instDummy.matrix); }
+  }
+  inst.instanceMatrix.needsUpdate = true;
+}
+const dealGostPos = new THREE.Vector3(0.85, 0.54, -0.35);
+const dealGostQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.32, 0, 0));
+let rackInstant = false;
+
+function deckTilePose(i, o) {
+  o.position.set(((i % 3) - 1) * 0.014, 0.07 + i * 0.145, ((i % 2) - 0.5) * 0.012);
+  o.rotation.set(0, (i % 5 - 2) * 0.025, 0);
+  o.scale.setScalar(1);
+  o.updateMatrix();
 }
 
 function sync3DTable(tileMap) {
   if (!scene || !S) return;
+  touchShadows();
   const isMyTurn = S.started && !S.roundOver && S.turn === me && !isDealing;
 
   // 1. Center Deck Stack
@@ -3859,12 +4622,20 @@ function sync3DTable(tileMap) {
   if (!isDealing) {
     const deckCount = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
     const visualStacks = Math.min(18, Math.max(0, Math.ceil(deckCount / 2)));
-    for (let i = 0; i < visualStacks; i++) {
+    if (visualStacks > 1) {
+      const im = makeBackTiles(visualStacks - 1);
+      im.count = visualStacks - 1;
+      for (let i = 0; i < visualStacks - 1; i++) {
+        deckTilePose(i, instDummy);
+        im.setMatrixAt(i, instDummy.matrix);
+      }
+      deckGroup.add(im);
+    }
+    if (visualStacks > 0) {
       const m = make3DTileMesh(null, null, 1.0);
-      m.position.set(((i % 3) - 1) * 0.014, 0.07 + i * 0.145, ((i % 2) - 0.5) * 0.012);
-      m.rotation.y = (i % 5 - 2) * 0.025;
+      deckTilePose(visualStacks - 1, m);
       deckGroup.add(m);
-      if (i === visualStacks - 1) deckTopTileMesh = m;
+      deckTopTileMesh = m;
     }
     const isDeckLifted = carryingDeckTile || (drag3DState && drag3DState.source === 'deck' && drag3DState.dragging);
     setDeckTopTileHidden(isDeckLifted);
@@ -3918,30 +4689,31 @@ function sync3DTable(tileMap) {
     const rg = rackGroups3D[rel];
     const holder = rg && rg.getObjectByName('tilesHolder');
     if (!holder) continue;
-    clearGroup(holder);
+    let im = holder.children[0];
+    if (!im) { im = makeBackTiles(22); im.userData.shown = 0; holder.add(im); }
     const cnt = pl ? (pl.handCount !== undefined ? pl.handCount : (pl.hand ? pl.hand.length : 0)) : 0;
-    const show = Math.min(22, cnt);
-    const perRow = 11;
-    const stepX = rel === 2 ? 0.64 : 0.57;
-    const startX = -((perRow - 1) * stepX) / 2;
+    const show = isDealing || !S.started ? 0 : Math.min(22, cnt);
+    if (im.userData.shown === show) continue;
+    im.userData.shown = show;
+    im.count = show;
+    im.visible = show > 0;
     for (let i = 0; i < show; i++) {
-      const row = i < perRow ? 0 : 1;
-      const col = i % perRow;
-      const m = make3DTileMesh(null, S.gosterge, 0.78);
-      m.rotation.x = Math.PI / 2 - 0.21;
-      m.position.set(
-        startX + col * stepX,
-        row === 0 ? 1.18 : 0.49,
-        row === 0 ? -0.11 : 0.33
-      );
-      holder.add(m);
+      opponentTileLocal(i, rel, instDummy.position);
+      instDummy.rotation.set(Math.PI / 2 - 0.21, 0, 0);
+      instDummy.scale.setScalar(0.78);
+      instDummy.updateMatrix();
+      im.setMatrixAt(i, instDummy.matrix);
     }
+    im.instanceMatrix.needsUpdate = true;
   }
 
   // 6. Opened Melds on 3D Felt Surface
+  const melds = S.tableMelds || [];
+  const meldKey = me + JSON.stringify(melds.map(m => [m.id, m.owner, m.tiles.map(t => t.id)])) + (S.gosterge ? S.gosterge.id : '');
+  if (tableMeldsGroup.userData.key === meldKey) return;
+  tableMeldsGroup.userData.key = meldKey;
   clearGroup(tableMeldsGroup);
   meldHitObjects = [];
-  const melds = S.tableMelds || [];
   if (!melds.length) return;
 
   const step = 0.45, rowGap = 0.68;
@@ -3990,7 +4762,7 @@ function spawn3DFlight(fromPos, toPos, tile) {
   const mesh = make3DTileMesh(tile, S ? S.gosterge : null, 0.95);
   mesh.position.copy(fromPos);
   scene.add(mesh);
-  flying3D.push({ mesh, from: fromPos.clone(), to: toPos.clone(), t: 0, dur: 0.48 });
+  flying3D.push({ mesh, from: fromPos.clone(), to: toPos.clone(), t: 0, dur: 0.62 });
 }
 
 function getWorldAnchorForFx(tag) {
@@ -4031,7 +4803,7 @@ function animate() {
     camState.lookAt.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
   );
   camera.lookAt(camState.lookAt);
-  placeBubbles();
+  placeSeatUi();
 
   // Subtle pulse on interactive 3D rings
   const pulse = 0.65 + Math.sin(el * 4.5) * 0.25;
@@ -4040,29 +4812,28 @@ function animate() {
 
   // Buttery smooth gliding for player's 3D rack tiles (slot swaps, draws & selection lift)
   if (playerRackTilePool.size) {
-    const kSmooth = 1 - Math.exp(-16 * dt);
-    for (const entry of playerRackTilePool.values()) {
-      if (entry.moveT < entry.moveDur) {
-        entry.moveT = Math.min(entry.moveDur, entry.moveT + dt);
-        const p = entry.moveT / entry.moveDur;
-        const ease = 1 - Math.pow(1 - p, 3);
-        entry.mesh.position.lerpVectors(entry.startPos, entry.targetPos, ease);
-        entry.mesh.position.y += Math.sin(p * Math.PI) * entry.hopH;
-      } else {
-        entry.mesh.position.lerp(entry.targetPos, kSmooth);
-      }
+    for (const { mesh, pos, vel, targetPos, flip } of playerRackTilePool.values()) {
+      smoothDamp(pos, vel, targetPos, 0.11, dt);
+      // Uzağa giden taş diğerlerinin içinden değil önünden geçer
+      const lift = Math.min(0.26, Math.max(0, Math.abs(targetPos.x - pos.x) - 0.7) * 0.3);
+      const turn = flip - mesh.rotation.z;
+      mesh.rotation.z = Math.abs(turn) < 0.004 ? flip : mesh.rotation.z + turn * (1 - Math.exp(-13 * dt));
+      const out = Math.sin(Math.min(1, Math.abs(flip - mesh.rotation.z) / Math.PI) * Math.PI) * 0.34; // dönerken raftan çıkar
+      mesh.position.set(pos.x, pos.y + lift + out * 0.4, pos.z + lift + out);
     }
   }
 
+  step2DRack(dt);
+
   // Smooth spring-follow & gentle velocity tilt for active 3D dragged tile
   if (drag3DMesh && drag3DState && drag3DState.dragging) {
-    const kDrag = 1 - Math.exp(-22 * dt);
+    const kDrag = 1 - Math.exp(-14 * dt);
     const vx = drag3DTargetPos.x - drag3DMesh.position.x;
-    drag3DMesh.position.lerp(drag3DTargetPos, kDrag);
+    smoothDamp(drag3DMesh.position, drag3DVel, drag3DTargetPos, 0.055, dt);
     drag3DMesh.rotation.x += (drag3DTargetRot.x - drag3DMesh.rotation.x) * kDrag;
     drag3DMesh.rotation.y += (drag3DTargetRot.y - drag3DMesh.rotation.y) * kDrag;
     const tiltZ = Math.max(-0.24, Math.min(0.24, -vx * 0.14));
-    drag3DMesh.rotation.z += (tiltZ - drag3DMesh.rotation.z) * kDrag;
+    drag3DMesh.rotation.z += (tiltZ + drag3DFlip - drag3DMesh.rotation.z) * kDrag;
   }
 
   // Floating Face-Down Center Deck Tile (unseen until placed on rack!)
@@ -4076,200 +4847,16 @@ function animate() {
   }
 
   // 3D Shuffle & Deal Animation
-  if (dealAnim) {
-    dealAnim.t += dt;
-    const { t, shuffleDur, stackDur, dealDur, items, hands } = dealAnim;
-
-    if (t < shuffleDur) {
-      // Phase 1: Organic random wash-shuffle with sweeping virtual hands & tile collisions
-      const slowDown = t > shuffleDur - 0.35 ? Math.max(0.15, (shuffleDur - t) / 0.35) : 1;
-
-      hands.forEach(h => {
-        h.timer -= dt;
-        const dx = h.tx - h.x;
-        const dz = h.tz - h.z;
-        const dist = Math.hypot(dx, dz) || 0.001;
-        if (h.timer <= 0 || dist < 0.45) {
-          h.tx = (Math.random() - 0.5) * 7.4;
-          h.tz = (Math.random() - 0.5) * 5.0 - 0.2;
-          h.speed = (6.8 + Math.random() * 5.2) * slowDown;
-          h.timer = 0.28 + Math.random() * 0.36;
-        }
-        const vx = (dx / dist) * h.speed;
-        const vz = (dz / dist) * h.speed;
-        h.x += vx * dt;
-        h.z += vz * dt;
-
-        // Sweep nearby tiles in varied directions + cross-scatter
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          const rx = it.x - h.x;
-          const rz = it.z - h.z;
-          const d2 = rx * rx + rz * rz;
-          if (d2 < 4.6) {
-            const d = Math.sqrt(d2) || 0.01;
-            const force = (1 - d / 2.15) * 28 * slowDown * dt;
-            it.vx += (vx * 0.58 + (rx / d) * 3.8 + (Math.random() - 0.5) * 2.2) * force * 0.14;
-            it.vz += (vz * 0.58 + (rz / d) * 3.8 + (Math.random() - 0.5) * 2.2) * force * 0.14;
-            it.angVel += ((rx * vz - rz * vx) * 0.35 + (Math.random() - 0.5) * 4) * force * 0.12;
-          }
-        }
-      });
-
-      // Tile-to-tile elastic bumping & random micro-scatters
-      let bumpEnergy = 0;
-      const minDist = 0.78;
-      for (let i = 0; i < items.length; i++) {
-        const a = items[i];
-        a.nudgeTimer -= dt;
-        if (a.nudgeTimer <= 0 && slowDown > 0.3) {
-          a.nudgeTimer = 0.22 + Math.random() * 0.45;
-          const ang = Math.random() * Math.PI * 2;
-          const kick = (1.6 + Math.random() * 3.4) * slowDown;
-          a.vx += Math.cos(ang) * kick;
-          a.vz += Math.sin(ang) * kick;
-          a.angVel += (Math.random() - 0.5) * 8;
-        }
-
-        for (let j = i + 1; j < items.length; j++) {
-          const b = items[j];
-          const dx = b.x - a.x;
-          const dz = b.z - a.z;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < minDist * minDist && d2 > 0.0001) {
-            const d = Math.sqrt(d2);
-            const nx = dx / d;
-            const nz = dz / d;
-            const overlap = (minDist - d) * 0.52;
-            a.x -= nx * overlap;
-            a.z -= nz * overlap;
-            b.x += nx * overlap;
-            b.z += nz * overlap;
-
-            const rvx = b.vx - a.vx;
-            const rvz = b.vz - a.vz;
-            const velAlong = rvx * nx + rvz * nz;
-            if (velAlong < 0) {
-              const imp = -velAlong * 0.72;
-              a.vx -= nx * imp;
-              a.vz -= nz * imp;
-              b.vx += nx * imp;
-              b.vz += nz * imp;
-              a.angVel += (Math.random() - 0.5) * imp * 2.2;
-              b.angVel += (Math.random() - 0.5) * imp * 2.2;
-              if (imp > 0.8) {
-                a.vy = Math.max(a.vy, Math.min(1.4, imp * 0.22));
-                b.vy = Math.max(b.vy, Math.min(1.4, imp * 0.22));
-                bumpEnergy += imp;
-              }
-            }
-          }
-        }
-      }
-
-      // Integrate positions, felt friction, boundaries & subtle bounce tilt
-      const linDamp = Math.exp(-3.1 * dt);
-      const angDamp = Math.exp(-4.2 * dt);
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        it.x += it.vx * dt;
-        it.z += it.vz * dt;
-        it.vx *= linDamp;
-        it.vz *= linDamp;
-
-        // Keep tiles randomly distributed within the central felt bounds
-        if (it.x < -4.55) { it.x = -4.55; it.vx = Math.abs(it.vx) * 0.65 + 0.6; }
-        else if (it.x > 4.55) { it.x = 4.55; it.vx = -Math.abs(it.vx) * 0.65 - 0.6; }
-        if (it.z < -3.35) { it.z = -3.35; it.vz = Math.abs(it.vz) * 0.65 + 0.6; }
-        else if (it.z > 2.95) { it.z = 2.95; it.vz = -Math.abs(it.vz) * 0.65 - 0.6; }
-
-        it.vy -= 14.5 * dt;
-        it.y += it.vy * dt;
-        if (it.y <= 0.075) {
-          it.y = 0.075;
-          it.vy = it.vy < -0.9 ? -it.vy * 0.22 : 0;
-        }
-
-        it.rotY += it.angVel * dt;
-        it.angVel *= angDamp;
-        const hopAmt = Math.min(0.28, (it.y - 0.075) * 1.1);
-        it.mesh.position.set(it.x, it.y, it.z);
-        it.mesh.rotation.set(
-          Math.sin(it.rotY * 1.7) * hopAmt,
-          it.rotY,
-          Math.cos(it.rotY * 1.3) * hopAmt
-        );
-      }
-
-      if (t >= dealAnim.nextSfxAt && (bumpEnergy > 0.6 || slowDown > 0.35)) {
-        dealAnim.nextSfxAt = t + 0.065 + Math.random() * 0.085;
-        SFX.tileBrush(Math.min(1, 0.32 + bumpEnergy * 0.12));
-      }
-    } else if (t < shuffleDur + stackDur) {
-      // Phase 2: Scoop scattered tiles seamlessly into neat 5-tile Okey stacks
-      if (!dealAnim.stackSnapTaken) {
-        dealAnim.stackSnapTaken = true;
-        items.forEach(it => {
-          it.gatherFrom = it.mesh.position.clone();
-          it.gatherRotY = it.mesh.rotation.y;
-        });
-      }
-      if (!dealAnim.stackLabelSet) {
-        dealAnim.stackLabelSet = true;
-        $('statusPill').textContent = '🧱 Taşlar istifleniyor...';
-      }
-      const p = Math.min(1, (t - shuffleDur) / stackDur);
-      const ease = 1 - Math.pow(1 - p, 3);
-      items.forEach((it, idx) => {
-        const localP = Math.max(0, Math.min(1, (p * 1.28) - (idx % 5) * 0.06));
-        const le = 1 - Math.pow(1 - localP, 3);
-        it.mesh.position.lerpVectors(it.gatherFrom, it.stackPos, le);
-        it.mesh.position.y += Math.sin(localP * Math.PI) * 0.42;
-        it.mesh.rotation.x *= 0.8;
-        it.mesh.rotation.z *= 0.8;
-        it.mesh.rotation.y = it.gatherRotY + (it.stackRotY - it.gatherRotY) * ease;
-        if (localP >= 0.92 && !it.stackedClacked) {
-          it.stackedClacked = true;
-          if (idx % 6 === 0) SFX.tileBrush(0.55);
-        }
-      });
-    } else if (t < shuffleDur + stackDur + dealDur) {
-      // Phase 3: Deal packets from the 5-tile stacks out to the 4 players' wooden racks
-      if (!dealAnim.dealingLabelSet) {
-        dealAnim.dealingLabelSet = true;
-        $('statusPill').textContent = '🎲 Taşlar ıstakalara dağıtılıyor...';
-      }
-      const dt2 = t - shuffleDur - stackDur;
-      items.forEach(it => {
-        const localT = (dt2 - it.dealDelay) / 0.34;
-        if (localT <= 0) return;
-        const p = Math.min(1, localT);
-        const ease = 1 - Math.pow(1 - p, 3);
-        it.mesh.position.lerpVectors(it.stackPos, it.targetPos, ease);
-        it.mesh.position.y += Math.sin(p * Math.PI) * 1.45;
-        it.mesh.rotation.y = it.stackRotY + (it.seatRotY - it.stackRotY) * ease;
-        if (p >= 0.9 && !it.clacked) {
-          it.clacked = true;
-          if (Math.random() < 0.3) SFX.clack();
-        }
-      });
-    } else {
-      const cb = dealAnim.onDone;
-      dealAnim = null;
-      isDealing = false;
-      clearGroup(shuffleGroup);
-      if (cb) cb();
-    }
-  }
+  if (dealAnim && dt > 0) stepDealAnim(dt);
 
   // Flying 3D Tile Animations
   for (let i = flying3D.length - 1; i >= 0; i--) {
     const f = flying3D[i];
     f.t += dt;
     const p = Math.min(1, f.t / f.dur);
-    const ease = 1 - Math.pow(1 - p, 4);
+    const ease = p * p * p * (p * (p * 6 - 15) + 10);
     f.mesh.position.lerpVectors(f.from, f.to, ease);
-    f.mesh.position.y += Math.sin(p * Math.PI) * 1.65;
+    f.mesh.position.y += Math.sin(ease * Math.PI) * 1.2;
     f.mesh.rotation.y += dt * 3.2 * (1 - p * 0.5);
     if (p >= 1) {
       scene.remove(f.mesh);
@@ -4277,7 +4864,21 @@ function animate() {
     }
   }
 
+  if (dealAnim || drag3DMesh || flying3D.length || carryingDeckTile || isFailedOpenPlaying) touchShadows(200);
+  renderer.shadowMap.needsUpdate = performance.now() < shadowUntil;
+  tunePixelRatio(dt);
   renderer.render(scene, camera);
+}
+
+// Cihaz yetişemiyorsa çözünürlüğü kademeli düşür
+let slowTime = 0, slowFrames = 0;
+function tunePixelRatio(dt) {
+  if (document.hidden) return;
+  slowTime += dt;
+  if (++slowFrames < 90) return;
+  const avg = slowTime / slowFrames, pr = renderer.getPixelRatio();
+  slowTime = slowFrames = 0;
+  if (avg > 0.024 && pr > 0.8) renderer.setPixelRatio(Math.max(0.8, pr - 0.25));
 }
 
 // =========================================================================
@@ -4372,6 +4973,7 @@ function insertTileAtRackSlot(tileId, targetSlot) {
 }
 
 function syncRackSlotsWithHand() {
+  if (flippedTiles.size) { const ids = new Set(getMyHand().map(t => t.id)); flippedTiles.forEach(id => ids.has(id) || flippedTiles.delete(id)); }
   const hand = getMyHand();
   const ids = new Set(hand.map(t => t.id));
   for (let i = 0; i < RACK_SLOTS; i++) {
@@ -4503,6 +5105,7 @@ function sanitizeStateFor(seatIdx) {
   return {
     p: S.p.map((pl, idx) => ({
       empty: pl.empty,
+      skin: pl.skin,
       n: pl.n,
       av: pl.av,
       bot: pl.bot,
@@ -4533,7 +5136,7 @@ function sanitizeStateFor(seatIdx) {
     blockedLeftThisTurn: S.blockedLeftThisTurn,
     roundOver: S.roundOver,
     ledger: S.ledger || [],
-    chat: S.chat
+    chat: (S.chat || []).filter(m => canSeeMsg(m, seatIdx))
   };
 }
 
@@ -4564,11 +5167,209 @@ function playFx(fx) {
   if (fx.win) launchConfetti();
 }
 
+// ==================== OKEY TOKEN CÜZDANI VE MARKET ====================
+const WALLET_KEY = 'flix_okey101_wallet_v1';
+const MIN_REAL_IPS = 3;
+const rewardFor = rounds => rounds * 20;
+
+const TABLE_THEMES = {
+  konak: { name: 'Konak', price: 80, note: 'Koyu yeşil çuha, ceviz masa, pirinç bordür.', felt: '#08261b', wood: '#5a3a24', pattern: 'konak', accent: '#3f7a5a', accent2: '#d9bd7c', bg: '#050a07' },
+  mehtap: { name: 'Mehtap', price: 100, note: 'Lacivert suda ay ışığı.', felt: '#0b1a33', wood: '#3a3f4c', pattern: 'mehtap', accent: '#3b628f', accent2: '#b9cde2', bg: '#04070d' },
+  deko: { name: 'Pera gecesi', price: 120, note: 'Siyah çuhada altın art deco çizgiler.', felt: '#1d1c1f', wood: '#2b211c', pattern: 'deko', accent: '#8a6a34', accent2: '#dcbd7e', bg: '#070605' },
+  ebru: { name: 'Mürdüm ebru', price: 140, note: 'Mor ve toprak tonlarında mermer kâğıdı.', felt: '#3b2233', wood: '#4a2f2b', pattern: 'ebru', accent: '#7f4a62', accent2: '#e0b896', bg: '#0a0508' },
+  hali: { name: 'Saray halısı', price: 180, note: 'Bordo zemin, lacivert göbekli Uşak halısı.', felt: '#33181c', wood: '#4b2e1d', pattern: 'hali', accent: '#8a3a32', accent2: '#dcc7a0', bg: '#090505' }
+};
+const RETIRED_ITEMS = { 'rack:ceviz': 40, 'rack:maun': 60, 'rack:abanoz': 80, 'rack:mermer': 0, 'rack:karbon': 140, 'rack:cini': 180, 'rack:buz': 200, 'rack:altin': 260, 'rack:galaksi': 320, 'table:bogaz': 80, 'table:kilim': 100, 'table:selcuk': 120, 'table:uzay': 150 };
+let wallet = { tokens: 0, owned: [], skin: 'kayin', claimed: [] };
+function loadWallet() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WALLET_KEY) || '{}');
+    wallet = {
+      tokens: Math.max(0, Math.floor(Number(w.tokens) || 0)),
+      owned: Array.isArray(w.owned) ? w.owned.filter(x => typeof x === 'string') : [],
+      skin: 'kayin',
+      claimed: Array.isArray(w.claimed) ? w.claimed.slice(-60) : []
+    };
+    // Kaldırılan ürünlerin parası iade edilir
+    wallet.owned = wallet.owned.filter(k => { if (RETIRED_ITEMS[k]) { wallet.tokens += RETIRED_ITEMS[k]; return false; } return true; });
+    if (ownsItem('rack', w.skin)) wallet.skin = validSkin(w.skin);
+  } catch (e) {}
+}
+function saveWallet() { try { localStorage.setItem(WALLET_KEY, JSON.stringify(wallet)); } catch (e) {} renderWallet(); }
+function ownsItem(kind, id) {
+  const it = kind === 'rack' ? RACK_SKINS[id] : TABLE_THEMES[id];
+  return !!it && (!it.price || wallet.owned.includes(kind + ':' + id));
+}
+function renderWallet() { document.querySelectorAll('.tok-count').forEach(e => { e.textContent = wallet.tokens; }); }
+
+function setMySkin(id) {
+  wallet.skin = validSkin(id);
+  saveWallet();
+  if (mode === 'online' && !host) { if (conn && conn.open) conn.send({ skin: wallet.skin }); }
+  if (S && S.p[me] && (mode === 'ai' || mySeat >= 0)) {
+    S.p[me].skin = wallet.skin;
+    if (mode === 'online' && host) sendStateToAll();
+  }
+  applyRackSkins();
+}
+function applyTableTheme(id, save = true) {
+  const t = TABLE_THEMES[id];
+  applyTableCustomization({ felt: t.felt, wood: t.wood, pattern: t.pattern }, save);
+  applyTheme({ mode: 'custom', accent: t.accent, accent2: t.accent2, bg: t.bg }, save);
+}
+let marketTab = 'rack';
+function marketAction(kind, id) {
+  const it = (kind === 'rack' ? RACK_SKINS : TABLE_THEMES)[id];
+  if (!it) return;
+  if (!ownsItem(kind, id)) {
+    if (wallet.tokens < it.price) return;
+    wallet.tokens -= it.price;
+    wallet.owned.push(kind + ':' + id);
+    showToast(`${it.name} artık senin.`);
+    SFX.openMeld();
+  } else SFX.pick();
+  if (kind === 'rack') setMySkin(id);
+  else { saveWallet(); applyTableTheme(id); }
+  renderMarket();
+}
+
+// Kartlar oyundaki gerçek 3D modelle çizilir: üstte arka yüz, altta taşlı ön yüz
+let thumbGL = null;
+function drawRackThumb(cv, id) {
+  if (!renderer) return;
+  if (!thumbGL) {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setSize(520, 300, false);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24.5, 520 / 300, 0.1, 80);
+    sc.add(new THREE.AmbientLight('#eef2f8', 0.8));
+    for (const [x, y, z, k] of [[5, 12, 9, 0.75], [-7, 6, 10, 0.25]]) { const l = new THREE.DirectionalLight('#fff6e8', k); l.position.set(x, y, z); sc.add(l); }
+    const back = createRealisticRack3D(8.4, false), front = createRealisticRack3D(8.4, false);
+    back.position.set(0, 1.35, 0); back.rotation.y = Math.PI - 0.12;
+    front.position.set(0, -0.98, 0.5); front.rotation.y = -0.12;
+    [[2, 7, 1], [3, 8, 1], [4, 9, 1], [7, 4, 0], [8, 4, 2], [9, 4, 3]].forEach(([col, n, c]) => {
+      const m = make3DTileMesh({ n, c, fake: false }, null, 0.78);
+      m.position.set((col - 5.5) * 0.64, 1.18, -0.11); m.rotation.x = Math.PI / 2 - 0.21; front.add(m);
+    });
+    sc.add(back, front);
+    cam.position.set(0, 4.1, 13); cam.lookAt(0, 1.02, 0);
+    thumbGL = { r, sc, cam, back, front };
+  }
+  const g = thumbGL;
+  paintRack(g.back, id); paintRack(g.front, id);
+  g.r.render(g.sc, g.cam);
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.drawImage(g.r.domElement, 0, 0, cv.width, cv.height);
+}
+function drawThemeThumb(cv, id) {
+  const t = TABLE_THEMES[id], c = cv.getContext('2d'), W = cv.width, H = cv.height, b = 20;
+  c.fillStyle = t.wood; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'multiply'; c.drawImage(getWoodGrain().image, 0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  c.save(); c.beginPath(); c.rect(b, b, W - b * 2, H - b * 2); c.clip();
+  c.fillStyle = t.felt; c.fillRect(0, 0, W, H);
+  c.save(); c.translate(b, b); c.scale((W - b * 2) / 1024, (H - b * 2) / 1024); FELT_PATTERNS[t.pattern](c); c.restore();
+  const v = c.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(255,255,255,.1)'); v.addColorStop(0.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  c.restore();
+}
+// Kart başına bir kare: market açılırken takılmaz
+let thumbJob = 0;
+function queueThumbs(list, draw) {
+  const job = ++thumbJob;
+  const next = () => {
+    if (job !== thumbJob || !list.length) return;
+    const cv = list.shift();
+    draw(cv, cv.dataset.thumb);
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
+}
+
+let tryState = null;
+function startTry(kind, id) {
+  endTry(false);
+  closeModal('marketModal');
+  if (kind === 'rack') { tryRack = id; tryState = { kind }; applyRackSkins(); }
+  else { tryState = { kind, table: { ...tableStyle }, theme: { ...currentTheme } }; applyTableTheme(id, false); }
+  $('tryName').textContent = (kind === 'rack' ? RACK_SKINS : TABLE_THEMES)[id].name + ' deneniyor';
+  $('tryBar').hidden = false;
+}
+function endTry() {
+  if (!tryState) return;
+  const t = tryState;
+  tryState = null;
+  tryRack = null;
+  $('tryBar').hidden = true;
+  if (t.kind === 'rack') applyRackSkins();
+  else { applyTableCustomization(t.table, false); applyTheme(t.theme, false); }
+}
+function renderMarket() {
+  renderWallet();
+  $('marketTabs').querySelectorAll('button').forEach(b => { b.classList.toggle('active', b.dataset.tab === marketTab); b.setAttribute('aria-selected', b.dataset.tab === marketTab); });
+  $('marketNote').textContent = marketTab === 'rack' ? 'Üstte rakiplerinin gördüğü arka yüz, altta senin gördüğün ön yüz var.' : 'Çuha, masa ahşabı ve arayüz renkleri birlikte değişir. Bu görünümü yalnızca sen görürsün.';
+  const all = marketTab === 'rack' ? RACK_SKINS : TABLE_THEMES;
+  $('marketGrid').innerHTML = Object.keys(all).map(id => {
+    const it = all[id], own = ownsItem(marketTab, id);
+    const on = marketTab === 'rack' ? wallet.skin === id : tableStyle.pattern === all[id].pattern && tableStyle.felt === all[id].felt;
+    const short = it.price - wallet.tokens;
+    const label = on ? 'Kullanılıyor' : own ? 'Kullan' : short > 0 ? `${short} token eksik` : 'Satın al';
+    return `<div class="mk-item${on ? ' on' : ''}">
+      <canvas width="${marketTab === 'rack' ? 520 : 440}" height="${marketTab === 'rack' ? 300 : 360}" data-thumb="${id}" role="img" aria-label="${it.name} görünümü"></canvas>
+      <div class="mk-row"><b>${it.name}</b>${own ? '' : `<span class="tok"><i></i>${it.price}</span>`}</div>
+      <p class="mk-desc">${it.note || ''}</p>
+      <div class="mk-acts">${on || !S ? '' : `<button type="button" class="btn btn-sm" data-try="${id}">Masada dene</button>`}<button type="button" class="btn btn-sm${!own && short <= 0 ? ' btn-primary' : ''}" data-buy="${id}" ${on || (!own && short > 0) ? 'disabled' : ''}>${label}</button></div>
+    </div>`;
+  }).join('');
+  queueThumbs([...$('marketGrid').querySelectorAll('[data-thumb]')], marketTab === 'rack' ? drawRackThumb : drawThemeThumb);
+}
+function openMarket() { endTry(false); closePopovers(); renderMarket(); openModal('marketModal'); }
+
+// Oyuncunun dış IP'si, bağlantı kurulurken karşı tarafın bildirdiği adaylardan okunur (yalnızca oda sahibinde kalır)
+function publicIpFromSdp(sdp) {
+  let v6 = null;
+  for (const m of String(sdp || '').matchAll(/a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/g)) {
+    const ip = m[1].toLowerCase(), typ = m[2];
+    if (typ === 'relay' || ip.endsWith('.local')) continue;
+    if (/^\d+(\.\d+){3}$/.test(ip)) {
+      const [a, b] = ip.split('.').map(Number);
+      const priv = a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128);
+      if (!priv) return ip;
+    } else if (/^[23][0-9a-f]{3}:/.test(ip) && !v6) v6 = ip.split(':').slice(0, 4).join(':'); // aynı ev ağı = aynı /64
+  }
+  return v6;
+}
+function seatIp(pid) {
+  const pcs = conns.map(e => ({ pid: e.pid, pc: e.c && e.c.peerConnection }));
+  if (pid === mySeat) {
+    for (const { pc } of pcs) { const ip = pc && pc.localDescription && publicIpFromSdp(pc.localDescription.sdp); if (ip) return ip; }
+    return null;
+  }
+  const hit = pcs.find(x => x.pid === pid);
+  return hit && hit.pc && hit.pc.remoteDescription ? publicIpFromSdp(hit.pc.remoteDescription.sdp) : null;
+}
+// Ödül: çevrimiçi maçı kazanan gerçek oyuncu, masada en az 3 farklı IP'den gerçek oyuncu varsa
+function matchReward(matchWinner) {
+  if (mode !== 'online' || !host || matchWinner === null) return null;
+  const humans = [0, 1, 2, 3].filter(i => S.p[i] && !S.p[i].bot && !S.p[i].empty);
+  const ips = new Set(humans.map(seatIp).filter(Boolean));
+  const winners = humans.filter(i => matchWinner === 'team0' ? i % 2 === 0 : matchWinner === 'team1' ? i % 2 === 1 : i === matchWinner);
+  return { id: S.matchId, ok: ips.size >= MIN_REAL_IPS, ips: ips.size, amount: rewardFor(S.totalRounds), winners };
+}
+function claimReward() {
+  const r = S && S.roundOver && S.roundOver.reward;
+  if (!r || !r.ok || mode !== 'online' || mySeat < 0 || !r.id || !r.winners.includes(mySeat) || wallet.claimed.includes(r.id)) return;
+  wallet.claimed.push(r.id);
+  wallet.tokens += Math.max(0, Math.min(100, Math.floor(Number(r.amount) || 0)));
+  saveWallet();
+}
+const newMatchId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function sendStateToAll(fx = null) {
+  conns.forEach(entry => { if (entry.c.open) entry.c.send({ s: sanitizeStateFor(entry.pid), me: entry.pid, fx }); });
+}
+
 function broadcast(fx = null) {
   if (mode === 'online' && host) {
-    conns.forEach(entry => {
-      if (entry.c.open) entry.c.send({ s: sanitizeStateFor(entry.pid), me: entry.pid, fx });
-    });
+    sendStateToAll(fx);
   }
   if (fx) playFx(fx);
   renderAll();
@@ -4631,7 +5432,8 @@ function scoreRoundEnd(winnerPid, okeyFinish = false, isDraw = false) {
     okeyFinish,
     breakdown,
     teamTotals,
-    matchWinner
+    matchWinner,
+    reward: matchReward(matchWinner)
   };
   broadcast({ sfx: 'win', win: !isDraw, toast: isDraw ? 'Taşlar bitti! El tamamlandı.' : `🏆 ${S.p[winnerPid].n} eli bitirdi!` });
 }
@@ -4649,6 +5451,7 @@ function performAction(pid, action, payload) {
       bi++;
     }
     S.started = true;
+    S.matchId = newMatchId();
     dealNewRound(S, 0);
     rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
     broadcast({ dealAnim: true, toast: 'Flix 101 masası hazır! 21/22 taş dağıtıldı 🎲' });
@@ -4660,6 +5463,7 @@ function performAction(pid, action, payload) {
     if (S.roundOver.matchWinner !== null) {
       S.p.forEach(pl => { pl.score = 0; });
       S.round = 1;
+      S.matchId = newMatchId();
       S.dealer = 0;
       S.ledger = [];
       dealNewRound(S, 0);
@@ -4931,7 +5735,7 @@ function performAction(pid, action, payload) {
     S.discards[pid].push(tile);
 
     let msg = '';
-    let sfxName = 'clack';
+    let sfxName = 'discard';
     if (islekPenalty) {
       pl.roundPenalty += 101;
       if (!Array.isArray(S.ledger)) S.ledger = [];
@@ -5149,12 +5953,19 @@ function renderScorebook() {
 
 function renderAll() {
   if (!S) return;
+  applyRackSkins();
+  claimReward();
   $('lobbyOverlay').classList.add('hidden');
-  $('hudLayer').classList.add('active');
+  if (!$('hudLayer').classList.contains('active')) {
+    $('hudLayer').classList.add('active');
+    layoutView();
+    if (window.innerWidth > 820) setChatOpen(true);
+  }
   $('navBack').textContent = '← Menü';
   $('chatToggleBtn').hidden = false;
 
   renderSeatPick();
+  renderChatTo();
   syncRackSlotsWithHand();
   const hand = getMyHand();
   const tileMap = new Map(hand.map(t => [t.id, t]));
@@ -5171,28 +5982,25 @@ function renderAll() {
   const deckLen = S.deckCount !== undefined ? S.deckCount : (S.deck ? S.deck.length : 0);
   const reqSum = getRequiredOpenSum(S, me);
   const reqPairs = getRequiredOpenPairs(S, me);
-  const modeTags = `${S.ruleMode === 'katlamali' ? 'Katlamalı' : 'Klasik'} · ${S.teamMode === 'paired' ? 'Eşli' : 'Tekli'}`;
-  const roomExtra = mode === 'online'
-    ? `<div style="margin-top:3px;display:flex;align-items:center;gap:6px;">Oda: <b>${esc(roomCode)}</b> <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button></div>`
-    : '';
-  const gostBadge = gost
-    ? `<b style="color:${COLOR_HEX[gost.c]};background:#fffdf4;padding:0 5px;border-radius:4px;">${COLOR_NAMES[gost.c]} ${gost.n}</b>`
-    : '<b>-</b>';
-  const teamLine = S.teamMode === 'paired' && S.started
-    ? `<div>Takım A: <b>${S.p[0].score + S.p[2].score}</b> · Takım B: <b>${S.p[1].score + S.p[3].score}</b></div>`
-    : '';
+  const paired = S.teamMode === 'paired';
+  const row = (k, v) => `<span>${k}</span><span>${v}</span>`;
   $('tableInfoPill').innerHTML = `
-    <div>El <b>${S.round}/${S.totalRounds}</b> · ${modeTags}</div>
-    <div>Gösterge: ${gostBadge} · Deste: <b>${deckLen}</b></div>
-    <div>Açılış Limiti: <b>${reqSum}</b> / <b>${reqPairs}</b> çift${S.teamMode === 'paired' && S.ruleMode === 'katlamali' ? ' (Eşe katlama yok)' : ''}</div>
-    ${teamLine}
-    ${roomExtra}`;
+    <div class="info-top"><b>El ${S.round}/${S.totalRounds}</b><span>${S.ruleMode === 'katlamali' ? 'Katlamalı' : 'Klasik'}, ${paired ? 'eşli' : 'tekli'}</span></div>
+    <div class="info-grid">
+      ${row('Gösterge', gost ? `<span class="gost" style="color:${COLOR_HEX[gost.c]}">${COLOR_NAMES[gost.c]} ${gost.n}</span>` : '-')}
+      ${row('Destede', `${deckLen} taş`)}
+      ${row('Açılış', `${reqSum} puan / ${reqPairs} çift`)}
+      ${paired && S.started ? row('Takım A', S.p[0].score + S.p[2].score) + row('Takım B', S.p[1].score + S.p[3].score) : ''}
+      ${mode === 'online' ? row('Oda', `${esc(roomCode)} <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button>`) : ''}
+    </div>
+    ${paired && S.ruleMode === 'katlamali' ? '<div>Eşine katlama uygulanmaz.</div>' : ''}`;
   const cpBtn = $('copyCodeBtn');
   if (cpBtn) cpBtn.onclick = () => copyTextFallback(location.href.split('?')[0] + '?oda=' + roomCode);
 
   renderSeatHUD('hudSeatRight', (me + 1) % 4);
   renderSeatHUD('hudSeatTop', (me + 2) % 4);
   renderSeatHUD('hudSeatLeft', (me + 3) % 4);
+  seatUiVer++;
   renderScorebook();
 
   const sp = $('statusPill');
@@ -5200,8 +6008,8 @@ function renderAll() {
   const qdb = $('quickDrawBar');
 
   if (isDealing) {
-    sp.textContent = dealAnim && dealAnim.dealingLabelSet ? '🎲 Taşlar dağıtılıyor...' : '🌀 Taşlar karıştırılıyor...';
-    qdb.innerHTML = '';
+    if (!dealAnim || !dealAnim.phase) sp.textContent = '🌀 Taşlar karılıyor...';
+    qdb.innerHTML = `<button type="button" class="btn btn-sm" onclick="skipDealAnim()">Animasyonu geç</button>`;
   } else if (!S.started) {
     sp.textContent = `Oyuncular bekleniyor (${S.p.filter(p => !p.empty).length}/4)`;
     qdb.innerHTML = '';
@@ -5256,26 +6064,8 @@ function renderAll() {
   $('returnLeftBtn').hidden = !(canActDiscard && S.tookLeftTileId !== null);
   $('discardBtn').disabled = !(canActDiscard && selectedTileId !== null);
 
-  // Render 2x14 Screen Istaka Slots (no meld/pair color assist)
-  for (let row = 0; row < 2; row++) {
-    const rowEl = $('rackRow' + row);
-    let html = '';
-    for (let col = 0; col < 14; col++) {
-      const slotIdx = row * 14 + col;
-      const tid = isDealing ? null : rackSlots[slotIdx];
-      const tile = tid !== null ? tileMap.get(tid) : null;
-      if (tile) {
-        const isSel = tile.id === selectedTileId;
-        const cls = `okey-tile${isSel ? ' selected' : ''}`;
-        html += `<div class="rack-slot" data-slot="${slotIdx}">
-          <div class="${cls}" data-tid="${tile.id}" data-slot="${slotIdx}">${tileInnerHTML(tile, S.gosterge)}</div>
-        </div>`;
-      } else {
-        html += `<div class="rack-slot" data-slot="${slotIdx}"></div>`;
-      }
-    }
-    rowEl.innerHTML = html;
-  }
+  previewSlot = null;
+  sync2DRack(isDealing ? new Map() : tileMap);
 
   sync3DTable(tileMap);
 
@@ -5328,6 +6118,14 @@ function renderResultModal() {
       </span>
     </div>`).join('');
 
+  const rw = r.reward;
+  if (rw) {
+    const got = rw.winners.map(i => esc(S.p[i].n)).join(' ve ');
+    $('resScores').innerHTML += `<p style="font-size:0.78rem;color:${rw.ok && got ? '#fcd34d' : 'var(--muted)'};margin-top:6px;">${
+      !rw.ok ? `Okey token yok: masada farklı bağlantıdan ${rw.ips} gerçek oyuncu sayıldı, en az ${MIN_REAL_IPS} gerekiyor.`
+      : got ? `${got} ${rw.amount} okey token kazandı.` : 'Maçı bot kazandı, okey token verilmedi.'}</p>`;
+  }
+
   const canNext = mode === 'ai' || host;
   $('resBtns').innerHTML = canNext
     ? `<button type="button" class="btn btn-primary" onclick="sendAction('nextRound')">${isMatchDone ? '🎲 Yeni Masa' : '▶ Sonraki El'}</button>
@@ -5340,23 +6138,143 @@ function renderResultModal() {
 // =========================================================================
 let dragState = null;
 
+// Taş elemanları kalıcıdır; yuva değişince yeniden çizilmez, yayla yeni yerine kayar
+const rack2D = { slots: [], rects: [], pool: new Map(), layer: null, ghost: null, w: 0, h: 0 };
+function build2DRack() {
+  for (let row = 0; row < 2; row++) {
+    $('rackRow' + row).innerHTML = Array.from({ length: 14 }, (_, c) => `<div class="rack-slot" data-slot="${row * 14 + c}"></div>`).join('');
+  }
+  rack2D.slots = [...document.querySelectorAll('#rackRows .rack-slot')];
+  rack2D.layer = document.createElement('div');
+  rack2D.layer.id = 'rackTiles';
+  $('rackRows').appendChild(rack2D.layer);
+  new ResizeObserver(() => { measure2DRack(); retarget2DRack(true); }).observe($('rackRows'));
+  new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', $('rackDock').offsetHeight + 'px')).observe($('rackDock'));
+}
+function measure2DRack() {
+  rack2D.rects = rack2D.slots.map(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }));
+  if (rack2D.rects.length) { rack2D.w = rack2D.rects[0].w; rack2D.h = rack2D.rects[0].h; }
+}
+function retarget2DRack(jump) {
+  for (const t of rack2D.pool.values()) {
+    const r = rack2D.rects[t.slot];
+    if (!r) continue;
+    t.to.x = r.x; t.to.y = r.y;
+    if (jump) { t.pos.x = r.x; t.pos.y = r.y; t.vel.x = t.vel.y = 0; }
+    t.el.style.width = r.w + 'px';
+    t.el.style.height = r.h + 'px';
+    t.el.style.transform = `translate3d(${t.pos.x}px, ${t.pos.y}px, 0)`;
+  }
+}
+function sync2DRack(tileMap) {
+  if (rackMode !== 'screen') return;
+  if (!rack2D.w) measure2DRack();
+  const { pool, rects, layer } = rack2D;
+  const dragTid = dragState && dragState.dragging ? dragState.tid : null;
+  const seen = new Set();
+  rackSlots.forEach((tid, slot) => {
+    const tile = tid !== null ? tileMap.get(tid) : null, r = rects[slot];
+    if (!tile || !r) return;
+    seen.add(tid);
+    let t = pool.get(tid);
+    if (!t) {
+      const el = document.createElement('div');
+      el.className = 'tile2d';
+      el.dataset.tid = tid;
+      el.style.width = r.w + 'px';
+      el.style.height = r.h + 'px';
+      el.innerHTML = '<div class="okey-tile"></div>';
+      layer.appendChild(el);
+      t = { el, face: el.firstChild, pos: { x: r.x, y: rackInstant ? r.y : r.y - 34, z: 0 }, vel: { x: 0, y: 0, z: 0 }, to: { x: r.x, y: r.y, z: 0 }, html: '', flipped: false };
+      pool.set(tid, t);
+    }
+    t.slot = slot;
+    t.to.x = r.x; t.to.y = r.y;
+    const html = tileInnerHTML(tile, S.gosterge), flipped = flippedTiles.has(tid);
+    if (t.html !== html) { t.html = html; t.face.innerHTML = html; }
+    if (t.flipped !== flipped) {
+      t.flipped = flipped;
+      t.face.classList.remove('turning');
+      void t.face.offsetWidth;
+      t.face.classList.add('turning');
+    }
+    t.face.classList.toggle('flipped', flipped);
+    t.face.classList.toggle('selected', tid === selectedTileId);
+    t.el.classList.toggle('held', tid === dragTid);
+  });
+  for (const [tid, t] of pool) if (!seen.has(tid)) { t.el.remove(); pool.delete(tid); }
+}
+function step2DRack(dt) {
+  if (rackMode !== 'screen') return;
+  for (const t of rack2D.pool.values()) {
+    const dx = t.to.x - t.pos.x, dy = t.to.y - t.pos.y;
+    if (Math.abs(dx) + Math.abs(dy) < 0.05 && Math.abs(t.vel.x) + Math.abs(t.vel.y) < 1) {
+      if (t.rest) continue;
+      t.rest = true; t.pos.x = t.to.x; t.pos.y = t.to.y; t.el.style.zIndex = '';
+    } else {
+      t.rest = false;
+      smoothDamp(t.pos, t.vel, t.to, 0.1, dt);
+      t.el.style.zIndex = Math.abs(dx) > rack2D.w * 1.3 ? 3 : '';
+    }
+    t.el.style.transform = `translate3d(${t.pos.x.toFixed(2)}px, ${t.pos.y.toFixed(2)}px, 0)`;
+  }
+  const g = rack2D.ghost;
+  if (g) {
+    const vx = g.to.x - g.pos.x;
+    smoothDamp(g.pos, g.vel, g.to, 0.05, dt);
+    g.tilt += (Math.max(-13, Math.min(13, vx * 0.28)) - g.tilt) * (1 - Math.exp(-14 * dt));
+    g.el.style.transform = `translate3d(${(g.pos.x - rack2D.w / 2).toFixed(2)}px, ${(g.pos.y - rack2D.h / 2).toFixed(2)}px, 0) rotate(${g.tilt.toFixed(2)}deg) scale(1.08)`;
+  }
+}
+// tile null ise kapalı taş
+function show2DGhost(tile, x, y, faceDown, fromX = x, fromY = y) {
+  let g = rack2D.ghost;
+  if (!g) {
+    const el = $('dragGhost');
+    el.style.width = rack2D.w + 'px';
+    el.style.height = rack2D.h + 'px';
+    el.innerHTML = `<div class="okey-tile${faceDown || !tile ? ' flipped' : ''}">${tileInnerHTML(tile, S.gosterge)}</div>`;
+    el.style.display = 'block';
+    g = rack2D.ghost = { el, pos: { x: fromX, y: fromY, z: 0 }, vel: { x: 0, y: 0, z: 0 }, to: { x, y, z: 0 }, tilt: 0 };
+  }
+  g.to.x = x; g.to.y = y;
+}
+function hide2DGhost() {
+  rack2D.ghost = null;
+  $('dragGhost').style.display = 'none';
+}
+// Bırakılan taş, elin bıraktığı noktadan yuvasına süzülür
+function settle2DTile(tid) {
+  const t = rack2D.pool.get(tid), g = rack2D.ghost;
+  if (!t || !g) return;
+  const b = $('rackRows').getBoundingClientRect();
+  t.pos.x = g.pos.x - rack2D.w / 2 - b.left;
+  t.pos.y = g.pos.y - rack2D.h / 2 - b.top;
+  t.vel.x = g.vel.x * 0.3; t.vel.y = g.vel.y * 0.3;
+  t.rest = false;
+}
+function mark2DSlot(slot) {
+  rack2D.slots.forEach((e, i) => e.classList.toggle('drag-over', i === slot));
+}
+
 function setupRackPointerEvents() {
+  build2DRack();
   const rack = $('rackRows');
-  const ghost = $('dragGhost');
 
   rack.addEventListener('pointerdown', e => {
-    const slotEl = e.target.closest('.rack-slot');
-    if (carryingDeckTile && slotEl) {
+    if (carryingDeckTile) {
+      const slot = getHovered2DRackSlot(e.clientX, e.clientY);
+      if (slot === null) return;
       e.preventDefault();
-      commitDeckDrawAtSlot(Number(slotEl.dataset.slot), true);
+      commitDeckDrawAtSlot(slot, true);
       return;
     }
-    const tileEl = e.target.closest('.okey-tile');
+    const tileEl = e.target.closest('.tile2d');
     if (!tileEl || !S || !S.started || S.roundOver || isDealing || isFailedOpenPlaying) return;
     e.preventDefault();
     dragState = {
       tid: Number(tileEl.dataset.tid),
-      fromSlot: Number(tileEl.dataset.slot),
+      fromSlot: rackSlots.indexOf(Number(tileEl.dataset.tid)),
       tileEl,
       startX: e.clientX,
       startY: e.clientY,
@@ -5368,45 +6286,48 @@ function setupRackPointerEvents() {
     if (!dragState) return;
     if (!dragState.dragging && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 7) {
       dragState.dragging = true;
-      dragState.tileEl.classList.add('dragging-source');
+      previewSlot = null;
       const tile = getMyHand().find(t => t.id === dragState.tid);
-      if (tile) {
-        ghost.innerHTML = `<div class="okey-tile">${tileInnerHTML(tile, S.gosterge)}</div>`;
-        ghost.style.display = 'block';
-      }
+      const b = dragState.tileEl.getBoundingClientRect();
+      if (tile) show2DGhost(tile, e.clientX, e.clientY, flippedTiles.has(tile.id), b.left + b.width / 2, b.top + b.height / 2);
+      dragState.tileEl.classList.add('held');
+      SFX.pick();
     }
     if (!dragState.dragging) return;
-    ghost.style.left = e.clientX + 'px';
-    ghost.style.top = e.clientY + 'px';
-    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
-    const hit = document.elementFromPoint(e.clientX, e.clientY);
-    const slotEl = hit && hit.closest('.rack-slot');
-    if (slotEl) slotEl.classList.add('drag-over');
+    if (rack2D.ghost) { rack2D.ghost.to.x = e.clientX; rack2D.ghost.to.y = e.clientY; }
+    const slot = getHovered2DRackSlot(e.clientX, e.clientY);
+    mark2DSlot(slot);
+    previewRackMove(slot, dragState.tid);
+  });
+
+  window.addEventListener('pointercancel', () => {
+    if (!dragState) return;
+    settle2DTile(dragState.tid);
+    dragState = null;
+    hide2DGhost();
+    mark2DSlot(null);
+    if (S) renderAll();
   });
 
   window.addEventListener('pointerup', e => {
     if (!dragState) return;
     const ds = dragState;
     dragState = null;
-    ghost.style.display = 'none';
-    ds.tileEl.classList.remove('dragging-source');
-    document.querySelectorAll('.rack-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+    if (ds.dragging) settle2DTile(ds.tid);
+    hide2DGhost();
+    mark2DSlot(null);
 
     if (!ds.dragging) {
       handleTileClick(ds.tid, ds.fromSlot);
       return;
     }
 
-    const hit = document.elementFromPoint(e.clientX, e.clientY);
-    const slotEl = hit && hit.closest('.rack-slot');
-    if (slotEl) {
-      const toSlot = Number(slotEl.dataset.slot);
-      if (toSlot !== ds.fromSlot) {
-        moveRackTile(ds.tid, toSlot);
-        selectedTileId = null;
-        SFX.clack();
-        renderAll();
-      }
+    const toSlot = getHovered2DRackSlot(e.clientX, e.clientY);
+    renderAll();
+    if (toSlot !== null) {
+      if (moveRackTile(ds.tid, toSlot)) selectedTileId = null;
+      SFX.clack();
+      renderAll();
     } else if (S && S.turn === me && S.phase === 'discard' && e.clientY < window.innerHeight - 195) {
       // Dropped onto the 3D table area!
       if (camera && raycaster) {
@@ -5432,7 +6353,7 @@ function setupRackPointerEvents() {
   });
 
   rack.addEventListener('click', e => {
-    if (e.target.closest('.okey-tile')) return;
+    if (e.target.closest('.tile2d')) return;
     const slotEl = e.target.closest('.rack-slot');
     if (!slotEl || selectedTileId === null) return;
     const toSlot = Number(slotEl.dataset.slot);
@@ -5447,12 +6368,16 @@ function setupRackPointerEvents() {
   });
 }
 
+const flippedTiles = new Set(); // yüzü kapatılmış kendi taşlarım (yalnızca görünüm)
 let lastTapId = null, lastTapTs = 0;
 function handleTileClick(tid, slotIdx) {
   const now = Date.now();
-  if (lastTapId === tid && now - lastTapTs < 330 && S && S.turn === me && S.phase === 'discard') {
+  if (lastTapId === tid && now - lastTapTs < 350) {
     lastTapId = null;
-    attemptDiscardTile(tid);
+    selectedTileId = null;
+    if (!flippedTiles.delete(tid)) flippedTiles.add(tid);
+    SFX.pick();
+    renderAll();
     return;
   }
   lastTapId = tid;
@@ -5460,7 +6385,7 @@ function handleTileClick(tid, slotIdx) {
 
   if (selectedTileId === tid) {
     selectedTileId = null;
-    SFX.tap();
+    SFX.pick();
     renderAll();
   } else if (selectedTileId !== null) {
     const fromSlot = rackSlots.indexOf(selectedTileId);
@@ -5472,11 +6397,11 @@ function handleTileClick(tid, slotIdx) {
       return;
     }
     selectedTileId = tid;
-    SFX.tap();
+    SFX.pick();
     renderAll();
   } else {
     selectedTileId = tid;
-    SFX.tap();
+    SFX.pick();
     renderAll();
   }
 }
@@ -5539,51 +6464,110 @@ function fmtTime() {
   const d = new Date();
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
+// Özel mesajı sadece gönderen ve alan görür
+const canSeeMsg = (m, seat) => m.to === undefined || m.pid === seat || m.to === seat;
+let chatTo = null; // null = herkes, sayı = koltuk
+const seatExists = i => !!(S && S.p[i] && !S.p[i].empty);
+
+function setChatOpen(open) {
+  chatOpen = open;
+  $('chatDrawer').classList.toggle('open', open);
+  $('chatToggleBtn').classList.toggle('active', open);
+  if (open) { unreadChat = 0; $('chatUnread').hidden = true; renderChat(); }
+}
+function setChatTo(i) {
+  chatTo = i;
+  renderChatTo();
+}
+function openDm(i) {
+  if (!S || !S.started || i === me || !seatExists(i)) return;
+  setChatOpen(true);
+  setChatTo(i);
+  $('chatInput').focus();
+}
+function renderChatTo() {
+  if (!S) return;
+  if (chatTo !== null && (!S.started || chatTo === me || !seatExists(chatTo))) chatTo = null;
+  const opts = [null];
+  if (S.started) for (let r = 1; r < 4; r++) if (seatExists((me + r) % 4)) opts.push((me + r) % 4);
+  const html = opts.map(i => `<button type="button" data-to="${i === null ? '' : i}" class="${i === chatTo ? 'on' : ''}" aria-pressed="${i === chatTo}">${i === null ? 'Herkes' : '🔒 ' + esc(S.p[i].n)}</button>`).join('');
+  const box = $('chatTo');
+  if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+  $('chatInput').placeholder = chatTo === null ? 'Mesaj yaz...' : `${S.p[chatTo].n} için özel mesaj`;
+}
 function renderChat() {
   const list = $('chatList');
   if (!list || !S) return;
-  const msgs = S.chat || [];
+  renderChatTo();
+  const msgs = (S.chat || []).filter(m => canSeeMsg(m, me));
   if (!msgs.length) {
-    list.innerHTML = `<div style="margin:auto;font-size:0.74rem;color:var(--muted);text-align:center;">Masadakilerle sohbet et 👋</div>`;
+    list.innerHTML = `<div style="margin:auto;font-size:0.74rem;color:var(--muted);text-align:center;">Masadakilere yaz. Özel mesaj için aşağıdan bir oyuncu seç.</div>`;
     return;
   }
-  list.innerHTML = msgs.map(m => `
-    <div class="chat-msg${m.pid === me ? ' mine' : ''}">
+  list.innerHTML = msgs.map(m => {
+    const dm = m.to !== undefined;
+    const who = !dm ? esc(m.n) : m.pid === me ? `🔒 ${esc(S.p[m.to] ? S.p[m.to].n : '')} için` : `🔒 ${esc(m.n)} (özel)`;
+    return `<div class="chat-msg${m.pid === me ? ' mine' : ''}${dm ? ' dm' : ''}">
       <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.63rem;color:var(--accent2);font-weight:700;margin-bottom:2px;">
-        <span>${esc(m.n)}</span><span style="color:var(--muted);font-weight:500;">${esc(m.ts)}</span>
+        <span>${who}</span><span style="color:var(--muted);font-weight:500;">${esc(m.ts)}</span>
       </div>
       <div>${esc(m.t)}</div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   list.scrollTop = list.scrollHeight;
 }
 const bubbles = {};
-function showBubble(pid, text) {
-  const rel = (pid - me + 4) % 4;
+let seatUiVer = 0;
+function showBubble(msg) {
+  const rel = (msg.pid - me + 4) % 4;
   if (bubbles[rel]) bubbles[rel].remove();
   const el = bubbles[rel] = document.createElement('div');
-  el.className = 'say';
-  el.textContent = text;
+  el.className = 'say' + (msg.to !== undefined ? ' dm' : '');
+  el.innerHTML = `<b>${msg.to !== undefined ? '🔒 ' : ''}${esc(msg.n)}</b>${esc(msg.t)}`;
   document.body.appendChild(el);
-  placeBubbles();
-  setTimeout(() => el.remove(), 3500);
+  seatUiVer++;
+  placeSeatUi();
+  setTimeout(() => el.remove(), 4000);
 }
 
-// Balonu her karede ilgili ıstakanın üstüne sabitle (kamera dönse de ayrılmaz)
-function placeBubbles() {
-  for (const rel in bubbles) {
-    const el = bubbles[rel];
-    const rack = rackGroups3D[rel];
-    if (!el.isConnected || !rack || !camera) continue;
-    camera.updateMatrixWorld();
-    const p = rack.getWorldPosition(new THREE.Vector3());
-    p.y += 1.9;
-    p.project(camera);
-    el.style.visibility = p.z < 1 ? 'visible' : 'hidden';
-    const half = el.offsetWidth / 2;
-    const x = (p.x + 1) / 2 * window.innerWidth;
-    const y = (1 - p.y) / 2 * window.innerHeight;
-    el.style.left = Math.max(half + 6, Math.min(window.innerWidth - half - 6, x)) + 'px';
-    el.style.top = Math.max(el.offsetHeight + 6, Math.min(window.innerHeight - 6, y)) + 'px';
+// İsim kutusu ıstakanın üzerinde, konuşma balonu onun hemen üstünde durur (her karede)
+const seatPt = new THREE.Vector3();
+function rackToScreen(rel, y) {
+  rackGroups3D[rel].getWorldPosition(seatPt);
+  seatPt.y += y;
+  seatPt.project(camera);
+  return { x: (seatPt.x + 1) / 2 * window.innerWidth, y: (1 - seatPt.y) / 2 * window.innerHeight, ok: seatPt.z < 1 };
+}
+let seatUiKey = '';
+function placeSeatUi() {
+  if (!S || !camera || !rackGroups3D[3]) return;
+  const c = camera.position, W = window.innerWidth;
+  const key = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${W},${window.innerHeight},${seatUiVer}`;
+  if (key === seatUiKey) return;
+  seatUiKey = key;
+  camera.updateMatrixWorld();
+  const maxX = W > 820 ? W - 264 : W - 4;
+  const clampX = (x, half) => Math.max(half + 4, Math.min(maxX - half, x));
+  const jobs = [];
+  for (let rel = 0; rel < 4; rel++) {
+    const hud = rel ? $(['', 'hudSeatRight', 'hudSeatTop', 'hudSeatLeft'][rel]) : null;
+    const el = bubbles[rel] && bubbles[rel].isConnected ? bubbles[rel] : null;
+    jobs.push({ rel, hud, el, hw: hud && hud.offsetWidth, hh: hud && hud.offsetHeight, ew: el && el.offsetWidth, eh: el && el.offsetHeight });
+  }
+  for (const { rel, hud, el, hw, hh, ew, eh } of jobs) {
+    const top = rackToScreen(rel, rel ? 1.75 : 2.15);
+    let y = top.y;
+    if (hud) {
+      const p = rackToScreen(rel, 1.8);
+      hud.style.visibility = p.ok ? '' : 'hidden';
+      hud.style.left = clampX(p.x, hw / 2) + 'px';
+      hud.style.top = p.y + 'px';
+      y = Math.min(y, p.y - hh / 2 - 8);
+    }
+    if (!el) continue;
+    el.style.visibility = top.ok ? 'visible' : 'hidden';
+    el.style.left = clampX(top.x, ew / 2) + 'px';
+    el.style.top = Math.max(eh + 6, y) + 'px';
   }
 }
 
@@ -5591,8 +6575,9 @@ function receiveChat(msg) {
   if (!S || !msg) return;
   if (!Array.isArray(S.chat)) S.chat = [];
   S.chat.push(msg);
-  showBubble(msg.pid, msg.t);
   if (S.chat.length > 50) S.chat.shift();
+  if (!canSeeMsg(msg, me)) return;
+  showBubble(msg);
   renderChat();
   if (msg.pid !== me) {
     SFX.chat();
@@ -5603,28 +6588,41 @@ function receiveChat(msg) {
     }
   }
 }
+
+// Oda sahibi / yapay zeka modu: mesajı kaydet ve yalnızca görebilecek kişilere yolla
+function postChat(pid, text, to) {
+  const msg = { pid, n: S.p[pid]?.n || 'Oyuncu', t: text, ts: fmtTime() };
+  if (to !== undefined && to !== null) {
+    if (!S.started || !Number.isInteger(to) || to === pid || !seatExists(to)) return;
+    msg.to = to;
+  }
+  receiveChat(msg);
+  if (mode === 'online') conns.forEach(e => e.c.open && canSeeMsg(msg, e.pid) && e.c.send({ chat: msg }));
+
+  let bot = null;
+  if (msg.to !== undefined) {
+    if (S.p[msg.to].bot && !S.p[pid].bot) bot = msg.to;
+  } else if (mode === 'ai' && !S.p[pid].bot && Math.random() < 0.65) {
+    const bots = [0, 1, 2, 3].filter(i => S.p[i] && S.p[i].bot);
+    bot = bots[(Math.random() * bots.length) | 0];
+  }
+  if (bot === null || bot === undefined) return;
+  const game = S;
+  setTimeout(() => {
+    if (S === game) postChat(bot, BOT_CHAT[(Math.random() * BOT_CHAT.length) | 0], msg.to !== undefined ? pid : null);
+  }, 900);
+}
+
 function sendChat(raw) {
   if (!S) return;
   const text = String(raw || '').trim().slice(0, 140);
   if (!text || (mode === 'online' && !S.started && mySeat < 0)) return;
+  renderChatTo();
   if (mode === 'online' && !host) {
-    if (conn && conn.open) conn.send({ chat: text });
+    if (conn && conn.open) conn.send({ chat: text, to: chatTo });
     return;
   }
-  const msg = { pid: me, n: S.p[me]?.n || 'Oyuncu', t: text, ts: fmtTime() };
-  receiveChat(msg);
-  if (mode === 'online' && host) {
-    conns.forEach(e => e.c.open && e.c.send({ chat: msg }));
-  } else if (mode === 'ai' && Math.random() < 0.65) {
-    const bots = S.p.map((x, i) => ({ x, i })).filter(b => b.x.bot);
-    if (bots.length) {
-      const pick = bots[(Math.random() * bots.length) | 0];
-      setTimeout(() => {
-        if (!S) return;
-        receiveChat({ pid: pick.i, n: pick.x.n, t: BOT_CHAT[(Math.random() * BOT_CHAT.length) | 0], ts: fmtTime() });
-      }, 900);
-    }
-  }
+  postChat(me, text, chatTo);
 }
 
 function launchConfetti() {
@@ -5667,6 +6665,8 @@ function cleanupSession() {
   conn = null;
   conns = [];
   S = null;
+  endTry(false);
+  chatTo = null;
   renderSeatPick();
   document.querySelectorAll('.say').forEach(e => e.remove());
   dealAnim = null;
@@ -5692,7 +6692,7 @@ function cleanupSession() {
   closeModal('leaveModal');
   if (deckGroup) clearGroup(deckGroup);
   if (gostergeGroup) clearGroup(gostergeGroup);
-  if (tableMeldsGroup) clearGroup(tableMeldsGroup);
+  if (tableMeldsGroup) { clearGroup(tableMeldsGroup); tableMeldsGroup.userData.key = ''; }
   discardGroups.forEach(clearGroup);
   resetPlayer3DRackPool();
   for (let rel = 1; rel <= 3; rel++) {
@@ -5706,6 +6706,7 @@ function cleanupSession() {
 function returnToLobby() {
   cleanupSession();
   $('hudLayer').classList.remove('active');
+  layoutView();
   $('lobbyOverlay').classList.remove('hidden');
   $('navBack').textContent = '← Oyunlar';
   $('chatToggleBtn').hidden = true;
@@ -5727,6 +6728,7 @@ function startAiGame() {
     { n: BOT_NAMES[1], av: AVATARS[2], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 },
     { n: BOT_NAMES[2], av: AVATARS[3], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }
   ];
+  players[0].skin = wallet.skin;
   S = createGameState(players, true);
   rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
   applyCamPreset('table');
@@ -5751,6 +6753,7 @@ function hostSit(entry, i) {
   const name = entry ? entry.name : cleanName($('playerName').value);
   if (old >= 0) S.p[old] = emptySeat();
   S.p[i] = newPlayer(name, i, false);
+  S.p[i].skin = entry ? entry.skin : wallet.skin;
   if (entry) entry.pid = i;
   else { mySeat = me = i; }
   broadcast({ sfx: 'clack', toast: `${name} masaya oturdu!` });
@@ -5819,17 +6822,17 @@ function createOnlineRoom() {
           if (S.started) return c.close();
           joined = true;
           entry.name = cleanName(d.join);
+          entry.skin = validSkin(d.skin);
           conns.push(entry);
           broadcast();
+        } else if (joined && d.skin !== undefined) {
+          entry.skin = validSkin(d.skin);
+          if (pid >= 0) { S.p[pid].skin = entry.skin; sendStateToAll(); renderAll(); }
         } else if (joined && d.sit !== undefined) {
           hostSit(entry, Number(d.sit));
         } else if (pid >= 0 && d.chat !== undefined) {
           const txt = String(d.chat || '').trim().slice(0, 140);
-          if (txt) {
-            const msg = { pid, n: S.p[pid].n, t: txt, ts: fmtTime() };
-            receiveChat(msg);
-            conns.forEach(e => e.c.open && e.c.send({ chat: msg }));
-          }
+          if (txt) postChat(pid, txt, d.to);
         } else if (pid >= 0 && d.a) {
           performAction(pid, d.a, d.p);
         }
@@ -5840,6 +6843,7 @@ function createOnlineRoom() {
         if (pid >= 0 && S && S.p[pid]) {
           if (!S.started) { S.p[pid] = emptySeat(); broadcast(); return; }
           S.p[pid].bot = true;
+          S.p[pid].skin = 'kayin';
           S.p[pid].n += ' (Bot)';
           broadcast({ toast: `${S.p[pid].n} koltuğu devraldı.` });
         }
@@ -5875,7 +6879,7 @@ function joinOnlineRoom() {
       conn = peer.connect('flix101-' + roomCode, { reliable: true });
       conn.on('open', () => {
         $('lobbyMsg').textContent = '';
-        conn.send({ join: $('playerName').value || 'Oyuncu' });
+        conn.send({ join: $('playerName').value || 'Oyuncu', skin: wallet.skin });
       });
       conn.on('data', d => {
         if (!d) return;
@@ -5915,7 +6919,7 @@ function closePopovers(except = '') {
   if (except !== 'table') { $('tablePopover').classList.remove('open'); $('tableCustBtn').classList.remove('active'); }
   if (except !== 'theme') { $('themePopover').classList.remove('open'); $('themeBtn').classList.remove('active'); }
   if (except !== 'sound') { $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active'); }
-  if (except !== 'chat')  { $('chatDrawer').classList.remove('open'); $('chatToggleBtn').classList.remove('active'); chatOpen = false; }
+  if (except !== 'chat' && window.innerWidth <= 820) setChatOpen(false);
 }
 
 function bindEvents() {
@@ -5966,6 +6970,7 @@ function bindEvents() {
     SFX.tap();
     showToast(next ? '☁️ Bulutlu hava açıldı' : 'Bulutlar kapatıldı');
   };
+  $('weatherDensityRange').oninput = perFrame(() => applyWeather({ density: Number($('weatherDensityRange').value) / 100 }, true, false));
   $('weatherSpeedRange').oninput = e => {
     applyWeather({ speed: Number(e.target.value) / 100 }, true, false);
   };
@@ -5982,13 +6987,13 @@ function bindEvents() {
     const b = e.target.closest('[data-felt]');
     if (b) { applyTableCustomization({ felt: b.dataset.felt }, true); SFX.tap(); }
   };
-  $('pickFelt').oninput = e => applyTableCustomization({ felt: e.target.value }, true);
+  $('pickFelt').oninput = perFrame(() => applyTableCustomization({ felt: $('pickFelt').value }, true));
   $('woodSwatches').onclick = e => {
     const b = e.target.closest('[data-wood]');
     if (b) { applyTableCustomization({ wood: b.dataset.wood }, true); SFX.tap(); }
   };
-  $('pickWood').oninput = e => applyTableCustomization({ wood: e.target.value }, true);
-  $('tableTextInput').oninput = e => applyTableCustomization({ text: e.target.value }, true);
+  $('pickWood').oninput = perFrame(() => applyTableCustomization({ wood: $('pickWood').value }, true));
+  $('tableTextInput').oninput = perFrame(() => applyTableCustomization({ text: $('tableTextInput').value }, true));
   $('resetTableBtn').onclick = () => {
     applyTableCustomization(DEFAULT_TABLE_STYLE, true);
     SFX.tap();
@@ -6009,7 +7014,7 @@ function bindEvents() {
     SFX.tap();
   };
   ['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
-    $(id).oninput = () => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true);
+    $(id).oninput = perFrame(() => applyTheme({ mode: 'custom', accent: $('pickAccent').value, accent2: $('pickAccent2').value, bg: $('pickBg').value }, true));
   });
   document.querySelectorAll('#themePopover .preset-dot').forEach(b => {
     b.onclick = () => { const p = THEME_PRESETS[b.dataset.preset]; if (p) applyTheme(p, true); SFX.tap(); };
@@ -6037,6 +7042,7 @@ function bindEvents() {
     if (!SFX.muted) SFX.tap();
   };
   $('testSoundBtn').onclick = () => {
+    setTimeout(() => { SFX.hit('table', 0.7); SFX.hit('tiles', 0.5, 0.25); }, 200);
     if (SFX.muted) { SFX.muted = false; if (SFX.volume === 0) SFX.volume = 0.8; updateSoundUI(); saveSoundSettings(); }
     SFX.clack();
   };
@@ -6044,12 +7050,18 @@ function bindEvents() {
   $('chatToggleBtn').onclick = e => {
     e.stopPropagation();
     closePopovers('chat');
-    chatOpen = $('chatDrawer').classList.toggle('open');
-    $('chatToggleBtn').classList.toggle('active', chatOpen);
-    if (chatOpen) { unreadChat = 0; $('chatUnread').hidden = true; renderChat(); }
+    setChatOpen(!chatOpen);
     SFX.tap();
   };
-  $('closeChatBtn').onclick = () => closePopovers();
+  $('closeChatBtn').onclick = () => setChatOpen(false);
+  $('chatTo').onclick = e => {
+    const b = e.target.closest('button');
+    if (b) { setChatTo(b.dataset.to === '' ? null : Number(b.dataset.to)); $('chatInput').focus(); }
+  };
+  ['hudSeatRight', 'hudSeatTop', 'hudSeatLeft'].forEach((id, k) => {
+    $(id).title = 'Özel mesaj gönder';
+    $(id).onclick = () => openDm((me + k + 1) % 4);
+  });
   $('chatForm').onsubmit = e => { e.preventDefault(); sendChat($('chatInput').value); $('chatInput').value = ''; };
   $('chatQuick').onclick = e => { const b = e.target.closest('.q-emoji'); if (b) sendChat(b.dataset.qe); };
 
@@ -6066,13 +7078,11 @@ function bindEvents() {
     if (!$('soundPopover').contains(e.target) && !e.target.closest('#soundBtn')) {
       $('soundPopover').classList.remove('open'); $('soundBtn').classList.remove('active');
     }
-    if (!$('chatDrawer').contains(e.target) && !e.target.closest('#chatToggleBtn')) {
-      $('chatDrawer').classList.remove('open'); $('chatToggleBtn').classList.remove('active'); chatOpen = false;
-    }
+    if (window.innerWidth <= 820 && chatOpen && e.target.isConnected && !$('chatDrawer').contains(e.target) && !e.target.closest('#chatToggleBtn, .hud-seat')) setChatOpen(false);
   });
 
   $('rulesBtn').onclick = () => { openModal('rulesModal'); SFX.tap(); };
-  ['rulesModal', 'leaveModal'].forEach(id => {
+  ['rulesModal', 'leaveModal', 'marketModal'].forEach(id => {
     $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
   });
 
@@ -6109,6 +7119,12 @@ function bindEvents() {
   };
 
   $('startAiBtn').onclick = startAiGame;
+  $('marketBtn').onclick = $('lobbyMarketBtn').onclick = openMarket;
+  $('tryBack').onclick = openMarket;
+  $('closeMarketBtn').onclick = () => closeModal('marketModal');
+  $('marketTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { marketTab = b.dataset.tab; renderMarket(); SFX.tap(); } };
+  $('marketGrid').onclick = e => { const t = e.target.closest('[data-try]'); if (t) return startTry(marketTab, t.dataset.try); const b = e.target.closest('[data-buy]'); if (b && !b.disabled) marketAction(marketTab, b.dataset.buy); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal('marketModal'); });
   $('createRoomBtn').onclick = createOnlineRoom;
   $('joinRoomBtn').onclick = joinOnlineRoom;
 
@@ -6151,6 +7167,7 @@ function bindEvents() {
 }
 
 window.onload = function () {
+  loadWallet();
   initThreeScene();
   loadTheme();
   resizeRain();
@@ -6159,6 +7176,8 @@ window.onload = function () {
   loadRackMode();
   loadSoundSettings();
   bindEvents();
+  renderWallet();
+  applyRackSkins();
   const roomFromUrl = new URLSearchParams(location.search).get('oda');
   if (roomFromUrl) {
     $('codeInput').value = roomFromUrl;
