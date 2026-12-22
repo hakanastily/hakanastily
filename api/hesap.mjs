@@ -42,7 +42,11 @@ let ready;
 const setup = env => ready || (ready = env.DB.batch([
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, lname TEXT NOT NULL UNIQUE, hash TEXT NOT NULL, salt TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user', coins INTEGER NOT NULL DEFAULT 0, stats TEXT NOT NULL DEFAULT '{}', prefs TEXT NOT NULL DEFAULT '{}', owned TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, seen INTEGER NOT NULL, gift TEXT NOT NULL DEFAULT '', day TEXT NOT NULL DEFAULT '', dayc INTEGER NOT NULL DEFAULT 0, lastres INTEGER NOT NULL DEFAULT 0, ban INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sessions (th TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER NOT NULL, t INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS photos (uid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, img TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS fx (uid INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', tt INTEGER NOT NULL DEFAULT 0, lt INTEGER NOT NULL DEFAULT 0, page TEXT NOT NULL DEFAULT '', pt INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS cmds (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, t INTEGER NOT NULL)`
 ].map(q => env.DB.prepare(q))).catch(e => { ready = null; throw e; }));
 
 const pub = u => ({ name: u.name, role: u.role, coins: u.coins, stats: parse(u.stats, {}), prefs: parse(u.prefs, {}), owned: parse(u.owned, []), created: u.created, gift: u.gift !== today() });
@@ -58,6 +62,18 @@ async function who(req, env) {
   const th = await sha(m[1]), u = await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.th = ? AND s.exp > ?').bind(th, now()).first();
   if (!u) throw new Bad('Oturumun kapanmış, tekrar gir.', 401); if (u.ban) throw new Bad('Bu hesap kapatılmış.', 403); u.th = th; return u;
 }
+// Kişinin görünüşü: fotoğraf, geçici unvan, şans. vf yazısı oyunlarda dolaşır: rol~fotoğraf~unvan~şans
+async function look(env, u) {
+  const t = now(), x = await env.DB.prepare('SELECT (SELECT id FROM photos WHERE uid = ?1) ph, (SELECT title FROM fx WHERE uid = ?1 AND tt > ?2) title, (SELECT lt FROM fx WHERE uid = ?1 AND lt > ?2) lt').bind(u.id, t).first();
+  return { ph: x.ph || '', title: x.title || '', luck: x.lt || 0, vf: [u.role, x.ph || '', x.title || '', x.lt ? 'L' : ''].join('~').replace(/~+$/, '') };
+}
+const setMeta = (env, k, v) => env.DB.prepare('INSERT INTO meta (k, v, t) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, t = ?3').bind(k, v, now()).run();
+const PAGES = ['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu'];
+const closed = async env => { const x = await env.DB.prepare("SELECT v FROM meta WHERE k = 'kapali'").first(), L = x ? parse(x.v, []) : []; return Array.isArray(L) ? L.filter(k => PAGES.includes(k)) : []; };
+const cmd = (env, uid, k, v = '') => env.DB.prepare('INSERT INTO cmds (uid, k, v, t) VALUES (?, ?, ?, ?)').bind(uid, k, String(v), now()).run();
+const TROLL = ['konfeti', 'domates', 'kar', 'ters', 'salla', 'sifir', 'ekran', 'yaz', 'unvan', 'sans']; // hepsi geçici, oyunun sonucuna ve gerçek coine dokunmaz ("sans" masada 🍀 ile görünür)
+const clean = (s, n) => String(s || '').replace(/[<>~\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+async function target(env, id) { const u = await env.DB.prepare('SELECT u.*, COALESCE(f.pt, 0) pt FROM users u LEFT JOIN fx f ON f.uid = u.id WHERE u.id = ?').bind(int(id, 0, 1e12)).first(); if (!u) throw new Bad('Kullanıcı bulunamadı.', 404); return u; }
 const admin = u => { if (u.role !== 'admin') throw new Bad('Bu bölüm yalnızca yöneticiler için.', 403); };
 const goodPass = p => { if (typeof p !== 'string' || p.length < 6 || p.length > 72) throw new Bad('Şifre en az 6, en çok 72 karakter olmalı.'); return p; };
 function cleanPrefs(p) { // yalnızca bilinen ayarlar, küçük boyutta
@@ -75,17 +91,33 @@ const API = {
     GAMES.forEach(k => { const x = g.stats && g.stats[k]; if (x) st[k] = { p: int(x.p, 0, 500), w: int(x.w, 0, int(x.p, 0, 500)), c: int(x.c, 0, 5000), t: now() }; });
     const owned = Array.isArray(g.owned) ? [...new Set(g.owned)].filter(k => ITEMS[k]) : [];
     const r = await env.DB.prepare('INSERT INTO users (name, lname, hash, salt, coins, stats, prefs, owned, created, seen, gift) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lname) DO NOTHING RETURNING *').bind(name, lower(name), hash, salt, int(g.coins ?? START, 0, IMPORT_CAP), JSON.stringify(st), JSON.stringify(cleanPrefs(g.prefs)), JSON.stringify(owned), now(), now(), g.giftToday ? today() : '').first();
-    if (!r) throw new Bad('Bu kullanıcı adı alınmış.', 409); return { token: await openSession(env, r.id), me: pub(r) };
+    if (!r) throw new Bad('Bu kullanıcı adı alınmış.', 409); return { token: await openSession(env, r.id), me: pub(r), look: await look(env, r) };
   },
   async login(req, env, d, ip) {
     const name = String(d.name || '').trim().slice(0, 20), pass = String(d.pass || '').slice(0, 72), ln = lower(name), k1 = await limit(env, 'ip:' + ip, 25, 900), k2 = await limit(env, 'u:' + ln + ip, 8, 900); await limit(env, 'uall:' + ln, 60, 3600);
     let u = await env.DB.prepare('SELECT * FROM users WHERE lname = ?').bind(ln).first(); const adm = ADMINS.find(a => lower(a) === ln);
     if (!u && adm && env.ADMIN_PASS && same(pass, env.ADMIN_PASS)) { const salt = rnd(16); u = await env.DB.prepare(`INSERT INTO users (name, lname, hash, salt, role, coins, created, seen) VALUES (?,?,?,?,'admin',10000,?,?) ON CONFLICT(lname) DO UPDATE SET seen = excluded.seen RETURNING *`).bind(adm, ln, await passHash(env, pass, salt), salt, now(), now()).first(); }
     const h = await passHash(env, pass, u ? u.salt : 'bos'); if (!u || !same(h, u.hash)) throw new Bad('Kullanıcı adı ya da şifre yanlış.', 401); if (u.ban) throw new Bad('Bu hesap kapatılmış.', 403);
-    await env.DB.batch([env.DB.prepare('DELETE FROM tries WHERE k = ?').bind(k2), env.DB.prepare('DELETE FROM sessions WHERE exp < ?').bind(now()), env.DB.prepare('UPDATE users SET seen = ? WHERE id = ?').bind(now(), u.id)]); return { token: await openSession(env, u.id), me: pub(u) };
+    await env.DB.batch([env.DB.prepare('DELETE FROM tries WHERE k = ?').bind(k2), env.DB.prepare('DELETE FROM sessions WHERE exp < ?').bind(now()), env.DB.prepare('UPDATE users SET seen = ? WHERE id = ?').bind(now(), u.id)]); return { token: await openSession(env, u.id), me: pub(u), look: await look(env, u) };
   },
   async logout(req, env) { const u = await who(req, env); await env.DB.prepare('DELETE FROM sessions WHERE th = ?').bind(u.th).run(); return { ok: 1 }; },
-  async me(req, env) { return { me: pub(await who(req, env)) }; },
+  async me(req, env) { const u = await who(req, env); return { me: pub(u), look: await look(env, u) }; },
+  // Sayfa arada bir sorar: bana bir şey var mı? Yönetici paneli açıkken daha sık sorulur.
+  async pull(req, env, d) {
+    const u = await who(req, env), t = now(), page = /^[a-z]{1,20}$/.test(d.page) ? d.page : '';
+    const [c, m, lk] = await Promise.all([env.DB.prepare('DELETE FROM cmds WHERE uid = ? RETURNING k, v, t').bind(u.id).all(), env.DB.prepare("SELECT k, v, t FROM meta WHERE k IN ('duyuru', 'panel', 'kapali')").all(), look(env, u), env.DB.prepare('INSERT INTO fx (uid, page, pt) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET page = ?2, pt = ?3').bind(u.id, page, t).run()]);
+    const M = Object.fromEntries(m.results.map(x => [x.k, x])), say = M.duyuru && M.duyuru.t > int(d.since, 0, 1e11) && M.duyuru.t > t - 300 ? { t: M.duyuru.t, v: M.duyuru.v } : null;
+    return { me: pub(u), look: lk, cmds: c.results.filter(x => x.t > t - 60).map(x => ({ k: x.k, v: x.v })), say, off: M.kapali ? parse(M.kapali.v, []) : [], fast: !!(M.panel && M.panel.t > t - 90) };
+  },
+  async photo(req, env, d) { // tarayıcı küçültüp yollar; burada türü ve boyutu yeniden denetlenir
+    const u = await who(req, env); if (!d.img) { await env.DB.prepare('DELETE FROM photos WHERE uid = ?').bind(u.id).run(); return { look: await look(env, u) }; } await limit(env, 'ph:' + u.id, 12, 3600);
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(d.img)); if (!m || m[1].length > 48000 || !m[1].startsWith('/9j/')) throw new Bad('Bu fotoğraf kullanılamadı, başka bir tane dene.');
+    await env.DB.prepare('INSERT INTO photos (uid, id, img, t) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid) DO UPDATE SET id = ?2, img = ?3, t = ?4').bind(u.id, rnd(10), m[1], now()).run(); return { look: await look(env, u) };
+  },
+  async drop(req, env, d) { // eşya silme; coin iadesi yalnız yöneticiye
+    const u = await who(req, env), own = parse(u.owned, []), L = d.all ? own : own.filter(k => k === d.item); if (!L.length) throw new Bad('Bu eşya sende yok.', 404); const back = u.role === 'admin' ? L.reduce((a, k) => a + (ITEMS[k] || 0), 0) : 0;
+    const r = await env.DB.prepare('UPDATE users SET owned = ?1, coins = coins + ?2 WHERE id = ?3 AND owned = ?4 RETURNING *').bind(JSON.stringify(own.filter(k => !L.includes(k))), back, u.id, u.owned).first(); if (!r) throw new Bad('Tekrar dene.', 409); return { me: pub(r), back };
+  },
   async password(req, env, d, ip) {
     const u = await who(req, env); await limit(env, 'pw:' + u.id, 8, 900); if (!same(await passHash(env, String(d.old || ''), u.salt), u.hash)) throw new Bad('Şu anki şifren yanlış.', 401); goodPass(d.pass); const salt = rnd(16);
     await env.DB.batch([env.DB.prepare('UPDATE users SET hash = ?, salt = ? WHERE id = ?').bind(await passHash(env, d.pass, salt), salt, u.id), env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND th <> ?').bind(u.id, u.th)]); return { ok: 1 };
@@ -103,19 +135,34 @@ const API = {
   },
   // Oyun içi tik: imza yalnız o oda için geçerlidir, başkası başka odada kullanamaz
   async proof(req, env, d) { const u = await who(req, env), b = [u.name, u.role, String(d.room || '').slice(0, 24), now() + 21600].join('|'); return { pf: b + '|' + await hmac(env.PEPPER, 'pf' + b) }; },
-  async verify(req, env, d) { const p = String(d.pf || '').slice(0, 200).split('|'), sig = p.pop(), b = p.join('|'); if (p.length !== 4 || !same(sig, await hmac(env.PEPPER, 'pf' + b)) || p[2] !== String(d.room) || +p[3] < now()) return { ok: 0 }; return { ok: 1, name: p[0], role: p[1] }; },
-  async 'admin/users'(req, env, d) { admin(await who(req, env)); const q = '%' + lower(d.q || '').replace(/[%_\\]/g, '\\$&') + '%', r = await env.DB.prepare(`SELECT id, name, role, coins, created, seen, ban, stats FROM users WHERE lname LIKE ? ESCAPE '\\' ORDER BY seen DESC LIMIT 60`).bind(q).all(), c = await env.DB.prepare('SELECT COUNT(*) n, SUM(coins) c FROM users').first(); return { total: c.n, coins: c.c, users: r.results.map(u => { const s = Object.values(parse(u.stats, {})); return { ...u, stats: undefined, games: s.reduce((a, x) => a + x.p, 0) }; }) }; },
+  async verify(req, env, d) { const p = String(d.pf || '').slice(0, 200).split('|'), sig = p.pop(), b = p.join('|'); if (p.length !== 4 || !same(sig, await hmac(env.PEPPER, 'pf' + b)) || p[2] !== String(d.room) || +p[3] < now()) return { ok: 0 }; const u = await env.DB.prepare('SELECT id, role, ban FROM users WHERE lname = ?').bind(lower(p[0])).first(); if (!u || u.ban) return { ok: 0 }; return { ok: 1, name: p[0], role: (await look(env, u)).vf }; },
+  async 'admin/users'(req, env, d) { admin(await who(req, env)); await setMeta(env, 'panel', '1'); const T = now(), q = '%' + lower(d.q || '').replace(/[%_\\]/g, '\\$&') + '%', r = await env.DB.prepare(`SELECT u.id, u.name, u.role, u.coins, u.created, u.seen, u.ban, u.stats, u.owned, p.id ph, COALESCE(f.pt, 0) pt, f.page, f.title, COALESCE(f.tt, 0) tt, COALESCE(f.lt, 0) lt FROM users u LEFT JOIN fx f ON f.uid = u.id LEFT JOIN photos p ON p.uid = u.id WHERE u.lname LIKE ? ESCAPE '\\' ORDER BY MAX(u.seen, COALESCE(f.pt, 0)) DESC LIMIT 60`).bind(q).all(), c = await env.DB.prepare('SELECT COUNT(*) n, SUM(coins) c FROM users').first(); return { total: c.n, coins: c.c, users: r.results.map(u => { const s = Object.values(parse(u.stats, {})); return { ...u, stats: undefined, owned: parse(u.owned, []), on: u.pt > T - 60, seen: Math.max(u.seen, u.pt), title: u.tt > T ? u.title : '', luck: u.lt > T, games: s.reduce((a, x) => a + x.p, 0) }; }) }; },
   async 'admin/coins'(req, env, d) { admin(await who(req, env)); const a = int(d.amount, -100000, 100000), r = await env.DB.prepare('UPDATE users SET coins = MAX(0, coins + ?) WHERE id = ? RETURNING coins').bind(a, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Kullanıcı bulunamadı.', 404); return r; },
   async 'admin/ban'(req, env, d) { admin(await who(req, env)); const r = await env.DB.prepare(`UPDATE users SET ban = ? WHERE id = ? AND role <> 'admin' RETURNING id, ban`).bind(d.ban ? 1 : 0, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Yönetici hesabı kapatılamaz.', 403); if (r.ban) await env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(r.id).run(); return r; },
+  async 'admin/troll'(req, env, d) {
+    const a = await who(req, env); admin(a); await limit(env, 'troll:' + a.id, 150, 300); await setMeta(env, 'panel', '1'); const k = String(d.k), u = await target(env, d.id), t = now(); if (!TROLL.includes(k)) throw new Bad('Böyle bir şaka yok.');
+    if (k === 'unvan') { const v = clean(d.v, 20), T = v ? t + 1800 : 0; await env.DB.prepare('INSERT INTO fx (uid, title, tt) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET title = ?2, tt = ?3').bind(u.id, v, T).run(); return { ok: 1 }; }
+    if (k === 'sans') { await env.DB.prepare('INSERT INTO fx (uid, lt) VALUES (?1, ?2) ON CONFLICT(uid) DO UPDATE SET lt = ?2').bind(u.id, d.v ? t + 1800 : 0).run(); return { ok: 1 }; }
+    if (u.pt < t - 60) throw new Bad(u.name + ' şu an sitede değil.', 409); const v = k === 'yaz' ? clean(d.v, 100) : k === 'ekran' ? (d.v ? '1' : '') : ''; if (k === 'yaz' && !v) throw new Bad('Yazılacak mesajı yaz.'); await cmd(env, u.id, k, v); return { ok: 1 };
+  },
+  async 'admin/game'(req, env, d) { admin(await who(req, env)); const k = String(d.k); if (!PAGES.includes(k)) throw new Bad('Böyle bir oyun yok.'); const L = (await closed(env)).filter(x => x !== k); if (!d.on) L.push(k); await setMeta(env, 'kapali', JSON.stringify(L)); return { off: L }; },
+  async 'admin/say'(req, env, d) { admin(await who(req, env)); const v = clean(d.v, 140); if (!v) throw new Bad('Duyuruyu yaz.'); await setMeta(env, 'duyuru', v); return { ok: 1 }; },
+  async 'admin/item'(req, env, d) {
+    admin(await who(req, env)); const u = await target(env, d.id), k = String(d.item), own = parse(u.owned, []); if (!ITEMS[k]) throw new Bad('Böyle bir ürün yok.'); const L = d.give ? [...new Set([...own, k])] : own.filter(x => x !== k);
+    const r = await env.DB.prepare('UPDATE users SET owned = ?1 WHERE id = ?2 AND owned = ?3 RETURNING id').bind(JSON.stringify(L), u.id, u.owned).first(); if (!r) throw new Bad('Tekrar dene.', 409); return { owned: L };
+  },
+  async 'admin/photo'(req, env, d) { admin(await who(req, env)); await env.DB.prepare('DELETE FROM photos WHERE uid = ?').bind(int(d.id, 0, 1e12)).run(); return { ok: 1 }; },
   async 'admin/reset'(req, env, d) { admin(await who(req, env)); goodPass(d.pass); const salt = rnd(16), r = await env.DB.prepare(`UPDATE users SET hash = ?, salt = ? WHERE id = ? AND role <> 'admin' RETURNING id`).bind(await passHash(env, d.pass, salt), salt, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Yönetici şifresi buradan değişmez.', 403); await env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(r.id).run(); return { ok: 1 }; }
 };
 export default {
   async fetch(req) {
     const env = ayar(), U = new URL(req.url), o = req.headers.get('Origin') || '', ok = SITES.includes(o) || (!!o && o === 'https://' + req.headers.get('host')) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o), H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400' } : {}) }, out = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H }); const path = (U.searchParams.get('p') || '').replace(/^\/(api\/)?/, '');
+    const f = new URL(req.url).searchParams.get('foto'); if (req.method === 'GET' && f !== null) { const no = () => new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } }); if (!/^[0-9a-f]{20}$/.test(f) || !env.DB) return no(); try { await setup(env); const x = await env.DB.prepare('SELECT img FROM photos WHERE id = ?').bind(f).first(); if (!x) return no(); return new Response(Uint8Array.from(atob(x.img), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=3600', 'X-Content-Type-Options': 'nosniff' } }); } catch (e) { console.error(e); return no(); } }
+    if (req.method === 'GET' && new URL(req.url).searchParams.get('durum') !== null) { try { if (!env.DB) return out({ off: [] }); await setup(env); return out({ off: await closed(env) }); } catch (e) { console.error(e); return out({ off: [] }); } }
     if (req.method === 'GET') { let db = !!env.DB; if (db) try { await setup(env); } catch (e) { console.error(e); db = false; } return out({ ok: 1, hazir: !!(db && env.PEPPER && env.ADMIN_PASS), eksik: [!env.DB ? 'VERITABANI' : !db && 'VERITABANINA BAGLANILAMADI', !env.PEPPER && 'PEPPER', !env.ADMIN_PASS && 'ADMIN_PASS'].filter(Boolean) }); }
     if (req.method !== 'POST' || !Object.hasOwn(API, path)) return out({ err: 'Bulunamadı.' }, 404); if (!ok) return out({ err: 'Bu adresten kullanılamaz.' }, 403); if (!env.DB || !env.PEPPER) return out({ err: 'Sunucu kurulumu eksik.' }, 503);
-    try { const body = await req.text(); if (body.length > 20000) throw new Bad('İstek çok büyük.', 413); await setup(env); return out(await API[path](req, env, parse(body, {}), req.headers.get('x-real-ip') || 'yerel')); }
+    try { const body = await req.text(); if (body.length > (path === 'photo' ? 60000 : 20000)) throw new Bad('İstek çok büyük.', 413); await setup(env); return out(await API[path](req, env, parse(body, {}), req.headers.get('x-real-ip') || 'yerel')); }
     catch (e) { if (e instanceof Bad) return out({ err: e.message }, e.s); console.error(e); return out({ err: 'Sunucuda bir sorun oldu, tekrar dene.' }, 500); }
   }
 };
