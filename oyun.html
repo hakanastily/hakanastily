@@ -2284,6 +2284,7 @@
   #rainCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity 0.45s ease; }
   #rainCanvas.off { opacity: 0; }
   @media (max-width: 420px) { .topnav .icon-btn { width: 30px; height: 30px; } .topnav .nav-right { gap: 4px; } }
+  .bot-tag { font-size: 0.6rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); color: var(--muted); vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -2515,10 +2516,10 @@
           <button type="button" class="q-emoji" data-qe="😱" title="Olamaz">😱</button>
           <button type="button" class="q-emoji" data-qe="👑" title="Kral">👑</button>
         </div>
-        <form id="chatForm" class="chat-form" autocomplete="off">
-          <input id="chatInput" class="input chat-input" placeholder="Odaya mesaj yaz..." maxlength="160">
-          <button type="submit" class="btn btn-primary btn-sm chat-send" title="Gönder">➤</button>
-        </form>
+        <div id="chatForm" class="chat-form">
+          <input id="chatInput" class="input chat-input" autocomplete="off" enterkeyhint="send" placeholder="Odaya mesaj yaz..." maxlength="160">
+          <button type="button" id="chatSend" class="btn btn-primary btn-sm chat-send" title="Gönder">➤</button>
+        </div>
       </div>
       <div id="logPane" class="log-wrap" hidden></div>
     </div>
@@ -2770,20 +2771,11 @@ const LUCK = [
   { t: 'Bina tadilatı: her binan için ₺35 öde.', kind: 'perHouse', v: -35 }
 ];
 
-const BOT_NAMES = ['Atlas Bot', 'Nova Bot', 'Vega Bot', 'Orion Bot', 'Luna Bot', 'Zeta Bot', 'Kutup Bot'];
 const BOT_PAWNS = [
   { type: 'svg', id: 'rocket' },
   { type: 'svg', id: 'diamond' },
   { type: 'svg', id: 'bolt' }
 ];
-const BOT_REPLIES = [
-  'İyi şanslar! 🎲',
-  'Bu şehirleri kimseye bırakmam 😏',
-  'Kira vakti yaklaşıyor 💸',
-  'Zarlar benden yana 🔥',
-  'Büyük oynuyoruz! 👑'
-];
-
 // ==================== 4. WEB AUDIO SFX ====================
 const SOUND_KEY = 'hakanastily_sound_v1';
 const SFX = {
@@ -2900,6 +2892,7 @@ const say = (t, tone = '') => {
   if (!S) return;
   S.log.unshift({ t, tone });
   if (S.log.length > 40) S.log.length = 40;
+  botsWatch(t, tone);
 };
 const fullSet = (i, pid) => {
   const q = SQ[i];
@@ -4101,7 +4094,7 @@ function sendAction(a, i) {
   if ((a === 'addBot' || a === 'delBot') && mode === 'online' && host && !S.started) {
     if (a === 'addBot' && S.p.length < 8) {
       const n = S.p.filter(x => x.bot).length;
-      S.p.push(newPlayer(BOT_NAMES[n % BOT_NAMES.length], BOT_PAWNS[n % BOT_PAWNS.length], true));
+      S.p.push(makeBot(n));
       fixColors(S.p);
       say(`${S.p[S.p.length - 1].n} odaya katıldı!`, 'good');
     } else if (a === 'delBot' && S.p[S.p.length - 1].bot) S.p.pop();
@@ -4328,7 +4321,7 @@ function draw() {
       <div class="p-left">
         <span class="p-badge-icon" style="color:${col};">${renderPawnInner(x.pawn)}</span>
         <div style="min-width:0;">
-          <div class="p-name">${esc(x.n)}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
+          <div class="p-name">${esc(x.n)}${x.bot ? ' <span class="bot-tag">bot</span>' : ''}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
         </div>
         ${active ? '<span class="p-turn-tag">SIRA</span>' : ''}
       </div>
@@ -4749,6 +4742,245 @@ function receiveChat(msg) {
   }
 }
 
+// ==================== BOTLAR: İSİM, KİŞİLİK, SOHBET ====================
+// İsimler: ADNKS 2025 en yaygın adlar listesi + turkish-names veritabanında doğrulanan yaygın adlar
+const BOT_MALE = 'Mehmet Mustafa Ahmet Ali Hüseyin Hasan Murat Yusuf İbrahim İsmail Ömer Ramazan Osman Abdullah Fatih Emre Halil Hakan Süleyman Adem Metin Muhammed Şükrü Cemal Enes Yunus Arif Onur Yılmaz Şaban Bayram Serkan Orhan Burak Furkan Gökhan Yasin Uğur Yakup Mahmut Recep Salih Kadir Kemal Yaşar Bekir Musa Berat Emir Eymen Volkan Tolga Kaan Barış Cem Can Deniz Oğuz Selim Sinan Tuncay Umut Koray Levent Erkan Ercan Erdem Engin Cihan Ferhat Kerem Mert Okan Ozan Özgür Selçuk Taner Tarık Turgut Veysel Vedat Zafer Nihat Necati Rıza Sabri Şener Tamer Turan Alper Arda Batuhan Berk Cenk Çağlar Doğan Ege Eren Hikmet İlker Kenan Nuri Rasim Suat Yavuz'.split(' ');
+const BOT_FEMALE = 'Fatma Ayşe Emine Hatice Zeynep Elif Meryem Merve Zehra Esra Özlem Büşra Yasemin Melek Hülya Kübra Sultan Dilek Leyla Rabia Aysel Songül Havva Keziban Ebru Ayşegül Döndü Selma Ayten Zeliha Fadime Hacer Tuğba Sevgi Rukiye Sibel Derya Asiye Filiz Cemile Sevim Gülsüm Şerife Hanife Halime Esma Aynur Hayriye Kadriye Yağmur Azra Nehir Gamze Gizem Pınar Seda Selin Sevda Sinem Şeyma Tuğçe Tülay Nurcan Nuray Nesrin Neslihan Meltem Mine Nazlı Nalan Nilgün Oya Perihan Reyhan Saadet Seher Serap Şule Yeliz Zerrin Arzu Aslı Aylin Bahar Banu Berna Burcu Canan Ceren Çiğdem Damla Demet Didem Duygu Eda Ece Gonca Gül Gülay Handan İpek İrem Jale Lale'.split(' ');
+const SURNAMES = 'Yılmaz Kaya Demir Çelik Yıldız Şahin Yıldırım Öztürk Aydın Özdemir Arslan Doğan Kılıç Aslan Çetin Kara Kurt Koç Polat Şimşek'.split(' ');
+const BOT_CITIES = 'İstanbul Ankara İzmir Bursa Adana Trabzon Samsun Konya Antalya Eskişehir Gaziantep Kayseri Mersin Rize Sivas Denizli Malatya Edirne Balıkesir Ordu'.split(' ');
+const pickOf = a => a[(Math.random() * a.length) | 0];
+let recentBotNames = [];
+try { recentBotNames = JSON.parse(localStorage.getItem('flix_okey101_botnames') || '[]'); } catch (e) {}
+
+const BOT_STYLES = {
+  genc:   { jobs: ['üniversitede okuyorum', 'yazılımla uğraşıyorum', 'kafede çalışıyorum', 'grafik işleri yapıyorum'] },
+  esnaf:  { jobs: ['bakkal dükkânım var', 'oto tamircisiyim', 'berberim', 'kamyon şoförüyüm', 'marangozum'] },
+  buyuk:  { jobs: ['emekliyim', 'emekli öğretmenim', 'torun bakıyorum', 'bahçeyle uğraşıyorum'] },
+  kibar:  { jobs: ['eczacıyım', 'muhasebeciyim', 'öğretmenim', 'kütüphanede çalışıyorum'] },
+  iddiali:{ jobs: ['satıştayım', 'spor salonu işletiyorum', 'emlakçıyım', 'kahvehanenin şampiyonuyum'] }
+};
+function makePersona(sex) {
+  const style = pickOf(Object.keys(BOT_STYLES)), st = BOT_STYLES[style];
+  const age = style === 'genc' ? 19 + (Math.random() * 8 | 0) : style === 'buyuk' ? 58 + (Math.random() * 16 | 0) : 28 + (Math.random() * 24 | 0);
+  return { style, sex, city: pickOf(BOT_CITIES), job: pickOf(st.jobs), age };
+}
+function makeBot(i) {
+  const taken = new Set([...recentBotNames, String($('playerName').value || '').trim().split(' ')[0], ...((S && S.p) || []).map(p => p.n.split(' ')[0])]);
+  const sex = Math.random() < 0.5 ? 'E' : 'K';
+  const pool = (sex === 'E' ? BOT_MALE : BOT_FEMALE).filter(n => !taken.has(n));
+  const first = pickOf(pool);
+  recentBotNames = [...recentBotNames, first].slice(-60);
+  try { localStorage.setItem('flix_okey101_botnames', JSON.stringify(recentBotNames)); } catch (e) {}
+  const b = newPlayer(`${first} ${pickOf(SURNAMES)[0]}.`, BOT_PAWNS[i % BOT_PAWNS.length], true);
+  b.per = makePersona(sex);
+  return b;
+}
+const personaOf = i => S.p[i].per || (S.p[i].per = makePersona('E'));
+
+// Türkçe karakterleri, tekrarları ve noktalamayı sadeleştir: "Naberrr??" -> "naber"
+function plainTr(t) {
+  return t.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => 'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]).replace(/(.)\1{2,}/g, '$1').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// Sıra önemli: özel olan önce
+const BOT_INTENTS = [
+  ['kriz', /intihar|canima kiy|kendimi oldur|olmek istiyorum|yasamak istemiyorum|kendime zarar/],
+  ['botmu', /\bbot ?(mu|musun|sun|san|degil)|\bbot(lar)?\b.*\?|gercek (mi|insan|kisi)|insan misin|yapay zeka/],
+  ['naber', /\bn ?aber\b|ne haber|\bnbr\b|\bnaptin|ne var ne yok|\bnapiyon|\bnapiyo?s|ne yapiyo|napion|keyifler/],
+  ['nasilsin', /nasilsin|nasilsiniz|nasil gidiyor|iyi misin|iyimisin|nasi?sin/],
+  ['kotuyum', /kotuyum|iyi degil|moralim|canim sikkin|uzgunum|yorgunum|hastayim|berbat/],
+  ['bendeniyi', /^(cok )?(iyi|iyiyim|iyidir|super|fena degil|idare eder|sukur|cok sukur|bomba)( .{0,24})?$|ben de iyi|bende iyi|iyilik/],
+  ['selam', /\b(selam|slm|merhaba|mrb|sa|selamun|hey|hosbulduk|iyi (aksamlar|geceler|gunler)|gunaydin)\b/],
+  ['veda', /gorusuruz|hosca ?kal|\bbye\b|bay ?bay|kaciyorum|cikiyorum|ben kactim|iyi uykular/],
+  ['nereli', /nereli|memleket|hangi sehir|nereden|nerden baglan|nerede oturuyor/],
+  ['yas', /kac yas|yasin kac|yasiniz/],
+  ['is', /ne is yap|meslek|calisiyor mu|okuyor musun|ne okuyor/],
+  ['ad', /adin ne|ismin ne|adiniz|kimsin/],
+  ['ismarla', /ismarla|icer misin|cay soyle|cay ic|bir cay|cay var mi|ne iciyor/],
+  ['param', /kac (para|lira)|paran (ne|kac|var)|ne kadar paran|zengin mi/],
+  ['mulkum', /kac (mulk|yer|tapu)|mulkun kac|tapun/],
+  ['takas', /takas|satar misin|bana sat|satsana|versene|satilik/],
+  ['durum', /kim kazan|kim onde|en zengin kim|kim zengin|durum ne|siralama/],
+  ['hizli', /hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
+  ['iddia', /yenecegim|yenicem|yenerim|kazanacagim|kazanicam|bu el benim|hepinizi|sampiyon/],
+  ['kotuel', /kotu zar|zar.{0,12}(kotu|berbat|tutm)|battim|param bitti|iflas|sansim yok|sanssiz|hep kira/],
+  ['kotuel', /sansli|sansa bak/],
+  ['ovgu', /helal|aferin|bravo|guzel oyna|iyi oyna|eline saglik|tebrik|ustasin/],
+  ['tesekkur', /tesekkur|sagol|sag ol|\btsk|eyvallah/],
+  ['ozur', /ozur|pardon|kusura bakma/],
+  ['kaba', /salak|aptal|gerizekali|\bmal\b|\bamk\b|\baq\b|siktir|serefsiz|\bezik/],
+  ['gulme', /\b(a?ha)+h?\b|(sj|ks|dj|jk|sk){2,}|\blol\b|komik|guldum/],
+  ['sevgili', /sevgilin|evli misin|bekar misin|askim/],
+  ['hava', /\bhava\b|yagmur|kar yag|soguk|sicak/],
+  ['evet', /^(evet|aynen|tabi|tabii|olur|tamam|ok|he|kesin)$/],
+  ['hayir', /^(hayir|yok|olmaz|yoo|cik)$/]
+];
+function botIntent(text) {
+  const p = plainTr(text);
+  for (const [k, re] of BOT_INTENTS) if (re.test(p)) return k;
+  if (/[😂🤣😅😆]/u.test(text)) return 'gulme';
+  if (/[🔥👑💪]/u.test(text)) return 'iddia';
+  if (/[😱😭😢😡]/u.test(text)) return 'kotuel';
+  if (/[👋]/u.test(text)) return 'selam';
+  if (/[🍀👏❤]/u.test(text)) return 'ovgu';
+  if (/\?|\b(mi|mu|misin|musun|neden|niye|nasil|kim|ne|hangi)\b/.test(text.includes('?') ? text : p)) return 'soru';
+  return 'genel';
+}
+// _: herkes; diğerleri yalnızca o kişilik
+const BOT_LINES = {
+  naber: {
+    _: ['iyi, senden?', 'iyidir {ad}, senden naber?', 'iyi valla, senden?', 'ne olsun, tapu sayıyorum. Senden?', 'iyilik, sende ne var ne yok?', 'fena değil, zarlar biraz karışık. Senden?', 'iyi iyi, {sehir} aynı bildiğin gibi. Senden?'],
+    genc: ['iyi senden', 'iyidir takılıyoruz, senden', 'bomba gibiyim, sen naptın'], esnaf: ['İyi çok şükür, işler güçler. Senden?', 'İyidir, dükkânı kapattım geldim. Sen nasılsın?'],
+    buyuk: ['İyiyim çok şükür, sen nasılsın?', 'Hamdolsun, dizler ağrıyor ama iyiyiz. Sen?'], kibar: ['İyiyim, teşekkür ederim. Sizden naber?', 'Gayet iyi, sağ olun. Siz nasılsınız?'], iddiali: ['Kazanınca daha iyi olacağım. Senden?', 'Formdayım. Sen kendini düşün, senden?']
+  },
+  nasilsin: { _: ['iyiyim, sen nasılsın?', 'iyiyim {ad}, sorduğun için sağ ol. Sen?', 'iyi sayılır, zarlar da iyi gelse. Sen nasılsın?'], buyuk: ['Şükür iyiyim, ellerinden öperler. Sen nasılsın?', 'Yaş {yas} oldu ama zarı hâlâ görüyorum, iyiyim. Sen?'], kibar: ['Teşekkür ederim, iyiyim. Siz nasılsınız?'], genc: ['iyiyim ya sen', 'iyi gibi, sen nasılsın'], iddiali: ['Aslan gibiyim, sen?'], esnaf: ['İyiyiz, yuvarlanıp gidiyoruz. Sen nasılsın?'] },
+  bendeniyi: { _: ['oh, iyi olsun hep', 'güzel güzel, hadi bakalım bol şans', 'iyi iyi, sevindim', 'süper, o zaman oyuna bakalım', 'hep iyi ol'], buyuk: ['Allah iyilik versin, daim olsun.'], iddiali: ['İyisin de kira gelince konuşalım 😏'], kibar: ['Sevindim, hep böyle olsun.'] },
+  kotuyum: { _: ['Hayırdır, ne oldu?', 'Geçmiş olsun, anlatmak istersen dinlerim.', 'Olur öyle günler. Bir çay söyle, biraz soluklan.', 'Canın sağ olsun, umarım toparlarsın.'], buyuk: ['Üzülme, her gecenin sabahı var.'], kibar: ['Üzüldüm, umarım en kısa zamanda düzelir.'] },
+  selam: { _: ['selam {ad}!', 'selam, hoş geldin', 'merhaba {ad}, bol şans', 'hoş geldin, tam zamanında'], genc: ['selammm', 'slm hg'], esnaf: ['Aleykümselam, hoş geldin!', 'Selam, geç otur, çaylar gelsin.'], buyuk: ['Hoş geldin, sefalar getirdin.'], kibar: ['Merhaba, iyi oyunlar dilerim.'], iddiali: ['Selam, yenilmeye hazır mısın?'] },
+  veda: { _: ['görüşürüz {ad}, kendine iyi bak', 'hadi eyvallah, yine bekleriz', 'güle güle, rövanşı unutma'], buyuk: ['Güle güle, yolun açık olsun.'], iddiali: ['Kaçıyorsun demek 😄 görüşürüz.'] },
+  nereli: { _: ['{sehir}. Sen nerelisin?', '{sehir} tarafındanım, sen?', 'Aslen {sehir}. Sen neredensin?'], esnaf: ['{sehir}, hemşeri miyiz yoksa?'] },
+  yas: { _: ['{yas}. Sen?', '{yas} oldum, göstermiyorum ama 😄'], buyuk: ['{yas}, kaç tapu geçti elimden bir bilsen.'], genc: ['{yas}, sen'] },
+  is: { _: ['{is}. Sen ne yapıyorsun?', 'Ben mi, {is}. Sen?'] },
+  ad: { _: ['{ben}, memnun oldum', 'Adım {ben}. {ad} da sensin herhalde.'], iddiali: ['{ben}. Zenginler listesinin başında yazar.'] },
+  ovgu: { _: ['eyvallah {ad}', 'sağ ol, sen de iyi gidiyorsun', 'teşekkürler, daha yeni başladık'], iddiali: ['Biliyorum, yine de sağ ol.'], buyuk: ['Sağ ol, eski toprağız.'], kibar: ['Çok naziksiniz.'] },
+  tesekkur: { _: ['rica ederim', 'ne demek', 'lafı olmaz'], esnaf: ['Eyvallah, ne demek.'], kibar: ['Rica ederim, ne demek.'] },
+  ozur: { _: ['sorun değil', 'olur öyle, takma', 'canın sağ olsun'] },
+  kaba: { _: ['Ayıp oluyor, tatlı tatlı oynayalım.', 'Sinirlenme, alt tarafı oyun parası.', 'Böyle konuşmayalım, masanın tadı kaçmasın.'], kibar: ['Lütfen üslubumuza dikkat edelim.'], buyuk: ['Yakışıyor mu hiç? Hadi oyna.'] },
+  gulme: { _: ['😄', 'güldürdün', 'haha iyiydi', 'gülme gülme, sıra sana da gelir'], genc: ['djsjdj', 'ahahah'], buyuk: ['Gülün gülün, ömrünüz uzasın.'] },
+  sevgili: { _: ['Kalbim emlakta 😄', 'O konuyu geçelim, zar atalım.'], buyuk: ['Biz o defteri kırk yıl önce kapattık.'], kibar: ['Özel hayatımı masaya getirmeyeyim.'] },
+  hava: { _: ['{sehir} serin, tam çay havası', 'dışarısı soğuk, masa sıcak', 'burada kapalı hava, oyundan iyisi yok'] },
+  evet: { _: ['aynen', 'anlaştık o zaman', 'tamamdır'] },
+  hayir: { _: ['peki, sen bilirsin', 'öyle diyorsan', 'tamam ısrar etmiyorum'] },
+  soru: { _: ['Valla onu ben de merak ediyorum.', 'Zor sordun {ad}, hesabım karışık şu an.', 'Bilmiyorum ki, sen ne dersin?', 'Bir düşüneyim, önce şu zarı atayım.', 'Orası biraz karışık.'], genc: ['hiç fikrim yok ya', 'bilmem, sence'], buyuk: ['Bizim zamanımızda böyle şeyler sorulmazdı.'], kibar: ['Emin değilim, yanlış yönlendirmek istemem.'], iddiali: ['Cevabı bende ama zara odaklan.'] },
+  genel: { _: ['aynen öyle', 'haklısın galiba', 'hmm, olabilir', 'doğru diyorsun {ad}', 'orası öyle', 'eee sonra?', 'bak bunu düşünmemiştim'], genc: ['aynen ya', 'yaa öyle mi', 'mantıklı'], esnaf: ['Hayat işte, ne yaparsın.', 'Öyledir, bizim orada da öyle.'], buyuk: ['Eh, öyledir.', 'Doğru söze ne denir.'], kibar: ['Size katılıyorum.', 'İlginç bir bakış açısı.'], iddiali: ['Lafla kira ödenmez 😏', 'Tamam da sen cüzdanını göster.'] },
+  // masadaki olaylar ({o}: karşı taraf)
+  botmu: { _: ["Evet, botum. Ama kiramı alırım.", "Botum, doğru bildin. Tapularım gerçek ama.", "Evet bot oyuncuyum, masayı dolduruyorum."] },
+  durum: { _: ["{lider} önde görünüyor, elinde {lpara} var.", "Şu an en zengin {lider}, {lpara}.", "Tabloya bakılırsa {lider} başta."], iddiali: ["{lider} önde ama fazla sürmez."] },
+  param: { _: ["{para} var bende, sende?", "Cüzdanda {para} duruyor.", "Saydım, {para}."], iddiali: ["{para}. Birazdan katlanır."], kibar: ["Şu an {para} param var."], genc: ["{para} kaldı ya, sen?"] },
+  mulkum: { _: ["{adet} yerim var şimdilik.", "Tapu sayım {adet}, artacak.", "{adet} mülk. Sende kaç var?"], iddiali: ["{adet} oldu, haritayı boyayacağım."] },
+  takas: { _: ["Satmam, daha yeni aldım.", "Tapular bana uğur getiriyor, veremem.", "Bu masada takas yok, sırası gelince üstüne basarsın 😄"], iddiali: ["Satılık değil. Kirası var, onu verirsin."], esnaf: ["Dükkân satılır mı hiç?"] },
+  kira: { _: ["kira dediğin böyle olur", "helal kazanç", "bir daha beklerim {o}", "buyurun, yine gelin", "hesap {o} hanesine yazıldı 😄"], esnaf: ["Bereketini gör {o}, sağ olasın.", "Siftah senden, bereketi Allah'tan."], kibar: ["Teşekkür ederim {o}, ödemenizi aldım."], iddiali: ["Dedim ya, buradan geçen öder.", "Kasa dolsun!"], buyuk: ["Eline sağlık {o}, kusura bakma."], genc: ["kasa açıldı 💸", "geldi parası"] },
+  kiraben: { _: ["cüzdan ağlıyor şu an", "bu kira değil soygun", "tam da oraya düşülür mü", "zar bana düşman", "neyse, geri alırım"], esnaf: ["Kepenk kapatacağım bu gidişle."], kibar: ["Buyurun {o}, helal olsun."], iddiali: ["Bozdurdum say {o}, geri alacağım."], buyuk: ["Bizim zamanımızda kiralar böyle miydi {o}?"], genc: ["yok artık bu ne kira ya", "battım ben"] },
+  kiraseyir: { _: ["geçmiş olsun {o}", "{o} ağır yaralı", "oraya ben de düşmeyeyim aman", "{o} için bir dakikalık saygı duruşu"], iddiali: ["Sıra herkese gelecek."], genc: ["gg {o}"] },
+  aldi: { _: ["güzel yer aldın {o}", "{o} orayı kaptı, göz koymuştum", "iyi yatırım", "{o} topluyor, dikkat edin"], iddiali: ["Al {o}, sonra bana satarsın."], esnaf: ["Hayırlı olsun {o}, bol müşteri."], buyuk: ["Hayırlı uğurlu olsun {o}."], kibar: ["Hayırlı olsun {o}, güzel seçim."] },
+  aldiben: { _: ["tapu bende artık", "burası benim, geçerken uğrayın", "güzel yer, kaçırmadım", "hayırlısı olsun bana"], iddiali: ["İmparatorluk büyüyor."], esnaf: ["İşi büyütüyoruz."], kibar: ["Güzel bir yatırım oldu."], buyuk: ["Torunlara miras kalsın."], genc: ["emlak kralı oldum resmen"] },
+  nezaret: { _: ["{o} içeri girdi, çay götürelim", "geçmiş olsun {o}", "{o} biraz dinlensin", "iyi hal indirimi gelir {o}"], iddiali: ["Orada kal {o}, ben burayı toplarım."], buyuk: ["Ah be {o}, dikkat etsene."] },
+  nezaretben: { _: ["ben masumum!", "avukatımı arayın", "neyse, burada kira yok", "iftira bu"], esnaf: ["Dükkâna kim bakacak şimdi?"], kibar: ["Küçük bir yanlış anlaşılma oldu."], iddiali: ["Çıkınca görüşürüz."], buyuk: ["Bu yaşta başımıza gelene bak."] },
+  bina: { _: ["{o} dikiyor, yolu değiştirelim", "orası artık yasak bölge", "{o} müteahhit çıktı", "kira fırladı orada, dikkat"], iddiali: ["Güzel bina {o}, yakında benim olur."], esnaf: ["Ustalara kolay gelsin."] },
+  binaben: { _: ["şantiye bitti, buyurun", "kiralar güncellendi 😄", "manzarası da güzel oldu", "temel attık, bereketli olsun"], iddiali: ["Buraya düşen yandı."], kibar: ["Umarım rahat edersiniz."], genc: ["otel açıyorum rezervasyon yapın"] },
+  sansiyi: { _: ["şans bugün {o} ile", "{o} dört ayak üstüne düştü", "bana da böyle kart çıksa"] },
+  sanskotu: { _: ["geçmiş olsun {o}", "o kartı ben de sevmem", "{o} kartı çekmese daha iyiydi"] },
+  elendi: { _: ["güzel oynadın {o}", "{o} aramızdan ayrıldı", "yazık oldu {o}, iyi gidiyordun"], iddiali: ["Bir kişi eksildi, sıradaki?"], kibar: ["Emeğine sağlık {o}."], buyuk: ["Üzülme {o}, para gelir geçer."] },
+  bitti: { _: ["tebrikler {o}, helal olsun", "{o} haritayı topladı", "güzel oyundu, bir daha?"], iddiali: ["Zar tuttu, yoksa bendeydi."], kibar: ["Tebrik ederim {o}, keyifli bir oyundu."] },
+  bittiben: { _: ["bütün Türkiye benim!", "işte bu!", "tapuları toplayın, eve gidiyorum"], iddiali: ["Demiştim. Kimse şaşırmasın."], kibar: ["Güzel bir oyundu, elinize sağlık."], buyuk: ["Eski toprak işte böyle kazanır."] },
+  laf: { _: ["bir çift gelse her şey değişir", "{sehir} haritada en güzel yer, tartışmam", "kim çok alırsa o batar derler", "bana altı atın yeter", "şu vergi karesini kim koydu", "bugün zarlar bir tuhaf"], genc: ["biri şu tatil yerini alsın artık", "canım seyahat çekti"], esnaf: ["Bu fiyatlara dükkân bulsam gerçek hayatta alırım."], buyuk: ["Eskiden buralar hep dutluktu."], kibar: ["Çok keyifli bir masa oldu."], iddiali: ["Cüzdanları hazırlayın."] },
+  kotuel: { _: ["zar işi, döner", "sabret, bir tur sonra toparlarsın", "benim de zarım tutmuyor", "bir çift bakar her şeye"], buyuk: ["Sabır, para nazlıdır."], iddiali: ["Kötü zar yoktur… neyse, belki vardır."] },
+  ismarla: { _: ["Olur, kiradan düşeriz 😄", "Çok makbule geçer, bir çay alırım.", "Oteli açınca ben ısmarlarım."], esnaf: ["Çaylar benden olsun!"] },
+  hizli: { _: ["tamam tamam, atıyorum", "zar geliyor", "bir saniye, hesap yapıyorum"], genc: ["tmm atıyorum", "sakin ya bakıyorum"], buyuk: ["Gözlüğümü takayım, dur."], kibar: ["Kusura bakmayın, hemen oynuyorum."], iddiali: ["Büyük yatırım acele etmez."] },
+  iddia: { _: ["göreceğiz bakalım {ad}", "tapular konuşur, biz değil", "büyük konuşma, tur daha uzun"], iddiali: ["Benim olduğum haritada mı? Zor."], genc: ["görürüz knk", "rüyanda 😄"], kibar: ["İyi olan kazansın."] }
+};
+const BOT_TAGS = { genc: [' ya', ' knk'], esnaf: [' be', ' vallahi'], buyuk: [' evladım', ''], kibar: [''], iddiali: [''] };
+let recentLines = [];
+function botLine(i, intent, askerPid, o) {
+  const per = personaOf(i), set = BOT_LINES[intent] || BOT_LINES.genel;
+  const own = set[per.style] || [];
+  // Kendi üslubu varsa çoğunlukla onu kullanır
+  let pool = own.length && Math.random() < 0.6 ? own : [...own, ...(set._ || [])];
+  let fresh = pool.filter(x => !recentLines.includes(x));
+  if (!fresh.length) fresh = [...own, ...(set._ || [])].filter(x => !recentLines.includes(x));
+  const raw = pickOf(fresh.length ? fresh : pool);
+  recentLines = [...recentLines, raw].slice(-45);
+  const first = k => (S.p[k] ? S.p[k].n.split(' ')[0] : '');
+  const live = S.p.map((p, k) => k).filter(k => !S.p[k].out);
+  const lead = live.reduce((a, k) => (S.p[k].m > S.p[a].m ? k : a), live.length ? live[0] : 0);
+  let t = raw.replace(/\{(\w+)\}/g, (_, k) => ({
+    ad: askerPid !== null ? first(askerPid) : '', ben: first(i), o: o !== undefined ? first(o) : '', sehir: per.city, is: per.job, yas: per.age,
+    lider: lead === i ? 'bendeniz' : first(lead), lpara: fmtMoney(S.p[lead].m), para: fmtMoney(S.p[i].m), adet: Object.values(S.own || {}).filter(x => x === i).length
+  })[k]);
+  if (intent !== 'botmu' && !/[?!…]$|\p{Extended_Pictographic}$/u.test(t) && Math.random() < 0.22) t = t.replace(/\.$/, '') + pickOf(BOT_TAGS[per.style]);
+  if (per.style === 'genc') t = t.toLocaleLowerCase('tr').replace(/\.$/, '');
+  else if (per.style !== 'esnaf') t = t[0].toLocaleUpperCase('tr') + t.slice(1);
+  return t.trim();
+}
+function botSay(i, text, delay) {
+  const game = S;
+  setTimeout(() => { if (S === game && S.p[i] && S.p[i].bot) postChat(i, text); }, delay);
+}
+const typingTime = t => 700 + Math.min(2600, t.length * 48) + Math.random() * 600;
+
+// İnsan yazınca hangi bot, ne cevap verir
+function botsHear(pid, text) {
+  const all = S.p.map((x, k) => k).filter(k => S.p[k].bot && !S.p[k].out);
+  if (!all.length) return;
+  const intent = botIntent(text);
+  if (intent === 'kriz') return botSay(all[0], 'Bunu yazmana üzüldüm, ciddiye alıyorum. Ben bir oyun botuyum, sana yardım edemem ama yalnız kalma: şu an tehlikedeysen 112’yi ara, güvendiğin birine de hemen haber ver.', 900);
+  const words = plainTr(text).split(' ');
+  const named = all.filter(i => words.some(w => w.length > 1 && w.startsWith(plainTr(S.p[i].n.split(' ')[0]))));
+  const humans = S.p.filter(p => !p.bot && !p.out).length;
+  const asks = ['botmu', 'naber', 'nasilsin', 'selam', 'nereli', 'yas', 'is', 'ad', 'durum', 'param', 'mulkum', 'takas', 'soru', 'ismarla'].includes(intent);
+  let who;
+  if (named.length) who = named;
+  else if (Math.random() < (humans > 1 ? 0.45 : asks ? 1 : 0.8)) {
+    // Az önce konuştuğu bot sohbete devam eder
+    const last = lastTalk && lastTalk.pid === pid && Date.now() - lastTalk.at < 25000 && all.includes(lastTalk.bot) ? lastTalk.bot : pickOf(all);
+    who = [last];
+    if (['selam', 'gulme', 'veda', 'naber'].includes(intent) && all.length > 1 && Math.random() < 0.35) who.push(pickOf(all.filter(x => x !== last)));
+  } else return;
+  let wait = 0;
+  who.forEach(i => { const line = botLine(i, intent, pid); wait += typingTime(line); botSay(i, line, wait); });
+  lastTalk = { pid, bot: who[0], at: Date.now() };
+}
+let lastTalk = null, lastReact = 0;
+// Masadaki olaylara tepki: günlük satırından ne olduğunu ve kimin yaptığını çıkar
+const BOT_EVENTS = [
+  [/ kira ödedi/, 'kira', 0.55], [/ satın aldı!/, 'aldi', 0.3], [/ nezarete gitti/, 'nezaret', 0.7], [/ (ev|otel) dikti/, 'bina', 0.5],
+  [/ Şans: /, 'sans', 0.35], [/ elendi!/, 'elendi', 0.9], [/ şampiyonu oldu/, 'bitti', 1]
+];
+function botsWatch(text, tone) {
+  if (!S || !S.started || mode === 'local' || (mode === 'online' && !host)) return;
+  const ev = BOT_EVENTS.find(e => e[0].test(text));
+  if (!ev) return;
+  let kind = ev[1];
+  if (Math.random() > ev[2] || (Date.now() - lastReact < 7000 && kind !== 'bitti')) return;
+  const at = S.p.map((p, k) => ({ k, i: text.indexOf(p.n) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+  if (!at.length) return;
+  const actor = at[0].k, other = at[1] && at[1].k;
+  const rest = S.p.map((p, k) => k).filter(k => S.p[k].bot && !S.p[k].out && k !== actor && k !== other);
+  let who, about = actor;
+  if (kind === 'sans') { kind = tone === 'bad' ? 'sanskotu' : 'sansiyi'; who = pickOf(rest); }
+  else if (kind === 'kira') { // alan sevinir, ödeyen yakınır, diğerleri seyreder
+    const opt = [];
+    if (other !== undefined && S.p[other].bot) opt.push([other, 'kira', actor], [other, 'kira', actor]);
+    if (S.p[actor].bot) opt.push([actor, 'kiraben', other], [actor, 'kiraben', other]);
+    if (rest.length) opt.push([pickOf(rest), 'kiraseyir', actor]);
+    if (!opt.length) return;
+    [who, kind, about] = pickOf(opt);
+  } else if (S.p[actor].bot && kind !== 'elendi' && (Math.random() < 0.5 || !rest.length)) { who = actor; kind += 'ben'; }
+  else who = pickOf(rest);
+  if (who === undefined || !BOT_LINES[kind]) return;
+  lastReact = Date.now();
+  const line = botLine(who, kind, null, about);
+  botSay(who, line, 900 + typingTime(line) * 0.6);
+}
+// Sessizlik uzayınca biri laf atar
+setInterval(() => {
+  if (!S || !S.started || S.winner || document.hidden || mode === 'local' || (mode === 'online' && !host)) return;
+  const bots = S.p.map((x, k) => k).filter(k => S.p[k].bot && !S.p[k].out);
+  if (!bots.length || Date.now() - lastReact < 45000 || Math.random() > 0.3) return;
+  lastReact = Date.now();
+  const b = pickOf(bots);
+  botSay(b, botLine(b, 'laf', null), 300);
+}, 12000);
+
+// Mesajı kaydet, herkese yolla; insan yazdıysa botlar duysun
+function postChat(pid, text) {
+  const p = S && S.p[pid];
+  if (!p) return;
+  const msg = { pid, n: p.n, t: text, ts: fmtChatTime(Date.now()) };
+  receiveChat(msg);
+  if (mode === 'online' && host) conns.forEach(c => c.open && c.send({ chat: msg }));
+  if (!p.bot && (mode === 'ai' || (mode === 'online' && host))) botsHear(pid, text);
+}
+
 function sendChat(rawText) {
   if (!S) return;
   const text = String(rawText || '').trim().slice(0, 160);
@@ -4762,24 +4994,7 @@ function sendChat(rawText) {
     return;
   }
 
-  const msg = { pid: viewer, n: sender.n, t: text, ts: fmtChatTime(Date.now()) };
-  receiveChat(msg);
-  if (mode === 'online' && host) {
-    conns.forEach(c => c.open && c.send({ chat: msg }));
-  }
-  if ((mode === 'ai' || (mode === 'online' && host)) && Math.random() < 0.65) {
-    const bots = S.p.map((x, idx) => ({ x, idx })).filter(b => b.x.bot && !b.x.out);
-    if (bots.length) {
-      const pick = bots[(Math.random() * bots.length) | 0];
-      const reply = BOT_REPLIES[(Math.random() * BOT_REPLIES.length) | 0];
-      setTimeout(() => {
-        if (!S) return;
-        const bm = { pid: pick.idx, n: pick.x.n, t: reply, ts: fmtChatTime(Date.now()) };
-        receiveChat(bm);
-        if (mode === 'online' && host) conns.forEach(c => c.open && c.send({ chat: bm }));
-      }, 850 + Math.random() * 900);
-    }
-  }
+  postChat(viewer, text);
 }
 
 // ==================== 13. CONFETTI & CLIPBOARD ====================
@@ -4963,7 +5178,7 @@ function startAiGame() {
   me = 0;
   const players = [newPlayer($('playerName').value, selectedPawn, false, selectedColor)];
   for (let i = 0; i < botCount; i++) {
-    players.push(newPlayer(BOT_NAMES[i], BOT_PAWNS[i], true));
+    players.push(makeBot(i));
   }
   S = createInitialState(players, false);
   SFX.chime();
@@ -5022,9 +5237,7 @@ function createOnlineRoom() {
         } else if (c.pid !== undefined && d.chat !== undefined) {
           const text = String(d.chat || '').trim().slice(0, 160);
           if (text) {
-            const msg = { pid: c.pid, n: S.p[c.pid].n, t: text, ts: fmtChatTime(Date.now()) };
-            receiveChat(msg);
-            conns.forEach(oc => oc.open && oc.send({ chat: msg }));
+            postChat(c.pid, text);
           }
         } else if (c.pid !== undefined && d.a && d.a !== 'start') {
           act(c.pid, d.a, d.i);
@@ -5643,13 +5856,9 @@ function bindEvents() {
     };
   });
 
-  $('chatForm').onsubmit = e => {
-    e.preventDefault();
-    const inp = $('chatInput');
-    sendChat(inp.value);
-    inp.value = '';
-    inp.focus();
-  };
+  const submitChat = () => { const inp = $('chatInput'); sendChat(inp.value); inp.value = ''; inp.focus(); };
+  $('chatSend').onclick = submitChat;
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitChat(); } });
   $('chatQuick').onclick = e => {
     const btn = e.target.closest('.q-emoji');
     if (btn) sendChat(btn.dataset.qe);
@@ -6645,7 +6854,7 @@ function show3DBubble(pid, text) {
   if (!mesh) return;
   if (mesh.userData.bub) disposeTree(mesh.userData.bub);
   let t = String(text).trim();
-  if (t.length > 40) t = t.slice(0, 38) + '…';
+  if (t.length > 90) t = t.slice(0, 88) + '…';
   const emojiOnly = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s)+$/u.test(t) && Array.from(t).length <= 8;
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
   const c = cv.getContext('2d');
@@ -6655,14 +6864,17 @@ function show3DBubble(pid, text) {
     c.font = Math.min(170, 460 / n) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     c.fillText(t, 256, 120);
   } else {
-    const words = t.split(' '); let l1 = '', l2 = '';
-    words.forEach(w => { if ((l1 + ' ' + w).trim().length <= 16 && !l2) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); });
-    const lines = l2 ? [l1, l2] : [l1], h = lines.length * 48 + 36;
+    // En çok 4 satır; balonun ucu her zaman piyonun hemen üstünde
+    const lines = [''];
+    t.split(' ').forEach(w => { const k = lines.length - 1; if ((lines[k] + ' ' + w).trim().length <= 23) lines[k] = (lines[k] + ' ' + w).trim(); else if (lines[k]) lines.push(w); else lines[k] = w; });
+    lines.length = Math.min(4, lines.length);
+    c.font = '700 34px Inter, system-ui, sans-serif';
+    const bw = Math.min(496, Math.max(130, ...lines.map(l => c.measureText(l).width)) + 48), h = lines.length * 42 + 26, y0 = 222 - h;
     c.fillStyle = 'rgba(255,255,255,0.96)'; c.strokeStyle = '#a855f7'; c.lineWidth = 6;
-    c.beginPath(); c.roundRect ? c.roundRect(56, 20, 400, h, 28) : c.rect(56, 20, 400, h); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(236, 20 + h - 2); c.lineTo(276, 20 + h - 2); c.lineTo(256, 20 + h + 30); c.closePath(); c.fill();
-    c.fillStyle = '#1b1230'; c.font = '700 40px Inter, system-ui, sans-serif';
-    lines.forEach((ln, i) => c.fillText(ln.slice(0, 20), 256, 20 + 18 + 30 + i * 48));
+    c.beginPath(); c.roundRect ? c.roundRect(256 - bw / 2, y0, bw, h, 26) : c.rect(256 - bw / 2, y0, bw, h); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(236, 220); c.lineTo(276, 220); c.lineTo(256, 252); c.closePath(); c.fill();
+    c.fillStyle = '#1b1230';
+    lines.forEach((ln, i) => c.fillText(ln, 256, y0 + 13 + 21 + i * 42, 460));
   }
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
   spr.renderOrder = 10; spr.scale.set(0.01, 0.01, 1); spr.center.set(0.5, 0);
