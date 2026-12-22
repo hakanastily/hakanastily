@@ -1122,6 +1122,54 @@
     .u-deck .cnt { display: block; bottom: auto; top: 50%; left: auto; right: calc(100% + 34px); }
     .hand { padding-bottom: 6px; }
   }
+  /* ==================== HAREKET ==================== */
+  .ghost, .ghost * { pointer-events: none !important; animation: none !important; }
+  /* sayfa gelişi */
+  #lobbyView.entering { animation: none; }
+  .topnav { animation: navIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes navIn { from { transform: translateY(-100%); opacity: 0; } }
+  .lobby-card { animation: cardIn 0.75s var(--spring) backwards; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(46px) scale(0.9); } 45% { opacity: 1; } }
+  .lobby-card > * { animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .lobby-card > :nth-child(2) { animation-delay: 0.08s; } .lobby-card > :nth-child(3) { animation-delay: 0.13s; } .lobby-card > :nth-child(4) { animation-delay: 0.18s; } .lobby-card > :nth-child(n+5) { animation-delay: 0.23s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  #gameView { animation: fadeOnly 0.35s ease; }
+  #room:not([hidden]) { animation: cardIn 0.6s var(--spring) backwards; }
+  body.bye main, body.bye .topnav, body.bye #menu3 { opacity: 0; transition: opacity 0.18s ease-in; }
+  /* düğmeler: basınca çöker, bırakınca yaylanır */
+  .btn, .icon-btn, .timer-pill, .q-emoji, .av-btn, .stepper button { transition: transform 0.45s var(--spring), border-color 0.2s, background 0.2s, box-shadow 0.25s, opacity 0.2s, color 0.2s; }
+  .btn:active:not(:disabled), .timer-pill:active, .stepper button:active:not(:disabled) { transform: scale(0.94); transition-duration: 0.09s; }
+  .icon-btn:active { transform: scale(0.86); transition-duration: 0.09s; }
+  .seg-pill { transition: transform 0.5s var(--spring); }
+  .wx-switch::after { transition: transform 0.4s var(--spring), background 0.2s; }
+  #avGrid button { animation: popIn 0.4s var(--pop) backwards; } #avGrid button:nth-child(3n+2) { animation-delay: 0.03s; } #avGrid button:nth-child(3n) { animation-delay: 0.06s; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.4); } }
+  /* pencereler */
+  .modal-bg { background: rgba(5, 3, 10, 0.66); backdrop-filter: none; -webkit-backdrop-filter: none; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s; }
+  .modal-bg.open { visibility: visible; transition: opacity 0.28s ease, visibility 0s; }
+  .modal-box { transform: translate(var(--mx, 0px), var(--my, 24px)) scale(0.7); opacity: 0; transition: transform 0.22s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.18s ease-in; }
+  .modal-box.liquid-glass { background: rgba(var(--bg-rgb), 0.96); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .modal-bg.open .modal-box { transform: none; opacity: 1; transition: transform 0.6s var(--spring), opacity 0.2s ease; }
+  .modal-bg.opening .modal-pad > * { animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .modal-bg.opening .modal-pad > :nth-child(1) { animation-delay: 0.05s; } .modal-bg.opening .modal-pad > :nth-child(2) { animation-delay: 0.1s; } .modal-bg.opening .modal-pad > :nth-child(3) { animation-delay: 0.15s; } .modal-bg.opening .modal-pad > :nth-child(n+4) { animation-delay: 0.2s; }
+  .modal-bg.opening .rank-row { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards; } .modal-bg.opening .rank-row:nth-child(2) { animation-delay: 0.27s; } .modal-bg.opening .rank-row:nth-child(3) { animation-delay: 0.34s; } .modal-bg.opening .rank-row:nth-child(n+4) { animation-delay: 0.41s; }
+  /* ayar penceresi */
+  #setModal .modal-box { max-width: 640px; max-height: min(740px, calc(100dvh - 28px)); display: flex; flex-direction: column; overflow: hidden; }
+  .set-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 22px; font-size: 1.12rem; font-weight: 800; }
+  .set-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 13px; padding: 0 22px 16px; } .set-body > * { flex-shrink: 0; }
+  .set-body > p.field-label { margin: 2px 0 -5px; }
+  .set-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 14px 22px; border-top: 1px solid var(--glass-border); font-size: 0.8rem; color: var(--muted); } .set-foot .btn { min-width: 124px; }
+  @media (max-width: 560px) { #setModal { padding: 10px; } .set-head { padding: 12px 12px 10px 16px; } .set-body { padding: 0 14px 12px; } .set-foot { padding: 10px 12px 12px 16px; } }
+  /* üst menü pencereleri, bildirim, sohbet */
+  #weatherPopover, #themePopover, #soundPopover { transform-origin: calc(100% - 70px) -12px; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(0.72); transition: opacity 0.15s ease-in, transform 0.18s cubic-bezier(0.5, 0, 0.8, 0.4), visibility 0.18s; }
+  #weatherPopover.open, #themePopover.open, #soundPopover.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.16s ease, transform 0.55s var(--spring), visibility 0s; }
+  #toast { transform: translateX(-50%) translateY(40px) scale(0.8); transition: transform 0.22s ease-in, opacity 0.18s ease-in; }
+  #toast.show { transform: translateX(-50%); transition: transform 0.55s var(--spring), opacity 0.16s ease; }
+  .bubble { animation-duration: 0.45s; animation-timing-function: var(--pop); }
+  .chat-msg.pop { animation: chatPop 0.45s var(--spring); }
+  .unread-badge:not([hidden]) { animation: popIn 0.45s var(--pop); }
+  @media (max-width: 900px) { #side { transition: transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4), visibility 0.26s; } #side.open { transition: transform 0.55s var(--spring), visibility 0s; } }
+  @media (min-width: 901px) { body.drawer #side { transition: transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4), visibility 0.26s; } body.drawer #side.open { transition: transform 0.55s var(--spring), visibility 0s; } }
   .ucard { background: #fff; }
   .ucard svg text { user-select: none; }
   .hand .ucard.no { filter: brightness(0.62) saturate(0.7); }
@@ -1259,6 +1307,17 @@
   .topnav, #side, #lobbyView .lobby-card, .room-card, .cinfo { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .topnav { background: rgba(var(--bg-rgb), 0.92); } #lobbyView .lobby-card { background: rgba(var(--bg-rgb), 0.86); }
   .ingame .blob { animation: none; } .u-dir { will-change: rotate; } .hand .ucard, .mini .card { contain: layout paint style; } .u-ghost { filter: none; } .u-ghost .card { box-shadow: 0 22px 30px rgba(0, 0, 0, 0.5); }
+  /* Hareket */
+  .ltile { animation: tileDrop 0.8s var(--pop) backwards; transition: transform 0.45s var(--spring); } .ltile:nth-child(2) { animation-delay: 0.09s; } .ltile:nth-child(3) { animation-delay: 0.18s; }
+  @keyframes tileDrop { from { opacity: 0; transform: translateY(-120px) rotate(40deg) scale(0.6); } 35% { opacity: 1; } }
+  .ctile { transition: transform 0.45s var(--spring), background 0.25s, border-color 0.25s, color 0.25s; } .ctile:hover { transform: translateY(-3px); } .ctile:active { transform: scale(0.93); transition-duration: 0.09s; }
+  .ctile .cpic { transition: filter 0.3s, transform 0.45s var(--spring); } .ctile .crule { transition: opacity 0.3s, background 0.3s; }
+  .opening .ctile { animation: popIn 0.5s var(--spring) backwards; animation-delay: calc(0.08s + var(--i) * 0.016s); } .opening .cinfo, .opening .cset { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards; }
+  .cinfo { min-height: 58px; display: flow-root; }
+  #uTbl { transform-origin: 20px -10px; transition: opacity 0.18s, transform 0.5s var(--spring), visibility 0s; }
+  #uTbl[hidden] { display: block !important; visibility: hidden; opacity: 0; transform: scale(0.7); transition: opacity 0.14s, transform 0.16s ease-in, visibility 0.16s; }
+  #uTbl button { transition: transform 0.4s var(--pop), box-shadow 0.2s; } #uTbl button:hover { transform: scale(1.15); }
+  .u-empty.add { transition: transform 0.45s var(--spring); } .u-empty.add:active { transform: scale(0.9); transition-duration: 0.09s; }
 </style>
 </head>
 <body>
@@ -1444,6 +1503,7 @@
 <p>• Tek kartın kalınca <b>TEK!</b> düğmesine bas. Basmadan son kartı atmaya kalkarsan kart eline döner, <b>2 ceza kartı</b> çekersin ve sıran geçer. Rakipler de seni <b>Yakala!</b> ile yakalayabilir.</p>
 <p>• Kartını ilk bitiren kazanır.</p>
 </div><button type="button" class="btn" data-close="rulesModal">Tamam</button></div></div></div>
+<div id="setModal" class="modal-bg"><div class="modal-box liquid-glass" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="set-head"><span id="setTitle"></span><button type="button" class="icon-btn" data-close="setModal" aria-label="Kapat">✕</button></div><div class="set-body" id="setBody"></div><div class="set-foot"><span id="setNote"></span><button type="button" class="btn btn-primary" data-close="setModal">Tamam</button></div></div></div>
 <div id="leaveModal" class="modal-bg"><div class="modal-box liquid-glass"><div class="modal-pad"><h2>Oyundan çıkılsın mı?</h2><p class="rules" id="leaveNote" style="text-align:center;"></p><div class="two"><button type="button" class="btn" data-close="leaveModal">Kal</button><button type="button" class="btn btn-danger" id="leaveYes">Çık</button></div></div></div></div>
 <div id="overModal" class="modal-bg"><div class="modal-box liquid-glass"><div class="modal-pad" id="overBox"></div></div></div>
 <div id="toast" role="status"></div>
@@ -1932,6 +1992,67 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
+// ==================== HAREKET ====================
+// Bütün oyunların ortak geçişleri. Yaylı eğri CSS'e --spring ve --pop olarak verilir.
+const springCurve = z => {
+  const w = 6.2 / z, d = w * Math.sqrt(1 - z * z);
+  return 'linear(' + Array.from({ length: 41 }, (_, i) => { const t = i / 40; return i === 40 ? 1 : (1 - Math.exp(-6.2 * t) * (Math.cos(d * t) + 6.2 / d * Math.sin(d * t))).toFixed(4); }).join(',') + ')';
+};
+const MV = { out: 'cubic-bezier(0.22, 1, 0.36, 1)', spring: 'cubic-bezier(0.3, 1.25, 0.4, 1)', pop: 'cubic-bezier(0.3, 1.5, 0.45, 1)', x: 0, y: 0, t: -9999 };
+if (window.CSS && CSS.supports('transition-timing-function', 'linear(0, 0.5, 1)')) { MV.spring = springCurve(0.74); MV.pop = springCurve(0.56); }
+document.documentElement.style.setProperty('--spring', MV.spring);
+document.documentElement.style.setProperty('--pop', MV.pop);
+document.addEventListener('pointerdown', e => { MV.x = e.clientX; MV.y = e.clientY; MV.t = performance.now(); }, true);
+function anim(el, kf, o = {}) { return el && el.animate && !calm() ? el.animate(kf, { duration: 360, easing: MV.out, ...o }) : null; }
+// Ekrandan giden parçanın kopyası yerinde kalır ve sönerek kaybolur; asıl sayfa beklemeden değişir
+function ghost(el, kf, o = {}) {
+  if (!el || calm() || document.hidden || !el.animate) return;
+  const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const c = el.cloneNode(true), a = el.querySelectorAll('canvas,input'), b = c.querySelectorAll('canvas,input');
+  a.forEach((x, i) => { if (x.tagName === 'INPUT') { b[i].value = x.value; return; } try { b[i].width = x.width; b[i].height = x.height; b[i].getContext('2d').drawImage(x, 0, 0); } catch (e) {} });
+  c.classList.add('ghost'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  c.style.cssText += `;position:fixed!important;left:${r.left}px!important;top:${r.top}px!important;right:auto;bottom:auto;width:${r.width}px;height:${r.height}px;min-height:0;max-width:none;margin:0;transform:none;z-index:${o.z || 30}`;
+  document.body.append(c);
+  const { z, ...opt } = o, n = c.animate(kf, { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.7, 0.3)', fill: 'forwards', ...opt });
+  n.onfinish = n.oncancel = () => c.remove();
+}
+// Yalnız değişen yerleri güncelle: düğmeler yerinde kalır, renk ve boyut geçişleri kesilmez
+function morph(el, html) {
+  const t = document.createElement(el.tagName); t.innerHTML = html;
+  const walk = (a, b) => {
+    const A = [...a.childNodes], B = [...b.childNodes];
+    B.forEach((n, i) => {
+      const o = A[i];
+      if (!o) return a.append(n);
+      if (o.isEqualNode(n)) return;
+      if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return o.replaceWith(n);
+      if (o.nodeType !== 1) { o.nodeValue = n.nodeValue; return; }
+      [...o.attributes].forEach(x => { if (!n.hasAttribute(x.name)) o.removeAttribute(x.name); });
+      [...n.attributes].forEach(x => { if (o.getAttribute(x.name) !== x.value) o.setAttribute(x.name, x.value); });
+      walk(o, n);
+    });
+    A.slice(B.length).forEach(n => n.remove());
+  };
+  walk(el, t);
+}
+// Kutunun boyu değişirken zıplamasın
+function smoothH(el, fn) {
+  const a = el.offsetHeight; fn(); const b = el.offsetHeight;
+  if (a !== b && a && b) { el.style.overflow = 'hidden'; const n = anim(el, [{ height: a + 'px' }, { height: b + 'px' }], { duration: 340 }); if (n) n.onfinish = n.oncancel = () => { el.style.overflow = ''; }; else el.style.overflow = ''; }
+}
+function openModal(id) {
+  const m = $(id), box = m.firstElementChild;
+  if (m.classList.contains('open')) return;
+  // pencere basılan düğmenin olduğu yerden büyür
+  const near = performance.now() - MV.t < 700, r = box.getBoundingClientRect(), lim = (v, k) => Math.max(-k, Math.min(k, v));
+  box.style.transition = 'none';
+  box.style.setProperty('--mx', (near ? lim((MV.x - r.left - r.width / 2) * 0.35, 220) : 0) + 'px');
+  box.style.setProperty('--my', (near ? lim((MV.y - r.top - r.height / 2) * 0.35, 160) : 24) + 'px');
+  box.offsetWidth; box.style.transition = '';
+  m.classList.add('open', 'opening'); clearTimeout(m.opT); m.opT = setTimeout(() => m.classList.remove('opening'), 1000);
+}
+function closeModal(id) { $(id).classList.remove('open', 'opening'); }
+
 const UCOL = ['kırmızı', 'mavi', 'yeşil', 'sarı'], UHEX = ['#e5484d', '#3b82f6', '#1fa463', '#f2b01e'], USYM = ['●', '▲', '■', '◆'];
 const UCARDS = [];
 for (let c = 0; c < 4; c++) { UCARDS.push({ c, v: '0' }); for (let k = 0; k < 2; k++) '123456789SRD'.split('').forEach(v => UCARDS.push({ c, v })); }
@@ -1958,19 +2079,19 @@ const GAME = {
   options: [],
   fixOpts(o) { o.cards = { ...UCDEF(), ...(o.cards || {}) }; },
   tableRoom: true,
-  roomTabs: [{ k: 'cards', label: '🃏 Kart Ayarları', wide: true, html(v, host) {
-    const o = v.opt.cards, ex = k => UCARDS.findIndex(c => c.v === k && (c.c === 4 || c.c === { S: 0, R: 1, D: 2, A: 3, E: 1 }[k])), n = GAME.deckOf(v.opt).length, f = GAME.focus;
-    const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id)}</span>`}<b>${name}</b></button>`;
+  roomTabs: [{ k: 'cards', label: '🃏 Kart Ayarları', note: v => `Destede ${GAME.deckOf(v.opt).length} kart`, html(v, host) {
+    const o = v.opt.cards, ex = k => UCARDS.findIndex(c => c.v === k && (c.c === 4 || c.c === { S: 0, R: 1, D: 2, A: 3, E: 1 }[k])), f = GAME.focus; let q = 0;
+    const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}" style="--i:${q++}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id)}</span>`}<b>${name}</b></button>`;
     const info = f && (UKIND[f] || URULE[f]);
     return `<div class="cinfo">${info ? `<b>${info[0]}:</b> ${info[1]}` : host ? 'Dokunduğun kart açılır ya da kapanır. Parlak olanlar destede.' : 'Kartları oda sahibi seçiyor. Ne işe yaradığını görmek için dokun.'}</div>
-      ${host ? `<div class="cset"><button type="button" class="btn btn-sm" data-room="preset" data-k="classic">Klasik</button><button type="button" class="btn btn-sm" data-room="preset" data-k="all">Hepsini Aç</button><small>Deste: ${n} kart</small></div>` : ''}
+      ${host ? `<div class="cset"><button type="button" class="btn btn-sm" data-room="preset" data-k="classic">Klasik</button><button type="button" class="btn btn-sm" data-room="preset" data-k="all">Hepsini Aç</button></div>` : ''}
       <p class="field-label">Klasik kartlar</p><div class="cgrid">${[...UCLASSIC].map(k => tile(k, UKIND[k][0], ex(k))).join('')}</div>
       <p class="field-label">Özel kartlar</p><div class="cgrid">${Object.keys(UKIND).filter(k => !UCLASSIC.includes(k)).map(k => tile(k, UKIND[k][0], ex(k))).join('')}</div>
       <p class="field-label">Ev kuralları</p><div class="cgrid">${tile('stack', URULE.stack[0], null)}${tile('n7', URULE.n7[0], UCARDS.findIndex(c => c.v === '7' && c.c === 0))}${tile('n0', URULE.n0[0], UCARDS.findIndex(c => c.v === '0' && c.c === 2))}</div>`;
   } }],
   roomAct(a, b) {
     const o = lobbyOpts.cards;
-    if (a === 'card') { const k = b.dataset.k; if (!(k in UCDEF())) return false; o[k] = o[k] ? 0 : 1; this.focus = k; SFX.card(); }
+    if (a === 'card') { const k = b.dataset.k; if (!(k in UCDEF())) return false; o[k] = o[k] ? 0 : 1; this.focus = k; SFX.card(); anim(b.firstElementChild, [{ transform: 'perspective(300px) rotateY(180deg) scale(0.8)' }, { transform: 'perspective(300px) rotateY(0deg) scale(1)' }], { duration: 620, easing: MV.spring }); }
     else if (a === 'preset') { Object.keys(o).forEach(k => { o[k] = b.dataset.k === 'all' ? 1 : UCDEF()[k]; }); this.focus = null; SFX.sweep(); }
     else return false;
     S.opt.cards = { ...o }; return true;
@@ -2131,6 +2252,17 @@ const GAME = {
   leave() { this.pick = -1; UD.reset(); U3.clear(); },
   sideTopHTML(v) { const g = v.g; return v.p.map((p, i) => `<div class="rank-row ${g.turn === i ? 'on' : ''}"><span class="nm">${esc(p.n)}</span><small>${g.counts[i]} kart</small></div>`).join(''); },
   screen(k) { M3.show(k === 'menu'); document.body.classList.toggle('ingame', k !== 'menu'); window.weatherLite = k !== 'menu'; },
+  snap() { if (U3.on && U3.v) U3.r.render(U3.sc, U3.cam); }, // geçişte 3D görüntünün kopyası alınabilsin
+  // Masaya giriş: önce masa, sonra koltuklar sırayla
+  enter(go, q) {
+    const P = $('play'), pop = (e, d) => go(e, [{ scale: 0.3, opacity: 0 }, { opacity: 1, offset: 0.3 }, { scale: 1, opacity: 1 }], { duration: 560, delay: d, easing: MV.pop });
+    if (U3.on) { if (q < 50) U3.intro = performance.now(); go($('u3cv'), [{ opacity: 0 }, { opacity: 1 }], { duration: 450 }); }
+    else go(P.querySelector('.u-oval'), [{ scale: 0.72, opacity: 0 }, { opacity: 1, offset: 0.35 }, { scale: 1, opacity: 1 }], { duration: 750, easing: MV.spring });
+    P.querySelectorAll('.u-seat,.u3lab').forEach((e, i) => pop(e, 170 + i * 65));
+    pop(P.querySelector('.u-wait'), 230);
+    go(P.querySelector('.me-bar'), [{ translate: '0 40px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 600, delay: 260, easing: MV.spring });
+    if (q < 50) go(document.querySelector('.u3tools'), [{ translate: '0 -24px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 500, delay: 300 });
+  },
   // Oyun başlamadan masa: gelenler yerine oturur, boş koltuğa bot eklenir, ortadan başlatılır
   waiting3(v) {
     v.wait = true;
@@ -2453,7 +2585,7 @@ function paintFelt() {
 // ==================== 3D MASA ====================
 // Aynı oyunun ikinci görünümü: kurallar değişmez, yalnızca çizim farklıdır. Kendi elim kameraya bağlıdır.
 const U3 = {
-  on: false, T: null, ents: new Map(), seats: [], tex: {}, az: 0, pol: 0.93, zoom: 1, hov: -1, ready: false,
+  on: false, T: null, ents: new Map(), seats: [], tex: {}, az: 0, pol: 0.93, zoom: 1, far: 0, intro: 0, hov: -1, ready: false,
   load() {
     if (window.THREE) return Promise.resolve();
     return this.loading || (this.loading = new Promise((ok, no) => {
@@ -2468,14 +2600,15 @@ const U3 = {
     this.busy = true;
     try {
       if (to) { $('u3btn').textContent = 'Yükleniyor...'; await this.load(); this.init(); }
-      this.on = to;
+      GAME.snap(); if (V && (V.started || V.wait)) ghost($('play'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(${to ? 1.12 : 0.9})` }], { duration: 260, z: 3 });
+      this.on = to; enterT = performance.now();
     } catch (e) { console.warn(e); showToast('3D görünüm açılamadı, 2D ile devam ediliyor.'); this.on = false; }
     this.busy = false;
     LS.set('flix_uno_view', this.on ? '3d' : '2d');
     this.label();
     $('play').innerHTML = ''; this.clear();
     if (this.on && V && (V.started || V.wait)) this.mount();
-    if (V && (V.started || V.wait)) { V.ev = []; GAME.render(V, V); paintTimers(); }
+    if (V && (V.started || V.wait)) { V.ev = []; GAME.render(V, V); entering(); paintTimers(); }
   },
   label() { $('u3btn').textContent = this.on ? '🃏 2D\'ye geç' : '🧊 3D\'ye geç'; $('u3cam').hidden = !this.on; document.body.classList.toggle('uno3d', this.on); },
 
@@ -2670,10 +2803,10 @@ const U3 = {
     this.labels();
   },
   camera() {
-    const asp = this.w / this.h, tall = Math.max(0, Math.min(1, (1.1 - asp) / 0.55)), d = Math.max(13.7, (4.5 * this.SX + 0.35) / (Math.tan(this.cam.fov * Math.PI / 360) * asp)) * this.zoom, y = 0.3, z = 1.05 + tall * 1.2;
-    const c = this.cam, p = Math.min(1.5, this.pol + tall * 0.16);
-    c.position.set(Math.sin(this.az) * Math.cos(p) * d, y + Math.sin(p) * d, Math.cos(this.az) * Math.cos(p) * d);
-    c.lookAt(Math.sin(this.az) * z * 0.9, 0, Math.cos(this.az) * z * 0.9); c.updateMatrixWorld();
+    const asp = this.w / this.h, tall = Math.max(0, Math.min(1, (1.1 - asp) / 0.55)), d = Math.max(13.7, (4.5 * this.SX + 0.35) / (Math.tan(this.cam.fov * Math.PI / 360) * asp)) * this.zoom * (1 + this.far * 0.45), y = 0.3, z = 1.05 + tall * 1.2;
+    const c = this.cam, p = Math.min(1.5, this.pol + tall * 0.16 + this.far * 0.3), az = this.az - this.far * 0.7;
+    c.position.set(Math.sin(az) * Math.cos(p) * d, y + Math.sin(p) * d, Math.cos(az) * Math.cos(p) * d);
+    c.lookAt(Math.sin(az) * z * 0.9, 0, Math.cos(az) * z * 0.9); c.updateMatrixWorld();
   },
   proj(x, y, z) { const v = new this.T.Vector3(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; },
   labels() {
@@ -2691,7 +2824,8 @@ const U3 = {
     const iv = Math.min(100, t - (this.tick || t)); this.tick = t;
     this.slow = (this.slow || 16) * 0.96 + iv * 0.04; // yavaş cihazda çözünürlüğü ve gölgeyi düşür
     if (this.slow > 34 && t - (this.cut || 0) > 2500 && (this.pr > 1 || this.sun.castShadow)) { this.cut = t; if (this.pr > 1) { this.pr = Math.max(1, this.pr - 0.5); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h); } else this.sun.castShadow = false; }
-    const cam = this.az.toFixed(3) + this.pol.toFixed(3) + this.zoom.toFixed(3) + this.w + 'x' + this.h, turned = cam !== this.camKey;
+    if (this.intro) { const k = Math.min(1, (performance.now() - this.intro) / 1100); this.far = Math.pow(1 - k, 4); if (k >= 1) this.intro = this.far = 0; } // masaya süzülerek yaklaş
+    const cam = this.far.toFixed(4) + '/' + this.az.toFixed(3) + this.pol.toFixed(3) + this.zoom.toFixed(3) + this.w + 'x' + this.h, turned = cam !== this.camKey;
     if (this.stir || turned || (UD.d && UD.d.on)) { this.awake = t + 500; this.stir = 0; }
     if (t > (this.awake || 0) && t - (this.last || 0) < 31) return; // masa duruyorsa yarı hızda çiz
     const dt = Math.min(100, t - (this.last || t)); this.last = t;
@@ -2795,9 +2929,18 @@ const M3 = {
     if (!this.want) return;
     this.on = true; $('menu3').hidden = false; $('menu3').append(U3.r.domElement); document.body.classList.add('m3on');
     if (!this.sc) this.make();
-    this.size(); this.last = 0; if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
+    this.size(); this.last = 0; anim($('menu3'), [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
+    if (this.back) { this.back = false; this.cards.forEach(c => { c.m.position.copy(c.home).multiplyScalar(0.3).setZ(-9); c.v.copy(c.home).multiplyScalar(1.6); c.w.set(Math.random() * 6 - 3, Math.random() * 6 - 3, 0); c.free = 0; }); } if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
   },
-  stop() { if (!this.on) return; this.on = false; this.drag = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; $('menu3').hidden = true; document.body.classList.remove('m3on'); U3.w = U3.h = 0; U3.camKey = ''; },
+  stop() {
+    if (!this.on) return;
+    if (!calm() && !document.hidden && this.w) { // kartların arasından geçip masaya var
+      U3.r.render(this.sc, this.cam); const s = U3.r.domElement, c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0);
+      c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none'; document.body.append(c);
+      const n = c.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.6, 0.6)', fill: 'forwards' }); n.onfinish = n.oncancel = () => c.remove();
+    }
+    this.back = true; this.on = false; this.drag = null; if (this.raf) cancelAnimationFrame(this.raf); this.raf = null; $('menu3').hidden = true; document.body.classList.remove('m3on'); U3.w = U3.h = 0; U3.camKey = '';
+  },
   make() {
     const T = U3.T, sc = this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(45, 1, 0.1, 60); this.cam.position.z = 11;
     sc.add(new T.HemisphereLight(0xffffff, 0x8877aa, 0.85)); const l = new T.DirectionalLight(0xffffff, 0.45); l.position.set(3, 5, 8); sc.add(l);
@@ -2931,8 +3074,6 @@ const pickOf = a => a[rnd(a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const nf = n => Math.round(n).toLocaleString('tr-TR');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const openModal = id => $(id).classList.add('open');
-const closeModal = id => $(id).classList.remove('open');
 
 // ---------- oyuncular ----------
 const AVATARS = '😎 🦊 🐼 🦁 🐸 🐙 🦄 🐯 🐺 🐨 🦉 🐲 👻 🤖 👽 🎃 🥷 🧙 👑 ⚡ 🔥 🌙 🍀 🎸'.split(' ');
@@ -3221,15 +3362,19 @@ setInterval(() => {
   else if (conn && V) { post(conn, { ping: 1 }); if (Date.now() - lastHeard > 25000) { lastHeard = Date.now(); try { conn.close(); } catch (e) {} } }
 }, 5000);
 function leaveGame() {
-  closeModal('leaveModal'); closeModal('overModal');
+  closeModal('leaveModal'); closeModal('overModal'); closeModal('setModal');
   if (host && mode === 'online') { conns.forEach(c => post(c, { bye: 'Oda sahibi odayı kapattı.' })); const p = peer; peer = null; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); conns = []; }
   reset(); showLobby(); lobbyMsg('');
 }
 window.addEventListener('beforeunload', () => { if (host && mode === 'online') conns.forEach(c => post(c, { bye: 'Oda sahibi odayı kapattı.' })); });
 
 // ---------- ekran ----------
-let shownOver = null, wasTurn = false;
+let shownOver = null, wasTurn = false, enterT = -1e9;
+// Masa kurulurken parçalar sırayla gelir; bu sırada masa yeniden çizilirse hareket kaldığı yerden sürer
+function entering() { const q = performance.now() - enterT; if (GAME.enter && q < 1100 && !calm()) GAME.enter((el, kf, o = {}) => { const n = anim(el, kf, { fill: 'backwards', ...o }); if (n) n.currentTime = q; }, q); }
+const seatBoxes = () => { const m = {}; $('play').querySelectorAll('[data-seat]').forEach(e => { m[e.dataset.seat] = e; }); return m; };
 function showLobby() {
+  if (!$('gameView').hidden) { if (GAME.snap) GAME.snap(); ghost($('gameView'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.86)' }], { duration: 280, z: 3 }); }
   $('gameView').hidden = true; $('lobbyView').hidden = false;
   $('navBack').textContent = '← Oyunlar'; $('chatBtn').hidden = true; $('side').classList.remove('open');
   document.querySelectorAll('.bubble,.floaty,.fly-clone').forEach(e => e.remove());
@@ -3241,22 +3386,33 @@ function receive(v, pid) {
   V = v; me = pid;
   V.due = V.left ? Date.now() + V.left : 0;
   if ($('gameView').hidden) {
+    ghost($('lobbyView'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px) scale(1.07)' }], { duration: 260, z: 3 }); enterT = performance.now();
     $('lobbyView').hidden = true; $('gameView').hidden = false; $('chatBtn').hidden = false;
     $('navBack').textContent = '← Menü';
     drawChat();
   }
   const table = !V.started && GAME.tableRoom;
-  $('room').hidden = V.started || (table && roomTab === 'room'); $('play').hidden = !V.started && !table;
+  $('room').hidden = V.started || table; $('play').hidden = !V.started && !table;
   if (GAME.screen) GAME.screen(V.started ? 'play' : 'room');
   if (table) { // herkes masada bekler
     closeModal('overModal');
+    if (prev && prev.started) enterT = performance.now();
     if (!prev || prev.started || !$('play').firstChild) { $('play').innerHTML = ''; if (GAME.build) GAME.build(); }
     try { GAME.waiting3(V); } catch (e) { console.error(e); }
-    if (roomTab !== 'room') drawRoom2();
+    entering();
+    if (prev && !prev.started) { const m = seatBoxes(); for (let i = prev.p.length; i < V.p.length; i++) if (m[i]) anim(m[i].parentElement, [{ scale: 0.2, opacity: 0 }, { opacity: 1, offset: 0.3 }, { scale: 1, opacity: 1 }], { duration: 620, easing: MV.pop }); }
+    if ($('setModal').classList.contains('open')) drawSet();
   } else if (!V.started) { closeModal('overModal'); $('play').innerHTML = ''; if (GAME.roomOnly) drawRoom2(); else drawRoom(); }
   else {
-    if (!prev || !prev.started) { $('play').innerHTML = ''; shownOver = null; closeModal('overModal'); if (GAME.build) GAME.build(); }
+    const old = {};
+    if (prev && !prev.started && GAME.tableRoom) { // bekleme yazısı söner, koltuklar yeni yerlerine kayar
+      const m = seatBoxes(); for (const k in m) old[k] = m[k].getBoundingClientRect();
+      ghost($('play').querySelector('.u-wait'), [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], { duration: 260 }); $('play').querySelectorAll('.u-empty').forEach(e => ghost(e, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.3 }], { duration: 240 }));
+    }
+    if (!prev || !prev.started) { closeModal('setModal'); $('play').innerHTML = ''; shownOver = null; closeModal('overModal'); if (GAME.build) GAME.build(); }
     try { GAME.render(V, prev && prev.started ? prev : null); } catch (e) { console.error(e); }
+    if (Object.keys(old).length) { const m = seatBoxes(); for (const k in old) if (m[k]) { const a = old[k], b = m[k].getBoundingClientRect(); anim(m[k].parentElement, [{ translate: `${a.left + a.width / 2 - b.left - b.width / 2}px ${a.top + a.height / 2 - b.top - b.height / 2}px` }, { translate: '0px 0px' }], { duration: 700, easing: MV.spring }); } }
+    else entering();
     const mine = !V.over && GAME.myTurn && GAME.myTurn(V, me);
     if (mine && !wasTurn && mode !== 'local') SFX.turn();
     wasTurn = mine;
@@ -3284,8 +3440,13 @@ function drawRoom() {
 }
 // Oda içinde ayarlanan oyunlar: botlar, süre ve oyunun kendi sekmeleri burada
 let roomTab = 'room';
+// Masada beklenen oyunlarda ayarlar ekranın ortasında pencere olarak açılır
+function drawSet() {
+  const t = (GAME.roomTabs || []).find(x => x.k === roomTab); if (!t) return;
+  $('setTitle').textContent = t.label; $('setNote').textContent = t.note ? t.note(V) : '';
+  morph($('setBody'), t.html(V, host) + (host ? ALL_OPTS().map(o => pills(o.k, o.label, o.vals, V.opt[o.k])).join('') : `<p class="opt-sum">${esc(optSummary(V.opt))}</p>`));
+}
 function drawRoom2() {
-  if (GAME.tableRoom) { const t = (GAME.roomTabs || []).find(x => x.k === roomTab); $('room').hidden = !t; if (!t) return; const el = $('room'), old = el.querySelector('.room-body'), top = old ? old.scrollTop : 0; el.classList.toggle('wide', !!t.wide); el.innerHTML = `<div class="room-head"><b>${t.label}</b><button type="button" class="btn btn-sm btn-primary" data-room="tab" data-t="room">Tamam</button></div><div class="room-body">${t.html(V, host)}${host ? ALL_OPTS().map(o => pills(o.k, o.label, o.vals, V.opt[o.k])).join('') : `<p class="opt-sum">${esc(optSummary(V.opt))}</p>`}</div>`; el.querySelector('.room-body').scrollTop = top; return; }
   const tabs = [['room', 'Oda'], ...(GAME.roomTabs || []).map(t => [t.k, t.label])], cur = (GAME.roomTabs || []).find(t => t.k === roomTab), el = $('room');
   const body = el.querySelector('.room-body'), top = body ? body.scrollTop : 0, bots = V.p.filter(p => p.bot).length, full = V.p.length >= GAME.max, ok = V.p.length >= GAME.min;
   el.classList.toggle('wide', !!(cur && cur.wide));
@@ -3306,6 +3467,7 @@ const roomClick = e => {
   if (!b) return;
   const a = b.dataset.room;
   if (a === 'copy') return copyLink();
+  if (a === 'tab' && GAME.tableRoom) { roomTab = b.dataset.t; $('setBody').textContent = ''; drawSet(); $('setBody').scrollTop = 0; openModal('setModal'); return; }
   if (a === 'tab') { roomTab = b.dataset.t; drawRoom2(); window.dispatchEvent(new Event('resize')); return; }
   if (!host || !S || S.started) return;
   if (GAME.roomAct && GAME.roomAct(a, b)) { LS.set('flix_opts_' + GAME.id, lobbyOpts); return commit(); }
@@ -3313,6 +3475,7 @@ const roomClick = e => {
   if (a === 'bot' && S.p.length < GAME.max) { S.p.push(makeBot()); commit(); }
   if (a === 'kick') {
     const i = +b.dataset.i, c = conns.find(x => x.pid === i);
+    if (GAME.tableRoom) ghost(b.parentElement, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.3 }], { duration: 240 });
     if (c) { post(c, { no: 'Oda sahibi seni odadan çıkardı.' }); c.pid = undefined; conns = conns.filter(x => x !== c); setTimeout(() => { try { c.close(); } catch (er) {} }, 300); }
     S.p.splice(i, 1); conns.forEach(x => { if (x.pid > i) x.pid--; });
     commit();
@@ -3321,6 +3484,7 @@ const roomClick = e => {
 };
 $('room').onclick = roomClick;
 $('play').addEventListener('click', roomClick);
+$('setModal').addEventListener('click', roomClick);
 function copyLink() {
   const url = location.href.split(/[?#]/)[0] + '?oda=' + (V ? V.code : code);
   const manual = () => {
@@ -3555,7 +3719,7 @@ function drawLobby() {
     $('localNames').innerHTML = Array.from({ length: localN }, (_, i) => `<input class="input" maxlength="14" aria-label="${i + 1}. oyuncu" value="${esc(old[i] || (i ? `Oyuncu ${i + 1}` : cleanName($('playerName').value)))}">`).join('');
   }
 }
-$('modeSeg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) { mode = b.dataset.mode; $('msg').textContent = ''; drawLobby(); } };
+$('modeSeg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) smoothH(document.querySelector('.lobby-card'), () => { mode = b.dataset.mode; $('msg').textContent = ''; drawLobby(); }); };
 $('optBox').onclick = e => {
   const b = e.target.closest('[data-opt]');
   if (!b) return;
@@ -3565,8 +3729,9 @@ $('optBox').onclick = e => {
 };
 $('avGrid').innerHTML = AVATARS.map(a => `<button type="button" data-av="${a}">${a}</button>`).join('');
 const paintAv = () => { $('avBtn').textContent = myAv; $('avGrid').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.av === myAv)); };
-$('avBtn').onclick = () => $('avGrid').classList.toggle('hidden');
-$('avGrid').onclick = e => { const b = e.target.closest('[data-av]'); if (b) { myAv = b.dataset.av; LS.set('flix_avatar', myAv); paintAv(); $('avGrid').classList.add('hidden'); } };
+const avOpen = f => smoothH(document.querySelector('.lobby-card'), () => $('avGrid').classList.toggle('hidden', f));
+$('avBtn').onclick = () => avOpen();
+$('avGrid').onclick = e => { const b = e.target.closest('[data-av]'); if (b) { myAv = b.dataset.av; LS.set('flix_avatar', myAv); paintAv(); avOpen(true); anim($('avBtn'), [{ transform: 'scale(0.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 600, easing: MV.pop }); } };
 $('startBotBtn').onclick = startBots;
 $('startLocalBtn').onclick = startLocal;
 $('createBtn').onclick = createRoom;
@@ -3577,11 +3742,14 @@ $('leaveYes').onclick = leaveGame;
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-close]');
   if (c) closeModal(c.dataset.close);
-  if (e.target.id === 'rulesModal' || e.target.id === 'leaveModal') closeModal(e.target.id);
+  if (['rulesModal', 'leaveModal', 'setModal'].includes(e.target.id)) closeModal(e.target.id);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal('rulesModal'); closeModal('leaveModal'); $('side').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { ['rulesModal', 'leaveModal', 'setModal'].forEach(closeModal); drawer(false); } });
 $('navBack').onclick = e => {
-  if ($('gameView').hidden) return;
+  if ($('gameView').hidden) { // sayfadan çıkarken ekran sönerek kapansın
+    if (e.ctrlKey || e.metaKey || e.shiftKey || calm()) return;
+    e.preventDefault(); document.body.classList.add('bye'); setTimeout(() => { location.href = $('navBack').href; }, 170); return;
+  }
   e.preventDefault();
   if (V && V.started && !V.over) {
     $('leaveNote').textContent = mode === 'online' ? (host ? 'Odayı sen kurdun, çıkarsan oyun herkes için biter.' : 'Yerine bilgisayar oynar, aynı sekmeden geri dönebilirsin.') : 'Bu oyun kaydedilmez.';
@@ -3591,7 +3759,21 @@ $('navBack').onclick = e => {
 const setFeed = f => { feed = f; $('tabChat').classList.toggle('active', f === 'chat'); $('tabLog').classList.toggle('active', f === 'log'); $('chatPane').hidden = f !== 'chat'; $('logPane').hidden = f !== 'log'; if (f === 'chat') { unread = 0; paintUnread(); drawChat(); } };
 $('tabChat').onclick = () => setFeed('chat');
 $('tabLog').onclick = () => setFeed('log');
-$('chatBtn').onclick = () => { if ($('side').classList.toggle('open')) setFeed('chat'); if (GAME.drawer) window.dispatchEvent(new Event('resize')); };
+// Sohbet açılınca masa yana zıplamaz, kayarak yer açar
+let drawerAn = null;
+function drawer(f) {
+  const side = $('side'); if (f === side.classList.contains('open')) return;
+  const box = () => { const e = $('play').querySelector('.u-oval,#u3box,.tbl'); return e && e.getBoundingClientRect(); }, a = GAME.drawer && box();
+  if (side.classList.toggle('open')) setFeed('chat');
+  if (!a || !V) return;
+  if (drawerAn) drawerAn.cancel();
+  if (V.started || V.wait) { V.ev = []; GAME.render(V, V); paintTimers(); }
+  const b = box(), p = $('play').getBoundingClientRect(); if (!b || !b.width || (Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1)) return;
+  $('play').style.transformOrigin = `${b.left + b.width / 2 - p.left}px ${b.top + b.height / 2 - p.top}px`;
+  drawerAn = anim($('play'), [{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 480 });
+}
+$('chatBtn').onclick = () => drawer();
+window.addEventListener('pageshow', () => document.body.classList.remove('bye'));
 $('stage').addEventListener('pointerdown', () => { if (innerWidth <= 900) $('side').classList.remove('open'); });
 if (GAME.drawer) document.body.classList.add('drawer');
 $('chatQuick').innerHTML = (GAME.emojis || ['👋', '👏', '😂', '😱', '😡', '🔥']).map(x => `<button type="button" class="q-emoji" data-qe="${x}">${x}</button>`).join('');
