@@ -1241,6 +1241,20 @@
   .hp small { font-size: 0.62rem; opacity: 0.85; }
   .u-tekbig { position: fixed; z-index: 80; pointer-events: none; font-weight: 900; font-size: clamp(4.6rem, 15vw, 9rem); line-height: 1; letter-spacing: -0.03em; color: #fff; transform: rotate(-6deg); } .u-tekbig span { display: block; padding: 0 10px; background: linear-gradient(180deg, #fff 10%, #fde047 45%, #f59e0b); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 5px 0 #7c2d12) drop-shadow(0 0 26px rgba(245, 158, 11, 0.9)); }
   @media (max-height: 700px) { .ltile { width: 50px; height: 68px; font-size: 2.1rem; } .m3hint { display: none; } }
+  /* Masada bekleme */
+  .u-waitmid { position: absolute; transform: translate(-50%, -50%) !important; padding: 0 !important; display: block; }
+  #u3ui .u3wait { pointer-events: auto; }
+  .u-wait { width: 212px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; } .u-wait .btn { width: 100%; }
+  .u-wait small { color: #cbd5e1; font-size: 0.74rem; } .u-wait .code { font-size: 1.9rem; letter-spacing: 0.18em; text-indent: 0.18em; line-height: 1.1; } .u-wait p { font-size: 0.8rem; color: #cbd5e1; }
+  .u3wait .u-wait { padding: 14px; border-radius: 18px; background: rgba(var(--bg-rgb), 0.72); }
+  .u-empty { width: 84px; height: 84px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 2px dashed rgba(255, 255, 255, 0.25); background: rgba(var(--bg-rgb), 0.72); color: rgba(255, 255, 255, 0.5); font: inherit; font-size: 0.7rem; font-weight: 600; }
+  .u-empty b { font-size: 1.5rem; line-height: 1; } .u-empty.add { cursor: pointer; color: #fff; border: 2px solid var(--accent2); background: rgba(var(--accent-rgb), 0.45); box-shadow: 0 0 22px rgba(var(--accent2-rgb), 0.45); transition: transform 0.18s; } .u-empty.add:hover { transform: scale(1.08); }
+  .u-kick { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); background: #3b1020; color: #fff; font-size: 0.68rem; cursor: pointer; padding: 0; z-index: 3; }
+  .room-head { display: flex; align-items: center; justify-content: space-between; } #room { position: relative; z-index: 32; background: rgba(var(--bg-rgb), 0.95); }
+  .u-holding .hand .ucard, .hand .ucard:not([data-k]) { transition: filter 0.2s; }
+  @media (max-width: 560px) { .u-empty { width: 62px; height: 62px; font-size: 0.6rem; } .u-empty b { font-size: 1.1rem; } .u-wait { width: 164px; gap: 6px; } .u-wait .code { font-size: 1.4rem; } .u-wait .btn { padding: 8px; font-size: 0.74rem; } }
+  @media (max-height: 500px) and (min-width: 560px) { .u-empty { width: 54px; height: 54px; font-size: 0.56rem; } .u-empty b { font-size: 1rem; } .u-wait { gap: 4px; width: 180px; } .u-wait .code { font-size: 1.1rem; } .u-wait .btn { padding: 5px; font-size: 0.7rem; } }
+  @media (max-width: 900px) { #room { position: absolute; inset: 4px; width: auto; max-width: none; } }
 </style>
 </head>
 <body>
@@ -1935,6 +1949,7 @@ const GAME = {
   id: 'uno', drawer: true, roomOnly: true, min: 2, max: 6, bots: [3],
   options: [],
   fixOpts(o) { o.cards = { ...UCDEF(), ...(o.cards || {}) }; },
+  tableRoom: true,
   roomTabs: [{ k: 'cards', label: '🃏 Kart Ayarları', wide: true, html(v, host) {
     const o = v.opt.cards, ex = k => UCARDS.findIndex(c => c.v === k && (c.c === 4 || c.c === { S: 0, R: 1, D: 2, A: 3, E: 1 }[k])), n = GAME.deckOf(v.opt).length, f = GAME.focus;
     const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id)}</span>`}<b>${name}</b></button>`;
@@ -2107,9 +2122,25 @@ const GAME = {
   build() { this.pick = -1; this.sel = {}; UD.reset(); if (U3.on) U3.mount(); },
   leave() { this.pick = -1; UD.reset(); U3.clear(); },
   sideTopHTML(v) { const g = v.g; return v.p.map((p, i) => `<div class="rank-row ${g.turn === i ? 'on' : ''}"><span class="nm">${esc(p.n)}</span><small>${g.counts[i]} kart</small></div>`).join(''); },
-  screen(k) { M3.show(k !== 'play'); },
+  screen(k) { M3.show(k === 'menu'); },
+  // Oyun başlamadan masa: gelenler yerine oturur, boş koltuğa bot eklenir, ortadan başlatılır
+  waiting3(v) {
+    v.wait = true;
+    v.g = { phase: 'wait', hand: [], why: [], counts: Array(this.max).fill(0), draw: this.deckOf(v.opt).length, disc: [], dn: 0, col: 1, dir: 1, turn: -1, pend: 0, drawn: -1, vuln: -1, said: true, lastBy: -1, win: -1 };
+    this.render(v, v);
+  },
+  seatBox(v, i, o) {
+    if (v.p[i]) return seatHTML(i, o) + (v.wait && host && i ? `<button type="button" class="u-kick" data-room="kick" data-i="${i}" aria-label="${esc(v.p[i].n)} masadan kalksın">✕</button>` : '');
+    return i === v.p.length && host ? '<button type="button" class="u-empty add" data-room="bot"><b>+</b><span>Bot ekle</span></button>' : '<div class="u-empty"><b>·</b><span>Boş</span></div>';
+  },
+  waitBox(v) {
+    const ok = v.p.length >= this.min;
+    return `<div class="u-wait"><small>${v.code ? 'Oda kodu' : esc(host && netNote ? netNote : 'Oda kodu hazırlanıyor...')}</small>${v.code ? `<b class="code">${esc(v.code)}</b><button type="button" class="btn btn-sm" data-room="copy">Linki Kopyala</button>` : ''}
+      ${host ? `<button type="button" class="btn btn-primary ${ok ? 'btn-aura' : ''}" data-room="start" ${ok ? '' : 'disabled'}>${ok ? 'Oyunu Başlat' : 'Oyuncu bekleniyor'}</button>` : '<p>Oda sahibi başlatınca oyun açılır</p>'}
+      <button type="button" class="btn btn-sm" data-room="tab" data-t="cards">🃏 Kart Ayarları</button></div>`;
+  },
   render(v, prev) {
-    const g = v.g, n = v.p.length, my = this.myTurn(v, me), order = Array.from({ length: n - 1 }, (_, i) => (me + 1 + i) % n), hex = UHEX[g.col], can = g.why.some(w => !w);
+    const g = v.g, n = v.wait ? this.max : v.p.length, my = this.myTurn(v, me), order = Array.from({ length: n - 1 }, (_, i) => (me + 1 + i) % n), hex = v.wait ? getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim() || '#c084fc' : UHEX[g.col], can = g.why.some(w => !w);
     fitCards(0.12, 0.165, 92);
     if (!my || !g.hand.includes(this.pick)) this.pick = -1;
     UD.sync(g.hand);
@@ -2122,7 +2153,7 @@ const GAME = {
     const sw = v.ev.find(e => e.type === 'swap' && (e.a === me || e.b === me)), gf = v.ev.find(e => e.type === 'gift' && e.to === me); this.src = sw ? (sw.a === me ? sw.b : sw.a) : gf ? gf.pid : -1;
     const src = this.src >= 0 ? `[data-seat="${this.src}"] .face` : '#deck';
     this.lag = lag; this.lagO = lagO;
-    const bar = `<div class="me-bar">${seatHTML(me, { on: my, badge: g.counts[me], sub: '' })}<span class="status ${my ? 'go' : ''}">${my ? (g.pend ? `+${g.pend} geldi` : g.drawn >= 0 ? 'Çektiğini atabilirsin' : UD.tips > 0 ? 'Sıra sende · kartı masaya sürükle' : 'Sıra sende') : g.phase === 'play' ? esc(v.p[g.turn].n) + ' oynuyor' : 'El bitti'}</span>${my && g.drawn >= 0 ? '<button type="button" class="btn btn-sm" data-act="pass">Pas geç</button>' : ''}${tek ? '<button type="button" class="btn btn-primary btn-aura u-tek" data-act="tek">TEK!</button>' : ''}</div>`;
+    const bar = `<div class="me-bar">${seatHTML(me, { on: my, badge: v.wait ? '' : g.counts[me], sub: '' })}<span class="status ${my ? 'go' : ''}">${my ? (g.pend ? `+${g.pend} geldi` : g.drawn >= 0 ? 'Çektiğini atabilirsin' : UD.tips > 0 ? 'Sıra sende · kartı masaya sürükle' : 'Sıra sende') : g.phase === 'play' ? esc(v.p[g.turn].n) + ' oynuyor' : v.wait ? `Masada ${v.p.length} kişi` : 'El bitti'}</span>${my && g.drawn >= 0 ? '<button type="button" class="btn btn-sm" data-act="pass">Pas geç</button>' : ''}${tek ? '<button type="button" class="btn btn-primary btn-aura u-tek" data-act="tek">TEK!</button>' : ''}</div>`;
     if (U3.on) U3.draw(v, { g, n, my, order, hex, can, bar, sumP });
     else flip($('play'), () => {
       // Kuş bakışı tam yuvarlak masa: her ölçü piksel, böylece kaç kişi olursa olsun daire bozulmaz
@@ -2132,18 +2163,19 @@ const GAME = {
       $('play').innerHTML = `<div class="u-oval" style="left:${W / 2 - rad}px;top:${top}px;width:${D}px;height:${D}px;--uc:${hex}"><span class="u-mark" ${py + ring / 2 + 34 > H - CW * 1.42 - 76 ? "hidden" : ""} style="top:${py + ring / 2 - top + 6}px">FLIX TEK</span></div><div class="tbl u-tbl">
         ${order.map((i, q) => {
           const k = Math.min(g.counts[i], small ? 6 : 9), a = ang[q];
-          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${seatHTML(i, { on: g.turn === i, badge: g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
+          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${this.seatBox(v, i, { on: g.turn === i, badge: v.wait ? '' : g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
         }).join('')}
-        <div class="mid" style="left:${W / 2 - ring / 2}px;top:${py - ring / 2}px;width:${ring}px;height:${ring}px;--cw:${cw}px">
+        ${v.wait ? `<div class="mid u-waitmid" style="left:${W / 2}px;top:${small ? cy : Math.min(cy, H * 0.5)}px">${this.waitBox(v)}</div>` : `<div class="mid" style="left:${W / 2 - ring / 2}px;top:${py - ring / 2}px;width:${ring}px;height:${ring}px;--cw:${cw}px">
           <svg class="u-dir ${g.dir < 0 ? 'rev' : ''}" viewBox="0 0 200 200" style="color:${hex}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M100 5A95 95 0 0 1 195 100"/><path d="M100 195A95 95 0 0 1 5 100"/></g><path d="M187 94l8 14 8-14Z M-3 106l8-14 8 14Z" fill="currentColor"/></svg>
           <button type="button" class="stack u-deck ${my && g.drawn < 0 ? (can && !g.pend ? 'may' : 'must') : ''}" id="deck" data-udeck ${my && g.drawn < 0 ? '' : 'aria-disabled="true"'} aria-label="Desteden çek: elindeki kartlara doğru sürükle">${[2, 1, 0].map(i => cardHTML(-1, { style: `transform:translate(${-i * 2}px,${-i * 2}px)` })).join('')}<span class="cnt">${g.pend ? `<b class="u-pend">+${g.pend} çek</b>` : my && g.drawn < 0 && !can ? 'Eline sürükle' : g.draw + ' kart'}</span></button>
           <div class="stack" id="pile">${g.disc.map((c, j) => { const i = g.dn - g.disc.length + j; return this.card(c, { k: 'c' + c, fly: thrown && j === g.disc.length - 1, from: g.lastBy >= 0 ? `[data-seat="${g.lastBy}"] .face` : '#deck', style: `transform:rotate(${(i * 47) % 25 - 12}deg)`, col: j === g.disc.length - 1 ? g.col : undefined }); }).join('')}</div>
           <span class="u-col" style="background:${hex};color:${g.col === 3 ? '#3a2a00' : '#fff'}">${USYM[g.col]} ${UCOL[g.col]}</span>
-        </div>
+        </div>`}
         <div class="u-me">${bar}
-        <div class="hand ${my ? '' : 'wait'}">${list.map((c, i) => (c === 'gap' ? `<div class="card u-gap" style="${fan(list.length, i, step)}"></div>` : this.card(c, { k: 'c' + c, from: src, d: lag(c), hand: 1, why: whyOf(c), my, style: fan(list.length, i, step) }))).join('')}</div></div>
+        <div class="hand ${my ? '' : 'wait'}">${list.filter(c => c !== 'gap').map((c, i, a) => this.card(c, { k: 'c' + c, soft: !!UD.st[c], from: src, d: lag(c), hand: 1, why: whyOf(c), my, style: fan(a.length, i, handStep(a.length, 0.66)) })).join('')}</div></div>
       </div>${this.pick >= 0 ? this.picker() : ''}${sumP}`;
     });
+    if (!U3.on) UD.soft(0);
     v.ev.forEach(e => {
       if (e.type === 'deal') for (let i = 0; i < 7; i++) setTimeout(() => SFX.deal(), i * 60);
       if (e.type === 'forgot') { SFX.bad(); floaty(`[data-seat="${e.pid}"] .face`, 'TEK demedi! +' + e.n, '#fb7185'); if (e.pid === me) showToast(`TEK demeden son kart atılmaz. ${e.n} ceza kartı çektin.`); }
@@ -2191,7 +2223,7 @@ const GAME = {
   },
   card(id, o) {
     const c = UCARDS[id].c, svg = this.svg(id), tag = o.hand ? 'button' : 'div';
-    return `<${tag} ${o.hand ? 'type="button"' : ''} class="card ucard ${o.hand && o.my && !o.why ? 'ok' : ''} ${o.hand && o.my && o.why ? 'no' : ''}" data-k="${o.k}" ${o.fly ? 'data-fly' : ''} data-from='${o.from}' ${o.d ? `data-w="${o.d}"` : ''} ${o.hand ? `data-uc="${id}"` : ''} aria-label="${uName(id)}" style="${o.style || ''}${o.col !== undefined && c === 4 ? `;box-shadow:0 0 0 4px ${UHEX[o.col]},0 6px 14px rgba(0,0,0,.5)` : ''}">${svg}</${tag}>`;
+    return `<${tag} ${o.hand ? 'type="button"' : ''} class="card ucard ${o.hand && o.my && !o.why ? 'ok' : ''} ${o.hand && o.my && o.why ? 'no' : ''}" ${o.soft ? '' : `data-k="${o.k}" ${o.fly ? 'data-fly' : ''} data-from='${o.from}'`} ${o.d ? `data-w="${o.d}"` : ''} ${o.hand ? `data-uc="${id}"` : ''} aria-label="${uName(id)}" style="${o.style || ''}${o.col !== undefined && c === 4 ? `;box-shadow:0 0 0 4px ${UHEX[o.col]},0 6px 14px rgba(0,0,0,.5)` : ''}">${svg}</${tag}>`;
   },
   intents: [['kartim', /kac kart|kartin var|elinde (ne|kac)|\btek mi\b/], ['renk', /hangi renk|renk ne|(kirmizi|mavi|yesil|sari) (at|yap|var)/]],
   keepLines: ['kotuel', 'laf'],
@@ -2261,15 +2293,46 @@ function uDraw() {
 // Kart tutulur, yayla çeker gibi peşinden gelir; masaya bırakılırsa oynanır, elin içinde bırakılırsa yeri değişir. Deste de aynı: ele sürükle.
 const UD = {
   d: null, order: [], tips: LS.get('flix_uno_tips', 3), raf: null,
-  reset() { this.drop(); this.order = []; },
+  reset() { this.drop(); this.order = []; this.st = {}; },
+  st: {}, // yayla hareket eden el kartları: id -> {x,y,r,vx,vy,vr}, elin ortasına göre
+  slot(j, n) { const f = j - (n - 1) / 2, a = Math.min(3, 22 / Math.max(1, n)); return { x: f * handStep(n, 0.66), y: Math.pow(Math.abs(f), 1.7) * a * 0.42, r: f * a }; },
+  // tutulan kart yaklaştıkça komşular yavaşça kenara açılır ve kalkar
+  push(x, px, step) { const q = x - px, w = Math.exp(-Math.pow(q / (step * 1.7), 2)), s = Math.tanh(q / (step * 0.55)); return { x: s * w * step * 0.42, y: -w * CW * 0.12, r: s * w * 5 }; },
+  soft(dt) {
+    const hand = document.querySelector('#play .hand'), d = this.d, held = d && d.on;
+    if (U3.on || !hand || (!held && !Object.keys(this.st).length)) return false;
+    const els = [...hand.querySelectorAll('[data-uc]')], L = this.list(V.g.hand), m = els.length, n = L.length, hr = hand.getBoundingClientRect(), cx = hr.left + hr.width / 2, step = handStep(n, 0.66), live = {};
+    let en = 0;
+    els.forEach((el, i) => {
+      const id = +el.dataset.uc, j = L.indexOf(id); if (j < 0 || el.hasAttribute('data-k') && el.getAnimations().length) return;
+      const b = this.slot(i, m), T = this.slot(j, n);
+      if (held && !d.out) { const p = this.push(T.x, d.gx - cx, step); T.x += p.x; T.y += p.y; T.r += p.r; }
+      const s = live[id] = this.st[id] || { ...b, vx: 0, vy: 0, vr: 0 };
+      if (calm()) Object.assign(s, T); else for (let left = dt; left > 0; left -= 0.008) { const h = Math.min(0.008, left); for (const [p, v] of [['x', 'vx'], ['y', 'vy'], ['r', 'vr']]) { s[v] += ((T[p] - s[p]) * 135 - s[v] * 15.5) * h; s[p] += s[v] * h; } }
+      en = Math.max(en, Math.abs(T.x - s.x) + Math.abs(T.y - s.y) + Math.abs(s.vx) * 0.04 + Math.abs(s.vy) * 0.04 + Math.abs(T.r - s.r));
+      el.style.translate = `${(s.x - b.x).toFixed(2)}px ${(s.y - b.y).toFixed(2)}px`; el.style.rotate = `${(s.r - b.r).toFixed(2)}deg`;
+    });
+    this.st = live;
+    if (held || en > 0.35) return true;
+    els.forEach(el => { el.style.translate = el.style.rotate = ''; el.dataset.k = 'c' + el.dataset.uc; }); this.st = {}; return false;
+  },
+  wake() { this.last = 0; if (!this.raf) this.raf = requestAnimationFrame(x => this.loop(x)); },
+  // bırakılan kart elin yayına hızıyla birlikte katılır
+  join(id) {
+    const d = this.d, h = document.querySelector('#play .hand'); if (!d || !h || U3.on) return;
+    if (!Object.keys(this.st).length) this.soft(0);
+    const r = h.getBoundingClientRect(), a = (d.ang || 0) * Math.PI / 180, H = CW * 1.42;
+    this.st[id] = { x: d.gx - r.left - r.width / 2 - Math.sin(a) * H * 0.8, y: d.gy - (r.bottom - 12 - H / 2), r: d.ang || 0, vx: (d.gvx || 0) * 0.6, vy: (d.gvy || 0) * 0.6, vr: 0 };
+    this.wake();
+  },
   drop() { const d = this.d; this.d = null; if (d) { clearTimeout(d.t); if (d.el) d.el.remove(); } document.body.classList.remove('u-holding'); this.zone(); },
   // elimin benim dizdiğim sırası
   sync(hand) {
     const d = this.d, known = this.order.filter(c => hand.includes(c)), fresh = hand.filter(c => !this.order.includes(c));
     if (d && d.kind === 'card' && !hand.includes(d.id)) { this.mark('c' + d.id); this.drop(); }
-    if (d && d.kind === 'card' && d.went && hand.includes(d.id) && (V.g.turn !== me || fresh.length)) { this.mark('c' + d.id); if (U3.on) U3.settle('c' + d.id); this.drop(); } // kabul edilmedi, ele döner
+    if (d && d.kind === 'card' && d.went && hand.includes(d.id) && (V.g.turn !== me || fresh.length)) { this.join(d.id); if (U3.on) U3.settle('c' + d.id); this.drop(); } // kabul edilmedi, ele döner
     let at = known.length;
-    if (d && d.kind === 'deck' && d.went && fresh.length) { at = Math.min(d.idx, at); fresh.forEach(c => this.mark('c' + c)); if (U3.on) U3.letGo(); this.drop(); }
+    if (d && d.kind === 'deck' && d.went && fresh.length) { at = Math.min(d.idx, at); if (fresh.length === 1) this.join(fresh[0]); else fresh.forEach(c => this.mark('c' + c)); if (U3.on) U3.letGo(); this.drop(); }
     if (d && d.kind === 'deck' && V.g.turn !== me && !d.went) { this.drop(); if (U3.on) U3.toDeck(); }
     this.order = known.length ? [...known.slice(0, at), ...fresh, ...known.slice(at)] : [...hand];
   },
@@ -2295,8 +2358,9 @@ const UD = {
       el.innerHTML = d.kind === 'card' ? GAME.card(d.id, { k: '', from: '' }) : cardHTML(-1); el.firstElementChild.removeAttribute('data-k');
       document.body.append(el);
     }
-    this.paint();
-    if (!this.raf) this.raf = requestAnimationFrame(() => this.loop());
+    if (!U3.on) document.querySelectorAll('#play .hand [data-uc]').forEach((e, i, a) => { const b = this.slot(i, a.length); if (!this.st[e.dataset.uc]) this.st[e.dataset.uc] = { ...b, vx: 0, vy: 0, vr: 0 }; });
+    delete this.st[d.id];
+    this.paint(); this.wake();
   },
   move(e) {
     const d = this.d; if (!d || d.pid !== e.pointerId || d.went || d.wait) return;
@@ -2306,7 +2370,7 @@ const UD = {
     if (!d.on) { if (Math.hypot(d.x - d.x0, d.y - d.y0) < 5) return; this.lift(); }
     const r = $('play').getBoundingClientRect(), n = this.order.filter(c => V.g.hand.includes(c) && c !== d.id).length + 1, st = handStep(n, 0.66);
     const out = d.y + d.oy * 0.5 < this.handTop() - CW * 0.12, idx = Math.max(0, Math.min(n - 1, Math.round((d.x + d.ox - (r.left + r.width / 2)) / st + (n - 1) / 2)));
-    if (out !== d.out || (!out && idx !== d.idx)) { if (!out && !d.out) SFX.noise(0.03, 3000, 0.06); d.out = out; if (!out) d.idx = idx; this.paint(); }
+    if (out !== d.out || (!out && idx !== d.idx)) { if (!out && !d.out) SFX.noise(0.03, 3000, 0.05); d.out = out; if (!out) d.idx = idx; }
     this.zone();
   },
   zone() { const d = this.d, on = !!(d && d.on && d.kind === 'card' && d.out && !V.g.why[V.g.hand.indexOf(d.id)]); document.body.classList.toggle('u-drop', on); if (U3.ready) U3.hot = on; },
@@ -2321,15 +2385,22 @@ const UD = {
     this.end();
   },
   sent() { const d = this.d; if (!d) return; d.went = true; d.t = setTimeout(() => { if (this.d === d) this.end(); }, 2600); },
-  end() { const d = this.d; if (!d) return; if (d.kind === 'card') this.mark('c' + d.id); if (U3.on) (d.kind === 'card' ? U3.settle('c' + d.id) : U3.toDeck()); this.drop(); if (V && V.started) this.paint(); },
+  end() { const d = this.d; if (!d) return; if (d.kind === 'card' && d.on) this.join(d.id); if (U3.on) (d.kind === 'card' ? U3.settle('c' + d.id) : U3.toDeck()); this.drop(); if (V && V.started) this.paint(); },
   mid() { if (U3.on) { const r = $('play').getBoundingClientRect(), q = U3.proj(0, 0, 0); return { x: r.left + q[0], y: r.top + q[1] }; } const m = document.querySelector('#play .mid'); return m ? center(m.getBoundingClientRect()) : center($('play').getBoundingClientRect()); },
   goal() { const d = this.d; if (d.wait) return this.mid(); if (d.wait || (d.went && d.kind === 'card')) { const p = $('pile'); if (p && !U3.on) return center(p.getBoundingClientRect()); if (U3.on) { const r = $('play').getBoundingClientRect(), q = U3.proj(0.62, 0, 0); return { x: r.left + q[0], y: r.top + q[1] }; } } return { x: d.x + d.ox, y: d.y + d.oy }; },
-  loop() {
-    this.raf = null; const d = this.d; if (!d || !d.on) return;
-    const q = this.goal(), k = calm() ? 1 : 0.3, px = d.gx, py = d.gy;
-    d.gx += (q.x - d.gx) * k; d.gy += (q.y - d.gy) * k; d.sx = (d.sx || 0) * 0.8 + (d.gx - px) * 0.2; d.sy = (d.sy || 0) * 0.8 + (d.gy - py) * 0.2;
-    if (d.el) d.el.style.transform = `translate(${d.gx}px,${d.gy}px) translate(-50%,-50%) perspective(700px) rotateX(${Math.max(-28, Math.min(28, -d.sy * 1.5))}deg) rotateY(${Math.max(-28, Math.min(28, d.sx * 1.5))}deg) rotate(${Math.max(-16, Math.min(16, d.sx * 0.7))}deg) scale(${d.out ? 0.82 : 1.1})`;
-    this.raf = requestAnimationFrame(() => this.loop());
+  loop(now) {
+    this.raf = null; const dt = Math.min(0.034, (now - (this.last || now - 16)) / 1000), d = this.d; this.last = now;
+    if (d && d.on) {
+      // tutulan kart: parmağın peşinden yayla gelir, durunca hafifçe salınır
+      const q = this.goal(), cl = (v, m) => Math.max(-m, Math.min(m, v)); d.gvx = d.gvx || 0; d.gvy = d.gvy || 0; d.ang = d.ang || 0; d.av = d.av || 0;
+      if (calm()) { d.gx = q.x; d.gy = q.y; } else for (let left = dt; left > 0; left -= 0.008) {
+        const h = Math.min(0.008, left); d.gvx += ((q.x - d.gx) * 300 - d.gvx * 26) * h; d.gvy += ((q.y - d.gy) * 300 - d.gvy * 26) * h; d.gx += d.gvx * h; d.gy += d.gvy * h;
+        d.av += ((cl(d.gvx * 0.017, 19) - d.ang) * 95 - d.av * 8.5) * h; d.ang += d.av * h;
+      }
+      d.sc = (d.sc || 1) + ((d.out ? 0.82 : 1.1) - (d.sc || 1)) * Math.min(1, dt * 11); d.sx = d.gvx * 0.012; d.sy = d.gvy * 0.012;
+      if (d.el) d.el.style.transform = `translate(${d.gx}px,${d.gy}px) translate(-50%,-50%) perspective(700px) rotateX(${cl(-d.gvy * 0.022, 24)}deg) rotateY(${cl(d.gvx * 0.022, 24)}deg) rotate(${d.ang}deg) scale(${d.sc})`;
+    }
+    if (this.soft(dt) || (d && d.on)) this.raf = requestAnimationFrame(x => this.loop(x));
   }
 };
 window.addEventListener('pointermove', e => UD.move(e));
@@ -2393,8 +2464,8 @@ const U3 = {
     LS.set('flix_uno_view', this.on ? '3d' : '2d');
     this.label();
     $('play').innerHTML = ''; this.clear();
-    if (this.on && V && V.started) this.mount();
-    if (V && V.started) { V.ev = []; GAME.render(V, V); paintTimers(); }
+    if (this.on && V && (V.started || V.wait)) this.mount();
+    if (V && (V.started || V.wait)) { V.ev = []; GAME.render(V, V); paintTimers(); }
   },
   label() { $('u3btn').textContent = this.on ? '🃏 2D\'ye geç' : '🧊 3D\'ye geç'; $('u3cam').hidden = !this.on; document.body.classList.toggle('uno3d', this.on); },
 
@@ -2507,7 +2578,7 @@ const U3 = {
       if (!from) parent.add(e.m);
       e.fresh = true;
     }
-    if (e.m.parent !== parent) { this.sc.updateMatrixWorld(true); parent.attach(e.m); e.lift = parent === this.sc ? 1.1 : 0; e.fresh = true; }
+    if (e.m.parent !== parent) { e.inHand = false; this.sc.updateMatrixWorld(true); parent.attach(e.m); e.lift = parent === this.sc ? 1.1 : 0; e.fresh = true; }
     e.key = key; e.seen = this.gen;
     if (!Number.isFinite(e.m.position.x + e.m.quaternion.x + e.m.scale.x)) { e.m.position.copy(pose.p); e.m.quaternion.copy(pose.q); e.m.scale.setScalar(pose.s); e.to = null; }
     const same = e.to && e.to.p.distanceTo(pose.p) < 0.002 && Math.abs(e.to.q.dot(pose.q)) > 0.99999 && Math.abs(e.to.s - pose.s) < 0.002;
@@ -2557,7 +2628,8 @@ const U3 = {
     const deal = v.ev.some(e => e.type === 'deal'), deck = this.pose(-0.64, 0.12 + Math.min(80, g.draw) * 0.007, 0, Math.PI / 2, 0, 0, 0.85);
     // deste
     if (!this.deckG) { this.deckG = new this.T.Group(); for (let i = 0; i < 24; i++) { const m = this.makeCard(); m.scale.setScalar(0.85); m.rotation.x = Math.PI / 2; m.rotation.z = Math.sin(i * 7) * 0.02; m.position.y = 0.02 + i * 0.024; this.deckG.add(m); } this.deckG.position.set(-0.64, 0, 0); this.sc.add(this.deckG); }
-    this.deckG.children.forEach((m, i) => { m.visible = i < Math.max(1, Math.ceil(g.draw / 3.6)); });
+    this.deckG.children.forEach((m, i) => { m.visible = !v.wait && i < Math.max(1, Math.ceil(g.draw / 3.6)); });
+    this.ring.visible = !v.wait;
     this.deckTop = Math.max(1, Math.min(24, Math.ceil(g.draw / 3.6))) * 0.024;
     // atılan kartlar: yeni gelen, atanın elinden havalanır
     g.disc.forEach((c, j) => {
@@ -2574,16 +2646,16 @@ const U3 = {
     if (this.hov >= list.length) this.hov = -1;
     if (d && d.on) { this.hov = -1; const e = d.kind === 'card' ? this.ents.get('c' + d.id) : this.held(); if (e) e.seen = this.gen; }
     this.ents.forEach(e => { if (e.die) e.seen = this.gen; });
-    list.forEach((c, j) => { if (c === 'gap') return; const e = this.put('c' + c, c, this.hand, this.handPose(j, list.length), this.dropFrom || srcPose || deck, GAME.lag(c)), w = g.why[g.hand.indexOf(c)]; e.j = j; e.m.material.color.set(my && w ? 0x74747e : my ? 0xffffff : 0xb4b4bd); });
+    list.forEach((c, j) => { if (c === 'gap') return; let e = this.ents.get('c' + c); if (e && e.inHand && e.m.parent === this.hand && !e.fr) e.seen = this.gen; else e = this.put('c' + c, c, this.hand, this.handPose(j, list.length), this.dropFrom || srcPose || deck, GAME.lag(c)); const w = g.why[g.hand.indexOf(c)]; e.j = j; e.m.material.color.set(my && w ? 0x74747e : my ? 0xffffff : 0xb4b4bd); });
     this.dropFrom = null;
     this.ents.forEach((e, k) => { if (e.seen !== this.gen) { e.m.parent && e.m.parent.remove(e.m); if (e.m.material !== this.blank) e.m.material.dispose(); this.ents.delete(k); } });
     [this.ringMat, this.glow.material, this.trimMat].forEach(m => m.color.copy(this.col(hex))); this.dir = g.dir;
     this.ring.children.forEach(o => { if (o.userData.k === undefined) return; const k = o.userData.k, a = k * Math.PI + (g.dir > 0 ? -0.06 : 2.41); o.position.set(Math.cos(a) * 1.5, 0, -Math.sin(a) * 1.5); o.rotation.set(-Math.PI / 2, 0, 0); o.rotation.z = a + (g.dir > 0 ? Math.PI : 0); });
     // yazılar ve düğmeler HTML; yerleri her karede 3D konuma oturtulur
     const drawOK = my && g.drawn < 0;
-    $('u3ui').innerHTML = `${order.map(i => `<div class="u3lab" data-l="${i}">${seatHTML(i, { on: g.turn === i, badge: g.counts[i], sub: v.opt.goal ? g.scores[i] + ' puan' : '' })}${g.vuln === i ? '<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>' : ''}</div>`).join('')}
-      <button type="button" class="btn btn-sm u3deck ${drawOK && !(can && !g.pend) ? 'btn-primary btn-aura' : ''}" id="deck" data-udeck ${drawOK ? '' : 'disabled'}>${g.pend ? `+${g.pend} çek` : drawOK && !can ? 'Eline sürükle' : g.draw + ' kart'}</button>
-      <div id="pile" class="u3pile"><span class="u-col" style="background:${hex};color:${g.col === 3 ? '#3a2a00' : '#fff'}">${USYM[g.col]} ${UCOL[g.col]}</span></div>
+    $('u3ui').innerHTML = `${order.map(i => `<div class="u3lab" data-l="${i}">${GAME.seatBox(v, i, { on: g.turn === i, badge: v.wait ? '' : g.counts[i], sub: '' })}${g.vuln === i ? '<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>' : ''}</div>`).join('')}
+      ${v.wait ? `<div class="u-waitmid u3wait">${GAME.waitBox(v)}</div>` : `<button type="button" class="btn btn-sm u3deck ${drawOK && !(can && !g.pend) ? 'btn-primary btn-aura' : ''}" id="deck" data-udeck ${drawOK ? '' : 'disabled'}>${g.pend ? `+${g.pend} çek` : drawOK && !can ? 'Eline sürükle' : g.draw + ' kart'}</button>
+      <div id="pile" class="u3pile"><span class="u-col" style="background:${hex};color:${g.col === 3 ? '#3a2a00' : '#fff'}">${USYM[g.col]} ${UCOL[g.col]}</span></div>`}
       <div class="u3bar" style="bottom:${Math.round(CW * 1.42 + 30)}px">${bar}</div>${GAME.pick >= 0 ? GAME.picker() : ''}${sumP}`;
     this.labels();
   },
@@ -2598,6 +2670,7 @@ const U3 = {
     const ui = $('u3ui'); if (!ui) return;
     const set = (e, [x, y]) => { if (e) { e.style.left = x.toFixed(1) + 'px'; e.style.top = y.toFixed(1) + 'px'; } };
     this.seats.forEach(s => { const q = s.a * Math.PI / 180, e = ui.querySelector(`[data-l="${s.i}"]`); if (!e) return; const [x, y] = this.proj(-Math.sin(q) * 3.62 * this.SX, 1.62, Math.cos(q) * 3.67 * this.SZ), hw = e.offsetWidth / 2 + 4; const X = Math.max(hw, Math.min(this.w - hw, x)); set(e, [X, Math.max(e.offsetHeight + (X - hw < 236 ? 46 : 4), y)]); });
+    set(ui.querySelector('.u3wait'), this.proj(0, 0, 0.25));
     set($('deck'), this.h < 400 ? this.proj(-2.9, 0, 0) : this.proj(-0.72, 0, 0.62)); set($('pile'), this.proj(0.72, 0, this.h < 400 ? 0.7 : 0.62));
   },
   frame(t) {
@@ -2624,7 +2697,7 @@ const U3 = {
       this.ring.rotation.y -= (this.dir || 1) * dt * 0.00045;
     }
     const want = this.hot ? 0.5 : 0.16; this.glow.material.opacity += (want - this.glow.material.opacity) * 0.15;
-    this.carry();
+    this.springs(Math.min(0.034, dt / 1000)); this.carry();
     this.camera(); this.labels();
     this.r.render(this.sc, this.cam);
   },
@@ -2636,9 +2709,24 @@ const U3 = {
     if (h) for (const x of this.ents.values()) if (x.m === h.object) return { card: x };
     return R.intersectObjects(this.deckG ? this.deckG.children.filter(m => m.visible) : [], true).length ? { deck: 1 } : null;
   },
-  hover(j) { if (j === this.hov || UD.d) return; this.hov = j; const h = this.handIds || []; h.forEach((c, k) => { const e = this.ents.get('c' + c); if (e && e.m.parent === this.hand) this.put('c' + c, c, this.hand, this.handPose(k, h.length)); if (e) e.seen = this.gen; }); },
+  hover(j) { if (!UD.d) this.hov = j; },
+  // eldeki her kart kendi yayıyla yerine gider; tutulan kart yaklaşınca komşular açılır
+  springs(dt) {
+    if (!this.v || !this.v.g.hand.length) return;
+    const L = UD.list(this.v.g.hand), n = L.length, d = UD.d, near = d && d.on && !d.out, u = 2 * 5 * Math.tan(this.cam.fov * Math.PI / 360) / this.h, r = near ? this.r.domElement.getBoundingClientRect() : null, step = handStep(n, 0.66) * u, T = this.T;
+    this.handIds = L;
+    L.forEach((c, j) => {
+      const e = this.ents.get('c' + c); if (!e || e.m.parent !== this.hand || e.fr) return;
+      e.inHand = true; e.j = j; const P = this.handPose(j, n), m = e.m;
+      if (near) { const q = UD.push(P.p.x, (d.gx - r.left - this.w / 2) * u, step); P.p.x += q.x; P.p.y -= q.y * u; P.q.multiply(this.sq.setFromAxisAngle(this.sz, -q.r * Math.PI / 180)); }
+      if (calm()) { m.position.copy(P.p); m.quaternion.copy(P.q); m.scale.setScalar(P.s); return; }
+      const v = e.vel || (e.vel = new T.Vector3());
+      for (let left = dt; left > 0; left -= 0.008) { const h = Math.min(0.008, left); v.addScaledVector(P.p.clone().sub(m.position), 135 * h).multiplyScalar(1 - 15.5 * h); m.position.addScaledVector(v, h); }
+      m.quaternion.slerp(P.q, 1 - Math.exp(-9 * dt)); m.scale.setScalar(m.scale.x + (P.s - m.scale.x) * (1 - Math.exp(-10 * dt))); e.to = null;
+    });
+  },
   held() { let e = this.ents.get('held'); if (!e) { e = { m: this.makeCard(), key: 'held' }; e.m.position.set(-0.64, this.deckTop + 0.05, 0); e.m.rotation.x = Math.PI / 2; this.sc.add(e.m); this.sc.updateMatrixWorld(true); this.hand.attach(e.m); this.ents.set('held', e); } return e; },
-  settle(k) { const e = this.ents.get(k); if (e) e.fresh = true; },
+  settle(k) { const e = this.ents.get(k), d = UD.d; if (!e) return; const u = 2 * 5 * Math.tan(this.cam.fov * Math.PI / 360) / this.h; e.fr = null; e.inHand = true; e.vel = new this.T.Vector3((d && d.gvx || 0) * u * 0.6, -(d && d.gvy || 0) * u * 0.6, 0); },
   letGo() { const e = this.ents.get('held'); if (!e) return; const T = this.T, p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); e.m.updateMatrixWorld(true); e.m.matrixWorld.decompose(p, q, s); this.dropFrom = { p, q, s: s.x }; e.m.parent.remove(e.m); this.ents.delete('held'); },
   toDeck() { const e = this.ents.get('held'); if (!e) return; this.put('held', undefined, this.sc, this.pose(-0.64, this.deckTop + 0.03, 0, Math.PI / 2, 0, 0, 0.85)); e.die = true; },
   carry() { // tutulan kart işaretçinin peşinden yumuşakça gelir, hızına göre yatar
@@ -2647,8 +2735,8 @@ const U3 = {
     e.fr = null; if (e.m.parent !== this.hand) this.hand.attach(e.m);
     const T = this.T, r = this.r.domElement.getBoundingClientRect(), D = 4.7, H = 2 * D * Math.tan(this.cam.fov * Math.PI / 360), u = H / this.h, cl = (v, m) => Math.max(-m, Math.min(m, v)), back = d.kind === 'deck' ? Math.PI : 0;
     const s = CW * u / 0.9 * (d.out && d.kind === 'card' ? 0.98 : 1.12), P = new T.Vector3((d.gx - r.left - this.w / 2) * u, (this.h / 2 - (d.gy - r.top)) * u, -D);
-    const Q = new T.Quaternion().setFromEuler(new T.Euler(cl((d.sy || 0) * 0.02, 0.5) - (d.out && d.kind === 'card' ? 0.42 : 0.06), cl((d.sx || 0) * 0.03, 0.6) + back, cl(-(d.sx || 0) * 0.012, 0.3), 'YXZ'));
-    const k = calm() ? 1 : 0.45; e.m.position.lerp(P, k); e.m.quaternion.slerp(Q, 0.25); e.m.scale.setScalar(e.m.scale.x + (s - e.m.scale.x) * 0.25);
+    const Q = new T.Quaternion().setFromEuler(new T.Euler(cl((d.sy || 0) * 0.02, 0.5) - (d.out && d.kind === 'card' ? 0.42 : 0.06), cl((d.sx || 0) * 0.03, 0.6) + back, cl(-(d.ang || 0) * Math.PI / 180, 0.4), 'YXZ'));
+    const k = calm() ? 1 : 0.75; e.m.position.lerp(P, k); e.m.quaternion.slerp(Q, 0.3); e.m.scale.setScalar(e.m.scale.x + (s - e.m.scale.x) * 0.25);
   },
   // ---------- fare / dokunma ----------
   bind() {
@@ -2679,7 +2767,7 @@ const U3 = {
 // ==================== 3D ANA MENÜ ====================
 // Boşlukta süzülen kartlar: tutulur, fırlatılır, birbirine çarpar, tıklanınca döner; sonra yavaşça yerine döner.
 const M3 = {
-  on: false, cards: [], drag: null, mx: 0, my: 0,
+  on: false, cards: [], drag: null,
   async show(want) {
     this.want = want;
     if (!want) { this.stop(); return; }
@@ -2708,7 +2796,7 @@ const M3 = {
     const at = e => { const [x, y] = ndc(e), H = 2 * (11 - 2.4) * Math.tan(Math.PI / 8); return new T.Vector3(x * H * this.cam.aspect / 2, y * H / 2, 2.4); };
     el.addEventListener('pointerdown', e => { const c = hit(e); if (!c) return; this.drag = { c, id: e.pointerId, p: at(e), v: new T.Vector3(), t: performance.now(), mv: 0 }; try { el.setPointerCapture(e.pointerId); } catch (er) {} SFX.init && SFX.deal(); el.style.cursor = 'grabbing'; });
     el.addEventListener('pointermove', e => {
-      const [x, y] = ndc(e); this.mx = x; this.my = y; const d = this.drag;
+      const [x, y] = ndc(e); const d = this.drag;
       if (!d) { if (e.pointerType === 'mouse') el.style.cursor = hit(e) ? 'grab' : 'default'; return; }
       if (d.id !== e.pointerId) return;
       const p = at(e), n = performance.now(), dt = Math.max(8, n - d.t) / 1000; d.v.lerp(p.clone().sub(d.p).divideScalar(dt), 0.5); d.mv += p.distanceTo(d.p); d.p = p; d.t = n;
@@ -2734,7 +2822,7 @@ const M3 = {
     this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
     const dt = Math.min(0.04, (t - (this.last || t)) / 1000), T = U3.T, now = t / 1000, still = calm(); this.last = t; this.size();
     if (t - (this.chk || 0) > 900) { this.chk = t; if (U3.themeKey !== U3.key()) { U3.table(); this.cards.forEach(c => { c.m.children[0].material = U3.backMat; }); } }
-    this.cam.position.x += (this.mx * 0.7 - this.cam.position.x) * 0.05; this.cam.position.y += (this.my * 0.45 - this.cam.position.y) * 0.05; this.cam.lookAt(0, 0, 0);
+    this.cam.position.x = this.cam.position.y = 0; this.cam.lookAt(0, 0, 0);
     const vis = this.cards.filter(c => c.m.visible), d = this.drag;
     vis.forEach((c, i) => {
       const p = c.m.position;
@@ -2970,6 +3058,7 @@ function needPeer() {
 const PEER_ERR = { 'peer-unavailable': 'Böyle bir oda yok ya da kapanmış.', network: 'Sunucuya ulaşılamadı. İnternetini kontrol et.', 'browser-incompatible': 'Tarayıcın çevrimiçi oyunu desteklemiyor.', 'unavailable-id': 'Kod dolu çıktı, tekrar dene.' };
 let netNote = '';
 function createRoom() {
+  roomTab = 'room';
   if (!GAME.roomOnly && !needPeer()) return;
   const name = myName();
   reset(); mode = 'online'; host = true; me = 0; netNote = '';
@@ -3073,6 +3162,7 @@ function dropConn(c) {
 }
 let hello = null, retries = 0, lastHeard = 0;
 function joinRoom(target, retry = false) {
+  roomTab = 'room';
   target = String(target || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!target) return lobbyMsg('Önce oda kodunu yaz.');
   if (!needPeer()) return;
@@ -3138,9 +3228,15 @@ function receive(v, pid) {
     $('navBack').textContent = '← Menü';
     drawChat();
   }
-  $('room').hidden = V.started; $('play').hidden = !V.started;
+  const table = !V.started && GAME.tableRoom;
+  $('room').hidden = V.started || (table && roomTab === 'room'); $('play').hidden = !V.started && !table;
   if (GAME.screen) GAME.screen(V.started ? 'play' : 'room');
-  if (!V.started) { closeModal('overModal'); $('play').innerHTML = ''; if (GAME.roomOnly) drawRoom2(); else drawRoom(); }
+  if (table) { // herkes masada bekler
+    closeModal('overModal');
+    if (!prev || prev.started || !$('play').firstChild) { $('play').innerHTML = ''; if (GAME.build) GAME.build(); }
+    try { GAME.waiting3(V); } catch (e) { console.error(e); }
+    if (roomTab !== 'room') drawRoom2();
+  } else if (!V.started) { closeModal('overModal'); $('play').innerHTML = ''; if (GAME.roomOnly) drawRoom2(); else drawRoom(); }
   else {
     if (!prev || !prev.started) { $('play').innerHTML = ''; shownOver = null; closeModal('overModal'); if (GAME.build) GAME.build(); }
     try { GAME.render(V, prev && prev.started ? prev : null); } catch (e) { console.error(e); }
@@ -3172,6 +3268,7 @@ function drawRoom() {
 // Oda içinde ayarlanan oyunlar: botlar, süre ve oyunun kendi sekmeleri burada
 let roomTab = 'room';
 function drawRoom2() {
+  if (GAME.tableRoom) { const t = (GAME.roomTabs || []).find(x => x.k === roomTab); $('room').hidden = !t; if (!t) return; const el = $('room'), old = el.querySelector('.room-body'), top = old ? old.scrollTop : 0; el.classList.toggle('wide', !!t.wide); el.innerHTML = `<div class="room-head"><b>${t.label}</b><button type="button" class="btn btn-sm btn-primary" data-room="tab" data-t="room">Tamam</button></div><div class="room-body">${t.html(V, host)}${host ? ALL_OPTS().map(o => pills(o.k, o.label, o.vals, V.opt[o.k])).join('') : `<p class="opt-sum">${esc(optSummary(V.opt))}</p>`}</div>`; el.querySelector('.room-body').scrollTop = top; return; }
   const tabs = [['room', 'Oda'], ...(GAME.roomTabs || []).map(t => [t.k, t.label])], cur = (GAME.roomTabs || []).find(t => t.k === roomTab), el = $('room');
   const body = el.querySelector('.room-body'), top = body ? body.scrollTop : 0, bots = V.p.filter(p => p.bot).length, full = V.p.length >= GAME.max, ok = V.p.length >= GAME.min;
   el.classList.toggle('wide', !!(cur && cur.wide));
@@ -3184,14 +3281,15 @@ function drawRoom2() {
     ${host ? `<button type="button" class="btn btn-primary ${ok ? 'btn-aura' : ''}" data-room="start" ${ok ? '' : 'disabled'}>${ok ? 'Oyunu Başlat' : 'Başlamak için bot ekle ya da arkadaşını çağır'}</button>` : '<p class="opt-sum">Oda sahibinin başlatması bekleniyor...</p>'}`;
   el.querySelector('.room-body').scrollTop = top;
 }
-$('room').onclick = e => {
+const roomClick = e => {
+  if (!V || V.started) return;
   const o = e.target.closest('[data-opt]');
   if (o && host && S && !S.started) { S.opt[o.dataset.opt] = lobbyOpts[o.dataset.opt] = JSON.parse(o.dataset.v); LS.set('flix_opts_' + GAME.id, lobbyOpts); SFX.tap(); return commit(); }
   const b = e.target.closest('[data-room]');
   if (!b) return;
   const a = b.dataset.room;
   if (a === 'copy') return copyLink();
-  if (a === 'tab') { roomTab = b.dataset.t; return drawRoom2(); }
+  if (a === 'tab') { roomTab = b.dataset.t; drawRoom2(); window.dispatchEvent(new Event('resize')); return; }
   if (!host || !S || S.started) return;
   if (GAME.roomAct && GAME.roomAct(a, b)) { LS.set('flix_opts_' + GAME.id, lobbyOpts); return commit(); }
   if (a === 'bot-') { for (let i = S.p.length - 1; i > 0; i--) if (S.p[i].bot) { S.p.splice(i, 1); conns.forEach(x => { if (x.pid > i) x.pid--; }); break; } return commit(); }
@@ -3204,6 +3302,8 @@ $('room').onclick = e => {
   }
   if (a === 'start' && S.p.length >= GAME.min) startGame();
 };
+$('room').onclick = roomClick;
+$('play').addEventListener('click', roomClick);
 function copyLink() {
   const url = location.href.split(/[?#]/)[0] + '?oda=' + (V ? V.code : code);
   const manual = () => {
@@ -3488,7 +3588,7 @@ $('play').addEventListener('click', e => {
   send(b.dataset.act, b.dataset.d === undefined ? undefined : JSON.parse(b.dataset.d));
 });
 let rsT = null;
-window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (V && V.started) { V.ev = []; GAME.render(V, V); paintTimers(); } }, 120); });
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (V && (V.started || V.wait)) { V.ev = []; GAME.render(V, V); paintTimers(); } }, 120); });
 function initCore() {
   $('playerName').value = LS.get('flix_player_name', '') || '';
   paintAv();
