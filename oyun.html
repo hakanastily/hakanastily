@@ -576,7 +576,7 @@
     position: absolute;
     top: 4px;
     left: 4px;
-    width: calc((100% - 8px) / 3);
+    width: calc((100% - 8px) / 2);
     height: calc(100% - 8px);
     border-radius: 9px;
     background: rgba(var(--accent-rgb), 0.24);
@@ -2249,6 +2249,9 @@
   .wallet-wrap:not(.open):not(:hover) :is(.w-bills,.w-coins){opacity:0;visibility:hidden}
   .w-bill i{font-size:.8rem;opacity:1;width:18px;height:18px;margin-top:5px}
   #myWallet .w-badge{display:none}
+  #side .players-grid.many{gap:3px}
+  #side .players-grid.many .p-card{padding:2px 8px}
+  #side .players-grid.many .wallet-wrap{zoom:.5}
 </style>
 </head>
 <body>
@@ -2372,9 +2375,8 @@
 
     <div class="seg-control" id="modeSeg">
       <div class="seg-pill" id="segPill"></div>
-      <button class="seg-btn active" data-mode="online" data-idx="0">Çevrimiçi</button>
-      <button class="seg-btn" data-mode="ai" data-idx="1">Botlara Karşı</button>
-      <button class="seg-btn" data-mode="local" data-idx="2">Aynı Cihazda</button>
+      <button class="seg-btn active" data-mode="online" data-idx="0">Flixpoly</button>
+      <button class="seg-btn" data-mode="local" data-idx="1">Aynı Cihazda</button>
     </div>
 
     <!-- Post-Roll Turn Timer Selector -->
@@ -2396,25 +2398,12 @@
 
     <!-- Online Panel -->
     <div id="panel-online" class="mode-panel active">
-      <button id="createBtn" class="btn btn-primary btn-aura">Yeni Oda Kur</button>
-      <div class="divider">veya odaya katıl</div>
-      <div style="display:flex;gap:8px;">
+      <button type="button" id="showJoinBtn" class="btn">Mevcut Odaya Katıl</button>
+      <div id="joinRow" style="display:none;gap:8px;">
         <input id="codeInput" class="input" placeholder="Oda kodu" style="text-transform:lowercase;">
         <button id="joinBtn" class="btn" style="flex-shrink:0;">Katıl</button>
       </div>
-    </div>
-
-    <!-- AI Panel -->
-    <div id="panel-ai" class="mode-panel">
-      <div>
-        <span class="field-label">Bot sayısı</span>
-        <div class="pill-row" id="botCountRow">
-          <button class="pill-opt" data-n="1">1 Bot</button>
-          <button class="pill-opt active" data-n="2">2 Bot</button>
-          <button class="pill-opt" data-n="3">3 Bot</button>
-        </div>
-      </div>
-      <button id="startAiBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
+      <button id="createBtn" class="btn btn-primary btn-aura">Yeni Oda Kur</button>
     </div>
 
     <!-- Local Panel -->
@@ -2715,7 +2704,7 @@ const LUCK = [
   { t: 'Bina tadilatı: her binan için ₺35 öde.', kind: 'perHouse', v: -35 }
 ];
 
-const BOT_NAMES = ['Atlas Bot', 'Nova Bot', 'Vega Bot'];
+const BOT_NAMES = ['Atlas Bot', 'Nova Bot', 'Vega Bot', 'Orion Bot', 'Luna Bot', 'Zeta Bot', 'Kutup Bot'];
 const BOT_PAWNS = [
   { type: 'svg', id: 'rocket' },
   { type: 'svg', id: 'diamond' },
@@ -3187,7 +3176,7 @@ function positionTokens(skipPid = -1) {
     let ox = 0, oy = 0;
     if (siblings.length > 1) {
       const ang = (Math.PI * 2 * k) / siblings.length - Math.PI / 4;
-      const rad = siblings.length === 2 ? 9 : 11;
+      const rad = siblings.length === 2 ? 9 : siblings.length > 4 ? 17 : 11;
       ox = Math.cos(ang) * rad;
       oy = Math.sin(ang) * rad;
     }
@@ -3543,7 +3532,7 @@ async function handleTurnTimeout() {
       S.canBuy = false;
     }
   }
-  if (S && !S.winner && S.turn === pid) {
+  if (S && !S.winner && S.turn === pid && p.m >= 0) {
     S.rolled = true;
     await act(pid, 'end');
   }
@@ -3620,6 +3609,7 @@ function nextTurn() {
   S.pending = null;
   S.doubles = 0;
   S.turnDeadline = 0;
+  S.paused = false;
 }
 
 function removePlayer(id) {
@@ -3759,6 +3749,7 @@ async function act(id, a, i) {
       sync();
     } finally {
       isAnimating = false;
+      draw(); // kilit açıldıktan sonra butonları yenile
     }
     return;
   }
@@ -4023,6 +4014,11 @@ async function playClientRollAnim(anim) {
 }
 
 function sync() {
+  if (S && S.started && !S.winner) {
+    const cur = S.p[S.turn];
+    if (cur && cur.m < 0) { S.turnDeadline = 0; S.paused = true; }
+    else if (S.paused) { S.paused = false; if (S.turnSec > 0) S.turnDeadline = Date.now() + S.turnSec * 1000; }
+  }
   if (mode === 'online' && host) {
     const fxPayload = turnFx.slice();
     turnFx = [];
@@ -4037,7 +4033,7 @@ function sync() {
 function sendAction(a, i) {
   if (!S) return;
   if ((a === 'addBot' || a === 'delBot') && mode === 'online' && host && !S.started) {
-    if (a === 'addBot' && S.p.length < 4) {
+    if (a === 'addBot' && S.p.length < 8) {
       const n = S.p.filter(x => x.bot).length;
       S.p.push(newPlayer(BOT_NAMES[n % BOT_NAMES.length], BOT_PAWNS[n % BOT_PAWNS.length], true));
       fixColors(S.p);
@@ -4191,7 +4187,7 @@ function draw() {
     } else if (!S.started) {
       dot.style.background = 'var(--accent2)';
       dot.style.color = 'var(--accent2)';
-      label.textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
+      label.textContent = `Oyuncular bekleniyor (${S.p.length}/8)`;
     } else if (curP) {
       const col = pcol(S.turn);
       dot.style.background = col;
@@ -4203,7 +4199,14 @@ function draw() {
   // Dice & timer
   if (!isAnimating && S.dice) setDiceInstant(S.dice);
   if (S.started && !S.winner && S.turnSec > 0 && S.turnDeadline) startTurnTimer();
-  else clearTurnTimer();
+  else {
+    clearTurnTimer();
+    if (S.paused && !S.winner && S.turnSec > 0 && $('timerBox')) {
+      $('timerBox').classList.add('show');
+      $('timerSec').textContent = '⏸ Durdu';
+      $('timerFill').style.width = '100%';
+    }
+  }
 
   // Center actions under dice
   const midAct = $('midActions');
@@ -4211,7 +4214,7 @@ function draw() {
   if (midAct) {
     if (!S.started) {
       if (host || mode !== 'online') {
-        midAct.innerHTML = `<button class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>Oyunu Başlat</button>` + (mode === 'online' ? `<button class="btn" data-a="addBot" ${S.p.length < 4 ? '' : 'disabled'}>🤖 Bot Ekle</button><button class="btn" data-a="delBot" ${S.p[S.p.length - 1].bot ? '' : 'disabled'}>Bot Çıkar</button>` : '');
+        midAct.innerHTML = `<button class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>Oyunu Başlat</button>` + (mode === 'online' ? `<button class="btn" data-a="addBot" ${S.p.length < 8 ? '' : 'disabled'}>🤖 Bot Ekle</button><button class="btn" data-a="delBot" ${S.p[S.p.length - 1].bot ? '' : 'disabled'}>Bot Çıkar</button>` : '');
       } else {
         midAct.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Oda kurucusu bekleniyor...</span>`;
       }
@@ -4248,7 +4251,7 @@ function draw() {
   }
 
   // Player cards with 3D Wallet
-  sideHtml += '<div class="players-grid">' + S.p.map((x, j) => {
+  sideHtml += `<div class="players-grid${S.p.length > 4 ? ' many' : ''}">` + S.p.map((x, j) => {
     const active = S.started && !S.winner && S.turn === j;
     const isMe = j === viewer;
     const col = pcol(j);
@@ -4941,7 +4944,7 @@ function createOnlineRoom() {
       c.on('data', d => {
         if (!d || !S) return;
         if (d.join !== undefined && c.pid === undefined) {
-          if (S.started || S.p.length >= 4) return c.close();
+          if (S.started || S.p.length >= 8) return c.close();
           conns.push(c);
           c.pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1;
           fixColors(S.p);
@@ -5171,7 +5174,7 @@ function bindEvents() {
   };
 
   // Bot & Local counts
-  $('botCountRow').onclick = e => {
+  ($('botCountRow') || {}).onclick = e => {
     const btn = e.target.closest('.pill-opt');
     if (!btn) return;
     botCount = Number(btn.dataset.n);
@@ -5200,7 +5203,13 @@ function bindEvents() {
   // Lobby start buttons
   $('createBtn').onclick = createOnlineRoom;
   $('joinBtn').onclick = joinOnlineRoom;
-  $('startAiBtn').onclick = startAiGame;
+  $('codeInput').onkeydown = e => { if (e.key === 'Enter') joinOnlineRoom(); };
+  $('showJoinBtn').onclick = () => {
+    const open = $('joinRow').style.display === 'none';
+    $('joinRow').style.display = open ? 'flex' : 'none';
+    if (open) $('codeInput').focus();
+    SFX.tap();
+  };
   $('startLocalBtn').onclick = startLocalGame;
   $('replayBtn').onclick = () => {
     if (mode === 'ai') startAiGame();
@@ -5805,8 +5814,8 @@ function sync3DPawnPositions(skipPid = -1) {
     let ox = 0, oz = 0;
     if (sibs.length > 1) {
       const ang = (Math.PI * 2 * k) / sibs.length;
-      ox = Math.cos(ang) * 0.34;
-      oz = Math.sin(ang) * 0.34;
+      ox = Math.cos(ang) * (sibs.length > 4 ? 0.45 : 0.34);
+      oz = Math.sin(ang) * (sibs.length > 4 ? 0.45 : 0.34);
     }
     mesh.position.set(pos.x + ox, TILE_H, pos.z + oz);
   });
@@ -6373,7 +6382,7 @@ window.onload = function () {
   renderLocalInputs();
   bindEvents();
   const roomFromUrl = new URLSearchParams(location.search).get('oda');
-  if (roomFromUrl) $('codeInput').value = roomFromUrl;
+  if (roomFromUrl) { $('codeInput').value = roomFromUrl; $('joinRow').style.display = 'flex'; }
   $('chatMin').onclick = () => setChatMin(!$('sideBottom').classList.contains('min'));
   $('panelToggle').onclick = () => setPanelHidden(!document.body.classList.contains('panel-hidden'));
   try { if (localStorage.getItem('flixpoly_panel') === '0') setPanelHidden(true); } catch (e) {}
