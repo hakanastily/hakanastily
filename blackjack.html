@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Flix Blackjack | hakanastily</title>
+<title>Blackjack | hakanastily</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23c084fc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%236b21a8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Cg%20transform=%22rotate(-12%2025%2034)%22%3E%3Crect%20x=%2212%22%20y=%2215%22%20width=%2225%22%20height=%2237%22%20rx=%224%22%20fill=%22%23fff%22/%3E%3Ctext%20x=%2224.500%22%20y=%2241%22%20font-size=%2220%22%20font-weight=%22800%22%20text-anchor=%22middle%22%20fill=%22%231c2333%22%20font-family=%22Arial%22%3EA%3C/text%3E%3C/g%3E%3Cg%20transform=%22rotate(10%2040%2033)%22%3E%3Crect%20x=%2227%22%20y=%2214%22%20width=%2225%22%20height=%2237%22%20rx=%224%22%20fill=%22%23fff%22/%3E%3Ctext%20x=%2239.500%22%20y=%2240%22%20font-size=%2220%22%20font-weight=%22800%22%20text-anchor=%22middle%22%20fill=%22%23d0213c%22%20font-family=%22Arial%22%3EJ%3C/text%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
 <meta name="description" content="3D masada blackjack: krupiyere karşı tek başına, arkadaşlarınla aynı masada ya da bire bir düelloda.">
-<meta property="og:title" content="Flix Blackjack | hakanastily">
+<meta property="og:title" content="Blackjack | hakanastily">
 <meta property="og:description" content="3D masada blackjack: krupiyere karşı tek başına, arkadaşlarınla aynı masada ya da bire bir düelloda.">
 <meta property="og:image" content="https://hakanastily.com/logo.png">
 <meta property="og:url" content="https://hakanastily.com/blackjack.html">
@@ -1097,8 +1097,8 @@
   #play { --cw: clamp(50px, min(9vw, 13vh), 92px); }
   .card { position: relative; width: var(--cw); aspect-ratio: 100 / 142; flex-shrink: 0; padding: 0; border: 0; border-radius: calc(var(--cw) * 0.09); background: linear-gradient(160deg, #ffffff, #f1ecf7); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 0, 0, 0.25), 0 5px 12px rgba(0, 0, 0, 0.42); display: block; font-family: inherit; }
   .card svg { width: 100%; height: 100%; display: block; }
-  .card.back { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), linear-gradient(150deg, var(--accent), rgba(var(--bg-rgb), 1) 170%); box-shadow: inset 0 0 0 calc(var(--cw) * 0.055) #f6f1fb, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
-  .card.back::after { content: 'F'; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: calc(var(--cw) * 0.26); color: #fff; background: rgba(var(--bg-rgb), 0.4); border: 1.5px solid rgba(255, 255, 255, 0.55); }
+  .card.back { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), repeating-linear-gradient(-45deg, transparent 0 5px, rgba(255, 255, 255, 0.1) 5px 6px), linear-gradient(150deg, #24232a, #0a0a0d); box-shadow: inset 0 0 0 calc(var(--cw) * 0.055) #f6f1fb, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
+  .card.back::after { content: 'F'; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: calc(var(--cw) * 0.26); color: #fff; background: rgba(0, 0, 0, 0.45); border: 1.5px solid rgba(255, 255, 255, 0.55); }
   button.card { cursor: pointer; transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s, box-shadow 0.2s; }
   .hand { display: flex; justify-content: center; align-items: flex-end; padding: 0 6px 12px; }
   .hand .card { transform: rotate(var(--r, 0deg)) translateY(var(--y, 0px)); transform-origin: 50% 130%; }
@@ -1270,7 +1270,6 @@
     #dock { left: auto; top: 0; width: 250px; min-height: 0; } .bdock { flex-direction: column; gap: 8px; } .bact { flex-direction: column; gap: 8px; } .brow.four { display: grid; grid-template-columns: 1fr 1fr; } .bdock .btn { padding: 8px 10px; font-size: 0.76rem; } .bchips .bchip { width: 42px; height: 42px; } #u3cam { display: none; } .bshoe small { display: none; } .u3lab .seat .bot-tag { display: none; } .u3lab .seat { font-size: 0.68rem; padding: 2px 7px 2px 3px; } .u3lab .face { width: 22px; height: 22px; font-size: 0.8rem; } .u3lab .seat .who { max-width: 66px; } .btot { font-size: 0.68rem; padding: 0 7px; } .btot i { font-size: 0.6rem; } .bamt b { font-size: 0.6rem; } .lab .u-wait { padding: 8px; }
   }
   /* Menü sahnesi */
-  .m3on #rainCanvas { z-index: 1; opacity: 0.75; } .m3on .ambient { opacity: 0.6; }
   .m3hint { padding: 7px 16px; border-radius: 99px; background: rgba(var(--bg-rgb), 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 0.8rem; font-weight: 600; } .m3hint.win { background: #b45309; color: #fff; font-size: 0.95rem; font-weight: 800; } .m3hint.bad { background: #9f1239; color: #fff; }
 </style>
 </head>
@@ -1281,7 +1280,7 @@
 <header class="topnav">
   <div class="nav-left">
     <a class="nav-back" id="navBack" href="games.html">← Oyunlar</a>
-    <span class="nav-badge"><span lang="en">Flix</span> Blackjack</span>
+    <span class="nav-badge">Blackjack</span>
   </div>
   <div class="nav-right">
     <button type="button" class="icon-btn" id="chatBtn" title="Sohbet" aria-label="Sohbet" hidden>💬<span class="unread-badge" id="unread2" hidden>0</span></button>
@@ -1394,7 +1393,7 @@
 <main id="lobbyView" class="view entering">
   <div class="lobby-card liquid-glass">
     <div class="lobby-head">
-      <h1 class="lobby-title"><span lang="en">Flix</span> Blackjack</h1>
+      <h1 class="lobby-title">Blackjack</h1>
       <p class="lobby-sub">21'e yaklaş, geçme.</p>
     </div>
     <div>
@@ -2016,26 +2015,18 @@ const chipCol = v => (CHIPS.find(c => c[0] === v) || CHIPS[0])[1];
 const chipHTML = v => `<span class="bchip" style="--c:${chipCol(v)}">${v >= 1000 ? v / 1000 + 'B' : v}</span>`;
 function breakup(n, max = 9) { const o = []; [...CHIPS].reverse().forEach(([v]) => { while (n >= v && o.length < max) { o.push(v); n -= v; } }); if (!o.length && n > 0) o.push(10); return o; }
 // ==================== ANA MENÜ SAHNESİ ====================
-// Çuhaya yay gibi serilen deste: dalga dalga döner, dokunulan kart açılır ve toplanır; 21 olunca fişler yağar
+// Yay gibi serilen deste: dalga dalga döner, dokunulan kart açılır ve toplanır; 21 olunca fişler yağar
 const BMENU = {
   make() {
     const T = MS.T, sc = this.sc = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1, 0.1, 80); this.cam.position.set(0, 15.5, 6.2); this.cam.lookAt(0, 0, 0.1);
     sc.add(new T.HemisphereLight(0xffffff, 0x554466, 0.72)); const L = this.sun = new T.SpotLight(0xfff1dd, 1, 50, 0.8, 0.7, 0.5); L.position.set(3, 15, 2); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.radius = 5; L.shadow.bias = -0.0008; L.shadow.camera.near = 6; L.shadow.camera.far = 26; sc.add(L, L.target);
-    this.felt = new T.Mesh(new T.PlaneGeometry(25, 14.5), new T.MeshLambertMaterial({ transparent: true })); this.felt.rotation.x = -Math.PI / 2; this.felt.receiveShadow = true; sc.add(this.felt); this.paint();
+    this.felt = new T.Mesh(new T.PlaneGeometry(40, 30), new T.ShadowMaterial({ opacity: 0.45 })); this.felt.rotation.x = -Math.PI / 2; this.felt.receiveShadow = true; sc.add(this.felt); // zemin görünmez, yalnız gölge düşer: arkada sitenin kendi arka planı kalır
     this.objs = []; this.chips = []; this.ray = new T.Raycaster(); this.q = new T.Quaternion(); this.Y = new T.Vector3(0, 1, 0); this.plane = new T.Plane(this.Y, 0);
     this.cards = shuffle(Array.from({ length: 52 }, (_, i) => i)).slice(0, 46).map(id => { const m = MS.make({ id }); sc.add(m); return { m, id, x: 0, z: 0, vx: 0, vz: 0, f: Math.PI, up: 0, out: 0, s: 1 }; });
     const el = $('menu3'), at = e => this.ground(e.clientX, e.clientY), hit = e => { const h = this.ray.intersectObjects(this.cards.filter(c => c.m.visible).map(c => c.m), true)[0]; return h ? this.cards.findIndex(c => c.m === h.object || c.m === h.object.parent) : -1; };
     el.addEventListener('pointermove', e => { at(e); const k = hit(e); if (e.pointerType === 'mouse') { this.hov = k; el.style.cursor = 'pointer'; } this.stir = 1; });
     el.addEventListener('pointerleave', () => { this.hov = -1; });
     el.addEventListener('pointerdown', e => { if (this.T0 === undefined || performance.now() - this.T0 < 1900) return; const p = at(e), k = hit(e); this.stir = 1; if (k >= 0) return this.choose(k, e); if (p) this.toss(p.x, p.z, pickOf(CHIPS)[0]); });
-  },
-  paint() {
-    this.fkey = TB.felt + cssVar('--accent') + cssVar('--accent2'); const f = feltHex(), m = this.felt.material; if (m.map) m.map.dispose();
-    m.map = MS.canvasTex(1024, 723, c => {
-      const g = c.createRadialGradient(512, 370, 40, 512, 370, 560); g.addColorStop(0, shade(f, 1.25, 26)); g.addColorStop(0.45, shade(f, 1, 6)); g.addColorStop(1, shade(f, 0.3)); c.fillStyle = g; c.fillRect(0, 0, 1024, 723);
-      for (let i = 0; i < 14000; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.02)' : 'rgba(0,0,0,.05)'; c.fillRect(Math.random() * 1024, Math.random() * 723, 2, 2); }
-      c.globalCompositeOperation = 'destination-in'; const v = c.createRadialGradient(512, 370, 200, 512, 370, 500); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.55, 'rgba(0,0,0,.92)'); v.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = v; c.fillRect(0, 0, 1024, 723);
-    }); m.needsUpdate = true;
   },
   ground(px, py) { this.ray.setFromCamera(new MS.T.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), this.cam); return this.ray.ray.intersectPlane(this.plane, new MS.T.Vector3()); },
   size() {
@@ -2066,7 +2057,7 @@ const BMENU = {
   },
   frame(t) {
     this.raf = null; if (!this.on) return; this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
-    const now = performance.now(), still = calm(); if (t - (this.chk || 0) > 300) { this.chk = t; this.size(); if (this.fkey !== TB.felt + cssVar('--accent') + cssVar('--accent2')) { this.paint(); if (MS.bkey !== (cssVar('--accent') || '#9333ea')) MS.backs(); this.cards.forEach(c => { c.m.children[0].material = MS.back1; }); this.stir = 1; } }
+    const now = performance.now(), still = calm(); if (t - (this.chk || 0) > 300) { this.chk = t; this.size(); }
     if (this.T0 === undefined) { this.T0 = now; this.first = 1; SFX.ctx && SFX.sweep(); }
     const T = still ? 99 : (now - this.T0) / 1000, open = still ? 1 : T < 0.45 ? 0 : 1 - Math.pow(1 - Math.min(1, (T - 0.45) / 1.15), 3);
     if (!still && T > 2.1 && !this.wv && now > (this.nextW || 0)) this.wv = { t: now, back: this.wb = !this.wb };
@@ -2467,7 +2458,7 @@ $('play').addEventListener('click', e => {
   if (b.dataset.skip) return; const c = center(b.getBoundingClientRect()); bAdd(+k, c.x, c.y);
 });
 setTimeout(() => { document.querySelector('.lobby-title').innerHTML = `<span class="ltile bj" style="--r:-9deg">${faceSVG(0)}</span><span class="ltile bj" style="--r:7deg">${faceSVG(23)}</span>`;
-document.querySelector('.lobby-title').setAttribute('aria-label', 'Flix Blackjack'); }, 0);
+document.querySelector('.lobby-title').setAttribute('aria-label', 'Blackjack'); }, 0);
 // ==================== ORTAK MASA (2D + 3D) ====================
 // Oyun, masadaki her şeyi tek listede verir (GAME.scene); aynı liste ister düz ister 3D çizilir.
 // Birim: kart eni 0.9, boyu 1.28. x sağa, z bana doğru. r: masadaki dönüş (pozitif = sağdaki koltuğa bakar)
@@ -2511,7 +2502,7 @@ const MS = {
     this.size(); if (!this.w) return;
     const T3 = this.on;
     if (T3 && this.tkey !== this.key(sc.g)) this.table(sc.g);
-    if (!T3 && this.tkey2 !== this.gkey(sc.g) + this.w + 'x' + this.h) this.table2(sc.g);
+    if (!T3 && this.tkey2 !== this.gkey(sc.g) + this.w + 'x' + this.h) { this.table2(sc.g); sc = this.sc0 = GAME.scene(v); } // ölçek değişti: yerler yeniden
     if (T3) { this.camera(); this.props(sc); }
     sc.items.forEach(o => { const e = this.put(o); e.seen = this.gen; });
     this.ents.forEach((e, k) => { if (e.seen !== this.gen && !e.die) this.drop(k, e); });
@@ -2651,10 +2642,10 @@ const MS = {
   canvasTex(W, H, fn) { const c = document.createElement('canvas'); c.width = W; c.height = H; fn(c.getContext('2d')); const t = new this.T.CanvasTexture(c); t.encoding = this.T.sRGBEncoding; t.anisotropy = 8; return t; },
   key(g) { return this.gkey(g) + cssVar('--accent') + cssVar('--accent2') + TB.felt + TB.rim; },
   backs() {
-    const T = this.T, a = cssVar('--accent') || '#9333ea', bg = cssVar('--bg') || '#05030a'; this.bkey = a;
+    const T = this.T; // kart arkası temadan bağımsız, hep siyah
     if (this.backMat) { this.backMat.map.dispose(); this.backMat.dispose(); this.back1.dispose(); }
     const map = this.canvasTex(256, 364, c => {
-      c.fillStyle = '#f6f1fb'; c.fillRect(0, 0, 256, 364); const g = c.createLinearGradient(0, 0, 256, 364); g.addColorStop(0, a); g.addColorStop(1, bg.startsWith('#') ? bg : '#05030a'); c.fillStyle = g; c.fillRect(14, 14, 228, 336);
+      c.fillStyle = '#f6f1fb'; c.fillRect(0, 0, 256, 364); const g = c.createLinearGradient(0, 0, 256, 364); g.addColorStop(0, '#24232a'); g.addColorStop(1, '#0a0a0d'); c.fillStyle = g; c.fillRect(14, 14, 228, 336);
       c.save(); c.beginPath(); c.rect(14, 14, 228, 336); c.clip(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 2; for (let i = -364; i < 364; i += 19) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 364, 364); c.moveTo(i + 364, 0); c.lineTo(i, 364); c.stroke(); } c.restore();
       c.fillStyle = 'rgba(8,4,16,.55)'; c.beginPath(); c.arc(128, 182, 50, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#fff'; c.font = '800 60px Inter,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('F', 128, 203);
     });
@@ -2709,7 +2700,7 @@ const MS = {
     e.fr = { p: e.m.position.clone(), q: e.m.quaternion.clone(), s: e.m.scale.x }; e.to = P; e.t0 = performance.now() + (o.lag || 0) * SPEED; e.dur = (calm() ? 1 : ms) * SPEED + 1; e.lift = e.fresh || e.flip || e.die ? (o.val ? 0.9 : 1) : 0.12; this.stir = 1;
   },
   table(g) {
-    const T = this.T, sc = this.sc; this.tkey = this.key(g); this.g = g; if (this.bkey !== (cssVar('--accent') || '#9333ea')) this.backs();
+    const T = this.T, sc = this.sc; this.tkey = this.key(g); this.g = g;
     if (this.tb) { sc.remove(this.tb); this.tb.traverse(o => { if (o.geometry && o.geometry !== this.chipGeo && o.geometry !== this.cgeo) o.geometry.dispose(); if (o.material && !o.userData.keep) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     const tb = this.tb = new T.Group(), f = feltHex(), a2 = cssVar('--accent2') || '#c084fc', out = this.outline(g), W = 2 * g.rx + 0.2, H = g.zc + g.rz - g.zb + 0.2, x0 = -W / 2, z0 = g.zb - 0.1, px = 1100 / Math.max(W, H);
     const map = this.canvasTex(Math.round(W * px), Math.round(H * px), c => {
@@ -2862,7 +2853,7 @@ const M3 = {
   frame(t) {
     this.raf = null; if (!this.on) return; this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
     const dt = Math.min(0.04, (t - (this.last || t)) / 1000), now = t / 1000, still = calm(), vis = this.objs.filter(c => c.m.visible), d = this.drag; this.last = t; this.size();
-    if (t - (this.chk || 0) > 900) { this.chk = t; if (MS.bkey !== (cssVar('--accent') || '#9333ea')) { MS.backs(); this.objs.forEach(o => { if (o.in_.userData.card) o.in_.children[0].material = MS.back1; }); } }
+    if (t - (this.chk || 0) > 900) { this.chk = t; }
     vis.forEach((c, i) => {
       const p = c.m.position;
       if (d && d.c === c) { c.v.copy(d.p).sub(p).multiplyScalar(14); c.w.set(-c.v.y * 0.25, c.v.x * 0.25, 0); }
