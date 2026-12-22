@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Blackjack — hakanastily.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #07050c;
+    --bg-rgb: 7, 5, 12;
+    --accent: #9333ea;
+    --accent-rgb: 147, 51, 234;
+    --accent2: #c084fc;
+    --accent2-rgb: 192, 132, 252;
+    --glass-bg: rgba(16, 12, 26, 0.58);
+    --glass-tile: rgba(18, 13, 30, 0.74);
+    --glass-border: rgba(255, 255, 255, 0.085);
+    --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --mint: #6ee7b7;
+    --rose: #fda4af;
+    --gold: #fbbf24;
+    --radius-xl: 22px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 50% 20%, rgba(var(--accent-rgb), 0.22) 0%, var(--bg) 62%);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Ambient Liquid Orbs */
+  .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; }
+  .blob-1 {
+    width: 540px; height: 540px;
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0.30; top: -150px; left: -130px;
+    animation: driftA 24s ease-in-out infinite alternate;
+  }
+  .blob-2 {
+    width: 500px; height: 500px;
+    background: radial-gradient(closest-side, var(--accent2), transparent);
+    opacity: 0.22; bottom: -170px; right: -110px;
+    animation: driftB 28s ease-in-out infinite alternate;
+  }
+  @keyframes driftA { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(65px,42px) scale(1.1); } }
+  @keyframes driftB { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(-55px,-48px) scale(1.12); } }
+
+  /* 3D canvas fills the screen behind the UI */
+  #scene {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    display: block;
+    z-index: 1;
+  }
+
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55), var(--specular);
+  }
+
+  /* ===== Top bar ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 30;
+    height: 58px;
+    padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(var(--bg-rgb), 0.55);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 0.98rem; letter-spacing: 0.2px; }
+  .brand .logo-dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.85));
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.45);
+    font-size: 0.95rem;
+  }
+  .brand small { display: block; font-size: 0.62rem; font-weight: 600; color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .balance-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent2-rgb), 0.4);
+    color: var(--accent2);
+    font-weight: 700; font-size: 0.86rem;
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.22);
+    transition: transform 0.2s;
+  }
+  .balance-pill.pulse { animation: balPulse 0.5s ease; }
+  @keyframes balPulse { 30% { transform: scale(1.12); } }
+  .balance-pill .coin { color: var(--gold); }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted); font-size: 0.9rem; cursor: pointer;
+    display: grid; place-items: center;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: rgba(var(--accent2-rgb), 0.5); background: rgba(var(--accent-rgb), 0.14); }
+
+  /* ===== Score labels floating over the table ===== */
+  .score-tag {
+    position: fixed; z-index: 20;
+    left: 50%; transform: translateX(-50%);
+    padding: 8px 18px; border-radius: 99px;
+    font-weight: 800; font-size: 0.82rem;
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0; transition: opacity 0.4s, transform 0.4s;
+    pointer-events: none;
+  }
+  .score-tag.show { opacity: 1; }
+  .score-tag .lbl { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .score-tag .val { color: var(--text); font-size: 1.02rem; }
+  .score-tag.dealer { top: 74px; }
+  .score-tag.player { bottom: 158px; }
+  .score-tag.bust .val { color: var(--rose); }
+  .score-tag.win .val { color: var(--mint); }
+
+  /* ===== Center message ===== */
+  .banner {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    z-index: 40;
+    padding: 26px 44px; border-radius: var(--radius-xl);
+    text-align: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .banner h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.3px; margin-bottom: 6px; }
+  .banner p { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+  .banner.win h2 { color: var(--mint); text-shadow: 0 0 30px rgba(110,231,183,0.4); }
+  .banner.lose h2 { color: var(--rose); text-shadow: 0 0 30px rgba(253,164,175,0.35); }
+  .banner.push h2 { color: var(--gold); text-shadow: 0 0 30px rgba(251,191,36,0.35); }
+  .banner.info h2 { color: var(--accent2); }
+
+  /* ===== Bottom control dock ===== */
+  .dock {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 30;
+    width: min(96vw, 780px);
+    padding: 12px 14px;
+    border-radius: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dock-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+  .chip {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,0.55);
+    font-weight: 800; font-size: 0.78rem; color: #fff;
+    cursor: pointer; position: relative;
+    display: grid; place-items: center;
+    transition: transform 0.18s, filter 0.18s, opacity 0.2s;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5), inset 0 0 0 5px rgba(0,0,0,0.22);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .chip:hover:not(:disabled) { transform: translateY(-5px) scale(1.06); filter: brightness(1.12); }
+  .chip:active:not(:disabled) { transform: translateY(0) scale(0.96); }
+  .chip:disabled { opacity: 0.35; cursor: not-allowed; }
+  .chip.c10  { background: radial-gradient(circle at 32% 30%, #60a5fa, #1d4ed8); }
+  .chip.c25  { background: radial-gradient(circle at 32% 30%, #34d399, #047857); }
+  .chip.c100 { background: radial-gradient(circle at 32% 30%, #a78bfa, #6d28d9); }
+  .chip.c500 { background: radial-gradient(circle at 32% 30%, #f87171, #b91c1c); }
+
+  .bet-display {
+    min-width: 118px; text-align: center;
+    padding: 8px 14px; border-radius: var(--radius-md);
+    background: rgba(var(--accent-rgb), 0.12);
+    border: 1px solid rgba(var(--accent2-rgb), 0.35);
+  }
+  .bet-display .lbl { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+  .bet-display .val { font-size: 1.12rem; font-weight: 800; color: var(--gold); }
+
+  .btn {
+    padding: 13px 22px; border-radius: var(--radius-md);
+    font-family: inherit; font-weight: 700; font-size: 0.9rem;
+    color: var(--text); cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(255,255,255,0.05);
+    transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: rgba(var(--accent2-rgb), 0.45); transform: translateY(-2px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.32; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.78));
+    border: 1px solid rgba(var(--accent2-rgb), 0.52);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.36), var(--specular);
+    font-size: 0.96rem; padding: 13px 30px;
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.78)); }
+  .btn.danger-ghost:hover:not(:disabled) { border-color: rgba(253,164,175,0.5); color: var(--rose); }
+  .btn.mint-ghost:hover:not(:disabled) { border-color: rgba(110,231,183,0.5); color: var(--mint); }
+
+  .hint {
+    text-align: center; font-size: 0.72rem; color: var(--muted); font-weight: 500;
+  }
+  .hint b { color: var(--accent2); font-weight: 700; }
+
+  @media (max-width: 560px) {
+    .chip { width: 46px; height: 46px; font-size: 0.7rem; }
+    .btn { padding: 11px 16px; font-size: 0.82rem; }
+    .btn.primary { padding: 11px 22px; }
+    .score-tag.player { bottom: 178px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+</div>
+
+<canvas id="scene"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot">🂡</span>
+    <span>3D Blackjack<small>hakanastily.com</small></span>
+  </div>
+  <div class="top-right">
+    <div class="balance-pill" id="balancePill">
+      <span class="coin">◉</span><span id="balanceVal">1000</span>
+    </div>
+    <button class="icon-btn" id="soundBtn" title="Ses">🔊</button>
+    <button class="icon-btn" id="resetBtn" title="Bakiyeyi sıfırla">↺</button>
+  </div>
+</header>
+
+<div class="score-tag dealer liquid-glass" id="dealerTag">
+  <span class="lbl">Krupiye</span><span class="val" id="dealerVal">—</span>
+</div>
+<div class="score-tag player liquid-glass" id="playerTag">
+  <span class="lbl">Sen</span><span class="val" id="playerVal">—</span>
+</div>
+
+<div class="banner liquid-glass" id="banner">
+  <h2 id="bannerTitle"></h2>
+  <p id="bannerText"></p>
+</div>
+
+<footer class="dock liquid-glass">
+  <div class="dock-row" id="betRow">
+    <button class="chip c10" data-chip="10">10</button>
+    <button class="chip c25" data-chip="25">25</button>
+    <button class="chip c100" data-chip="100">100</button>
+    <button class="chip c500" data-chip="500">500</button>
+    <div class="bet-display">
+      <div class="lbl">Bahis</div>
+      <div class="val" id="betVal">0</div>
+    </div>
+    <button class="btn primary" id="dealBtn">🂡 El Başlat</button>
+    <button class="btn danger-ghost" id="clearBetBtn">✕ Temizle</button>
+  </div>
+  <div class="dock-row" id="actionRow" style="display:none;">
+    <button class="btn mint-ghost" id="hitBtn">👆 Kart Çek</button>
+    <button class="btn" id="standBtn">✋ Dur</button>
+    <button class="btn" id="doubleBtn">⚡ İkiye Katla</button>
+    <button class="btn danger-ghost" id="newBtn">🔄 Yeni El</button>
+  </div>
+  <div class="hint" id="hint">Bahsini koy ve <b>El Başlat</b>'a bas. Blackjack <b>3:2</b> öder — krupiy <b>17</b>'de durur.</div>
+</footer>
+
+<script>
+/* ============================================================
+   3D BLACKJACK — three.js + liquid glass dark theme
+   ============================================================ */
+'use strict';
+
+/* ---------- Sound (WebAudio, no assets) ---------- */
+let soundOn = true;
+let audioCtx = null;
+function ac() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, type = 'sine', gain = 0.06, when = 0) {
+  if (!soundOn) return;
+  try {
+    const ctx = ac();
+    const t = ctx.currentTime + when;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const sfx = {
+  deal:  () => { tone(660, 0.09, 'triangle', 0.05); tone(990, 0.06, 'sine', 0.03, 0.03); },
+  chip:  () => { tone(1400, 0.05, 'square', 0.025); tone(1800, 0.05, 'square', 0.02, 0.05); },
+  flip:  () => { tone(440, 0.12, 'sawtooth', 0.02); },
+  win:   () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.06, i * 0.11)); },
+  lose:  () => { [392, 330, 262].forEach((f, i) => tone(f, 0.26, 'sine', 0.055, i * 0.13)); },
+  push:  () => { tone(523, 0.2, 'sine', 0.05); tone(523, 0.2, 'sine', 0.05, 0.25); },
+  bj:    () => { [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, 0.24, 'triangle', 0.06, i * 0.09)); },
+  bust:  () => { tone(180, 0.35, 'sawtooth', 0.05); },
+};
+
+/* ---------- State ---------- */
+const START_BALANCE = 1000;
+let balance = parseInt(localStorage.getItem('bj3d_balance'), 10) || START_BALANCE;
+let bet = 0;
+let phase = 'betting'; // betting | dealing | player | dealerTurn | over
+let deck = [];
+let playerCards = [];
+let dealerCards = [];
+
+/* ---------- Deck ---------- */
+const SUITS = [
+  { sym: '♠', red: false }, { sym: '♥', red: true },
+  { sym: '♦', red: true },  { sym: '♣', red: false },
+];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+function buildDeck() {
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({ rank: r, sym: s.sym, red: s.red });
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+function handValue(cards) {
+  let total = 0, aces = 0;
+  for (const c of cards) {
+    if (c.rank === 'A') { total += 11; aces++; }
+    else if (c.rank === 'K' || c.rank === 'Q' || c.rank === 'J' || c.rank === '10') total += 10;
+    else total += parseInt(c.rank, 10);
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+const isBlackjack = (cards) => cards.length === 2 && handValue(cards) === 21;
+
+/* ---------- Three.js setup ---------- */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
+const CAM_BASE = new THREE.Vector3(0, 9.2, 9.6);
+camera.position.copy(CAM_BASE);
+camera.lookAt(0, 0, 0.2);
+
+/* Lights */
+scene.add(new THREE.AmbientLight(0x8877aa, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.85);
+key.position.set(4, 12, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+key.shadow.camera.top = 14; key.shadow.camera.bottom = -14;
+scene.add(key);
+const purpleGlow = new THREE.PointLight(0x9333ea, 1.1, 40);
+purpleGlow.position.set(-6, 5, -4);
+scene.add(purpleGlow);
+const purpleGlow2 = new THREE.PointLight(0xc084fc, 0.7, 40);
+purpleGlow2.position.set(7, 4, 5);
+scene.add(purpleGlow2);
+
+/* ---------- Table ---------- */
+const tableGroup = new THREE.Group();
+scene.add(tableGroup);
+
+const feltMat = new THREE.MeshStandardMaterial({ color: 0x1c0f38, roughness: 0.95, metalness: 0.05 });
+const felt = new THREE.Mesh(new THREE.CircleGeometry(13.5, 72), feltMat);
+felt.rotation.x = -Math.PI / 2;
+felt.position.y = -0.02;
+felt.receiveShadow = true;
+tableGroup.add(felt);
+
+/* Table outer rim */
+const rim = new THREE.Mesh(
+  new THREE.TorusGeometry(13.5, 0.55, 24, 96),
+  new THREE.MeshStandardMaterial({ color: 0x2a1254, roughness: 0.35, metalness: 0.55, emissive: 0x2a0a4a, emissiveIntensity: 0.4 })
+);
+rim.rotation.x = -Math.PI / 2;
+rim.position.y = 0.05;
+tableGroup.add(rim);
+
+/* Glowing accent ring (player zone arc) */
+const glowRing = new THREE.Mesh(
+  new THREE.RingGeometry(5.0, 5.14, 96),
+  new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+);
+glowRing.rotation.x = -Math.PI / 2;
+glowRing.position.y = 0.005;
+tableGroup.add(glowRing);
+
+/* Betting circle */
+const betCircle = new THREE.Mesh(
+  new THREE.RingGeometry(1.05, 1.2, 64),
+  new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+);
+betCircle.rotation.x = -Math.PI / 2;
+betCircle.position.set(0, 0.006, 4.6);
+tableGroup.add(betCircle);
+
+/* Center logo decal on felt */
+function makeLogoTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 512;
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, 512, 512);
+  g.strokeStyle = 'rgba(192,132,252,0.5)';
+  g.lineWidth = 6;
+  g.beginPath(); g.arc(256, 256, 190, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(147,51,234,0.35)';
+  g.lineWidth = 3;
+  g.beginPath(); g.arc(256, 256, 170, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(216,180,254,0.75)';
+  g.font = '800 92px Inter, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('BLACKJACK', 256, 236);
+  g.font = '600 34px Inter, sans-serif';
+  g.fillStyle = 'rgba(148,163,184,0.7)';
+  g.fillText('BLACKJACK ÖDER 3 : 2', 256, 310);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 8;
+  return tex;
+}
+const logoPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(7.5, 7.5),
+  new THREE.MeshBasicMaterial({ map: makeLogoTexture(), transparent: true, depthWrite: false })
+);
+logoPlane.rotation.x = -Math.PI / 2;
+logoPlane.position.set(0, 0.01, -0.4);
+tableGroup.add(logoPlane);
+
+/* ---------- Card textures ---------- */
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function makeFaceTexture(card) {
+  const W = 256, H = 368;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+
+  /* Card body */
+  roundRect(g, 0, 0, W, H, 22);
+  const faceGrad = g.createLinearGradient(0, 0, W, H);
+  faceGrad.addColorStop(0, '#ffffff');
+  faceGrad.addColorStop(1, '#ece9f5');
+  g.fillStyle = faceGrad;
+  g.fill();
+
+  /* Inner border */
+  roundRect(g, 10, 10, W - 20, H - 20, 16);
+  g.strokeStyle = card.red ? 'rgba(220,38,38,0.25)' : 'rgba(80,40,140,0.28)';
+  g.lineWidth = 3;
+  g.stroke();
+
+  const color = card.red ? '#dc2626' : '#1e1b2e';
+  g.fillStyle = color;
+
+  /* Corner indices */
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 44px Inter, sans-serif';
+  g.fillText(card.rank, 38, 44);
+  g.font = '700 34px Inter, sans-serif';
+  g.fillText(card.sym, 38, 86);
+  g.save();
+  g.translate(W - 38, H - 44); g.rotate(Math.PI);
+  g.font = '800 44px Inter, sans-serif';
+  g.fillText(card.rank, 0, 0);
+  g.font = '700 34px Inter, sans-serif';
+  g.fillText(card.sym, 0, 42);
+  g.restore();
+
+  /* Big center suit */
+  g.font = '700 150px Inter, sans-serif';
+  g.fillText(card.sym, W / 2, H / 2 + 8);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeBackTexture() {
+  const W = 256, H = 368;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+
+  roundRect(g, 0, 0, W, H, 22);
+  const grad = g.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#4c1d95');
+  grad.addColorStop(0.5, '#6d28d9');
+  grad.addColorStop(1, '#3b0f7a');
+  g.fillStyle = grad;
+  g.fill();
+
+  /* Diamond lattice pattern */
+  g.save();
+  roundRect(g, 12, 12, W - 24, H - 24, 16);
+  g.clip();
+  g.strokeStyle = 'rgba(255,255,255,0.16)';
+  g.lineWidth = 2;
+  for (let x = -H; x < W + H; x += 26) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke();
+    g.beginPath(); g.moveTo(x + H, 0); g.lineTo(x, H); g.stroke();
+  }
+  g.restore();
+
+  /* Inner frame + center emblem */
+  roundRect(g, 12, 12, W - 24, H - 24, 16);
+  g.strokeStyle = 'rgba(192,132,252,0.7)';
+  g.lineWidth = 4;
+  g.stroke();
+
+  g.fillStyle = 'rgba(233,213,255,0.85)';
+  g.font = '800 64px Inter, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('🂡', W / 2, H / 2 - 4);
+  g.font = '700 20px Inter, sans-serif';
+  g.fillStyle = 'rgba(192,132,252,0.8)';
+  g.fillText('HAKANASTILY', W / 2, H - 42);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+const backTex = makeBackTexture();
+
+/* ---------- Card meshes ---------- */
+const CARD_W = 1.15, CARD_H = 1.62;
+
+function makeCardMesh(card) {
+  const grp = new THREE.Group();
+  const faceGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: makeFaceTexture(card), roughness: 0.55, metalness: 0.02,
+    transparent: true, side: THREE.FrontSide,
+  });
+  const face = new THREE.Mesh(faceGeo, faceMat);
+  face.position.z = 0.006;
+  face.castShadow = true;
+  grp.add(face);
+
+  const backMat = new THREE.MeshStandardMaterial({
+    map: backTex, roughness: 0.5, metalness: 0.05,
+    transparent: true, side: THREE.FrontSide,
+  });
+  const back = new THREE.Mesh(faceGeo, backMat);
+  back.rotation.y = Math.PI;
+  back.position.z = -0.006;
+  back.castShadow = true;
+  grp.add(back);
+
+  /* Edge thickness illusion */
+  const edge = new THREE.Mesh(
+    new THREE.BoxGeometry(CARD_W, CARD_H, 0.012),
+    new THREE.MeshStandardMaterial({ color: 0xfaf5ff, roughness: 0.7 })
+  );
+  edge.position.z = 0;
+  grp.add(edge);
+
+  grp.rotation.x = -Math.PI / 2; /* lie flat, face up */
+  return grp;
+}
+
+/* ---------- Deck shoe (visual stack) ---------- */
+const SHOE_POS = new THREE.Vector3(6.2, 0, -1.5);
+function makeShoe() {
+  const grp = new THREE.Group();
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(CARD_W, 0.02, CARD_H),
+      new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.6 })
+    );
+    m.position.y = 0.02 + i * 0.024;
+    m.rotation.y = (Math.random() - 0.5) * 0.06;
+    m.castShadow = true;
+    grp.add(m);
+  }
+  grp.position.copy(SHOE_POS);
+  scene.add(grp);
+  return grp;
+}
+const shoe = makeShoe();
+
+/* ---------- Chips stack ---------- */
+const chipStackGroup = new THREE.Group();
+chipStackGroup.position.set(0, 0, 4.6);
+scene.add(chipStackGroup);
+
+const CHIP_COLORS = [0x1d4ed8, 0x047857, 0x6d28d9, 0xb91c1c]; // 10,25,100,500
+function chipValueToColor(v) {
+  if (v >= 500) return 0xb91c1c;
+  if (v >= 100) return 0x6d28d9;
+  if (v >= 25) return 0x047857;
+  return 0x1d4ed8;
+}
+function rebuildChips() {
+  while (chipStackGroup.children.length) {
+    const c = chipStackGroup.children.pop();
+    c.geometry.dispose(); c.material.dispose();
+  }
+  if (bet <= 0) return;
+  /* Break bet into visible chips (cap the visual count) */
+  let remaining = bet;
+  const denominations = [500, 100, 25, 10];
+  const visual = [];
+  for (const d of denominations) {
+    while (remaining >= d && visual.length < 24) { visual.push(d); remaining -= d; }
+  }
+  visual.forEach((v, i) => {
+    const chip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.09, 28),
+      new THREE.MeshStandardMaterial({ color: chipValueToColor(v), roughness: 0.4, metalness: 0.15 })
+    );
+    chip.position.set(
+      (Math.random() - 0.5) * 0.05,
+      0.05 + i * 0.095,
+      (Math.random() - 0.5) * 0.05
+    );
+    chip.rotation.y = Math.random() * Math.PI;
+    chip.castShadow = true;
+    chipStackGroup.add(chip);
+    chip.userData.spawn = performance.now();
+  });
+}
+
+/* ---------- Tween engine ---------- */
+const tweens = [];
+function tween(obj) {
+  /* obj: {from, to, dur, delay, ease, onUpdate(t), onComplete} */
+  tweens.push({ start: performance.now() + (obj.delay || 0), ...obj });
+}
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+function updateTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    if (now < tw.start) continue;
+    let t = (now - tw.start) / tw.dur;
+    if (t >= 1) {
+      tw.onUpdate && tw.onUpdate(1);
+      tw.onComplete && tw.onComplete();
+      tweens.splice(i, 1);
+    } else {
+      const e = (tw.ease || easeOutCubic)(t);
+      tw.onUpdate && tw.onUpdate(e);
+    }
+  }
+}
+
+/* ---------- Layout helpers ---------- */
+function playerSlot(i, total) {
+  /* Fan cards from bottom center toward camera */
+  const spread = 0.72;
+  const x = (i - (total - 1) / 2) * spread;
+  const rot = (i - (total - 1) / 2) * 0.07;
+  return { x, z: 2.35 + i * 0.04, rot };
+}
+function dealerSlot(i, total) {
+  const spread = 0.72;
+  const x = (i - (total - 1) / 2) * spread;
+  const rot = (i - (total - 1) / 2) * -0.07;
+  return { x, z: -2.55 + i * 0.04, rot };
+}
+
+const tableCards = []; // {grp, faceUp}
+
+function addCardMesh(card, faceUp, slot, delay = 0) {
+  return new Promise(resolve => {
+    const grp = makeCardMesh(card);
+    grp.position.set(SHOE_POS.x, 0.15 + Math.random() * 0.2, SHOE_POS.z);
+    grp.rotation.x = -Math.PI / 2;
+    grp.rotation.z = (Math.random() - 0.5) * 0.8;
+    scene.add(grp);
+    tableCards.push({ grp, faceUp });
+
+    const startX = SHOE_POS.x, startZ = SHOE_POS.z;
+    const endX = slot.x, endZ = slot.z;
+    sfx.deal();
+
+    tween({
+      dur: 420, delay,
+      ease: easeInOutCubic,
+      onUpdate: (t) => {
+        grp.position.x = startX + (endX - startX) * t;
+        grp.position.z = startZ + (endZ - startZ) * t;
+        grp.position.y = 0.15 + Math.sin(t * Math.PI) * 1.35;
+        grp.rotation.z = grp.rotation.z * (1 - t) + slot.rot * t;
+        grp.rotation.y = Math.sin(t * Math.PI) * 0.25;
+      },
+      onComplete: () => {
+        grp.position.set(endX, 0.02 + tableCards.length * 0.001, endZ);
+        grp.rotation.set(-Math.PI / 2, 0, slot.rot);
+        resolve();
+      }
+    });
+  });
+}
+
+function flipCard(card3d, delay = 0) {
+  return new Promise(resolve => {
+    sfx.flip();
+    const grp = card3d.grp;
+    tween({
+      dur: 380, delay,
+      ease: easeInOutCubic,
+      onUpdate: (t) => {
+        /* rotation.x from -PI/2 (face up) -> PI/2 shows back, then flip target */
+        grp.rotation.x = -Math.PI / 2 + Math.PI * t;
+        grp.position.y = 0.02 + Math.sin(t * Math.PI) * 0.55;
+      },
+      onComplete: () => {
+        grp.rotation.x = card3d.faceUp ? -Math.PI / 2 : Math.PI / 2;
+        grp.position.y = 0.02;
+        resolve();
+      }
+    });
+  });
+}
+
+function clearTable() {
+  for (const c of tableCards) {
+    scene.remove(c.grp);
+    c.grp.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (o.material.map && o.material.map !== backTex) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+  tableCards.length = 0;
+}
+
+/* ---------- UI refs ---------- */
+const $ = id => document.getElementById(id);
+const balanceVal = $('balanceVal'), balancePill = $('balancePill');
+const betVal = $('betVal');
+const dealBtn = $('dealBtn'), clearBetBtn = $('clearBetBtn');
+const hitBtn = $('hitBtn'), standBtn = $('standBtn'), doubleBtn = $('doubleBtn'), newBtn = $('newBtn');
+const betRow = $('betRow'), actionRow = $('actionRow');
+const banner = $('banner'), bannerTitle = $('bannerTitle'), bannerText = $('bannerText');
+const dealerTag = $('dealerTag'), playerTag = $('playerTag');
+const dealerVal = $('dealerVal'), playerVal = $('playerVal');
+const hint = $('hint');
+const soundBtn = $('soundBtn'), resetBtn = $('resetBtn');
+const chipBtns = [...document.querySelectorAll('.chip')];
+
+function saveBalance() { localStorage.setItem('bj3d_balance', String(balance)); }
+
+function updateUI() {
+  balanceVal.textContent = balance.toLocaleString('tr-TR');
+  betVal.textContent = bet.toLocaleString('tr-TR');
+  chipBtns.forEach(b => { b.disabled = phase !== 'betting' || parseInt(b.dataset.chip, 10) > (balance - bet); });
+  dealBtn.disabled = phase !== 'betting' || bet <= 0;
+  clearBetBtn.disabled = phase !== 'betting' || bet <= 0;
+  hitBtn.disabled = phase !== 'player';
+  standBtn.disabled = phase !== 'player';
+  doubleBtn.disabled = phase !== 'player' || playerCards.length !== 2 || balance < bet;
+  newBtn.style.display = (phase === 'over') ? 'inline-flex' : 'none';
+  betRow.style.display = (phase === 'betting' || phase === 'over') ? 'flex' : 'none';
+  actionRow.style.display = (phase === 'player' || phase === 'dealing' || phase === 'dealerTurn') ? 'flex' : 'none';
+}
+
+function showBanner(title, text, cls, ms = 2400) {
+  bannerTitle.textContent = title;
+  bannerText.textContent = text || '';
+  banner.className = 'banner liquid-glass show ' + cls;
+  clearTimeout(showBanner._t);
+  if (ms > 0) showBanner._t = setTimeout(() => banner.classList.remove('show'), ms);
+}
+function hideBanner() { banner.classList.remove('show'); }
+
+function updateTags() {
+  if (playerCards.length) {
+    const v = handValue(playerCards);
+    playerVal.textContent = v + (isBlackjack(playerCards) ? ' ⩕ BJ' : '');
+    playerTag.classList.toggle('bust', v > 21);
+    playerTag.classList.add('show');
+  } else {
+    playerTag.classList.remove('show');
+  }
+  if (dealerCards.length) {
+    const revealed = phase !== 'dealing' && phase !== 'player';
+    if (revealed || dealerCards.length === 2) {
+      const shown = revealed ? dealerCards : [dealerCards[0]];
+      const v = handValue(shown);
+      dealerVal.textContent = revealed ? (v + (isBlackjack(dealerCards) ? ' ⩕ BJ' : '')) : (v + ' + ?');
+      dealerTag.classList.toggle('bust', revealed && v > 21);
+      dealerTag.classList.add('show');
+    }
+  } else {
+    dealerTag.classList.remove('show');
+  }
+}
+
+/* ---------- Game flow ---------- */
+function addChip(v) {
+  if (phase !== 'betting') return;
+  if (bet + v > balance) { showBanner('Yetersiz bakiye', 'Bu çipi koyamıyorsun.', 'lose', 1400); return; }
+  bet += v;
+  sfx.chip();
+  rebuildChips();
+  betCircle.material.opacity = 0.9;
+  setTimeout(() => { betCircle.material.opacity = 0.6; }, 200);
+  updateUI();
+}
+
+function clearAllBet() {
+  if (phase !== 'betting') return;
+  bet = 0; sfx.chip(); rebuildChips(); updateUI();
+}
+
+async function startRound() {
+  if (phase !== 'betting' || bet <= 0) return;
+  phase = 'dealing';
+  hideBanner();
+  balance -= bet;
+  saveBalance();
+  updateUI();
+  deck = buildDeck();
+  playerCards = [];
+  dealerCards = [];
+
+  const holeCard3d = { grp: null, faceUp: false };
+
+  const p1 = deck.pop(); playerCards.push(p1);
+  await addCardMesh(p1, true, playerSlot(0, 4), 0);
+  await wait(180);
+  const p2 = deck.pop(); playerCards.push(p2);
+  await addCardMesh(p2, true, playerSlot(1, 4), 0);
+  await wait(180);
+  const d1 = deck.pop(); dealerCards.push(d1);
+  await addCardMesh(d1, true, dealerSlot(0, 4), 0);
+  await wait(180);
+  /* Dealer hole card — face down */
+  const dc = deck.pop(); dealerCards.push(dc);
+  await addCardMesh(dc, false, dealerSlot(1, 4), 0);
+  holeCard3d.grp = tableCards[tableCards.length - 1].grp;
+
+  updateTags();
+
+  /* Naturals? */
+  const pBJ = isBlackjack(playerCards);
+  const dBJ = isBlackjack(dealerCards);
+
+  if (pBJ || dBJ) {
+    await wait(400);
+    /* Flip hole card */
+    await flipCard(tableCards[3], 0);
+    tableCards[3].faceUp = true;
+    updateTags();
+    if (pBJ && dBJ) settle('push');
+    else if (pBJ) settle('blackjack');
+    else settle('dealer-bj');
+    return;
+  }
+
+  phase = 'player';
+  hint.innerHTML = 'Kart çek, dur ya da <b>iiye katla</b>. Krupiye 17\'de durur.';
+  updateUI();
+}
+
+async function hit() {
+  if (phase !== 'player') return;
+  const idx = playerCards.length;
+  const card = deck.pop();
+  playerCards.push(card);
+  await addCardMesh(card, true, playerSlot(idx, Math.max(idx + 1, 5)), 0);
+  /* re-fan existing cards? Keep simple: new card goes to slot idx */
+  updateTags();
+  const v = handValue(playerCards);
+  if (v > 21) {
+    phase = 'over';
+    sfx.bust();
+    showBanner('Patladın! 💥', 'Toplam ' + v + ' — kaybettin.', 'lose', 2600);
+    await dealerRevealAndFinish(true);
+  } else if (v === 21) {
+    await wait(500);
+    await stand();
+  }
+  updateUI();
+}
+
+async function doubleDown() {
+  if (phase !== 'player' || playerCards.length !== 2 || balance < bet) return;
+  balance -= bet;
+  bet *= 2;
+  saveBalance();
+  sfx.chip();
+  rebuildChips();
+  updateUI();
+  showBanner('İkiye Katla ⚡', 'Bahis: ' + bet.toLocaleString('tr-TR'), 'info', 1200);
+
+  const card = deck.pop();
+  playerCards.push(card);
+  await addCardMesh(card, true, playerSlot(2, 3), 0);
+  updateTags();
+
+  await wait(600);
+  if (handValue(playerCards) > 21) {
+    phase = 'over';
+    sfx.bust();
+    showBanner('Patladın! 💥', 'İkiye katlama ters gitti.', 'lose', 2200);
+    await dealerRevealAndFinish(true);
+  } else {
+    await stand();
+  }
+  updateUI();
+}
+
+async function stand() {
+  if (phase !== 'player') return;
+  phase = 'dealerTurn';
+  updateUI();
+  await wait(350);
+
+  /* Flip hole card */
+  await flipCard(tableCards[3], 0);
+  tableCards[3].faceUp = true;
+  sfx.flip();
+  updateTags();
+  await wait(450);
+
+  /* Dealer draws to 17 */
+  while (handValue(dealerCards) < 17) {
+    await wait(520);
+    const card = deck.pop();
+    dealerCards.push(card);
+    await addCardMesh(card, true, dealerSlot(dealerCards.length - 1, Math.max(dealerCards.length, 5)), 0);
+    updateTags();
+  }
+  await wait(500);
+
+  const p = handValue(playerCards);
+  const d = handValue(dealerCards);
+  if (d > 21) settle('dealer-bust');
+  else if (p > d) settle('win');
+  else if (p < d) settle('lose');
+  else settle('push');
+  updateUI();
+}
+
+async function dealerRevealAndFinish(playerBusted) {
+  /* Player busted: reveal hole card and settle as loss */
+  await wait(300);
+  if (tableCards[3]) {
+    await flipCard(tableCards[3], 0);
+    tableCards[3].faceUp = true;
+  }
+  updateTags();
+  settle('lose', true);
+  updateUI();
+}
+
+function settle(result, silentBanner = false) {
+  phase = 'over';
+  let delta = 0;
+
+  if (result === 'blackjack') {
+    const win = Math.floor(bet * 1.5);
+    balance += bet + win;
+    delta = win;
+    sfx.bj();
+    showBanner('BLACKJACK! 🂡', '+' + win.toLocaleString('tr-TR') + ' kazandın (3:2)', 'win', 0);
+    glowFlash(0x6ee7b7);
+  } else if (result === 'win' || result === 'dealer-bust') {
+    balance += bet * 2;
+    delta = bet;
+    sfx.win();
+    showBanner(result === 'dealer-bust' ? 'Krupiye patladı! 🎉' : 'Kazandın! 🎉', '+' + bet.toLocaleString('tr-TR') + ' kazandın.', 'win', 0);
+    glowFlash(0x6ee7b7);
+  } else if (result === 'push') {
+    balance += bet;
+    sfx.push();
+    showBanner('Berabere 🤝', 'Bahsin iade edildi.', 'push', 0);
+    glowFlash(0xfbbf24);
+  } else {
+    sfx.lose();
+    if (!silentBanner) showBanner('Kaybettin 😔', '-' + bet.toLocaleString('tr-TR'), 'lose', 0);
+    glowFlash(0xf43f5e);
+  }
+
+  balancePill.classList.remove('pulse');
+  void balancePill.offsetWidth;
+  balancePill.classList.add('pulse');
+
+  if (balance <= 0 && phase === 'over') {
+    setTimeout(() => {
+      if (balance <= 0) {
+        balance = START_BALANCE;
+        saveBalance();
+        updateUI();
+        showBanner('Hediye kredi 🎁', START_BALANCE + ' kredi yüklendi. Bol şans!', 'info', 2600);
+      }
+    }, 2600);
+  }
+
+  saveBalance();
+  bet = 0;
+  rebuildChips();
+  updateUI();
+  hint.innerHTML = '<b>Yeni El</b> butonuyla devam et.';
+}
+
+function glowFlash(color) {
+  purpleGlow.color.setHex(color);
+  purpleGlow2.color.setHex(color);
+  setTimeout(() => {
+    purpleGlow.color.setHex(0x9333ea);
+    purpleGlow2.color.setHex(0xc084fc);
+  }, 1400);
+}
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Events ---------- */
+chipBtns.forEach(b => b.addEventListener('click', () => addChip(parseInt(b.dataset.chip, 10))));
+clearBetBtn.addEventListener('click', clearAllBet);
+dealBtn.addEventListener('click', startRound);
+hitBtn.addEventListener('click', hit);
+standBtn.addEventListener('click', stand);
+doubleBtn.addEventListener('click', doubleDown);
+newBtn.addEventListener('click', () => {
+  clearTable();
+  playerCards = []; dealerCards = [];
+  phase = 'betting';
+  hideBanner();
+  updateUI();
+});
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) sfx.chip();
+});
+resetBtn.addEventListener('click', () => {
+  if (phase === 'dealing' || phase === 'player' || phase === 'dealerTurn') return;
+  balance = START_BALANCE;
+  bet = 0;
+  saveBalance();
+  rebuildChips();
+  updateUI();
+  showBanner('Bakiye sıfırlandı', 'Başlangıç bakiyesi: ' + START_BALANCE, 'info', 1600);
+});
+
+/* Keyboard shortcuts */
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') hit();
+  else if (k === 's') stand();
+  else if (k === 'd') doubleDown();
+  else if (k === ' ' || k === 'enter') {
+    if (phase === 'betting' && bet > 0) startRound();
+    else if (phase === 'over') newBtn.click();
+  }
+});
+
+/* Resize */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* Subtle camera parallax on pointer */
+let px = 0, py = 0;
+window.addEventListener('pointermove', (e) => {
+  px = (e.clientX / window.innerWidth - 0.5);
+  py = (e.clientY / window.innerHeight - 0.5);
+});
+
+/* ---------- Render loop ---------- */
+let t0 = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  updateTweens(now);
+
+  /* Gentle camera drift + parallax */
+  const time = (now - t0) / 1000;
+  camera.position.x += (CAM_BASE.x + px * 1.4 + Math.sin(time * 0.3) * 0.25 - camera.position.x) * 0.05;
+  camera.position.y += (CAM_BASE.y - py * 0.9 - camera.position.y) * 0.05;
+  camera.lookAt(0, 0, 0.2);
+
+  /* Glow ring breathing */
+  glowRing.material.opacity = 0.25 + Math.sin(time * 1.6) * 0.1;
+  betCircle.material.opacity = Math.max(betCircle.material.opacity * 0.98, 0.45 + Math.sin(time * 2.2) * 0.15);
+
+  /* Chip spawn pop */
+  chipStackGroup.children.forEach((c) => {
+    if (c.userData.spawn) {
+      const age = (now - c.userData.spawn) / 300;
+      if (age >= 1) delete c.userData.spawn;
+      else c.scale.setScalar(easeOutBack(Math.min(age, 1)));
+    }
+  });
+
+  /* Shoe idle bob */
+  shoe.rotation.y = Math.sin(time * 0.5) * 0.03;
+
+  renderer.render(scene, camera);
+}
+
+/* ---------- Boot ---------- */
+updateUI();
+animate();
+setTimeout(() => showBanner('3D Blackjack', 'Bahis koy, kartları dağıt — krupiyeyi yen!', 'info', 2800), 700);
+</script>
+</body>
+</html>
