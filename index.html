@@ -89,6 +89,9 @@
   }
   @keyframes blink { 50% { opacity: 0; } }
 
+  /* sayacın rengi temayla değişir: üstüne yalnızca renk boyanır, yazı beyaz kalır */
+  .views { position: relative; display: inline-flex; isolation: isolate; overflow: hidden; border-radius: 4px; }
+  .views i { position: absolute; inset: 0; mix-blend-mode: color; background: var(--accent); }
   .custom-scrollbar::-webkit-scrollbar { width: 6px; }
   .custom-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(var(--accent2-rgb), 0.5);
@@ -416,9 +419,9 @@
     <div class="relative w-32 h-32 mx-auto mb-6">
         <div class="absolute -inset-1.5 rounded-full border-2 theme-ring animate-ping opacity-50 pointer-events-none"></div>
         <div class="absolute -inset-1.5 rounded-full border-2 theme-ring-glow pointer-events-none"></div>
-        <img src="avatar.jpeg" alt="Profil" onerror="this.src='https://placehold.co/256x256/1a0b2e/c084fc?text=H'" class="relative w-full h-full rounded-full object-cover border-[3px] border-purple-900/50 shadow-xl ring-2 ring-purple-500/20 z-10">
+        <img src="avatar.jpeg" alt="Profil" onerror="this.src='https://placehold.co/256x256/1a0b2e/c084fc?text=H'" class="relative w-full h-full rounded-full object-cover border-[3px] shadow-xl z-10" style="border-color:rgba(var(--accent-rgb),.45);box-shadow:0 0 0 2px rgba(var(--accent2-rgb),.18)">
     </div>
-    <h1 class="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-purple-200">Hakan <i class="fa-solid fa-circle-check theme-text text-xl"></i></h1>
+    <h1 class="text-3xl font-extrabold flex items-center justify-center gap-2 tracking-tight text-transparent bg-clip-text" style="background-image:linear-gradient(to right,#fff,var(--tint,#e9d5ff))">Hakan <i class="fa-solid fa-circle-check theme-text text-xl"></i></h1>
     <div class="h-6 mt-3 theme-text-soft font-mono text-sm tracking-wider uppercase"><span id="typewriter"></span><span class="cursor">&nbsp;</span></div>
     <div id="socials" class="flex justify-center gap-4 mt-8"></div>
     <a href="https://www.youtube.com/@hakanastily/" class="group flex items-center justify-center w-full mt-8 py-3 px-4 rounded-xl bg-black/40 hover:bg-white/5 transition border theme-border-soft text-sm font-medium"><i class="fa-solid fa-rocket mr-3 theme-text"></i>YouTube</a>
@@ -442,10 +445,10 @@
     </div>
     <div class="mt-6 pt-4 border-t theme-border-soft flex justify-center items-center gap-2 text-xs theme-text-soft font-mono">
         <i class="fa-solid fa-eye animate-pulse"></i><span>PROFILE VIEWS:</span>
-        <img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Sayaç" class="h-4 opacity-80 rounded">
+        <span class="views"><img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Ziyaretçi sayısı" class="h-4"><i id="viewsTint"></i></span>
     </div>
     <a href="games.html" class="theme-btn-primary flex items-center justify-center w-full mt-4 py-2.5 rounded-xl transition text-xs font-bold uppercase tracking-wider"><i class="fa-solid fa-gamepad mr-2"></i>Oyun Oyna</a>
-    <button onclick="toggleModal()" class="theme-btn-subtle w-full mt-2 py-2.5 rounded-xl transition border text-xs font-medium text-purple-100 uppercase tracking-wider"><i class="fa-solid fa-microchip mr-2 theme-text animate-pulse"></i>Sistem & Ekipmanlar</button>
+    <button onclick="toggleModal()" class="theme-btn-subtle w-full mt-2 py-2.5 rounded-xl transition border text-xs font-medium uppercase tracking-wider" style="color:var(--tint,#f3e8ff)"><i class="fa-solid fa-microchip mr-2 theme-text animate-pulse"></i>Sistem & Ekipmanlar</button>
 </div>
 
 <!-- Setup & Gear Modal -->
@@ -453,11 +456,11 @@
     <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onclick="toggleModal()"></div>
     <div class="glass-card relative w-full max-w-3xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
         <button onclick="toggleModal()" aria-label="Kapat" class="absolute top-4 right-4 text-gray-400 theme-hover-text bg-black/40 rounded-full w-8 h-8 border theme-border-soft z-20"><i class="fa-solid fa-xmark text-lg"></i></button>
-        <h2 class="text-2xl font-extrabold text-purple-100 mb-6 flex items-center gap-2"><i class="fa-solid fa-computer theme-text"></i> Setup Vitrini</h2>
+        <h2 class="text-2xl font-extrabold mb-6 flex items-center gap-2" style="color:var(--tint,#f3e8ff)"><i class="fa-solid fa-computer theme-text"></i> Setup Vitrini</h2>
         <div id="wrapper" class="w-full mb-8 rounded-xl overflow-hidden border theme-border relative group transition-[height] duration-500 bg-black/20">
             <div id="track" class="flex transition-transform duration-700 ease-in-out w-full items-start"></div>
             <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"></div>
-            <span class="absolute bottom-4 left-4 theme-text-soft font-mono text-sm tracking-wider pointer-events-none"><i class="fa-solid fa-moon"></i> Midnight Purple Setup</span>
+            <span class="absolute bottom-4 left-4 theme-text-soft font-mono text-sm tracking-wider pointer-events-none"><i class="fa-solid fa-moon"></i> Setup</span>
             <button onclick="go(slide-1)" aria-label="Önceki" class="absolute left-0 top-0 h-full w-1/4 text-left pl-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-r hover:from-black/50"><i class="fa-solid fa-chevron-left text-3xl theme-text"></i></button>
             <button onclick="go(slide+1)" aria-label="Sonraki" class="absolute right-0 top-0 h-full w-1/4 text-right pr-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-l hover:from-black/50"><i class="fa-solid fa-chevron-right text-3xl theme-text"></i></button>
         </div>
@@ -1092,5 +1095,6 @@ document.addEventListener('click', e => {
   bindWeather();
 })();
 </script>
+<script src="flix.js"></script>
 </body>
 </html>
