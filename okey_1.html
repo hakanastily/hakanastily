@@ -4031,6 +4031,7 @@ function animate() {
     camState.lookAt.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
   );
   camera.lookAt(camState.lookAt);
+  placeBubbles();
 
   // Subtle pulse on interactive 3D rings
   const pulse = 0.65 + Math.sin(el * 4.5) * 0.25;
@@ -4400,6 +4401,18 @@ function moveRackTile(tid, to) {
   return true;
 }
 
+// Yandan alınan taşla açılırsa taşı atana ceza: sayı x10, çift açışta x20
+function penalizeThrower(pid, tiles, mult) {
+  const tile = tiles.find(t => t.id === S.tookLeftTileId);
+  if (!tile) return '';
+  const thrower = (pid + 3) % 4;
+  const val = tileFaceValue(tile, S.gosterge) * mult;
+  S.p[thrower].roundPenalty += val;
+  if (!Array.isArray(S.ledger)) S.ledger = [];
+  S.ledger.push({ type: 'pen', round: S.round, pid: thrower, val, note: 'taş yedirdi' });
+  return ` ${S.p[thrower].n} +${val} ceza!`;
+}
+
 function createGameState(players, started) {
   const st = {
     p: players,
@@ -4763,6 +4776,7 @@ function performAction(pid, action, payload) {
       return;
     }
 
+    const fed = pl.opened ? '' : penalizeThrower(pid, pl.hand, 10);
     pl.hand = pl.hand.filter(t => !usedIds.has(t.id));
     validated.forEach(ev => {
       S.tableMelds.push({
@@ -4785,14 +4799,14 @@ function performAction(pid, action, payload) {
     }
 
     if (pl.hand.length === 0) return scoreRoundEnd(pid, false, false);
-    broadcast({ sfx: 'openMeld', toast: `✨ ${pl.n} ${totalPts} puanla ${firstOpen ? 'masaya açtı!' : 'yeni per açtı!'}` });
+    broadcast({ sfx: 'openMeld', toast: `✨ ${pl.n} ${totalPts} puanla ${firstOpen ? 'masaya açtı!' : 'yeni per açtı!'}${fed}` });
     return;
   }
 
   // 5. Open Pairs (5+ Çift — invalid attempts also lay on table, bounce back & write +101 penalty!)
-  if (action === 'openPairs' && S.phase === 'discard' && !pl.opened) {
+  if (action === 'openPairs' && S.phase === 'discard' && (!pl.opened || pl.openedPairs)) {
     const idPairs = Array.isArray(payload) ? payload : [];
-    const req = getRequiredOpenPairs(S, pid);
+    const req = pl.openedPairs ? 1 : getRequiredOpenPairs(S, pid);
     const handMap = new Map(pl.hand.map(t => [t.id, t]));
     const attemptedGroups = [];
     const usedIds = new Set();
@@ -4831,6 +4845,8 @@ function performAction(pid, action, payload) {
       return;
     }
 
+    const firstOpen = !pl.opened;
+    const fed = firstOpen ? penalizeThrower(pid, pl.hand, 20) : '';
     pl.hand = pl.hand.filter(t => !usedIds.has(t.id));
     validPairs.forEach(tiles => {
       S.tableMelds.push({ id: S.nextMeldId++, owner: pid, kind: 'pair', tiles, points: 0, okeyReps: {} });
@@ -4838,14 +4854,14 @@ function performAction(pid, action, payload) {
     pl.opened = true;
     pl.openedPairs = true;
     S.tookLeftTileId = null;
-    if (S.ruleMode === 'katlamali') {
+    if (firstOpen && S.ruleMode === 'katlamali') {
       S.minOpenPairs = Math.max(S.minOpenPairs, validPairs.length + 1);
       const tm = pid % 2;
       S.teamMaxPairs[tm] = Math.max(S.teamMaxPairs[tm], validPairs.length);
     }
 
     if (pl.hand.length === 0) return scoreRoundEnd(pid, false, false);
-    broadcast({ sfx: 'openMeld', toast: `👯 ${pl.n} ${validPairs.length} Çift ile açtı!` });
+    broadcast({ sfx: 'openMeld', toast: `👯 ${pl.n} ${validPairs.length} Çift ${firstOpen ? 'ile açtı!' : 'daha açtı!'}${fed}` });
     return;
   }
 
@@ -5227,7 +5243,7 @@ function renderAll() {
   open101Btn.textContent = myPl.opened ? '✨ Per Aç' : '🏆 El Aç';
 
   const openPairsBtn = $('openPairsBtn');
-  openPairsBtn.hidden = !(canActDiscard && !myPl.opened);
+  openPairsBtn.hidden = !(canActDiscard && (!myPl.opened || myPl.openedPairs));
   openPairsBtn.textContent = '👯 Çift Aç';
 
   const selTile = selectedTileId !== null ? tileMap.get(selectedTileId) : null;
@@ -5543,19 +5559,32 @@ function renderChat() {
 const bubbles = {};
 function showBubble(pid, text) {
   const rel = (pid - me + 4) % 4;
-  const hud = $(['', 'hudSeatRight', 'hudSeatTop', 'hudSeatLeft'][rel]);
   if (bubbles[rel]) bubbles[rel].remove();
   const el = bubbles[rel] = document.createElement('div');
-  el.className = 'say' + (rel === 2 ? ' below' : '');
+  el.className = 'say';
   el.textContent = text;
   document.body.appendChild(el);
-  const r = hud ? hud.getBoundingClientRect() : null;
-  const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
-  const y = !r ? window.innerHeight * 0.68 : rel === 2 ? r.bottom + 10 : r.top - 10;
-  const half = el.offsetWidth / 2;
-  el.style.left = Math.max(half + 6, Math.min(window.innerWidth - half - 6, x)) + 'px';
-  el.style.top = y + 'px';
+  placeBubbles();
   setTimeout(() => el.remove(), 3500);
+}
+
+// Balonu her karede ilgili ıstakanın üstüne sabitle (kamera dönse de ayrılmaz)
+function placeBubbles() {
+  for (const rel in bubbles) {
+    const el = bubbles[rel];
+    const rack = rackGroups3D[rel];
+    if (!el.isConnected || !rack || !camera) continue;
+    camera.updateMatrixWorld();
+    const p = rack.getWorldPosition(new THREE.Vector3());
+    p.y += 1.9;
+    p.project(camera);
+    el.style.visibility = p.z < 1 ? 'visible' : 'hidden';
+    const half = el.offsetWidth / 2;
+    const x = (p.x + 1) / 2 * window.innerWidth;
+    const y = (1 - p.y) / 2 * window.innerHeight;
+    el.style.left = Math.max(half + 6, Math.min(window.innerWidth - half - 6, x)) + 'px';
+    el.style.top = Math.max(el.offsetHeight + 6, Math.min(window.innerHeight - 6, y)) + 'px';
+  }
 }
 
 function receiveChat(msg) {
@@ -6100,7 +6129,7 @@ function bindEvents() {
     if (!S || !S.gosterge || isFailedOpenPlaying) return;
     const map = new Map(getMyHand().map(t => [t.id, t]));
     const scan = scanRackSegments(map, S.gosterge);
-    const req = getRequiredOpenPairs(S, me);
+    const req = S.p[me].openedPairs ? 1 : getRequiredOpenPairs(S, me);
     const payload = scan.pairs.length >= req
       ? scan.pairs.map(p => p.tiles.map(t => t.id))
       : extractRawRackGroups(2, 2);
