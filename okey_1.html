@@ -1141,6 +1141,13 @@
     .rack-slot { height: 42px; }
     .btn-sm { padding: 4px 7px; font-size: 0.67rem; }
   }
+.say{position:fixed;z-index:9000;pointer-events:none;width:max-content;max-width:200px;padding:7px 12px;border-radius:14px;background:#fffdf4;color:#1c1630;font-weight:600;font-size:.9rem;overflow-wrap:anywhere;box-shadow:0 4px 14px #0006;transform:translate(-50%,-100%)}
+.say::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fffdf4}
+.say.below{transform:translate(-50%,0)}
+.say.below::after{top:auto;bottom:100%;border-color:transparent transparent #fffdf4}
+#seatPick{position:fixed;z-index:500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);padding:16px;border-radius:16px;background:#1b1630f2;color:#fff;display:none;text-align:center}
+#seatPick .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#seatPick .seats div{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #fff3;border-radius:10px}
 </style>
 </head>
 <body class="table-rack-mode">
@@ -3009,10 +3016,11 @@ function initThreeScene() {
 
   // 3D Rack Drag Target Slot Marker (axes match make3DTileMesh so rotateX stands it upright cleanly!)
   drag3DSlotMarker = new THREE.Mesh(
-    new THREE.BoxGeometry(0.60, 0.16, 0.80),
-    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.44 })
+    getRoundedTileGeo(),
+    new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.5, depthTest: false })
   );
-  drag3DSlotMarker.visible = false;
+  drag3DSlotMarker.scale.setScalar(0.9);
+  drag3DSlotMarker.renderOrder = 5;
   scene.add(drag3DSlotMarker);
 
   // Face-Down Hovering Deck Tile (shown when player clicked the center deck before placing on rack)
@@ -3108,6 +3116,13 @@ function setup3DControls(canvas) {
       setDeckTopTileHidden(false);
     }
     drag3DState = null;
+  };
+
+  const placeSlotMarker = slot => {
+    const holder = rackGroups3D[0].getObjectByName('tilesHolder');
+    holder.add(drag3DSlotMarker);
+    drag3DSlotMarker.position.set((slot % 14 - 6.5) * 0.635, slot < 14 ? 1.24 : 0.53, slot < 14 ? -0.12 : 0.32);
+    drag3DSlotMarker.rotation.set(Math.PI / 2 - 0.21, 0, 0);
   };
 
   const raycastRackSlot = () => {
@@ -3235,8 +3250,7 @@ function setup3DControls(canvas) {
       const hoverSlot = raycastRackSlot();
       if (hoverSlot !== null) {
         const wp = get3DSlotWorldTransform(hoverSlot);
-        drag3DSlotMarker.position.copy(wp);
-        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.21;
+        placeSlotMarker(hoverSlot);
         drag3DSlotMarker.visible = true;
       } else {
         drag3DSlotMarker.visible = false;
@@ -3300,8 +3314,7 @@ function setup3DControls(canvas) {
 
       if (hoverSlot3D !== null) {
         const wp = get3DSlotWorldTransform(hoverSlot3D);
-        drag3DSlotMarker.position.copy(wp);
-        drag3DSlotMarker.rotation.x = Math.PI / 2 - 0.21;
+        placeSlotMarker(hoverSlot3D);
         drag3DSlotMarker.visible = true;
         if (drag3DMesh) {
           drag3DTargetPos.set(wp.x, wp.y + 0.24, wp.z + 0.38);
@@ -3409,9 +3422,7 @@ function setup3DControls(canvas) {
       const toSlot = toSlot2D !== null ? toSlot2D : toSlot3D;
       if (toSlot !== null) {
         if (toSlot !== ds.fromSlot) {
-          const tmp = rackSlots[toSlot];
-          rackSlots[toSlot] = ds.tileId;
-          rackSlots[ds.fromSlot] = tmp;
+          moveRackTile(ds.tileId, toSlot);
           selectedTileId = null;
           SFX.clack();
           renderAll();
@@ -3933,51 +3944,44 @@ function sync3DTable(tileMap) {
   const melds = S.tableMelds || [];
   if (!melds.length) return;
 
-  const zones = [
-    { xMin: -4.8, xMax: 4.8, z: -3.75 },
-    { xMin: -4.8, xMax: 4.8, z: -2.45 },
-    { xMin: -4.8, xMax: 4.8, z:  2.05 },
-    { xMin: -4.8, xMax: 4.8, z:  3.35 }
-  ];
-  let zIdx = 0;
-  let curX = zones[0].xMin;
-  const tileStep = 0.54;
-
+  const step = 0.45, rowGap = 0.68;
+  const areas = {};
   melds.forEach(m => {
-    const grpW = m.tiles.length * tileStep + 0.34;
-    if (curX + grpW > zones[zIdx].xMax && zIdx < zones.length - 1) {
-      zIdx++;
-      curX = zones[zIdx].xMin;
+    const rel = (m.owner - me + 4) % 4;
+    const side = rel % 2 === 1;
+    const maxW = side ? 4.4 : 6.4;
+    let ar = areas[rel];
+    if (!ar) {
+      ar = areas[rel] = { grp: new THREE.Group(), x: -maxW / 2, row: 0 };
+      ar.grp.rotation.y = rel * Math.PI / 2;
+      tableMeldsGroup.add(ar.grp);
     }
-    const zRow = zones[zIdx].z;
-    const centerX = curX + (m.tiles.length * tileStep) / 2 - tileStep / 2;
+    const w = m.tiles.length * step;
+    if (ar.x + w > maxW / 2 && ar.x > -maxW / 2) { ar.row++; ar.x = -maxW / 2; }
+    const z = (side ? 5.0 : 3.5) - ar.row * rowGap;
+    const cx = ar.x + (w - step) / 2;
 
-    const padColor = m.kind === 'pair' ? '#38bdf8' : '#000000';
-    const padOpacity = 0.22;
     const pad = new THREE.Mesh(
-      new THREE.PlaneGeometry(m.tiles.length * tileStep + 0.16, 0.94),
-      new THREE.MeshBasicMaterial({ color: padColor, transparent: true, opacity: padOpacity, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(w + 0.08, 0.64),
+      new THREE.MeshBasicMaterial({ color: m.kind === 'pair' ? '#38bdf8' : '#000000', transparent: true, opacity: 0.22, side: THREE.DoubleSide })
     );
     pad.rotation.x = -Math.PI / 2;
-    pad.position.set(centerX, 0.018, zRow);
-    tableMeldsGroup.add(pad);
+    pad.position.set(cx, 0.018, z);
+    ar.grp.add(pad);
 
     m.tiles.forEach((tile, ti) => {
-      const mesh = make3DTileMesh(tile, S.gosterge, 0.84);
-      mesh.position.set(curX + ti * tileStep, 0.07, zRow);
-      tableMeldsGroup.add(mesh);
+      const mesh = make3DTileMesh(tile, S.gosterge, 0.76);
+      mesh.position.set(ar.x + ti * step, 0.07, z);
+      ar.grp.add(mesh);
     });
 
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(m.tiles.length * tileStep + 0.2, 0.5, 1.0),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hit.position.set(centerX, 0.25, zRow);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.5, 0.66), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(cx, 0.25, z);
     hit.userData = { hit: 'meld', meldId: m.id };
-    tableMeldsGroup.add(hit);
+    ar.grp.add(hit);
     meldHitObjects.push({ mesh: hit, meldId: m.id });
 
-    curX += grpW;
+    ar.x += w + 0.22;
   });
 }
 
@@ -4388,6 +4392,14 @@ function syncRackSlotsWithHand() {
   if (selectedTileId !== null && !ids.has(selectedTileId)) selectedTileId = null;
 }
 
+function moveRackTile(tid, to) {
+  const from = rackSlots.indexOf(tid);
+  if (from === -1 || from === to) return false;
+  rackSlots[from] = null;
+  insertTileAtRackSlot(tid, to);
+  return true;
+}
+
 function createGameState(players, started) {
   const st = {
     p: players,
@@ -4477,6 +4489,7 @@ function dealNewRound(st, starterIdx) {
 function sanitizeStateFor(seatIdx) {
   return {
     p: S.p.map((pl, idx) => ({
+      empty: pl.empty,
       n: pl.n,
       av: pl.av,
       bot: pl.bot,
@@ -4614,7 +4627,9 @@ function performAction(pid, action, payload) {
   if (!S) return;
 
   if (action === 'startMatch') {
-    if (pid !== 0 || S.started) return;
+    if (pid !== me || S.started || (mode === 'online' && mySeat < 0)) return;
+    S.p = S.p.map((p, i) => p.empty ? newPlayer(BOT_NAMES[i % 3] + (i === 3 ? ' 2' : ''), i, true) : p);
+    conns = conns.filter(e => e.pid >= 0 || (e.c.close(), false));
     let bi = 0;
     while (S.p.length < 4) {
       S.p.push({ n: BOT_NAMES[bi % 3], av: AVATARS[S.p.length % 4], bot: true, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 });
@@ -4628,7 +4643,7 @@ function performAction(pid, action, payload) {
   }
 
   if (action === 'nextRound') {
-    if (pid !== 0 || !S.roundOver) return;
+    if (pid !== me || !S.roundOver) return;
     if (S.roundOver.matchWinner !== null) {
       S.p.forEach(pl => { pl.score = 0; });
       S.round = 1;
@@ -5005,7 +5020,7 @@ function renderSeatHUD(elId, seatIdx) {
   const el = $(elId);
   if (!el) return;
   const pl = S.p[seatIdx];
-  if (!pl) {
+  if (!pl || pl.empty) {
     el.className = 'hud-seat liquid-glass';
     el.innerHTML = `<span class="p-av">⏳</span><div class="p-info"><span class="p-name">Boş Koltuk</span><span class="p-sub">Bekleniyor</span></div>`;
     return;
@@ -5123,6 +5138,7 @@ function renderAll() {
   $('navBack').textContent = '← Menü';
   $('chatToggleBtn').hidden = false;
 
+  renderSeatPick();
   syncRackSlotsWithHand();
   const hand = getMyHand();
   const tileMap = new Map(hand.map(t => [t.id, t]));
@@ -5146,7 +5162,7 @@ function renderAll() {
   const gostBadge = gost
     ? `<b style="color:${COLOR_HEX[gost.c]};background:#fffdf4;padding:0 5px;border-radius:4px;">${COLOR_NAMES[gost.c]} ${gost.n}</b>`
     : '<b>-</b>';
-  const teamLine = S.teamMode === 'paired' && S.p.length === 4
+  const teamLine = S.teamMode === 'paired' && S.started
     ? `<div>Takım A: <b>${S.p[0].score + S.p[2].score}</b> · Takım B: <b>${S.p[1].score + S.p[3].score}</b></div>`
     : '';
   $('tableInfoPill').innerHTML = `
@@ -5171,10 +5187,8 @@ function renderAll() {
     sp.textContent = dealAnim && dealAnim.dealingLabelSet ? '🎲 Taşlar dağıtılıyor...' : '🌀 Taşlar karıştırılıyor...';
     qdb.innerHTML = '';
   } else if (!S.started) {
-    sp.textContent = `Oyuncular bekleniyor (${S.p.length}/4)`;
-    qdb.innerHTML = host
-      ? `<button type="button" class="btn btn-sm btn-primary" onclick="sendAction('startMatch')">🎲 Oyunu Başlat (Boş Yerlere Bot Dolar)</button>`
-      : '';
+    sp.textContent = `Oyuncular bekleniyor (${S.p.filter(p => !p.empty).length}/4)`;
+    qdb.innerHTML = '';
   } else if (S.roundOver) {
     sp.textContent = S.roundOver.isDraw ? 'El tamamlandı (Taşlar bitti)' : `🏆 ${S.roundOver.winnerName} eli bitirdi!`;
     qdb.innerHTML = '';
@@ -5372,9 +5386,7 @@ function setupRackPointerEvents() {
     if (slotEl) {
       const toSlot = Number(slotEl.dataset.slot);
       if (toSlot !== ds.fromSlot) {
-        const tmp = rackSlots[toSlot];
-        rackSlots[toSlot] = ds.tid;
-        rackSlots[ds.fromSlot] = tmp;
+        moveRackTile(ds.tid, toSlot);
         selectedTileId = null;
         SFX.clack();
         renderAll();
@@ -5437,8 +5449,7 @@ function handleTileClick(tid, slotIdx) {
   } else if (selectedTileId !== null) {
     const fromSlot = rackSlots.indexOf(selectedTileId);
     if (fromSlot !== -1 && fromSlot !== slotIdx) {
-      rackSlots[fromSlot] = tid;
-      rackSlots[slotIdx] = selectedTileId;
+      moveRackTile(selectedTileId, slotIdx);
       selectedTileId = null;
       SFX.clack();
       renderAll();
@@ -5529,10 +5540,29 @@ function renderChat() {
     </div>`).join('');
   list.scrollTop = list.scrollHeight;
 }
+const bubbles = {};
+function showBubble(pid, text) {
+  const rel = (pid - me + 4) % 4;
+  const hud = $(['', 'hudSeatRight', 'hudSeatTop', 'hudSeatLeft'][rel]);
+  if (bubbles[rel]) bubbles[rel].remove();
+  const el = bubbles[rel] = document.createElement('div');
+  el.className = 'say' + (rel === 2 ? ' below' : '');
+  el.textContent = text;
+  document.body.appendChild(el);
+  const r = hud ? hud.getBoundingClientRect() : null;
+  const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
+  const y = !r ? window.innerHeight * 0.68 : rel === 2 ? r.bottom + 10 : r.top - 10;
+  const half = el.offsetWidth / 2;
+  el.style.left = Math.max(half + 6, Math.min(window.innerWidth - half - 6, x)) + 'px';
+  el.style.top = y + 'px';
+  setTimeout(() => el.remove(), 3500);
+}
+
 function receiveChat(msg) {
   if (!S || !msg) return;
   if (!Array.isArray(S.chat)) S.chat = [];
   S.chat.push(msg);
+  showBubble(msg.pid, msg.t);
   if (S.chat.length > 50) S.chat.shift();
   renderChat();
   if (msg.pid !== me) {
@@ -5547,7 +5577,7 @@ function receiveChat(msg) {
 function sendChat(raw) {
   if (!S) return;
   const text = String(raw || '').trim().slice(0, 140);
-  if (!text) return;
+  if (!text || (mode === 'online' && !S.started && mySeat < 0)) return;
   if (mode === 'online' && !host) {
     if (conn && conn.open) conn.send({ chat: text });
     return;
@@ -5608,6 +5638,8 @@ function cleanupSession() {
   conn = null;
   conns = [];
   S = null;
+  renderSeatPick();
+  document.querySelectorAll('.say').forEach(e => e.remove());
   dealAnim = null;
   isDealing = false;
   isFailedOpenPlaying = false;
@@ -5678,11 +5710,56 @@ function startAiGame() {
   renderAll();
 }
 
+let mySeat = -1;
+const emptySeat = () => ({ empty: true, n: 'Boş', av: '⏳', bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 });
+const newPlayer = (n, i, bot) => ({ n, av: AVATARS[i], bot, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 });
+const cleanName = n => String(n || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
+
+// entry null ise oda sahibi oturuyor
+function hostSit(entry, i) {
+  if (!S || S.started || !S.p[i] || !S.p[i].empty) return;
+  const old = entry ? entry.pid : mySeat;
+  const name = entry ? entry.name : cleanName($('playerName').value);
+  if (old >= 0) S.p[old] = emptySeat();
+  S.p[i] = newPlayer(name, i, false);
+  if (entry) entry.pid = i;
+  else { mySeat = me = i; }
+  broadcast({ sfx: 'clack', toast: `${name} masaya oturdu!` });
+}
+function pickSeat(i) {
+  if (host) hostSit(null, i);
+  else if (conn && conn.open) conn.send({ sit: i });
+}
+function toggleBot(i) {
+  if (!host || !S || S.started) return;
+  if (S.p[i].empty) {
+    const name = BOT_NAMES.find(n => !S.p.some(p => p.n === n)) || 'Bot ' + (i + 1);
+    S.p[i] = newPlayer(name, i, true);
+  } else if (S.p[i].bot) S.p[i] = emptySeat();
+  broadcast();
+}
+function renderSeatPick() {
+  let el = $('seatPick');
+  if (!el) { el = document.createElement('div'); el.id = 'seatPick'; document.body.appendChild(el); }
+  const show = mode === 'online' && S && !S.started;
+  el.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const btn = (fn, label) => `<button type="button" class="btn btn-sm" onclick="${fn}">${label}</button>`;
+  el.innerHTML = `<b>Koltuğunu seç</b><div class="seats">${S.p.map((p, i) => `<div>
+      <small>${i + 1}. koltuk${S.teamMode === 'paired' ? ` · Takım ${i % 2 ? 'B' : 'A'}` : ''}</small>
+      <span>${p.empty ? 'Boş' : esc(p.n) + (i === mySeat ? ' (Sen)' : '')}</span>
+      ${p.empty ? btn(`pickSeat(${i})`, 'Otur') : ''}
+      ${host && (p.empty || p.bot) ? btn(`toggleBot(${i})`, p.empty ? 'Bot ekle' : 'Botu kaldır') : ''}
+    </div>`).join('')}</div>
+    ${host && mySeat >= 0 ? btn("sendAction('startMatch')", 'Oyunu başlat (boş yerlere bot gelir)') : `<small>${host ? 'Başlatmak için önce otur.' : 'Oda sahibinin başlatması bekleniyor.'}</small>`}`;
+}
+
 function createOnlineRoom() {
   cleanupSession();
   mode = 'online';
   host = true;
   me = 0;
+  mySeat = -1;
   roomCode = Math.random().toString(36).slice(2, 7);
   $('lobbyMsg').textContent = '101 Okey odası kuruluyor...';
   $('createRoomBtn').disabled = true;
@@ -5697,36 +5774,42 @@ function createOnlineRoom() {
     });
     peer.on('open', () => {
       $('lobbyMsg').textContent = '';
-      const myName = ($('playerName').value || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
-      S = createGameState([{ n: myName, av: AVATARS[0], bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }], false);
+      S = createGameState([0, 1, 2, 3].map(emptySeat), false);
       applyCamPreset('table');
       renderAll();
       renderChat();
       showToast('101 Okey odası kuruldu: ' + roomCode);
     });
     peer.on('connection', c => {
-      let pid;
+      const entry = { c, pid: -1, name: 'Oyuncu' };
+      let joined = false;
       c.on('data', d => {
         if (!d || !S) return;
-        if (d.join !== undefined && pid === undefined) {
-          if (S.started || S.p.length >= 4) return c.close();
-          const nm = String(d.join || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu';
-          pid = S.p.push({ n: nm, av: AVATARS[S.p.length % 4], bot: false, score: 0, hand: [], opened: false, openedPairs: false, roundPenalty: 0 }) - 1;
-          conns.push({ c, pid });
-          broadcast({ sfx: 'openMeld', toast: `${nm} masaya oturdu!` });
-        } else if (pid !== undefined && d.chat !== undefined) {
+        const pid = entry.pid;
+        if (d.join !== undefined && !joined) {
+          if (S.started) return c.close();
+          joined = true;
+          entry.name = cleanName(d.join);
+          conns.push(entry);
+          broadcast();
+        } else if (joined && d.sit !== undefined) {
+          hostSit(entry, Number(d.sit));
+        } else if (pid >= 0 && d.chat !== undefined) {
           const txt = String(d.chat || '').trim().slice(0, 140);
           if (txt) {
             const msg = { pid, n: S.p[pid].n, t: txt, ts: fmtTime() };
             receiveChat(msg);
             conns.forEach(e => e.c.open && e.c.send({ chat: msg }));
           }
-        } else if (pid !== undefined && d.a) {
+        } else if (pid >= 0 && d.a) {
           performAction(pid, d.a, d.p);
         }
       });
       c.on('close', () => {
-        if (pid !== undefined && S && S.p[pid]) {
+        const pid = entry.pid;
+        conns = conns.filter(e => e !== entry);
+        if (pid >= 0 && S && S.p[pid]) {
+          if (!S.started) { S.p[pid] = emptySeat(); broadcast(); return; }
           S.p[pid].bot = true;
           S.p[pid].n += ' (Bot)';
           broadcast({ toast: `${S.p[pid].n} koltuğu devraldı.` });
@@ -5746,6 +5829,7 @@ function joinOnlineRoom() {
   cleanupSession();
   mode = 'online';
   host = false;
+  mySeat = -1;
   roomCode = target;
   $('lobbyMsg').textContent = 'Odaya bağlanılıyor...';
   $('createRoomBtn').disabled = true;
@@ -5771,7 +5855,8 @@ function joinOnlineRoom() {
           const prevStarted = S && S.started;
           const prevRound = S && S.round;
           S = d.s;
-          me = d.me;
+          mySeat = d.me;
+          me = Math.max(0, d.me);
           if ((S.started && !prevStarted) || (prevRound && S.round !== prevRound)) {
             rackSlots = getInitialRackLayout(getMyHand(), S.gosterge);
             applyCamPreset('table');
