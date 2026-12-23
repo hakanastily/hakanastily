@@ -1,0 +1,3170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GROWTOPIA • Gerçek Piksel-Art Sandbox MMO</title>
+<style>
+  :root {
+    --gt-glass: rgba(14, 52, 74, 0.86);
+    --gt-glass-dark: rgba(8, 32, 48, 0.94);
+    --gt-bevel-top: #58d8ff;
+    --gt-bevel-bot: #1b6b8c;
+    --gt-slot-fill: #247394;
+    --gt-slot-top: #62dbff;
+    --gt-slot-bot: #123f54;
+    --gt-gold: #ffe038;
+    --gt-green: #48c714;
+    --gt-red: #f04444;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #52c8f5;
+    color: #fff;
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Classic Translucent Turquoise-Blue Glass Growtopia Panel */
+  .gt-panel {
+    background: linear-gradient(180deg, rgba(22, 78, 108, 0.9) 0%, var(--gt-glass) 55%, var(--gt-glass-dark) 100%);
+    border-top: 2px solid var(--gt-bevel-top);
+    border-left: 2px solid #3eb8e0;
+    border-right: 2px solid #1d7699;
+    border-bottom: 2px solid var(--gt-bevel-bot);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -2px 0 rgba(6, 28, 42, 0.8),
+      0 4px 14px rgba(0, 0, 0, 0.45);
+    border-radius: 8px;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  }
+
+  .gt-btn {
+    background: linear-gradient(180deg, #4cd3ff 0%, #1e8fc2 52%, #115d85 100%);
+    border-top: 2px solid #9ef0ff;
+    border-left: 2px solid #62dbff;
+    border-right: 2px solid #125c82;
+    border-bottom: 2px solid #0b3c57;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 5px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.06s ease, filter 0.1s ease;
+    white-space: nowrap;
+  }
+  .gt-btn:hover { filter: brightness(1.12); }
+  .gt-btn:active { transform: translateY(1px) scale(0.96); }
+  .gt-btn.active { border-color: var(--gt-gold); box-shadow: 0 0 8px rgba(255, 224, 56, 0.85); }
+
+  .gt-btn-green {
+    background: linear-gradient(180deg, #74e82c 0%, #48c714 50%, #247808 100%);
+    border-top-color: #caff9e;
+    border-bottom-color: #134a02;
+  }
+  .gt-btn-gold {
+    background: linear-gradient(180deg, #ffe85c 0%, #d49600 50%, #8f5c00 100%);
+    border-top-color: #fff6ba;
+    border-bottom-color: #543400;
+  }
+  .gt-btn-red {
+    background: linear-gradient(180deg, #ff7878 0%, #d92626 50%, #8a1414 100%);
+    border-top-color: #fecaca;
+    border-bottom-color: #4f0909;
+  }
+
+  .gt-input {
+    background: rgba(6, 28, 42, 0.94);
+    border: 2px solid #48bfe8;
+    border-radius: 6px;
+    color: #fff;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    outline: none;
+    width: 100%;
+    text-shadow: none;
+  }
+  .gt-input:focus { border-color: var(--gt-gold); }
+
+  /* TOP-LEFT HUD + CHAT */
+  #topLeftPanel {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 25;
+    width: min(370px, calc(100vw - 74px));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #statusBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 9px;
+    flex-wrap: wrap;
+  }
+
+  .stat-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .stat-group canvas {
+    width: 18px;
+    height: 18px;
+    image-rendering: pixelated;
+  }
+
+  #chatBox {
+    padding: 0;
+    overflow: hidden;
+    transition: opacity 0.25s ease;
+  }
+  #chatBox.faded { opacity: 0.72; }
+  #chatBox:hover, #chatBox:focus-within { opacity: 1; }
+  #chatMessages {
+    height: 82px;
+    overflow-y: auto;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.32;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+  }
+  #chatBox.collapsed #chatMessages { display: none; }
+  #chatInputRow {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(5, 24, 36, 0.85);
+    border-top: 1px solid rgba(88, 216, 255, 0.35);
+  }
+  .chat-sys { color: #ffe038; font-weight: 800; }
+  .chat-world { color: #74e82c; font-weight: 800; }
+  .chat-name { color: #7ce4ff; font-weight: 900; }
+  .chat-npc { color: #f9a8d4; font-weight: 900; }
+
+  /* TOP-RIGHT COMPACT ICON STRIP */
+  #topRightStrip {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .gt-strip-btn {
+    width: 58px;
+    height: 46px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px;
+    font-size: 9.5px;
+    line-height: 1;
+  }
+  .gt-strip-btn .ico { font-size: 16px; }
+
+  /* BOTTOM COLLAPSIBLE BACKPACK DRAWER */
+  #invWrapper {
+    position: fixed;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: min(720px, 98vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  #invWrapper > * { pointer-events: auto; }
+
+  #invPullTab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 16px;
+    border-radius: 8px 8px 0 0;
+    border-bottom: none;
+    font-size: 11.5px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-bottom: -2px;
+    z-index: 2;
+  }
+
+  #invPanel {
+    width: 100%;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #hotbarRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+
+  #drawerExpand {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #drawerExpand.open {
+    max-height: 290px;
+    border-top: 2px solid rgba(88, 216, 255, 0.4);
+    padding-top: 6px;
+  }
+
+  .inv-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cat-tab { padding: 3px 8px; font-size: 11px; }
+
+  #invGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 5px;
+    max-height: 158px;
+    overflow-y: auto;
+    padding-right: 3px;
+  }
+
+  #invDetailStrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 28, 42, 0.84);
+    border: 1.5px solid rgba(88, 216, 255, 0.45);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    flex-wrap: wrap;
+  }
+
+  .slot {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #2d8cb3 0%, var(--gt-slot-fill) 55%, #16516b 100%);
+    border-top: 2px solid var(--gt-slot-top);
+    border-left: 2px solid #48bce0;
+    border-right: 2px solid #16546e;
+    border-bottom: 2px solid var(--gt-slot-bot);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 4px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.06s ease;
+  }
+  .slot:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .slot.selected {
+    border: 2.5px solid var(--gt-gold);
+    background: linear-gradient(180deg, #3ba7d1 0%, #247fa3 55%, #185c78 100%);
+    box-shadow: 0 0 10px rgba(255, 224, 56, 0.9), inset 0 0 6px rgba(255, 224, 56, 0.35);
+  }
+  .slot.worn { border-color: #74e82c; }
+  .slot canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+
+  .slot-qty {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  }
+  .slot-key {
+    position: absolute;
+    top: 1px;
+    left: 3px;
+    font-size: 9px;
+    color: #b5ecff;
+    font-weight: 900;
+  }
+  .slot-worn {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    font-size: 7.5px;
+    background: #48c714;
+    color: #fff;
+    padding: 0 3px;
+    border-radius: 3px;
+    font-weight: 900;
+    text-shadow: none;
+  }
+
+  /* MODALS */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(4, 18, 30, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal-box {
+    width: min(600px, 100%);
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 13px;
+    border-bottom: 2px solid rgba(88, 216, 255, 0.4);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .modal-title { font-size: 15.5px; font-weight: 900; }
+  .modal-body {
+    padding: 11px 13px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gt-card {
+    background: rgba(8, 38, 56, 0.9);
+    border: 2px solid #359dc2;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .gt-card canvas {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    image-rendering: pixelated;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    border: 1.5px solid #58d8ff;
+  }
+
+  .outfit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .outfit-card {
+    background: rgba(6, 28, 42, 0.92);
+    border: 2px solid #359dc2;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .outfit-card:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .outfit-card.active { border-color: var(--gt-gold); box-shadow: 0 0 10px rgba(255, 224, 56, 0.6); }
+  .outfit-card canvas { width: 48px; height: 66px; image-rendering: pixelated; }
+
+  .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .trade-col {
+    background: rgba(6, 28, 42, 0.88);
+    border: 2px solid #359dc2;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #toastWrap {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .toast {
+    padding: 6px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 900;
+    background: linear-gradient(180deg, rgba(24, 134, 180, 0.96), rgba(10, 62, 88, 0.96));
+    border: 2px solid var(--gt-gold);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    text-shadow: 1px 1px 0 #000;
+    animation: toastAnim 2.5s ease forwards;
+  }
+  @keyframes toastAnim {
+    0% { opacity: 0; transform: translateY(-8px) scale(0.94); }
+    12% { opacity: 1; transform: translateY(0) scale(1); }
+    82% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-8px); }
+  }
+
+  /* MOBILE TOUCH CONTROLS */
+  #touchControls {
+    position: fixed;
+    bottom: 88px;
+    left: 0;
+    right: 0;
+    z-index: 24;
+    display: none;
+    justify-content: space-between;
+    padding: 0 12px;
+    pointer-events: none;
+  }
+  #touchControls.show { display: flex; }
+  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+  .touch-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(16, 108, 148, 0.84);
+    border: 2px solid #58d8ff;
+    color: #fff;
+    font-size: 19px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (max-width: 720px) {
+    #chatMessages { height: 56px; font-size: 10.5px; }
+    .gt-strip-btn { width: 48px; height: 42px; font-size: 8.5px; }
+    .slot { width: 42px; height: 42px; min-width: 42px; }
+    .slot canvas { width: 28px; height: 28px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- TOP-LEFT HUD + CHAT -->
+<div id="topLeftPanel">
+  <div id="statusBar" class="gt-panel">
+    <div class="stat-group" title="Dünya Adı">
+      <span id="lockIcon" style="display:none;color:#74e82c;">🔒</span>
+      <span id="worldNameLbl" style="color:#ffe038;">START</span>
+    </div>
+    <div class="stat-group" title="Mücevherler (Gems)">
+      <canvas id="gemHudIcon" width="16" height="16"></canvas>
+      <span id="gemLbl">500</span>
+    </div>
+    <div class="stat-group" title="World Lock / Diamond Lock">
+      <canvas id="wlHudIcon" width="16" height="16"></canvas><span id="wlLbl">1</span>
+      <canvas id="dlHudIcon" width="16" height="16"></canvas><span id="dlLbl">0</span>
+    </div>
+  </div>
+
+  <div id="chatBox" class="gt-panel faded">
+    <div id="chatMessages"></div>
+    <div id="chatInputRow">
+      <input id="chatInput" class="gt-input" maxlength="90" placeholder="Sohbet yaz, /warp veya /weather..." style="padding:3px 7px;font-size:11px;" />
+      <button class="gt-btn gt-btn-green" id="btnSendChat" style="padding:3px 8px;font-size:11px;">Gönder</button>
+      <button class="gt-btn" id="btnChatToggle" style="padding:3px 7px;font-size:11px;" title="Sohbeti Gizle/Göster">▾</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOP-RIGHT COMPACT BUTTONS -->
+<div id="topRightStrip">
+  <button class="gt-btn gt-strip-btn" id="btnWorlds"><span class="ico">🌍</span>Dünyalar</button>
+  <button class="gt-btn gt-strip-btn gt-btn-gold" id="btnStore"><span class="ico">💎</span>Mağaza</button>
+  <button class="gt-btn gt-strip-btn" id="btnOutfit"><span class="ico">👕</span>Görünüm</button>
+  <button class="gt-btn gt-strip-btn" id="btnRecipes"><span class="ico">📖</span>Tarifler</button>
+  <button class="gt-btn gt-strip-btn" id="btnWeather"><span class="ico" id="weatherIco">☀️</span>Hava</button>
+  <button class="gt-btn gt-strip-btn" id="btnMute"><span class="ico" id="muteIco">🔊</span>Ses</button>
+</div>
+
+<!-- BOTTOM COLLAPSIBLE BACKPACK DRAWER -->
+<div id="invWrapper">
+  <div id="invPullTab" class="gt-panel">
+    <span id="pullArrow">▲</span>
+    <span>Çanta</span>
+    <span style="color:#ffe038;">•</span>
+    <span id="selectedNameLbl" style="color:#ffe038;">Yumruk</span>
+  </div>
+  <div id="invPanel" class="gt-panel">
+    <div id="hotbarRow"></div>
+    <div id="drawerExpand">
+      <div class="inv-bar-top">
+        <div class="cat-tabs">
+          <button class="gt-btn cat-tab active" data-cat="all">Tümü</button>
+          <button class="gt-btn cat-tab" data-cat="block">Bloklar</button>
+          <button class="gt-btn cat-tab" data-cat="seed">Tohumlar</button>
+          <button class="gt-btn cat-tab" data-cat="wear">Eşyalar</button>
+        </div>
+        <button class="gt-btn gt-btn-red" id="btnRespawn" style="padding:3px 8px;font-size:11px;">Ana Kapıya Dön</button>
+      </div>
+      <div id="invGrid"></div>
+      <div id="invDetailStrip">
+        <div id="invDetailText" style="color:#b5ecff;font-weight:700;">Bir eşya seç...</div>
+        <div style="display:flex;gap:5px;">
+          <button class="gt-btn gt-btn-green" id="btnWearToggle" style="display:none;padding:3px 9px;font-size:11px;">Giy / Çıkar</button>
+          <button class="gt-btn gt-btn-gold" id="btnDropItem" style="padding:3px 9px;font-size:11px;">Bırak</button>
+          <button class="gt-btn gt-btn-red" id="btnTrashItem" style="padding:3px 9px;font-size:11px;">Çöp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE TOUCH CONTROLS -->
+<div id="touchControls">
+  <div class="touch-group">
+    <button class="touch-btn" id="tLeft">◀</button>
+    <button class="touch-btn" id="tRight">▶</button>
+  </div>
+  <div class="touch-group">
+    <button class="touch-btn" id="tDown">▼</button>
+    <button class="touch-btn" id="tJump">▲</button>
+  </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<!-- WORLDS MODAL -->
+<div class="modal-bg" id="modalWorlds">
+  <div class="gt-panel modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🌍 Dünyalar (Worlds)</div>
+      <button class="gt-btn gt-btn-red" data-close="modalWorlds">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:6px;">
+        <input id="warpWorldInput" class="gt-input" maxlength="16" placeholder="Özel dünya adı yaz (örn: TURKIYE)..." style="text-transform:uppercase;" />
+        <button class="gt-btn gt-btn-green" id="btnWarpGo">Gir!</button>
+      </div>
+      <div id="worldsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STORE MODAL -->
+<div class="modal-bg" id="modalStore">
+  <div class="gt-panel modal-box">
+    <div class="modal-head">
+      <div class="modal-title">💎 Growtopia Mağazası</div>
+      <button class="gt-btn gt-btn-red" data-close="modalStore">✕</button>
+    </div>
+    <div class="modal-body" id="storeList"></div>
+  </div>
+</div>
+
+<!-- OUTFIT MODAL -->
+<div class="modal-bg" id="modalOutfit">
+  <div class="gt-panel modal-box">
+    <div class="modal-head">
+      <div class="modal-title">👕 6 İkonik Kostüm & Aksesuarlar</div>
+      <button class="gt-btn gt-btn-red" data-close="modalOutfit">✕</button>
+    </div>
+    <div class="modal-body" id="outfitBody"></div>
+  </div>
+</div>
+
+<!-- RECIPES MODAL -->
+<div class="modal-bg" id="modalRecipes">
+  <div class="gt-panel modal-box">
+    <div class="modal-head">
+      <div class="modal-title">📖 Splice (Tohum Birleştirme) Tarifleri</div>
+      <button class="gt-btn gt-btn-red" data-close="modalRecipes">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:#b5ecff;">Bir tohumu toprağa ek, ardından üzerine ikinci uyumlu tohumla tıklayarak yeni bloklar keşfet!</div>
+      <div id="recipesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WRENCH / VENDING / TRADE MODAL -->
+<div class="modal-bg" id="modalWrench">
+  <div class="gt-panel modal-box" style="width:min(520px,100%);">
+    <div class="modal-head">
+      <div class="modal-title" id="wrenchTitle">🔧 Etkileşim</div>
+      <button class="gt-btn gt-btn-red" data-close="modalWrench">✕</button>
+    </div>
+    <div class="modal-body" id="wrenchBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ==========================================================================
+     1. WEB AUDIO API RETRO SOUND ENGINE
+     ========================================================================== */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.gemCombo = 0;
+      this.lastGem = 0;
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    }
+    tone(freq, dur, type = "sine", vol = 0.075, endFreq = null, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + dur + 0.01);
+    }
+    noise(dur, vol = 0.055, filterFreq = 900) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = "bandpass"; flt.frequency.setValueAtTime(filterFreq, now);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+      src.start(now);
+    }
+    punch(mat = "dirt") {
+      const p = 0.92 + Math.random() * 0.16;
+      if (mat === "rock") { this.tone(285 * p, 0.055, "triangle", 0.095, 130); this.noise(0.04, 0.05, 2100); }
+      else if (mat === "wood") { this.tone(205 * p, 0.06, "square", 0.055, 95); this.noise(0.04, 0.04, 1100); }
+      else if (mat === "glass") { this.tone(860 * p, 0.065, "sine", 0.07, 520); }
+      else { this.tone(145 * p, 0.06, "triangle", 0.1, 55); this.noise(0.05, 0.045, 650); }
+    }
+    breakBlock(mat = "dirt") {
+      const p = 0.9 + Math.random() * 0.2;
+      this.tone((mat === "rock" ? 330 : mat === "glass" ? 780 : 210) * p, 0.08, "triangle", 0.1, 80);
+      this.noise(0.085, 0.07, mat === "rock" ? 1800 : 850);
+    }
+    laser() { this.tone(980, 0.13, "sawtooth", 0.07, 230); this.tone(1320, 0.09, "sine", 0.055, 480); }
+    place() { this.tone(270 + Math.random() * 30, 0.055, "triangle", 0.085, 370); }
+    plant() { this.noise(0.08, 0.04, 2100); this.tone(380, 0.07, "sine", 0.06, 540, 0.02); }
+    jump() { this.tone(220, 0.11, "sine", 0.075, 445); }
+    wingFlap() { this.noise(0.08, 0.04, 1100); this.tone(330, 0.11, "sine", 0.055, 560); }
+    bounce() { this.tone(195, 0.2, "sine", 0.11, 740); this.tone(390, 0.15, "triangle", 0.06, 920, 0.03); }
+    gem() {
+      const now = performance.now();
+      this.gemCombo = now - this.lastGem < 800 ? Math.min(10, this.gemCombo + 1) : 0;
+      this.lastGem = now;
+      const base = 780 * Math.pow(1.068, this.gemCombo);
+      this.tone(base, 0.065, "sine", 0.07, base * 1.12);
+      this.tone(base * 1.5, 0.1, "sine", 0.06, base * 1.6, 0.045);
+    }
+    splice() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.15, "triangle", 0.075, f * 1.03, i * 0.05)); }
+    vend() { this.tone(880, 0.08, "sine", 0.075, 1100); this.tone(1320, 0.14, "sine", 0.075, 1500, 0.06); }
+    lava() { this.noise(0.22, 0.08, 2300); this.tone(150, 0.18, "sawtooth", 0.06, 65); }
+    warp() { [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, 0.15, "sine", 0.065, f * 1.05, i * 0.045)); }
+    click() { this.tone(560, 0.035, "sine", 0.045, 480); }
+  }
+  const SFX = new SoundEngine();
+
+  /* ==========================================================================
+     2. CONSTANTS, 6 OUTFITS, 6 WEATHERS, ITEMS & 18+ SPLICE RECIPES
+     ========================================================================== */
+  const WORLD_W = 86;
+  const WORLD_H = 50;
+  const TILE = 32; // 16x16 logical pixel art scaled 2x cleanly
+  const FIXED_DT = 1 / 60;
+  const SAVE_KEY = "growtopia_classic_exact_tr_v1";
+
+  const OUTFITS = [
+    { id: "assassin", name: "Suikastçı", desc: "Beyaz kapüşon, kırmızı şeritli tunik ve pelerin" },
+    { id: "farmer", name: "Traktörlü Çiftçi", desc: "Turuncu saç, tulum ve dönen tekerlekli mini yeşil traktör!" },
+    { id: "afro", name: "Köpük Afro", desc: "Parlak mavi köpük afro saç ve simli pembe elbise" },
+    { id: "surgeon", name: "Cerrah", desc: "Nane yeşili cerrah bonesi, maske ve hastane önlüğü" },
+    { id: "hazmat", name: "Hazmat", desc: "Sarı radyasyon kaskı, cam vizör, solunum filtresi ve kırmızı eldiven" },
+    { id: "titan", name: "Mor Titan", desc: "Mor ten, gümüş zırh ve renkli taşlı Altın Sonsuzluk Eldiveni!" }
+  ];
+
+  const WEATHERS = [
+    { id: "sunny", ico: "☀️", label: "Güneşli" },
+    { id: "midnight", ico: "🌌", label: "Gece Moru" },
+    { id: "sunset", ico: "🌅", label: "Gün Batımı" },
+    { id: "hospital", ico: "🏥", label: "Hastane" },
+    { id: "cave", ico: "🪨", label: "Mağara" },
+    { id: "starry", ico: "🌙", label: "Yıldızlı Gece" }
+  ];
+
+  const CURATED_WORLDS = [
+    { name: "START", desc: "6 ikonik arazi stili ve 6 kostümlü NPC'nin gezdiği ana vitrin dünyası!" },
+    { name: "BUYWL", desc: "Ticaret & Vending merkezi • WL, DL, Rayman's Fist ve takas NPC'leri" },
+    { name: "FARM", desc: "Avize, Lazer Izgara ve Pinball tarlası • Hasada hazır ağaçlar!" },
+    { name: "HOSPITAL", desc: "Hastane temalı kapalı klinik dünyası • Cerrah NPC'leri" },
+    { name: "PARKOUR", desc: "Altın Blok, Kum, Uçurum ve Pinball parkuru • Sonda Mücevher + WL ödülü!" },
+    { name: "MYWORLD", desc: "Tertemiz başlangıç dünyası • Kır, inşa et ve Dünya Kilidi ile sahiplen!" }
+  ];
+
+  const ITEMS = {
+    fist: { id: "fist", name: "Yumruk", cat: "tool", color: "#f5c79e", rarity: 0, desc: "Blok kır ve olgun ağaçları hasat et." },
+    wrench: { id: "wrench", name: "Anahtar", cat: "tool", color: "#cbd5e1", rarity: 0, desc: "NPC takası, Vending, Tabela, Hava Makinesi ve Kapılarla etkileş." },
+
+    // Exact Iconic Blocks
+    dirt: { id: "dirt", name: "Toprak", cat: "block", layer: "fg", solid: true, mat: "dirt", hp: 3, rarity: 1, grow: 5, gems: [0, 1], color: "#5b3d25", seed2: "#4d321d" },
+    grass: { id: "grass", name: "Çimen", cat: "block", layer: "fg", solid: true, mat: "dirt", hp: 3, rarity: 2, grow: 6, gems: [0, 2], color: "#44c31e", seed2: "#5b3d25" },
+    brick: { id: "brick", name: "Mermer Tuğla", cat: "block", layer: "fg", solid: true, mat: "rock", hp: 5, rarity: 4, grow: 9, gems: [1, 3], color: "#cbb292", seed2: "#e3d0b5" },
+    sand: { id: "sand", name: "Altın Kum", cat: "block", layer: "fg", solid: true, mat: "dirt", hp: 3, rarity: 3, grow: 7, gems: [1, 2], color: "#f7e998", seed2: "#fff5bd" },
+    lab_tile: { id: "lab_tile", name: "Hastane Karosu", cat: "block", layer: "fg", solid: true, mat: "rock", hp: 5, rarity: 6, grow: 10, gems: [1, 3], color: "#ffffff", seed2: "#b8c0cc" },
+    cliff: { id: "cliff", name: "Uçurum Taşı", cat: "block", layer: "fg", solid: true, mat: "rock", hp: 6, rarity: 7, grow: 11, gems: [2, 4], color: "#e5923e", seed2: "#664222" },
+    gold: { id: "gold", name: "Altın Blok", cat: "block", layer: "fg", solid: true, mat: "rock", hp: 7, rarity: 12, grow: 14, gems: [4, 10], color: "#ffd629", seed2: "#e67e00" },
+    rock: { id: "rock", name: "Kaya", cat: "block", layer: "fg", solid: true, mat: "rock", hp: 5, rarity: 2, grow: 8, gems: [1, 2], color: "#8a8e94", seed2: "#52565c" },
+    bedrock: { id: "bedrock", name: "Ana Kaya", cat: "block", layer: "fg", solid: true, unbreakable: true, mat: "rock", hp: 9999, rarity: 99, color: "#363a42" },
+    platform: { id: "platform", name: "Ahşap Platform", cat: "block", layer: "fg", solid: false, platform: true, mat: "wood", hp: 3, rarity: 4, grow: 8, gems: [1, 2], color: "#c9853b", seed2: "#6e3d12" },
+
+    // Backgrounds
+    cave_bg: { id: "cave_bg", name: "Mağara Duvarı", cat: "block", layer: "bg", solid: false, mat: "rock", hp: 3, rarity: 1, grow: 5, gems: [0, 1], color: "#3d2617", seed2: "#24150c" },
+    wood_bg: { id: "wood_bg", name: "Ahşap Duvar", cat: "block", layer: "bg", solid: false, mat: "wood", hp: 3, rarity: 3, grow: 7, gems: [1, 2], color: "#6e421e", seed2: "#472911" },
+    glass_window_bg: { id: "glass_window_bg", name: "Hastane Penceresi", cat: "block", layer: "bg", solid: false, mat: "glass", hp: 3, rarity: 5, grow: 9, gems: [1, 3], color: "#5fa39c", seed2: "#e8f6f5" },
+
+    // Special / Animated / Interactive Blocks
+    door: { id: "door", name: "Beyaz Ana Kapı", cat: "block", layer: "fg", solid: false, mat: "wood", hp: 4, rarity: 6, grow: 10, gems: [1, 3], color: "#f5f7fa", seed2: "#c4cdd6" },
+    wl: { id: "wl", name: "Dünya Kilidi (WL)", cat: "special", layer: "fg", solid: true, lockWorld: true, mat: "rock", hp: 14, rarity: 30, color: "#ffd838", desc: "Dünyayı sahiplen ve kilitle!" },
+    dl: { id: "dl", name: "Elmas Kilit (DL)", cat: "special", layer: "fg", solid: true, lockWorld: true, mat: "glass", hp: 16, rarity: 50, color: "#4ce8ff", desc: "100 WL değerinde Elmas Kilit!" },
+    chandelier: { id: "chandelier", name: "Avize", cat: "block", layer: "fg", solid: false, farmable: true, animFrames: 2, mat: "glass", hp: 6, rarity: 20, grow: 16, gems: [12, 34], color: "#ffe838", seed2: "#8f5e00" },
+    lgrid: { id: "lgrid", name: "Lazer Izgara", cat: "block", layer: "fg", solid: true, farmable: true, animFrames: 2, mat: "rock", hp: 6, rarity: 22, grow: 16, gems: [14, 38], color: "#4ce8ff", seed2: "#ff3328" },
+    pinball: { id: "pinball", name: "Pinball Tamponu", cat: "block", layer: "fg", solid: true, farmable: true, bouncy: 660, mat: "glass", hp: 5, rarity: 14, grow: 14, gems: [6, 15], color: "#ff2a3b", seed2: "#ffe63b" },
+    lava: { id: "lava", name: "Lav", cat: "block", layer: "fg", solid: false, hazard: true, animFrames: 3, mat: "rock", hp: 4, rarity: 2, grow: 8, gems: [1, 2], color: "#ff7b14", seed2: "#ffe63b" },
+    spikes: { id: "spikes", name: "Diken", cat: "block", layer: "fg", solid: false, hazard: true, mat: "rock", hp: 4, rarity: 6, grow: 10, gems: [2, 4], color: "#cbd5e1", seed2: "#ef4444" },
+    vending: { id: "vending", name: "Vending Makinesi", cat: "special", layer: "fg", solid: true, mat: "rock", hp: 8, rarity: 16, color: "#22a6d4", desc: "Eşya alım-satım makinesi." },
+    weather: { id: "weather", name: "Hava Makinesi", cat: "special", layer: "fg", solid: true, mat: "rock", hp: 8, rarity: 18, color: "#38bdf8", desc: "6 gökyüzü temasını değiştirir." },
+    sign: { id: "sign", name: "Tabela", cat: "block", layer: "fg", solid: false, mat: "wood", hp: 3, rarity: 4, grow: 8, gems: [1, 2], color: "#c98b49", seed2: "#5c3614" },
+
+    // Wearables
+    angel_wings: { id: "angel_wings", name: "Melek Kanadı", cat: "wear", slot: "back", rarity: 25, color: "#ffffff", desc: "Çift zıplama ve havada süzülme!" },
+    devil_wings: { id: "devil_wings", name: "Şeytan Kanadı", cat: "wear", slot: "back", rarity: 28, color: "#991b1b", desc: "Çift zıplama ve şeytan kanadı!" },
+    midnight_wings: { id: "midnight_wings", name: "Gece Moru Kanat", cat: "wear", slot: "back", rarity: 32, color: "#9333ea", desc: "Çift zıplama ve gece moru parıltı!" },
+    crown: { id: "crown", name: "Altın Taç", cat: "wear", slot: "hat", rarity: 30, color: "#ffd838", desc: "+%25 daha fazla Mücevher kazan!" },
+    rayman: { id: "rayman", name: "Rayman's Fist", cat: "wear", slot: "hand", rarity: 70, color: "#4ce8ff", desc: "Tek vuruşta 3 bloğu lazerle kırar!" },
+    air_robinsons: { id: "air_robinsons", name: "Air Robinsons", cat: "wear", slot: "feet", rarity: 35, color: "#ef4444", desc: "Hızlı koşu + yüksek zıplama!" }
+  };
+
+  // Auto-generate 2-tone diagonal Growtopia seeds
+  const SEEDS = [];
+  Object.values(ITEMS).forEach((it) => {
+    if (it.cat === "block" && !it.unbreakable) {
+      const sid = it.id + "_seed";
+      ITEMS[sid] = {
+        id: sid, name: it.name + " Tohumu", cat: "seed", target: it.id,
+        rarity: it.rarity, color: it.color, seed2: it.seed2 || "#ffffff",
+        desc: `${it.name} ağacı yetiştirir veya başka tohumla birleşir (Splice).`
+      };
+      SEEDS.push(sid);
+    }
+  });
+
+  // 18+ Authentic Splice Recipes
+  const RECIPES = [
+    ["dirt", "rock", "grass"],
+    ["dirt", "cave_bg", "wood_bg"],
+    ["dirt", "lava", "sand"],
+    ["rock", "sand", "brick"],
+    ["brick", "sand", "lab_tile"],
+    ["rock", "dirt", "cliff"],
+    ["cliff", "lava", "gold"],
+    ["wood_bg", "dirt", "platform"],
+    ["wood_bg", "rock", "sign"],
+    ["wood_bg", "lab_tile", "door"],
+    ["sand", "lava", "glass_window_bg"],
+    ["rock", "lava", "spikes"],
+    ["gold", "sand", "pinball"],
+    ["gold", "lava", "chandelier"],
+    ["glass_window_bg", "lava", "lgrid"],
+    ["brick", "gold", "chandelier"],
+    ["cliff", "gold", "pinball"],
+    ["lab_tile", "lgrid", "glass_window_bg"]
+  ];
+
+  const STORE_ITEMS = [
+    { id: "wl", price: 200, qty: 1, desc: "Dünyanı kilitle ve sahiplen!" },
+    { id: "dl", price: 1500, qty: 1, desc: "Parlayan Elmas Kilit!" },
+    { id: "rayman", price: 1100, qty: 1, desc: "Tek vuruşta 3 bloğu lazerle kırar!" },
+    { id: "air_robinsons", price: 300, qty: 1, desc: "Hızlı koşu + yüksek zıplama!" },
+    { id: "angel_wings", price: 320, qty: 1, desc: "Çift zıplama ve süzülme!" },
+    { id: "devil_wings", price: 380, qty: 1, desc: "Çift zıplama ve şeytan kanadı!" },
+    { id: "midnight_wings", price: 420, qty: 1, desc: "Çift zıplama ve gece moru kanat!" },
+    { id: "crown", price: 500, qty: 1, desc: "+%25 daha fazla Mücevher kazan!" },
+    { id: "weather", price: 250, qty: 1, desc: "6 gökyüzü temasını değiştirir!" },
+    { id: "vending", price: 220, qty: 1, desc: "Kendi Vending makineni kur!" },
+    { id: "chandelier_seed", price: 120, qty: 3, desc: "3x Avize Tohumu (Bol Mücevher)" },
+    { id: "lgrid_seed", price: 140, qty: 3, desc: "3x Lazer Izgara Tohumu (Farmable)" },
+    { id: "pinball_seed", price: 85, qty: 4, desc: "4x Pinball Tamponu Tohumu" }
+  ];
+
+  function findSplice(a, b) {
+    if (!a || !b || a === b) return null;
+    for (const [x, y, res] of RECIPES) {
+      if ((x === a && y === b) || (x === b && y === a)) return res;
+    }
+    return null;
+  }
+
+  /* ==========================================================================
+     3. 16×16 PROCEDURAL PIXEL-ART SPRITE ATLAS (EXACT CLASSIC GROWTOPIA STYLE)
+     ========================================================================== */
+  const TEX = {};
+  const ANIMTEX = {};
+  const GEMTEX = {};
+
+  function mkCanvas(w, h, fn) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    fn(g);
+    return c;
+  }
+
+  function px(g, x, y, w, h, col) {
+    g.fillStyle = col;
+    g.fillRect(x | 0, y | 0, w | 0, h | 0);
+  }
+
+  function fromMatrix(rows, pal) {
+    return mkCanvas(16, 16, (g) => {
+      for (let y = 0; y < rows.length; y++) {
+        const row = rows[y];
+        for (let x = 0; x < row.length; x++) {
+          const ch = row[x];
+          if (ch !== "." && pal[ch]) {
+            g.fillStyle = pal[ch];
+            g.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    });
+  }
+
+  function buildSprites() {
+    // 1. DIRT — Smooth diagonal-striped rich dark chocolate brown (#5b3d25, #4d321d, #68472c)
+    TEX.dirt = mkCanvas(16, 16, (g) => {
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const d = (x + y) % 8;
+          let col = "#5b3d25";
+          if (d < 2) col = "#68472c";
+          else if (d >= 5) col = "#4d321d";
+          if ((x * 13 + y * 7) % 19 === 0) col = "#422a17";
+          px(g, x, y, 1, 1, col);
+        }
+      }
+    });
+
+    // 2. GRASS — Same diagonal-striped brown dirt topped with thick wavy scalloped green overhang
+    TEX.grass = mkCanvas(16, 16, (g) => {
+      g.drawImage(TEX.dirt, 0, 0);
+      const scallop = [4, 5, 5, 4, 3, 4, 5, 5, 4, 3, 4, 5, 5, 4, 3, 4];
+      for (let x = 0; x < 16; x++) {
+        const h = scallop[x];
+        px(g, x, 0, 1, 1, "#78f03c");
+        px(g, x, 1, 1, Math.max(1, h - 2), "#44c31e");
+        px(g, x, h - 1, 1, 1, "#227a0e");
+        px(g, x, h, 1, 1, "#1a4d0a");
+      }
+    });
+
+    // 3. BRICK — Warm light-tan/beige masonry bricks + marble cap variant when exposed to air
+    const drawBrickBase = (g, hasCap) => {
+      px(g, 0, 0, 16, 16, "#f2eadc"); // crisp ivory mortar
+      const startY = hasCap ? 3 : 0;
+      for (let row = 0; row < 4; row++) {
+        const by = startY + row * 4;
+        if (by >= 16) break;
+        const off = row % 2 ? -4 : 0;
+        for (let c = 0; c < 3; c++) {
+          const bx = c * 8 + off;
+          const col = (row + c) % 2 === 0 ? "#cbb292" : "#b89c78";
+          px(g, bx + 1, by + 1, 7, 3, col);
+          px(g, bx + 1, by + 1, 7, 1, "#e3d0b5");
+        }
+      }
+      if (hasCap) {
+        px(g, 0, 0, 16, 1, "#ffffff");
+        px(g, 0, 1, 16, 2, "#efe7da");
+        px(g, 0, 3, 16, 1, "#a68b67");
+      }
+    };
+    TEX.brick = mkCanvas(16, 16, (g) => drawBrickBase(g, true));
+    TEX.brick_inner = mkCanvas(16, 16, (g) => drawBrickBase(g, false));
+
+    // 4. SAND — Glossy diagonal pastel-yellow striped sand + wavy cream-white scalloped cap
+    TEX.sand = mkCanvas(16, 16, (g) => {
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const d = (x + y) % 8;
+          let col = "#f7e998";
+          if (d < 2) col = "#fff5bd";
+          else if (d >= 5) col = "#ead16d";
+          px(g, x, y, 1, 1, col);
+        }
+      }
+      const cap = [3, 4, 4, 3, 2, 3, 4, 4, 3, 2, 3, 4, 4, 3, 2, 3];
+      for (let x = 0; x < 16; x++) {
+        px(g, x, 0, 1, cap[x] - 1, "#fffdf0");
+        px(g, x, cap[x] - 1, 1, 1, "#e5d588");
+      }
+    });
+
+    // 5. LAB_TILE — Crisp clean bright-white beveled square hospital/lab tile
+    TEX.lab_tile = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#b8c0cc");
+      px(g, 1, 1, 14, 14, "#ffffff");
+      px(g, 2, 2, 12, 12, "#f4f6fa");
+      px(g, 1, 14, 14, 1, "#d8dee8");
+      px(g, 14, 1, 1, 14, "#d8dee8");
+      px(g, 2, 2, 12, 1, "#ffffff");
+      px(g, 2, 2, 1, 12, "#ffffff");
+    });
+
+    // 6. CLIFF — Cracked bright orange-brown cobblestone top slab over dark vertical rock/wood pillar
+    TEX.cliff = mkCanvas(16, 16, (g) => {
+      // Dark vertical textured pillar
+      for (let y = 5; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          let col = (x % 3 === 0) ? "#4a2d15" : (x % 3 === 1 ? "#664222" : "#57361a");
+          if ((x + y * 3) % 7 === 0) col = "#3b230f";
+          px(g, x, y, 1, 1, col);
+        }
+      }
+      // Cracked bright orange-brown cobblestone top slab
+      px(g, 0, 0, 16, 5, "#54290a");
+      px(g, 1, 1, 4, 3, "#e5923e"); px(g, 1, 1, 4, 1, "#ffb966");
+      px(g, 6, 1, 4, 3, "#d47d2a"); px(g, 6, 1, 4, 1, "#f2a654");
+      px(g, 11, 1, 4, 3, "#e5923e"); px(g, 11, 1, 4, 1, "#ffb966");
+      px(g, 0, 5, 16, 1, "#331806");
+    });
+
+    // 7. GOLD — High-contrast glossy beveled Gold Block with 1px dark outer corner notches
+    TEX.gold = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#b84d00");
+      px(g, 1, 1, 14, 14, "#e67e00");
+      px(g, 2, 2, 12, 12, "#ffd629");
+      // Diagonal sheen band
+      for (let i = 0; i < 10; i++) {
+        px(g, 3 + i, 12 - i, 2, 1, "#fff29a");
+      }
+      // Bright white-gold specular top-left highlight
+      px(g, 1, 1, 13, 1, "#fffbe0");
+      px(g, 1, 1, 1, 13, "#fffbe0");
+      px(g, 2, 2, 5, 2, "#fffbe0");
+      px(g, 2, 4, 2, 3, "#fffbe0");
+      // 1px dark outer corner notches
+      px(g, 0, 0, 1, 1, "#2b1200");
+      px(g, 15, 0, 1, 1, "#2b1200");
+      px(g, 0, 15, 1, 1, "#2b1200");
+      px(g, 15, 15, 1, 1, "#2b1200");
+    });
+
+    // ROCK, BEDROCK, PLATFORM, CAVE_BG, WOOD_BG, GLASS_WINDOW_BG
+    TEX.rock = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#52565c");
+      px(g, 1, 1, 6, 6, "#8a8e94"); px(g, 2, 2, 4, 2, "#a8adb5");
+      px(g, 8, 2, 7, 6, "#8a8e94"); px(g, 9, 3, 4, 2, "#a8adb5");
+      px(g, 1, 8, 8, 7, "#8a8e94"); px(g, 10, 9, 5, 6, "#757980");
+    });
+    TEX.bedrock = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#1f2126");
+      px(g, 1, 1, 6, 6, "#363a42"); px(g, 2, 2, 3, 2, "#4b5059");
+      px(g, 8, 7, 7, 7, "#2d3036"); px(g, 9, 8, 4, 2, "#4b5059");
+    });
+    TEX.platform = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 5, "#5c3310");
+      px(g, 0, 1, 16, 2, "#e0a258");
+      px(g, 0, 3, 16, 1, "#b8793b");
+      px(g, 2, 5, 2, 3, "#6e3d12"); px(g, 12, 5, 2, 3, "#6e3d12");
+    });
+    TEX.cave_bg = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#3d2617");
+      px(g, 1, 1, 6, 4, "#4b301e"); px(g, 8, 2, 7, 4, "#301d11");
+      px(g, 2, 7, 7, 4, "#301d11"); px(g, 10, 8, 5, 4, "#4b301e");
+      px(g, 0, 6, 16, 1, "#24150c"); px(g, 0, 12, 16, 1, "#24150c");
+    });
+    TEX.wood_bg = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#6e421e");
+      for (let y = 0; y < 16; y += 4) { px(g, 0, y, 16, 1, "#472911"); px(g, 0, y + 1, 16, 1, "#7d4c24"); }
+    });
+    TEX.glass_window_bg = mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#467d77");
+      px(g, 1, 1, 14, 14, "#67aba3");
+      px(g, 2, 2, 5, 3, "#9ad4cd");
+      px(g, 3, 5, 3, 2, "#9ad4cd");
+      px(g, 0, 14, 16, 2, "#ffffff");
+    });
+
+    // CLASSIC WHITE MAIN DOOR
+    TEX.door = fromMatrix([
+      "..oooooooooooo..",
+      ".oWWWWWWWWWWWWo.",
+      ".oWggggggggggWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWggggggggggWo.",
+      ".oWWWWWWWWWWYWo.",
+      ".oWWWWWWWWWWyWo.",
+      ".oWggggggggggWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWgWWWWWWWWgWo.",
+      ".oWggggggggggWo.",
+      ".oWWWWWWWWWWWWo.",
+      ".oooooooooooooo."
+    ], { o: "#2d3036", W: "#f5f7fa", g: "#c4cdd6", Y: "#ffd838", y: "#a87008" });
+
+    // WORLD LOCK (WL) with Globe Emblem
+    TEX.wl = fromMatrix([
+      "....oooooooo....",
+      "...oSSSSSSSSo...",
+      "...oS..oo..So...",
+      "...oS.o..o.So...",
+      "...oS.o..o.So...",
+      "..ooS.o..o.Soo..",
+      ".oYYYYYYYYYYYYo.",
+      ".oYHHHHHHHHHHYo.",
+      ".oYYoBBBBBoYYYo.",
+      ".oYYoBGGGBoYYYo.",
+      ".oYYoBBGGBoYYYo.",
+      ".oYYoBGBBBoYYYo.",
+      ".oYYoBBBBBoYYYo.",
+      ".oYddddddddddYo.",
+      ".oYYYYYYYYYYYYo.",
+      "..oooooooooooo.."
+    ], { o: "#6b4506", S: "#dbe4ed", Y: "#ffd838", H: "#fff29a", d: "#d49b12", B: "#28aff5", G: "#48c714" });
+
+    // DIAMOND LOCK (DL)
+    TEX.dl = fromMatrix([
+      "....oooooooo....",
+      "...oCCCCCCCCo...",
+      "...oC..oo..Co...",
+      "...oC.o..o.Co...",
+      "...oC.o..o.Co...",
+      "..ooC.o..o.Coo..",
+      ".oBBBBBBBBBBBBo.",
+      ".oBHHHHHHHHHHBo.",
+      ".oBBBBWWWWBBBBo.",
+      ".oBBBWCCCCWBBBo.",
+      ".oBBBWCCWWBBBBo.",
+      ".oBBBBWWWWBBBBo.",
+      ".oBddddddddddBo.",
+      ".oBddddddddddBo.",
+      ".oBBBBBBBBBBBBo.",
+      "..oooooooooooo.."
+    ], { o: "#0b5678", C: "#b8f8ff", B: "#4ce8ff", H: "#ffffff", d: "#18a8d8", W: "#ffffff" });
+
+    // CHANDELIER (2-frame animated)
+    ANIMTEX.chandelier = [0, 1].map((f) => fromMatrix([
+      ".......oo.......",
+      "......oYYo......",
+      f ? "..F....F....F..." : "...F...F...F....",
+      "..o....o....o...",
+      "..W....W....W...",
+      "..W...oYo...W...",
+      ".oYYYYYYYYYYYYo.",
+      ".oYHHHHHHHHHHYo.",
+      "..oYYddddddYYo..",
+      "...oYYYYYYYYo...",
+      "...C..C..C..C...",
+      "...C..W..W..C...",
+      "......C..C......",
+      "................",
+      "................",
+      "................"
+    ], { o: "#8f5e00", Y: "#ffe838", H: "#fff9c4", d: "#d49600", W: "#ffffff", F: f ? "#ff8800" : "#ffe63b", C: "#b8f8ff" }));
+    TEX.chandelier = ANIMTEX.chandelier[0];
+
+    // LASER GRID (2-frame animated)
+    ANIMTEX.lgrid = [0, 1].map((f) => fromMatrix([
+      "oo............oo",
+      "oGo..........oGo",
+      "oGgo........ogGo",
+      "oGRBBBBBBBBBBGRo",
+      "oGgo........ogGo",
+      "oGo..........oGo",
+      "oGgo........ogGo",
+      "oGRBBBBBBBBBBGRo",
+      "oGgo........ogGo",
+      "oGo..........oGo",
+      "oGgo........ogGo",
+      "oGRBBBBBBBBBBGRo",
+      "oGgo........ogGo",
+      "oGo..........oGo",
+      "oGo..........oGo",
+      "oo............oo"
+    ], { o: "#454b52", G: "#c4cad2", g: "#7c848e", R: f ? "#ff3328" : "#ff9e7a", B: f ? "#ffffff" : "#4ce8ff" }));
+    TEX.lgrid = ANIMTEX.lgrid[0];
+
+    // PINBALL BUMPER
+    TEX.pinball = fromMatrix([
+      "....oooooooo....",
+      "..ooRRRRRRRRoo..",
+      ".oRRWWWWWWWWRRo.",
+      ".oRWWYYYYYYWWRo.",
+      "oRWWYRRRRRRYWWRo",
+      "oRWYRRYYYYRRYWRo",
+      "oRWYRYWWWWYRYWRo",
+      "oRWYRYWWWWYRYWRo",
+      "oRWYRYWWWWYRYWRo",
+      "oRWYRYWWWWYRYWRo",
+      "oRWYRRYYYYRRYWRo",
+      "oRWWYRRRRRRYWWRo",
+      ".oRWWYYYYYYWWRo.",
+      ".oRRWWWWWWWWRRo.",
+      "..ooRRRRRRRRoo..",
+      "....oooooooo...."
+    ], { o: "#5c0b12", R: "#ff2a3b", W: "#ffffff", Y: "#ffe63b" });
+
+    // ANIMATED LAVA
+    ANIMTEX.lava = [0, 1, 2].map((f) => mkCanvas(16, 16, (g) => {
+      px(g, 0, 0, 16, 16, "#b81d00");
+      px(g, 0, 0, 16, 3, "#ff8800");
+      px(g, 0, 0, 16, 1, "#ffe63b");
+      const sh = f * 3;
+      px(g, (2 + sh) % 12, 5, 4, 2, "#ff3b00");
+      px(g, (8 + sh) % 12, 10, 5, 2, "#ffe63b");
+      px(g, (5 - sh + 12) % 12, 7, 3, 2, "#ff8800");
+    }));
+    TEX.lava = ANIMTEX.lava[0];
+
+    // SPIKES, VENDING, WEATHER, SIGN
+    TEX.spikes = fromMatrix([
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "..o....oo....o..",
+      "..W....WW....W..",
+      ".oWo..oWWo..oWo.",
+      ".oGo..oGGo..oGo.",
+      ".oGo..oGGo..oGo.",
+      "oGGGo.oGGo.oGGGo",
+      "oGGGooGGGGooGGGo",
+      "oGGGGGGGGGGGGGGo",
+      "oddddddddddddddo",
+      "oooooooooooooooo",
+      "................"
+    ], { o: "#1f2126", W: "#ffffff", G: "#cbd5e1", d: "#64748b" });
+
+    TEX.vending = fromMatrix([
+      ".oooooooooooooo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oBCCCCCCCCBYYo.",
+      ".oBCCCCCCCCBYYo.",
+      ".oBCCCCCCCCBKKo.",
+      ".oBCCCCCCCCBKKo.",
+      ".oBCCCCCCCCBKKo.",
+      ".oBCCCCCCCCBYYo.",
+      ".oBCCCCCCCCBBBo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oBddddddddddBo.",
+      ".oBdKKKKKKKKdBo.",
+      ".oBdKKKKKKKKdBo.",
+      ".oBddddddddddBo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oooooooooooooo."
+    ], { o: "#0b2e42", B: "#22a6d4", C: "#b8f8ff", Y: "#ffe038", K: "#14212b", d: "#125c82" });
+
+    TEX.weather = fromMatrix([
+      ".......oo.......",
+      ".......oCo......",
+      ".......oo.......",
+      "..oooooooooooo..",
+      ".oGGGGGGGGGGGGo.",
+      ".oGCCCCCCCCCCGo.",
+      ".oGCYYYYYYYYCGo.",
+      ".oGCYWWWWWWYCGo.",
+      ".oGCYYYYYYYYCGo.",
+      ".oGCCCCCCCCCCGo.",
+      ".oGGGGGGGGGGGGo.",
+      ".oGRRGGYYGGBBGo.",
+      ".oGGGGGGGGGGGGo.",
+      ".oooooooooooooo.",
+      "..oo........oo..",
+      "................"
+    ], { o: "#14161a", G: "#6e7278", C: "#4ce8ff", Y: "#ffe038", W: "#ffffff", R: "#ff3328", B: "#2e6bff" });
+
+    TEX.sign = fromMatrix([
+      "................",
+      ".oooooooooooooo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oBddddddddddBo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oBddddddddBBBo.",
+      ".oBBBBBBBBBBBBo.",
+      ".oooooooooooooo.",
+      "......oBBo......",
+      "......oBBo......",
+      "......oBBo......",
+      "......oBBo......",
+      "......oBBo......",
+      "......oBBo......",
+      "......oBBo......",
+      "......oooo......"
+    ], { o: "#3d220b", B: "#d49956", d: "#5c3310" });
+
+    // TOOLS & WEARABLES
+    TEX.fist = fromMatrix([
+      "................",
+      "................",
+      "....oooooooo....",
+      "...oSSSSSSSSo...",
+      "..oSSdSSdSSdSo..",
+      "..oSSdSSdSSdSo..",
+      "..oSSSSSSSSSSo..",
+      "..oSSSSSSSSSSo..",
+      "..oSSddddSSSSo..",
+      "..oSSSSSSSSSSo..",
+      "...oSSSSSSSSo...",
+      "....oooooooo....",
+      "................",
+      "................",
+      "................",
+      "................"
+    ], { o: "#5c3310", S: "#f5c79e", d: "#c48b5c" });
+
+    TEX.wrench = fromMatrix([
+      "....ooo..ooo....",
+      "...oGGGoGGGo....",
+      "...oGWWooWWo....",
+      "...oGWW..WWo....",
+      "...oGWWWWWWo....",
+      "....oGGGGGo.....",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGWGo......",
+      ".....oGGGo......",
+      "......ooo.......",
+      "................"
+    ], { o: "#334155", G: "#94a3b8", W: "#e2e8f0" });
+
+    TEX.rayman = fromMatrix([
+      "................",
+      "................",
+      "....oooooooo....",
+      "...oCCCCCCCCo...",
+      "..oCCWWWWWWCCo..",
+      "..oCCWWWWWWCCo..",
+      "..oCCCCCCCCCCo..",
+      "..oCCCCCCCCCCo..",
+      "..oCCBBBBBBCCo..",
+      "...oCCCCCCCCo...",
+      "....oooooooo....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ], { o: "#0369a1", C: "#4ce8ff", W: "#ffffff", B: "#18a8d8" });
+
+    TEX.air_robinsons = mkCanvas(16, 16, (g) => {
+      px(g, 2, 9, 12, 4, "#dc2626"); px(g, 2, 12, 12, 2, "#ffffff");
+      px(g, 5, 6, 5, 3, "#dc2626"); px(g, 9, 10, 3, 1, "#ffffff");
+    });
+    const mkWing = (id, c1, c2) => {
+      TEX[id] = mkCanvas(16, 16, (g) => {
+        px(g, 1, 3, 6, 9, c1); px(g, 9, 3, 6, 9, c1);
+        px(g, 2, 5, 4, 5, c2); px(g, 10, 5, 4, 5, c2);
+      });
+    };
+    mkWing("angel_wings", "#ffffff", "#bae6fd");
+    mkWing("devil_wings", "#991b1b", "#450a0a");
+    mkWing("midnight_wings", "#9333ea", "#d8b4fe");
+
+    TEX.crown = mkCanvas(16, 16, (g) => {
+      px(g, 2, 8, 12, 5, "#d49600"); px(g, 2, 4, 3, 4, "#ffd838");
+      px(g, 6, 3, 4, 5, "#fff29a"); px(g, 11, 4, 3, 4, "#ffd838");
+      px(g, 7, 10, 2, 2, "#ef4444");
+    });
+
+    // 2-TONE DIAGONAL PIXEL SEEDS
+    SEEDS.forEach((sid) => {
+      const it = ITEMS[sid];
+      TEX[sid] = mkCanvas(16, 16, (g) => {
+        px(g, 7, 1, 2, 2, "#48c714");
+        px(g, 5, 3, 6, 11, "#18181b"); px(g, 4, 5, 8, 7, "#18181b");
+        px(g, 6, 4, 4, 9, it.color); px(g, 5, 6, 6, 5, it.color);
+        px(g, 6, 9, 4, 4, it.seed2); px(g, 8, 7, 3, 4, it.seed2);
+        px(g, 6, 5, 1, 2, "#ffffff");
+      });
+    });
+
+    // 5 TIERS OF FACETED PIXEL GEMS
+    const gemPal = [
+      [1, "#ffe038", "#c98200", "#fff9c4"],
+      [5, "#38bdf8", "#0284c7", "#e0f7ff"],
+      [10, "#ff3b4a", "#b91c1c", "#ffe4e6"],
+      [50, "#48c714", "#15803d", "#dcfce7"],
+      [100, "#c084fc", "#7e22ce", "#f3e8ff"]
+    ];
+    gemPal.forEach(([val, c1, c2, hi]) => {
+      GEMTEX[val] = fromMatrix([
+        "......oooo......",
+        ".....oCCCCo.....",
+        "....oCWWCCCo....",
+        "...oCWCCCCdCo...",
+        "..oCCCCCCCCddo..",
+        ".oCCCCCCCCdddo..",
+        ".oCCCCCCCCdddo..",
+        ".oCCCCCCCCdddo..",
+        "..oCCCCCCCddo...",
+        "...oCCCCCddo....",
+        "....oCCCddo.....",
+        ".....oCddo......",
+        "......ooo.......",
+        "................",
+        "................",
+        "................"
+      ], { o: "#14161a", C: c1, d: c2, W: hi });
+    });
+  }
+
+  /* ==========================================================================
+     4. AUTHENTIC 16×22 GROWTOPIA CHARACTER RENDERER (ALL 6 ICONIC OUTFITS!)
+     ========================================================================== */
+  function drawCharacterToGrid(g, outfitId, opts = {}) {
+    const dir = opts.facing || 1;
+    const walk = opts.walk || 0; // -1, 0, 1
+    const blink = !!opts.blink;
+    const angry = !!opts.angry;
+    const punch = !!opts.punch;
+    const hat = opts.hat || null;
+    const wings = opts.wings || null;
+    const hand = opts.hand || null;
+    const feet = opts.feet || null;
+    const wheelPhase = opts.wheelPhase || 0;
+
+    // Anchor: feet strictly touch y = 22 (bottom of 16x22 canvas -> flush on tile top!)
+    g.save();
+    if (dir < 0) { g.translate(16, 0); g.scale(-1, 1); }
+
+    // Optional Wings behind body
+    if (wings && ITEMS[wings]) {
+      const wc = ITEMS[wings].color;
+      px(g, 0, 9, 4, 7, "#14161a");
+      px(g, 1, 10, 3, 5, wc);
+    }
+
+    // Skin tone per outfit
+    const skin = outfitId === "afro" ? "#4b3832" :
+                 outfitId === "titan" ? "#5a189a" :
+                 outfitId === "surgeon" ? "#a8775e" :
+                 outfitId === "assassin" ? "#b88a72" : "#e3b08e";
+    const skinDark = outfitId === "afro" ? "#33241f" :
+                     outfitId === "titan" ? "#3c096c" : "#8c5f47";
+
+    // 1. LEGS & BODY (y: 13..22)
+    if (outfitId === "farmer") {
+      // Farmer overalls torso
+      px(g, 5, 13, 6, 4, "#c87840"); // plaid shirt
+      px(g, 6, 13, 4, 4, "#2563eb"); // blue overalls
+      // Cute mini green pixel tractor (y: 16..22, wheels rest at y=22!)
+      px(g, 2, 16, 12, 4, "#247808");
+      px(g, 3, 16, 10, 3, "#48c714");
+      px(g, 11, 15, 2, 2, "#74e82c"); // hood
+      px(g, 12, 14, 1, 2, "#334155"); // exhaust pipe
+      // Spinning black-and-yellow wheels touching y=22
+      px(g, 3, 18, 4, 4, "#14161a");
+      px(g, 4, 19, 2, 2, wheelPhase ? "#ffe038" : "#d49600");
+      px(g, 10, 19, 3, 3, "#14161a");
+      px(g, 11, 20, 1, 1, wheelPhase ? "#d49600" : "#ffe038");
+    } else {
+      // Standard stubby animated legs touching y=22
+      const l1 = walk === 1 ? 1 : (walk === -1 ? -1 : 0);
+      const l2 = -l1;
+      const pantsCol = outfitId === "surgeon" ? "#98d8c8" :
+                       outfitId === "hazmat" ? "#ffe038" :
+                       outfitId === "titan" ? "#2d3036" :
+                       outfitId === "assassin" ? "#5c3310" : "#3b2314";
+      const shoeCol = feet === "air_robinsons" ? "#dc2626" :
+                      outfitId === "surgeon" ? "#a8775e" :
+                      outfitId === "hazmat" ? "#f59e0b" :
+                      outfitId === "titan" ? "#5a189a" : "#3d220b";
+
+      // Legs
+      px(g, 5 + l1, 18, 3, 4, pantsCol);
+      px(g, 8 + l2, 18, 3, 4, pantsCol);
+      px(g, 5 + l1, 20, 3, 2, shoeCol);
+      px(g, 8 + l2, 20, 3, 2, shoeCol);
+      if (feet === "air_robinsons") {
+        px(g, 5 + l1, 21, 3, 1, "#ffffff");
+        px(g, 8 + l2, 21, 3, 1, "#ffffff");
+      }
+
+      // Torso (y: 13..18)
+      if (outfitId === "assassin") {
+        px(g, 2, 14, 3, 5, "#b91c1c"); // red cape
+        px(g, 4, 13, 8, 6, "#f1f5f9"); // white tunic
+        px(g, 6, 13, 4, 5, "#dc2626"); // red sash
+        px(g, 5, 16, 6, 1, "#78350f"); // belt
+      } else if (outfitId === "afro") {
+        px(g, 4, 14, 8, 6, "#f472b6"); // sparkly pink dress
+        px(g, 5, 13, 6, 2, "#fbcfe8");
+        px(g, 6, 16, 1, 1, "#ffffff"); px(g, 9, 17, 1, 1, "#ffffff");
+      } else if (outfitId === "surgeon") {
+        px(g, 4, 13, 8, 6, "#98d8c8"); // mint scrubs
+        px(g, 5, 14, 6, 4, "#b2e6d8");
+      } else if (outfitId === "hazmat") {
+        px(g, 4, 13, 8, 6, "#ffe038"); // yellow radiation suit
+        px(g, 6, 15, 2, 2, "#dc2626"); // radiation symbol
+        px(g, 9, 15, 3, 3, "#e2e8f0"); // chest meter
+        px(g, 10, 16, 1, 1, "#48c714");
+      } else if (outfitId === "titan") {
+        px(g, 4, 13, 8, 6, "#e2e8f0"); // white/silver chestplate
+        px(g, 5, 14, 6, 4, "#cbd5e1");
+        px(g, 7, 13, 2, 5, "#94a3b8");
+      }
+    }
+
+    // 2. CHUNKY ROUNDED-SQUARE HEAD (12x9 art px: x 2..14, y 4..13)
+    px(g, 3, 4, 10, 1, skinDark);
+    px(g, 2, 5, 12, 7, skin);
+    px(g, 3, 12, 10, 1, skinDark);
+
+    // 3. CLASSIC WIDE RECTANGULAR WHITE EYES (3x2 art px each) + FLAT EYELID LINE
+    if (outfitId === "hazmat") {
+      // Bright yellow boxy hazmat helmet + glossy cyan visor
+      px(g, 2, 3, 12, 10, "#facc15");
+      px(g, 3, 4, 10, 8, "#ffe038");
+      px(g, 4, 5, 9, 5, "#67e8f9"); // cyan glass visor
+      px(g, 5, 5, 4, 2, "#cffafe"); // glossy highlight
+      // Eyes visible behind visor
+      px(g, 6, 7, 2, 2, "#ffffff"); px(g, 7, 7, 1, 2, "#14161a");
+      px(g, 10, 7, 2, 2, "#ffffff"); px(g, 11, 7, 1, 2, "#14161a");
+      // Gray respirator mouth box
+      px(g, 6, 10, 4, 3, "#475569");
+      px(g, 7, 11, 2, 1, "#94a3b8");
+    } else {
+      if (blink) {
+        px(g, 5, 8, 3, 1, "#14161a");
+        px(g, 10, 8, 3, 1, "#14161a");
+      } else {
+        // White sclera (3x2)
+        px(g, 5, 7, 3, 2, "#ffffff");
+        px(g, 10, 7, 3, 2, "#ffffff");
+        // Flat dark top eyelid / eyebrow line
+        px(g, 5, 6, 3, 1, angry ? "#14161a" : "#2d3036");
+        px(g, 10, 6, 3, 1, angry ? "#14161a" : "#2d3036");
+        // Dark pupils looking forward
+        px(g, 7, 7, 1, 2, "#14161a");
+        px(g, 12, 7, 1, 2, "#14161a");
+      }
+
+      // Simple horizontal pixel smile (or mask/goatee)
+      if (outfitId === "surgeon") {
+        px(g, 4, 9, 10, 4, "#b2e6d8"); // surgical face mask
+        px(g, 5, 10, 8, 2, "#d1f2e8");
+      } else if (outfitId === "assassin") {
+        px(g, 7, 10, 4, 2, "#5c3310"); // goatee
+        px(g, 8, 10, 2, 1, "#3d220b");
+      } else {
+        px(g, 7, 10, 4, 1, skinDark);
+      }
+    }
+
+    // 4. SIGNATURE HAIR / HOOD / CAP
+    if (outfitId === "assassin") {
+      px(g, 2, 3, 12, 3, "#f8fafc");
+      px(g, 2, 5, 3, 8, "#e2e8f0");
+      px(g, 12, 5, 2, 6, "#e2e8f0");
+      px(g, 6, 4, 4, 2, "#ffffff"); // hood peak
+    } else if (outfitId === "farmer") {
+      px(g, 2, 3, 12, 3, "#f97316"); // orange pixel hair
+      px(g, 3, 3, 10, 1, "#fbbf24");
+      px(g, 1, 6, 2, 4, "#f97316");
+      px(g, 13, 6, 2, 3, "#f97316");
+    } else if (outfitId === "afro") {
+      // Shiny glossy cyan-blue bubble-cluster afro hair
+      px(g, 1, 1, 14, 6, "#0284c7");
+      px(g, 2, 0, 12, 6, "#38bdf8");
+      px(g, 0, 3, 3, 5, "#0284c7");
+      px(g, 13, 3, 3, 5, "#0284c7");
+      // Glossy white/light-blue bubble highlights
+      px(g, 3, 1, 2, 2, "#bae6fd"); px(g, 7, 0, 2, 2, "#e0f2fe");
+      px(g, 11, 2, 2, 2, "#bae6fd"); px(g, 5, 4, 2, 1, "#7dd3fc");
+    } else if (outfitId === "surgeon") {
+      px(g, 2, 3, 12, 3, "#98d8c8"); // mint scrub cap
+      px(g, 3, 2, 10, 2, "#b2e6d8");
+    }
+
+    // Optional Hat (Golden Crown)
+    if (hat === "crown") {
+      px(g, 3, 0, 10, 3, "#ffd838");
+      px(g, 3, 0, 2, 1, "#fff9c4"); px(g, 7, 0, 2, 1, "#fff9c4"); px(g, 11, 0, 2, 1, "#fff9c4");
+      px(g, 7, 2, 2, 1, "#ef4444");
+    }
+
+    // 5. FIST / INFINITY GAUNTLET / RAYMAN'S FIST
+    const fx = punch ? 13 : 11;
+    if (outfitId === "titan") {
+      // Chunky glowing golden Infinity Gauntlet with colorful pixel gems!
+      px(g, fx - 1, 12, 5, 6, "#b84d00");
+      px(g, fx, 13, 4, 4, "#ffd629");
+      px(g, fx + 1, 13, 1, 1, "#ef4444"); // red gem
+      px(g, fx + 2, 14, 1, 1, "#38bdf8"); // blue gem
+      px(g, fx + 1, 15, 1, 1, "#48c714"); // green gem
+      px(g, fx + 3, 15, 1, 1, "#c084fc"); // purple gem
+    } else if (hand === "rayman") {
+      px(g, fx, 14, 4, 4, "#0284c7");
+      px(g, fx + 1, 15, 2, 2, "#ffffff");
+    } else {
+      const fCol = outfitId === "hazmat" ? "#dc2626" : skin;
+      px(g, fx, 14, 3, 3, "#14161a");
+      px(g, fx, 14, 2, 2, fCol);
+    }
+
+    g.restore();
+  }
+
+  /* ==========================================================================
+     5. GAME STATE, 6 CURATED WORLDS & BULLETPROOF SAFE-SPAWN HELPERS
+     ========================================================================== */
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    worldName: "START",
+    gems: 500,
+    displayGems: 500,
+    zoom: 1.0,
+    warpFade: 0,
+    invCat: "all",
+    invInspectId: "fist",
+    player: {
+      name: "hakanastily",
+      outfit: "assassin",
+      x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0,
+      w: 22, h: 36, // Canonical hitbox: fits cleanly through 32px gaps!
+      facing: 1, onGround: false, coyote: 0, jumpBuf: 0, doubleJumped: false,
+      anim: 0, blink: 3, punchAnim: 0, punchTarget: null, laserBeam: null,
+      speech: "", speechTimer: 0, invuln: 0
+    },
+    inv: {
+      fist: 1, wrench: 1,
+      dirt: 24, grass: 12, brick: 12, sand: 12, lab_tile: 10, cliff: 10, gold: 8,
+      dirt_seed: 10, rock_seed: 8, lava_seed: 6, platform: 12, wl: 1,
+      angel_wings: 1
+    },
+    equipped: { hat: null, hand: null, back: "angel_wings", feet: null },
+    hotbar: ["fist", "wrench", "grass", "brick", "sand", "lab_tile", "cliff", "gold", "wl"],
+    selectedSlot: 0,
+    worlds: {},
+    npcs: [],
+    drops: [],
+    particles: [],
+    popups: [],
+    damageMap: {},
+    pinballFlash: {},
+    camera: { x: 0, y: 0, prevX: 0, prevY: 0, shake: 0 },
+    hover: { tx: -1, ty: -1, inReach: false, blocked: false },
+    keys: {},
+    mouse: { down: false, x: 0, y: 0, cd: 0 }
+  };
+
+  const tKey = (x, y) => `${x},${y}`;
+  const getWorld = () => state.worlds[state.worldName];
+
+  // SINGLE CANONICAL SOLIDITY CHECK (used by Player, NPCs, Drops & Placement!)
+  function isSolidTile(world, tx, ty) {
+    if (!world || tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return true;
+    const id = world.fg[ty][tx];
+    if (!id || !ITEMS[id]) return false;
+    return ITEMS[id].solid === true;
+  }
+
+  function isHazardTile(world, tx, ty) {
+    if (!world || tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return false;
+    const id = world.fg[ty][tx];
+    return !!(id && ITEMS[id] && ITEMS[id].hazard);
+  }
+
+  // SAFE SPAWN FINDER: finds the highest solid surface with 2 open tiles above!
+  function findSafeSpawnY(world, tx, entH = 36) {
+    const cx = Math.max(1, Math.min(WORLD_W - 2, tx));
+    for (let ty = 3; ty < WORLD_H - 1; ty++) {
+      if (isSolidTile(world, cx, ty) && !isSolidTile(world, cx, ty - 1) && !isSolidTile(world, cx, ty - 2)) {
+        return ty * TILE - entH;
+      }
+    }
+    return 20 * TILE - entH;
+  }
+
+  // ANTI-STUCK GUARD: if any entity ever overlaps a solid tile, push cleanly up to nearest free surface
+  function unstuckEntity(ent, world) {
+    const tx0 = Math.floor((ent.x + 1) / TILE);
+    const tx1 = Math.floor((ent.x + ent.w - 1) / TILE);
+    const ty0 = Math.floor((ent.y + 1) / TILE);
+    const ty1 = Math.floor((ent.y + ent.h - 1) / TILE);
+    let stuck = false;
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        if (isSolidTile(world, tx, ty)) { stuck = true; break; }
+      }
+      if (stuck) break;
+    }
+    if (stuck) {
+      const cx = Math.floor((ent.x + ent.w / 2) / TILE);
+      ent.y = findSafeSpawnY(world, cx, ent.h);
+      ent.vy = 0;
+    }
+  }
+
+  // SINGLE CANONICAL 60Hz SWEPT AABB PHYSICS SOLVER (BOTH PLAYER & ALL NPCS!)
+  function stepEntityPhysics(ent, world, dt, input) {
+    ent.prevX = ent.x;
+    ent.prevY = ent.y;
+
+    const maxSpd = input.maxSpd || 215;
+    if (input.move !== 0) {
+      const accel = ent.onGround ? 2400 : 1400;
+      ent.vx += input.move * accel * dt;
+      if (Math.abs(ent.vx) > maxSpd) ent.vx = Math.sign(ent.vx) * maxSpd;
+      ent.facing = input.move;
+      ent.anim += dt * 11;
+    } else {
+      const decel = ent.onGround ? 2400 : 600;
+      if (Math.abs(ent.vx) <= decel * dt) ent.vx = 0;
+      else ent.vx -= Math.sign(ent.vx) * decel * dt;
+    }
+
+    // Jump & Double Jump
+    if (ent.onGround) { ent.coyote = 0.10; ent.doubleJumped = false; }
+    else ent.coyote = Math.max(0, (ent.coyote || 0) - dt);
+
+    if (input.jumpBuf > 0) {
+      if (ent.coyote > 0) {
+        ent.vy = input.jumpPower || -440;
+        ent.onGround = false;
+        ent.coyote = 0;
+        if (input.onJump) input.onJump(false);
+      } else if (input.hasWings && !ent.doubleJumped) {
+        ent.vy = -395;
+        ent.doubleJumped = true;
+        if (input.onJump) input.onJump(true);
+      }
+    }
+
+    // Gravity
+    let grav = 1220;
+    if (input.hasWings && ent.vy > 0 && input.holdJump) grav = 280;
+    ent.vy = Math.min(640, ent.vy + grav * dt);
+
+    // 1. STEP X FIRST -> RESOLVE OVERLAP AGAINST ALL SOLID TILES
+    ent.x = Math.max(0, Math.min(WORLD_W * TILE - ent.w, ent.x + ent.vx * dt));
+    const txL = Math.floor(ent.x / TILE);
+    const txR = Math.floor((ent.x + ent.w - 0.001) / TILE);
+    const tyTop = Math.floor(ent.y / TILE);
+    const tyBot = Math.floor((ent.y + ent.h - 0.001) / TILE);
+
+    for (let ty = tyTop; ty <= tyBot; ty++) {
+      if (ent.vx > 0 && isSolidTile(world, txR, ty)) {
+        ent.x = txR * TILE - ent.w;
+        ent.vx = 0;
+      } else if (ent.vx < 0 && isSolidTile(world, txL, ty)) {
+        ent.x = (txL + 1) * TILE;
+        ent.vx = 0;
+      }
+    }
+
+    // 2. STEP Y -> RESOLVE OVERLAP AGAINST SOLID TILES & ONE-WAY PLATFORMS
+    const prevBottom = ent.y + ent.h;
+    ent.y += ent.vy * dt;
+    ent.onGround = false;
+
+    const xl = Math.floor(ent.x / TILE);
+    const xr = Math.floor((ent.x + ent.w - 0.001) / TILE);
+    const yt = Math.floor(ent.y / TILE);
+    const yb = Math.floor((ent.y + ent.h - 0.001) / TILE);
+
+    if (ent.vy < 0) {
+      for (let tx = xl; tx <= xr; tx++) {
+        if (isSolidTile(world, tx, yt)) {
+          ent.y = (yt + 1) * TILE;
+          ent.vy = 0;
+          break;
+        }
+      }
+    } else {
+      for (let tx = xl; tx <= xr; tx++) {
+        const tid = world.fg[yb]?.[tx];
+        const it = tid ? ITEMS[tid] : null;
+        const hitPlatform = it && it.platform && !input.down && prevBottom <= yb * TILE + 3;
+        if (isSolidTile(world, tx, yb) || hitPlatform) {
+          ent.y = yb * TILE - ent.h;
+          if (it && it.bouncy) {
+            ent.vy = -it.bouncy;
+            ent.onGround = false;
+            if (input.onBounce) input.onBounce(tx, yb, tid);
+          } else {
+            ent.vy = 0;
+            ent.onGround = true;
+          }
+          break;
+        }
+      }
+    }
+
+    unstuckEntity(ent, world);
+  }
+
+  /* ==========================================================================
+     6. 6 CURATED WORLDS BUILDER & LIVE COSTUMED NPCS
+     ========================================================================== */
+  function createBaseWorld(name) {
+    const bg = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(null));
+    const fg = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(null));
+    const meta = {};
+    const surf = 26, spX = 42;
+    for (let y = 0; y < WORLD_H; y++) {
+      for (let x = 0; x < WORLD_W; x++) {
+        if (y >= WORLD_H - 2) { fg[y][x] = "bedrock"; bg[y][x] = "cave_bg"; }
+        else if (y >= WORLD_H - 5) { bg[y][x] = "cave_bg"; fg[y][x] = ((x + y) % 3 === 0) ? "lava" : "rock"; }
+        else if (y >= surf) {
+          bg[y][x] = "cave_bg";
+          fg[y][x] = (y === surf) ? "grass" : (((x * 7 + y * 13) % 11 === 0) ? "rock" : "dirt");
+        }
+      }
+    }
+    fg[surf - 1][spX] = "door";
+    fg[surf][spX] = "bedrock";
+    return { name, bg, fg, meta, spawn: { x: spX, y: surf - 1 }, weather: "sunny" };
+  }
+
+  function buildWorld(name) {
+    const w = createBaseWorld(name);
+    const s = 26, cx = 42;
+
+    if (name === "START") {
+      // Showcase all 6 iconic terrain styles seamlessly!
+      // 1. Marble Brick Plaza (cx-18..cx-9)
+      for (let x = cx - 18; x <= cx - 9; x++) { w.fg[s][x] = "brick"; w.fg[s + 1][x] = "brick"; }
+      // 2. Grass & Dirt Hills (cx-8..cx+2)
+      for (let x = cx - 8; x <= cx + 2; x++) if (x !== cx) w.fg[s][x] = "grass";
+      // 3. Golden Sand Beach (cx+3..cx+10)
+      for (let x = cx + 3; x <= cx + 10; x++) { w.fg[s][x] = "sand"; w.fg[s + 1][x] = "sand"; }
+      // 4. Lab Tile Clinic (cx+11..cx+18)
+      for (let x = cx + 11; x <= cx + 18; x++) {
+        w.fg[s][x] = "lab_tile";
+        for (let y = s - 4; y < s; y++) w.bg[y][x] = "glass_window_bg";
+      }
+      // 5. Cliff Cobble Step (cx+19..cx+24)
+      for (let x = cx + 19; x <= cx + 24; x++) { w.fg[s - 1][x] = "cliff"; w.fg[s][x] = "cliff"; }
+      // 6. Gold Block Vault (cx+25..cx+32)
+      for (let x = cx + 25; x <= cx + 32; x++) { w.fg[s][x] = "gold"; w.fg[s + 1][x] = "gold"; }
+
+      w.fg[s - 1][cx - 1] = "wl"; w.meta[tKey(cx - 1, s - 1)] = { owner: "Seth", lockWorld: true };
+      w.fg[s - 1][cx + 2] = "sign";
+      w.meta[tKey(cx + 2, s - 1)] = { text: "GROWTOPIA'ya Hoş Geldin! Görünüm menüsünden 6 kostümü ücretsiz dene!" };
+      w.fg[s - 1][cx - 4] = "weather";
+      w.fg[s - 1][cx - 6] = "vending"; w.meta[tKey(cx - 6, s - 1)] = { item: "wl", price: 200 };
+      w.fg[s - 1][cx + 5] = "door"; w.meta[tKey(cx + 5, s - 1)] = { dest: "FARM" };
+      w.fg[s - 1][cx + 8] = "door"; w.meta[tKey(cx + 8, s - 1)] = { dest: "BUYWL" };
+    } else if (name === "BUYWL") {
+      w.weather = "starry";
+      for (let x = cx - 16; x <= cx + 16; x++) { w.fg[s][x] = "gold"; w.bg[s - 1][x] = "wood_bg"; w.bg[s - 2][x] = "wood_bg"; }
+      const vends = [
+        [cx - 12, "wl", 200], [cx - 9, "dl", 1500], [cx - 6, "angel_wings", 320],
+        [cx + 6, "rayman", 1100], [cx + 9, "air_robinsons", 300], [cx + 12, "chandelier_seed", 60]
+      ];
+      vends.forEach(([vx, item, price]) => { w.fg[s - 1][vx] = "vending"; w.meta[tKey(vx, s - 1)] = { item, price }; });
+      w.fg[s - 1][cx + 3] = "sign"; w.meta[tKey(cx + 3, s - 1)] = { text: "BUYWL! Vending makinelerine ve NPC'lere Sağ Tık yap!" };
+    } else if (name === "FARM") {
+      w.weather = "sunset";
+      for (let row = 0; row < 3; row++) {
+        const ry = s - 3 - row * 3;
+        for (let x = cx - 14; x <= cx + 14; x++) {
+          w.fg[ry][x] = "platform";
+          if (x % 3 === 0) {
+            const sp = row === 0 ? "pinball" : (row === 1 ? "chandelier" : "lgrid");
+            w.meta[tKey(x, ry - 1)] = { tree: { id: sp, plantedAt: Date.now() - 25000, growMs: ITEMS[sp].grow * 1000 } };
+          }
+        }
+      }
+      w.fg[s - 1][cx + 2] = "sign"; w.meta[tKey(cx + 2, s - 1)] = { text: "FARM! Olgunlaşmış Avize, Lazer Izgara ve Pinball ağaçlarını kır!" };
+    } else if (name === "HOSPITAL") {
+      w.weather = "hospital";
+      for (let x = cx - 18; x <= cx + 18; x++) {
+        w.fg[s][x] = "lab_tile";
+        w.fg[s - 7][x] = "lab_tile";
+        for (let y = s - 6; y < s; y++) w.bg[y][x] = (x % 5 === 0 && y >= s - 5 && y <= s - 2) ? "glass_window_bg" : null;
+      }
+      w.fg[s - 1][cx + 3] = "sign"; w.meta[tKey(cx + 3, s - 1)] = { text: "Growtopia Hastanesi! Cerrah NPC'lerle takas yapabilirsin." };
+    } else if (name === "PARKOUR") {
+      w.weather = "midnight";
+      w.fg[s - 1][cx + 2] = "sign"; w.meta[tKey(cx + 2, s - 1)] = { text: "PARKOUR! Sona ulaşan 500 Mücevher + 1 WL kazanır!" };
+      for (let x = cx + 4; x < cx + 28; x++) { w.fg[s][x] = "lava"; w.fg[s + 1][x] = "bedrock"; }
+      [cx + 5, cx + 6, cx + 9, cx + 10].forEach((x) => { w.fg[s - 2][x] = "sand"; });
+      w.fg[s - 2][cx + 13] = "pinball";
+      for (let x = cx + 16; x <= cx + 19; x++) w.fg[s - 5][x] = "cliff";
+      w.fg[s - 5][cx + 22] = "pinball";
+      for (let x = cx + 25; x <= cx + 28; x++) w.fg[s - 7][x] = "gold";
+      w.fg[s - 8][cx + 27] = "wl"; w.meta[tKey(cx + 27, s - 8)] = { owner: "ParkourPro", reward: true };
+    }
+    return w;
+  }
+
+  function makeNPC(world, name, outfit, tx, lines, offer) {
+    const x = tx * TILE + 5;
+    const y = findSafeSpawnY(world, tx, 36);
+    return {
+      name, outfit, x, y, prevX: x, prevY: y, vx: 0, vy: 0, w: 22, h: 36,
+      facing: Math.random() > 0.5 ? 1 : -1, onGround: false, coyote: 0, anim: 0,
+      lines, speech: lines[0], speechTimer: 3.5, aiTimer: 1 + Math.random() * 2,
+      moveDir: 0, offer
+    };
+  }
+
+  function spawnWorldNPCs(name) {
+    const w = getWorld();
+    state.npcs = [];
+    const cx = 42;
+    if (name === "START") {
+      state.npcs.push(
+        makeNPC(w, "EzioTR", "assassin", cx - 13, ["Mermer meydan harika!", "Takas için bana sağ tıkla!"], { give: "brick", giveQty: 6, want: "dirt", wantQty: 10 }),
+        makeNPC(w, "ÇiftçiAli", "farmer", cx - 4, ["Traktörümle tarla sürüyorum!", "FARM dünyasına git!"], { give: "pinball_seed", giveQty: 2, want: "dirt_seed", wantQty: 4 }),
+        makeNPC(w, "KöpükKız", "afro", cx + 6, ["Altın kumlar çok parlak!", "Sağ tıkla takas yapalım!"], { give: "sand", giveQty: 8, want: "dirt", wantQty: 8 }),
+        makeNPC(w, "Dr_Selin", "surgeon", cx + 14, ["HOSPITAL dünyasını gördün mü?", "Sağlıklı günler!"], { give: "lab_tile", giveQty: 6, want: "rock", wantQty: 6 }),
+        makeNPC(w, "HazmatPro", "hazmat", cx + 21, ["Dikkat! Lavlara basma!", "Uçurum taşları sağlamdır."], { give: "cliff", giveQty: 5, want: "rock", wantQty: 5 }),
+        makeNPC(w, "MorTitan", "titan", cx + 28, ["Altın Bloklar ve Eldivenim!", "WL takası için sağ tık!"], { give: "wl", giveQty: 1, want: "gold", wantQty: 6 })
+      );
+    } else if (name === "BUYWL") {
+      state.npcs.push(
+        makeNPC(w, "TraderBoss", "titan", cx - 4, ["SELL WL! BUY LGRID!", "Takas için sağ tık!"], { give: "wl", giveQty: 1, want: "lgrid", wantQty: 2 }),
+        makeNPC(w, "FarmQueen", "afro", cx + 4, ["BUY CHANDELIER!", "Vendingler ucuz!"], { give: "wl", giveQty: 1, want: "chandelier", wantQty: 2 })
+      );
+    } else if (name === "HOSPITAL") {
+      state.npcs.push(
+        makeNPC(w, "BaşCerrah", "surgeon", cx - 5, ["Ameliyat hazır!", "Hastane karosu satıyorum."], { give: "lab_tile", giveQty: 10, want: "dirt", wantQty: 10 }),
+        makeNPC(w, "Karantina", "hazmat", cx + 6, ["Temiz bölge!", "Hava makinesi ile gökyüzünü değiştir."], { give: "glass_window_bg", giveQty: 6, want: "sand", wantQty: 6 })
+      );
+    }
+  }
+
+  function enterWorld(raw) {
+    const name = (raw || "START").toUpperCase().replace(/[^A-Z0-9_]/g, "").slice(0, 16) || "START";
+    state.worldName = name;
+    state.warpFade = 1.0;
+    SFX.warp();
+    if (!state.worlds[name]) state.worlds[name] = buildWorld(name);
+    const w = state.worlds[name];
+    state.player.x = state.player.prevX = w.spawn.x * TILE + 5;
+    state.player.y = state.player.prevY = findSafeSpawnY(w, w.spawn.x, state.player.h);
+    state.player.vx = 0; state.player.vy = 0;
+    state.drops = [];
+    state.damageMap = {};
+    spawnWorldNPCs(name);
+    updateHeader();
+    addChat("Dünya", `${name} dünyasına girildi.`, "world");
+    saveGame();
+  }
+
+  function updateHeader() {
+    const w = getWorld();
+    document.getElementById("worldNameLbl").textContent = state.worldName;
+    let locked = false;
+    for (const k in w.meta) if (w.meta[k].lockWorld) { locked = true; break; }
+    document.getElementById("lockIcon").style.display = locked ? "inline" : "none";
+    document.getElementById("wlLbl").textContent = state.inv.wl || 0;
+    document.getElementById("dlLbl").textContent = state.inv.dl || 0;
+    const wObj = WEATHERS.find((x) => x.id === (w.weather || "sunny")) || WEATHERS[0];
+    document.getElementById("weatherIco").textContent = wObj.ico;
+  }
+
+  function saveGame() {
+    try {
+      const savedWorlds = {};
+      Object.keys(state.worlds).forEach((k) => {
+        if (!["START", "BUYWL", "FARM", "HOSPITAL", "PARKOUR"].includes(k)) savedWorlds[k] = state.worlds[k];
+      });
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        gems: state.gems, inv: state.inv, equipped: state.equipped, hotbar: state.hotbar,
+        outfit: state.player.outfit, worlds: savedWorlds
+      }));
+    } catch (e) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (typeof d.gems === "number") { state.gems = d.gems; state.displayGems = d.gems; }
+      if (d.inv) state.inv = d.inv;
+      if (d.equipped) state.equipped = d.equipped;
+      if (d.hotbar) state.hotbar = d.hotbar;
+      if (d.outfit) state.player.outfit = d.outfit;
+      if (d.worlds) Object.assign(state.worlds, d.worlds);
+    } catch (e) {}
+  }
+
+  /* ==========================================================================
+     7. INVENTORY, HOTBAR & INTERACTIONS (NO PLACING SOLID BLOCKS ON ENTITIES!)
+     ========================================================================== */
+  function addItem(id, qty = 1) {
+    if (!ITEMS[id] || qty <= 0) return;
+    state.inv[id] = (state.inv[id] || 0) + qty;
+    if (!state.hotbar.includes(id) && ITEMS[id].cat !== "wear") {
+      const e = state.hotbar.indexOf(null);
+      if (e !== -1) state.hotbar[e] = id;
+    }
+    renderHotbar(); renderInventory(); updateHeader();
+  }
+
+  function removeItem(id, qty = 1) {
+    if (!state.inv[id] || state.inv[id] < qty) return false;
+    state.inv[id] -= qty;
+    if (state.inv[id] <= 0) {
+      delete state.inv[id];
+      const idx = state.hotbar.indexOf(id);
+      if (idx >= 2) state.hotbar[idx] = null;
+    }
+    renderHotbar(); renderInventory(); updateHeader();
+    return true;
+  }
+
+  const getSelId = () => state.hotbar[state.selectedSlot] || "fist";
+
+  function showToast(msg) {
+    const el = document.createElement("div");
+    el.className = "toast"; el.textContent = msg;
+    document.getElementById("toastWrap").appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+
+  function addPopup(x, y, text, color = "#ffe038") {
+    state.popups.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  let chatFadeTimer = null;
+  function addChat(sender, text, mode = "msg") {
+    const box = document.getElementById("chatMessages");
+    const d = document.createElement("div");
+    if (mode === "sys") { d.className = "chat-sys"; d.textContent = `[Sistem] ${text}`; }
+    else if (mode === "world") { d.className = "chat-world"; d.textContent = `[Dünya] ${text}`; }
+    else if (mode === "npc") d.innerHTML = `<span class="chat-npc">${esc(sender)}:</span> ${esc(text)}`;
+    else d.innerHTML = `<span class="chat-name">${esc(sender)}:</span> ${esc(text)}`;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+    const cb = document.getElementById("chatBox");
+    cb.classList.remove("faded");
+    clearTimeout(chatFadeTimer);
+    chatFadeTimer = setTimeout(() => cb.classList.add("faded"), 5000);
+  }
+
+  function drawIcon(c, id) {
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    g.imageSmoothingEnabled = false;
+    if (TEX[id]) g.drawImage(TEX[id], 0, 0, c.width, c.height);
+  }
+
+  function updateInvDetail(id) {
+    state.invInspectId = id;
+    const it = ITEMS[id];
+    const txt = document.getElementById("invDetailText");
+    const wBtn = document.getElementById("btnWearToggle");
+    if (!it) { txt.textContent = "Eşya seç..."; wBtn.style.display = "none"; return; }
+    txt.textContent = `${it.name} — ${it.desc || "Nadirlik: " + it.rarity}`;
+    if (it.cat === "wear") {
+      const worn = state.equipped[it.slot] === id;
+      wBtn.style.display = "inline-flex";
+      wBtn.textContent = worn ? "Çıkar" : "Giy";
+    } else wBtn.style.display = "none";
+  }
+
+  function renderHotbar() {
+    const row = document.getElementById("hotbarRow");
+    row.innerHTML = "";
+    state.hotbar[0] = "fist";
+    state.hotbar[1] = "wrench";
+    for (let i = 0; i < 9; i++) {
+      const id = state.hotbar[i];
+      const sl = document.createElement("div");
+      sl.className = "slot" + (state.selectedSlot === i ? " selected" : "");
+      sl.innerHTML = `<span class="slot-key">${i + 1}</span>`;
+      if (id && ITEMS[id]) {
+        const ic = document.createElement("canvas"); ic.width = 32; ic.height = 32;
+        drawIcon(ic, id); sl.appendChild(ic);
+        if (ITEMS[id].cat !== "tool") {
+          const q = document.createElement("span"); q.className = "slot-qty"; q.textContent = state.inv[id] || 0; sl.appendChild(q);
+        }
+        sl.title = ITEMS[id].name;
+      }
+      sl.onclick = () => { SFX.click(); state.selectedSlot = i; renderHotbar(); updateInvDetail(getSelId()); };
+      row.appendChild(sl);
+    }
+    const sid = getSelId();
+    document.getElementById("selectedNameLbl").textContent = ITEMS[sid] ? ITEMS[sid].name : "Boş Slot";
+  }
+
+  function renderInventory() {
+    const grid = document.getElementById("invGrid");
+    grid.innerHTML = "";
+    Object.keys(state.inv).forEach((id) => {
+      const it = ITEMS[id];
+      if (!it) return;
+      if (state.invCat === "block" && it.cat !== "block" && it.cat !== "special") return;
+      if (state.invCat === "seed" && it.cat !== "seed") return;
+      if (state.invCat === "wear" && it.cat !== "wear") return;
+
+      const isWorn = it.cat === "wear" && state.equipped[it.slot] === id;
+      const el = document.createElement("div");
+      el.className = "slot" + (isWorn ? " worn" : "") + (state.invInspectId === id ? " selected" : "");
+      el.style.width = "100%";
+      el.title = it.name;
+      const ic = document.createElement("canvas"); ic.width = 32; ic.height = 32;
+      drawIcon(ic, id); el.appendChild(ic);
+      if (isWorn) el.insertAdjacentHTML("beforeend", `<span class="slot-worn">GİYİLİ</span>`);
+      if (it.cat !== "tool" && it.cat !== "wear") {
+        const q = document.createElement("span"); q.className = "slot-qty"; q.textContent = state.inv[id]; el.appendChild(q);
+      }
+      el.onclick = () => {
+        SFX.click();
+        updateInvDetail(id);
+        if (it.cat !== "wear") {
+          const ex = state.hotbar.indexOf(id);
+          if (ex !== -1) state.selectedSlot = ex;
+          else { const t = Math.max(2, state.selectedSlot); state.hotbar[t] = id; state.selectedSlot = t; }
+          renderHotbar();
+        }
+        renderInventory();
+      };
+      grid.appendChild(el);
+    });
+  }
+
+  function spawnParticles(x, y, color, count = 8, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.35 + Math.random() * 0.65);
+      state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 50, color, size: 3 + (Math.random() > 0.5 ? 1 : 0), life: 0.35 + Math.random() * 0.22 });
+    }
+  }
+
+  function spawnDrop(x, y, kind, id, qty = 1) {
+    state.drops.push({ kind, id, qty, x, y, vx: (Math.random() - 0.5) * 85, vy: -120 - Math.random() * 45, life: 60, bob: Math.random() * 6 });
+  }
+
+  function splitGems(x, y, total) {
+    let rem = total;
+    for (const d of [100, 50, 10, 5, 1]) {
+      while (rem >= d) { spawnDrop(x, y, "gem", d, d); rem -= d; }
+    }
+  }
+
+  // Strictly check if a tile rectangle overlaps Player OR ANY NPC!
+  function tileOverlapsAnyEntity(tx, ty) {
+    const rx = tx * TILE, ry = ty * TILE;
+    const all = [state.player, ...state.npcs];
+    for (const e of all) {
+      if (!(rx + TILE <= e.x || rx >= e.x + e.w || ry + TILE <= e.y || ry >= e.y + e.h)) return true;
+    }
+    return false;
+  }
+
+  function punchSingleTile(tx, ty) {
+    const w = getWorld();
+    if (!w || tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) return;
+    const k = tKey(tx, ty);
+    const cx = tx * TILE + 16, cy = ty * TILE + 16;
+
+    if (w.meta[k]?.reward) {
+      delete w.meta[k].reward;
+      state.gems += 500;
+      addItem("wl", 1);
+      SFX.splice();
+      spawnParticles(cx, cy, "#ffe038", 24, 180);
+      showToast("🏆 PARKOUR TAMAMLANDI! +500 Mücevher & 1 WL!");
+      saveGame(); return;
+    }
+
+    const tr = w.meta[k]?.tree;
+    if (tr) {
+      const age = Date.now() - tr.plantedAt;
+      if (age >= tr.growMs) {
+        const it = ITEMS[tr.id];
+        delete w.meta[k].tree;
+        SFX.splice();
+        spawnParticles(cx, cy, it.color, 16, 155);
+        const qty = 1 + Math.floor(Math.random() * 3);
+        spawnDrop(cx, cy, "item", tr.id, qty);
+        if (Math.random() < (it.farmable ? 0.92 : 0.72)) spawnDrop(cx, cy, "item", tr.id + "_seed", 1);
+        const bonus = state.equipped.hat === "crown" ? 1.25 : 1;
+        const gAmt = Math.round((it.gems[0] + Math.floor(Math.random() * (it.gems[1] - it.gems[0] + 1)) + 2) * bonus);
+        splitGems(cx, cy, gAmt);
+        addPopup(cx, cy - 16, `+${qty} ${it.name}`, "#74e82c");
+        saveGame();
+      } else {
+        addPopup(cx, cy - 14, `${Math.ceil((tr.growMs - age) / 1000)}sn`, "#b5ecff");
+        SFX.punch("wood");
+      }
+      return;
+    }
+
+    const layer = w.fg[ty][tx] ? "fg" : (w.bg[ty][tx] ? "bg" : null);
+    if (!layer) { SFX.punch("dirt"); return; }
+    const tid = w[layer][ty][tx];
+    const it = ITEMS[tid];
+    if (it.unbreakable) { SFX.punch("rock"); return; }
+
+    const dmg = state.equipped.hand === "rayman" ? 2 : 1;
+    if (!state.damageMap[k]) state.damageMap[k] = { hits: 0, timer: 5, shake: 0 };
+    state.damageMap[k].hits += dmg;
+    state.damageMap[k].timer = 5;
+    state.damageMap[k].shake = 1;
+
+    SFX.punch(it.mat || "dirt");
+    spawnParticles(cx, cy, it.color, 6, 95);
+
+    if (state.damageMap[k].hits >= it.hp) {
+      delete state.damageMap[k];
+      w[layer][ty][tx] = null;
+      if (layer === "fg") {
+        if (w.meta[k]?.lockWorld) updateHeader();
+        delete w.meta[k];
+      }
+      SFX.breakBlock(it.mat || "dirt");
+      spawnParticles(cx, cy, it.color, 12, 150);
+      state.camera.shake = Math.min(3.5, state.camera.shake + 1.6);
+
+      if (it.gems) {
+        const bonus = state.equipped.hat === "crown" ? 1.25 : 1;
+        const g = Math.round((it.gems[0] + Math.floor(Math.random() * (it.gems[1] - it.gems[0] + 1))) * bonus);
+        if (g > 0) splitGems(cx, cy, g);
+      }
+      if (it.cat === "special") spawnDrop(cx, cy, "item", tid, 1);
+      else {
+        const r = Math.random();
+        if (r < 0.36 && ITEMS[tid + "_seed"]) spawnDrop(cx, cy, "item", tid + "_seed", 1);
+        else if (r < 0.72) spawnDrop(cx, cy, "item", tid, 1);
+      }
+      saveGame();
+    }
+  }
+
+  function interactTile(tx, ty, forceWrench = false) {
+    const w = getWorld();
+    if (!w || tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) return;
+    const cx = tx * TILE + 16, cy = ty * TILE + 16;
+    const k = tKey(tx, ty);
+    const selId = forceWrench ? "wrench" : getSelId();
+    const sel = ITEMS[selId];
+
+    // WRENCH / RIGHT-CLICK
+    if (selId === "wrench") {
+      for (const npc of state.npcs) {
+        if (Math.hypot(npc.x + npc.w / 2 - cx, npc.y + npc.h / 2 - cy) < 40) {
+          openTradeModal(npc); return;
+        }
+      }
+      if (w.meta[k]?.tree) {
+        const tr = w.meta[k].tree;
+        const pct = Math.min(100, Math.floor(((Date.now() - tr.plantedAt) / tr.growMs) * 100));
+        addPopup(cx, cy - 14, `${ITEMS[tr.id].name}: %${pct}`, "#ffe038");
+        return;
+      }
+      const fg = w.fg[ty][tx];
+      if (fg === "sign") { openSignWrench(tx, ty); return; }
+      if (fg === "door") {
+        if (w.meta[k]?.dest) enterWorld(w.meta[k].dest);
+        else openDoorWrench(tx, ty);
+        return;
+      }
+      if (fg === "weather") { cycleWeather(); return; }
+      if (fg === "wl" || fg === "dl") { addPopup(cx, cy - 14, `Sahibi: ${w.meta[k]?.owner || state.player.name}`, "#ffe038"); return; }
+      if (fg === "vending") { openVendModal(tx, ty); return; }
+      return;
+    }
+
+    // FIST (Normal OR Rayman's Fist 3-tile laser!)
+    if (selId === "fist") {
+      state.player.punchAnim = 0.16;
+      state.player.punchTarget = { x: cx, y: cy };
+      state.player.facing = cx >= state.player.x + state.player.w / 2 ? 1 : -1;
+
+      if (state.equipped.hand === "rayman") {
+        SFX.laser();
+        const dx = Math.sign(tx - Math.floor((state.player.x + 11) / TILE));
+        const dy = Math.sign(ty - Math.floor((state.player.y + 18) / TILE));
+        const stepX = dx !== 0 ? dx : (dy === 0 ? state.player.facing : 0);
+        const stepY = dx === 0 ? dy : 0;
+        state.player.laserBeam = {
+          x1: state.player.x + 11, y1: state.player.y + 16,
+          x2: (tx + stepX * 2) * TILE + 16, y2: (ty + stepY * 2) * TILE + 16,
+          life: 0.14
+        };
+        for (let i = 0; i < 3; i++) punchSingleTile(tx + stepX * i, ty + stepY * i);
+      } else {
+        punchSingleTile(tx, ty);
+      }
+      return;
+    }
+
+    // SEED (Plant or Splice)
+    if (sel.cat === "seed") {
+      if (w.meta[k]?.tree) {
+        const res = findSplice(w.meta[k].tree.id, sel.target);
+        if (res) {
+          removeItem(selId, 1);
+          w.meta[k].tree = { id: res, plantedAt: Date.now(), growMs: ITEMS[res].grow * 1000 };
+          SFX.splice();
+          spawnParticles(cx, cy, "#ffe038", 22, 170);
+          addPopup(cx, cy - 18, `SPLICED! ${ITEMS[res].name}`, "#ffe038");
+          saveGame();
+        } else addPopup(cx, cy - 14, "Birleşmez!", "#f87171");
+        return;
+      }
+      if (!w.fg[ty][tx] && ty + 1 < WORLD_H && (isSolidTile(w, tx, ty + 1) || ITEMS[w.fg[ty + 1][tx]]?.platform)) {
+        removeItem(selId, 1);
+        if (!w.meta[k]) w.meta[k] = {};
+        w.meta[k].tree = { id: sel.target, plantedAt: Date.now(), growMs: ITEMS[sel.target].grow * 1000 };
+        SFX.plant(); saveGame();
+      }
+      return;
+    }
+
+    // PLACE BLOCK / BG (STRICTLY REJECTS PLACING SOLID BLOCK ON PLAYER OR ANY NPC!)
+    if (sel.layer === "bg") {
+      if (!w.bg[ty][tx]) { removeItem(selId, 1); w.bg[ty][tx] = selId; SFX.place(); saveGame(); }
+    } else if (sel.layer === "fg") {
+      if (sel.solid && tileOverlapsAnyEntity(tx, ty)) return;
+      if (!w.fg[ty][tx] && !w.meta[k]?.tree) {
+        removeItem(selId, 1);
+        w.fg[ty][tx] = selId;
+        if (sel.lockWorld) {
+          w.meta[k] = { owner: state.player.name, lockWorld: true };
+          SFX.splice(); showToast(`🔒 ${sel.name} yerleştirildi! Dünya artık senin!`); updateHeader();
+        } else if (selId === "sign") { w.meta[k] = { text: "Yeni Tabela" }; SFX.place(); }
+        else if (selId === "vending") { w.meta[k] = { item: "wl", price: 200 }; SFX.place(); }
+        else SFX.place();
+        saveGame();
+      }
+    }
+  }
+
+  function cycleWeather() {
+    SFX.click();
+    const w = getWorld();
+    const idx = WEATHERS.findIndex((x) => x.id === (w.weather || "sunny"));
+    w.weather = WEATHERS[(idx + 1) % WEATHERS.length].id;
+    updateHeader(); saveGame();
+  }
+
+  /* ==========================================================================
+     8. 60Hz FIXED-TIMESTEP UPDATE (PLAYER + ZERO-CLIPPING NPC NAVIGATION)
+     ========================================================================== */
+  function fixedUpdate(dt) {
+    const p = state.player, w = getWorld();
+    if (!w) return;
+
+    state.camera.prevX = state.camera.x;
+    state.camera.prevY = state.camera.y;
+
+    let move = 0;
+    if (state.keys["ArrowLeft"] || state.keys["KeyA"]) move -= 1;
+    if (state.keys["ArrowRight"] || state.keys["KeyD"]) move += 1;
+
+    const holdJump = !!(state.keys["Space"] || state.keys["ArrowUp"] || state.keys["KeyW"]);
+    const holdDown = !!(state.keys["ArrowDown"] || state.keys["KeyS"]);
+    const hasShoes = state.equipped.feet === "air_robinsons";
+    const hasWings = !!state.equipped.back;
+
+    p.jumpBuf = Math.max(0, p.jumpBuf - dt);
+
+    // Step Player with canonical swept AABB solver
+    stepEntityPhysics(p, w, dt, {
+      move,
+      maxSpd: hasShoes ? 265 : 215,
+      jumpPower: hasShoes ? -480 : -440,
+      jumpBuf: p.jumpBuf,
+      holdJump,
+      down: holdDown,
+      hasWings,
+      onJump: (isDouble) => {
+        p.jumpBuf = 0;
+        if (isDouble) {
+          SFX.wingFlap();
+          spawnParticles(p.x + p.w / 2, p.y + p.h, ITEMS[state.equipped.back].color, 7, 90);
+        } else SFX.jump();
+      },
+      onBounce: (tx, ty, tid) => {
+        SFX.bounce();
+        spawnParticles(tx * TILE + 16, ty * TILE, ITEMS[tid].color, 10, 120);
+        if (tid === "pinball") state.pinballFlash[tKey(tx, ty)] = 0.2;
+      }
+    });
+
+    // Player Hazard Check
+    const pcx = Math.floor((p.x + p.w / 2) / TILE);
+    const pcy = Math.floor((p.y + p.h - 3) / TILE);
+    if (isHazardTile(w, pcx, pcy) && p.invuln <= 0) {
+      p.invuln = 0.9; SFX.lava();
+      spawnParticles(p.x + 11, p.y + 18, "#ffffff", 16, 160);
+      p.x = p.prevX = w.spawn.x * TILE + 5;
+      p.y = p.prevY = findSafeSpawnY(w, w.spawn.x, p.h);
+      p.vx = 0; p.vy = 0;
+      addPopup(p.x + 11, p.y - 10, "Canlandın!", "#f87171");
+    }
+
+    // Step ALL NPCs with the EXACT SAME canonical swept AABB solver + smart wall/pit navigation!
+    state.npcs.forEach((n) => {
+      n.aiTimer -= dt;
+      if (n.aiTimer <= 0) {
+        n.aiTimer = 1.6 + Math.random() * 2.6;
+        const r = Math.random();
+        n.moveDir = r < 0.38 ? -1 : (r < 0.76 ? 1 : 0);
+        if (Math.random() < 0.35) {
+          n.speech = n.lines[Math.floor(Math.random() * n.lines.length)];
+          n.speechTimer = 4;
+        }
+      }
+      if (n.speechTimer > 0) { n.speechTimer -= dt; if (n.speechTimer <= 0) n.speech = ""; }
+
+      let npcJump = 0;
+      if (n.moveDir !== 0 && n.onGround) {
+        const aheadX = Math.floor((n.x + (n.moveDir > 0 ? n.w + 4 : -4)) / TILE);
+        const footY = Math.floor((n.y + n.h - 2) / TILE);
+        const wallAhead = isSolidTile(w, aheadX, footY);
+        const clearAbove = !isSolidTile(w, aheadX, footY - 1) && !isSolidTile(w, aheadX, footY - 2);
+        const hazardAhead = isHazardTile(w, aheadX, footY) || isHazardTile(w, aheadX, footY + 1);
+        const groundAhead = isSolidTile(w, aheadX, footY + 1) || isSolidTile(w, aheadX, footY + 2);
+
+        if (hazardAhead || (!wallAhead && !groundAhead)) {
+          n.moveDir = -n.moveDir; // Reverse away from lava/spikes/deep pits
+        } else if (wallAhead) {
+          if (clearAbove) npcJump = 0.1; // Jump cleanly up 1-tile step
+          else n.moveDir = -n.moveDir; // Reverse away from tall wall
+        }
+      }
+
+      stepEntityPhysics(n, w, dt, {
+        move: n.moveDir,
+        maxSpd: 72,
+        jumpPower: -370,
+        jumpBuf: npcJump,
+        holdJump: false,
+        down: false,
+        hasWings: false
+      });
+    });
+
+    p.blink -= dt; if (p.blink < -0.12) p.blink = 2.6 + Math.random() * 3;
+    p.invuln = Math.max(0, p.invuln - dt);
+    p.punchAnim = Math.max(0, p.punchAnim - dt);
+    if (p.laserBeam) { p.laserBeam.life -= dt; if (p.laserBeam.life <= 0) p.laserBeam = null; }
+    if (p.speechTimer > 0) { p.speechTimer -= dt; if (p.speechTimer <= 0) p.speech = ""; }
+    if (state.warpFade > 0) state.warpFade = Math.max(0, state.warpFade - dt * 2.4);
+
+    for (const k in state.pinballFlash) {
+      state.pinballFlash[k] -= dt;
+      if (state.pinballFlash[k] <= 0) delete state.pinballFlash[k];
+    }
+
+    if (state.displayGems !== state.gems) {
+      const diff = state.gems - state.displayGems;
+      state.displayGems += Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) * 0.2));
+      document.getElementById("gemLbl").textContent = state.displayGems;
+    }
+
+    state.mouse.cd = Math.max(0, state.mouse.cd - dt);
+    if (state.mouse.down && state.hover.inReach && state.mouse.cd <= 0) {
+      interactTile(state.hover.tx, state.hover.ty);
+      state.mouse.cd = state.equipped.hand === "rayman" ? 0.13 : 0.18;
+    }
+
+    for (const k in state.damageMap) {
+      const dm = state.damageMap[k];
+      dm.timer -= dt; dm.shake = Math.max(0, dm.shake - dt * 8);
+      if (dm.timer <= 0) delete state.damageMap[k];
+    }
+
+    for (let i = state.drops.length - 1; i >= 0; i--) {
+      const d = state.drops[i];
+      d.life -= dt; d.bob += dt * 4.5;
+      d.vy = Math.min(350, d.vy + 650 * dt);
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      const dtx = Math.floor(d.x / TILE), dty = Math.floor((d.y + 8) / TILE);
+      if (isSolidTile(w, dtx, dty)) { d.y = dty * TILE - 8; d.vy *= -0.24; d.vx *= 0.72; }
+      const dist = Math.hypot(p.x + p.w / 2 - d.x, p.y + p.h / 2 - d.y);
+      if (dist < 76) { d.x += ((p.x + p.w / 2) - d.x) * dt * 8.5; d.y += ((p.y + p.h / 2) - d.y) * dt * 8.5; }
+      if (dist < 19) {
+        if (d.kind === "gem") { state.gems += d.qty; SFX.gem(); addPopup(d.x, d.y - 10, `+${d.qty} Mücevher`, "#74e82c"); }
+        else { addItem(d.id, d.qty); SFX.click(); addPopup(d.x, d.y - 10, `+${d.qty} ${ITEMS[d.id].name}`, "#ffe038"); }
+        state.drops.splice(i, 1);
+        continue;
+      }
+      if (d.life <= 0) state.drops.splice(i, 1);
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life -= dt; pt.vy += 380 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const po = state.popups[i];
+      po.life -= dt; po.y -= 34 * dt;
+      if (po.life <= 0) state.popups.splice(i, 1);
+    }
+
+    const vw = canvas.width / state.zoom, vh = canvas.height / state.zoom;
+    state.camera.x += (p.x + p.w / 2 - vw / 2 - state.camera.x) * Math.min(1, dt * 8);
+    state.camera.y += (p.y + p.h / 2 - vh / 2 - state.camera.y) * Math.min(1, dt * 8);
+    state.camera.x = Math.max(0, Math.min(WORLD_W * TILE - vw, state.camera.x));
+    state.camera.y = Math.max(0, Math.min(WORLD_H * TILE - vh, state.camera.y));
+    state.camera.shake = Math.max(0, state.camera.shake - dt * 18);
+
+    const wx = state.mouse.x / state.zoom + state.camera.x;
+    const wy = state.mouse.y / state.zoom + state.camera.y;
+    const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    const inReach = Math.hypot(tx * TILE + 16 - (p.x + 11), ty * TILE + 16 - (p.y + 18)) <= TILE * 3.4;
+    state.hover = { tx, ty, inReach, blocked: tileOverlapsAnyEntity(tx, ty) };
+  }
+
+  /* ==========================================================================
+     9. RENDERING: 6 MATCHING SKIES, 2.5D SHADOWS & CRISP PIXEL SPRITES
+     ========================================================================== */
+  const charCanvas = document.createElement("canvas");
+  charCanvas.width = 16; charCanvas.height = 22;
+  const charCtx = charCanvas.getContext("2d");
+  charCtx.imageSmoothingEnabled = false;
+
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = 16; shadowCanvas.height = 22;
+  const shadowCtx = shadowCanvas.getContext("2d");
+  shadowCtx.imageSmoothingEnabled = false;
+
+  function drawSky(weather, camX, now) {
+    const W = canvas.width, H = canvas.height;
+    if (weather === "sunny") {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#47c8f5"); g.addColorStop(1, "#8ce8ff");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // Soft diagonal sunbeams
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        const bx = W * 0.15 + i * W * 0.25;
+        ctx.moveTo(bx, 0); ctx.lineTo(bx + 90, 0); ctx.lineTo(bx + 260, H); ctx.lineTo(bx + 170, H);
+        ctx.closePath(); ctx.fill();
+      }
+      // Crisp pixel clouds
+      const t = now * 0.012;
+      for (let i = 0; i < 7; i++) {
+        const cx = Math.round(((i * 250 + t - camX * 0.08) % (W + 240) + (W + 240)) % (W + 240) - 120);
+        const cy = 40 + (i % 3) * 38;
+        ctx.fillStyle = "#b5ecff"; ctx.fillRect(cx, cy + 12, 88, 6);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(cx + 8, cy + 4, 72, 10); ctx.fillRect(cx + 22, cy - 6, 36, 10);
+      }
+    } else if (weather === "midnight") {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#5b00b8"); g.addColorStop(0.55, "#8a00d4"); g.addColorStop(1, "#3b0764");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (weather === "sunset") {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#8f006e"); g.addColorStop(0.45, "#e83b28"); g.addColorStop(0.75, "#ffae2b"); g.addColorStop(1, "#ff99b8");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // Giant glowing concentric red-orange-yellow sun arcs
+      const sx = Math.round(W * 0.5), sy = Math.round(H * 0.68);
+      [[240, "rgba(255,60,30,0.35)"], [185, "rgba(255,120,20,0.5)"], [130, "rgba(255,195,40,0.7)"], [75, "#fff29a"]].forEach(([r, col]) => {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (weather === "hospital") {
+      ctx.fillStyle = "#f2eed2"; ctx.fillRect(0, 0, W, H);
+      // Tiled teal-tinted pixel glass windows
+      for (let x = 40; x < W; x += 220) {
+        const wx = Math.round(x - (camX * 0.15) % 220);
+        ctx.fillStyle = "#467d77"; ctx.fillRect(wx, 70, 96, 130);
+        ctx.fillStyle = "#67aba3"; ctx.fillRect(wx + 6, 76, 84, 118);
+        ctx.fillStyle = "#9ad4cd"; ctx.fillRect(wx + 12, 82, 34, 48);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(wx - 4, 198, 104, 10);
+      }
+    } else if (weather === "cave") {
+      ctx.fillStyle = "#08070a"; ctx.fillRect(0, 0, W, H);
+      // Dark jagged cave-ceiling rock silhouettes
+      ctx.fillStyle = "#1c1824";
+      for (let x = 0; x < W; x += 64) {
+        const h = 48 + ((x * 13) % 70);
+        ctx.fillRect(x, 0, 64, h);
+        ctx.fillRect(x + 12, h, 40, 22);
+      }
+    } else {
+      // Starry Night
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#050b1a"); g.addColorStop(1, "#0d1b38");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 95; i++) {
+        const sx = (i * 197) % W, sy = (i * 89) % (H * 0.7);
+        ctx.fillStyle = (Math.floor(now / 380 + i) % 3 === 0) ? "#ffffff" : "rgba(255,255,255,0.45)";
+        ctx.fillRect(sx, sy, i % 4 === 0 ? 4 : 2, i % 4 === 0 ? 4 : 2);
+      }
+    }
+  }
+
+  function drawEntitySprite(ent, drawX, drawY, now, isPlayer) {
+    const walk = Math.abs(ent.vx) > 10 ? (Math.sin(ent.anim) > 0 ? 1 : -1) : 0;
+    const wheelPhase = Math.floor(now / 120) % 2;
+
+    charCtx.clearRect(0, 0, 16, 22);
+    drawCharacterToGrid(charCtx, ent.outfit || "assassin", {
+      facing: ent.facing,
+      walk,
+      blink: isPlayer && ent.blink < 0,
+      angry: isPlayer && ent.punchAnim > 0,
+      punch: isPlayer && ent.punchAnim > 0,
+      hat: isPlayer ? state.equipped.hat : null,
+      wings: isPlayer ? state.equipped.back : null,
+      hand: isPlayer ? state.equipped.hand : null,
+      feet: isPlayer ? state.equipped.feet : null,
+      wheelPhase
+    });
+
+    // Anchor: 32x44 visual sprite, bottom strictly aligned to ent.y + ent.h!
+    const sx = Math.round(drawX + ent.w / 2 - 16);
+    const sy = Math.round(drawY + ent.h - 44);
+
+    // Crisp semi-transparent dark silhouette shadow shifted slightly left (-4px, 0px)
+    shadowCtx.clearRect(0, 0, 16, 22);
+    shadowCtx.globalCompositeOperation = "source-over";
+    shadowCtx.drawImage(charCanvas, 0, 0);
+    shadowCtx.globalCompositeOperation = "source-in";
+    shadowCtx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    shadowCtx.fillRect(0, 0, 16, 22);
+
+    ctx.save();
+    if (isPlayer && ent.invuln > 0 && Math.floor(ent.invuln * 16) % 2 === 0) ctx.globalAlpha = 0.45;
+    ctx.drawImage(shadowCanvas, sx - 4, sy, 32, 44);
+    ctx.drawImage(charCanvas, sx, sy, 32, 44);
+    ctx.restore();
+
+    // Nametag
+    ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    const nx = Math.round(drawX + ent.w / 2);
+    const ny = sy - 4;
+    ctx.fillStyle = "#000"; ctx.fillText(ent.name, nx + 1, ny + 1);
+    ctx.fillStyle = isPlayer ? "#74e82c" : "#ffffff";
+    ctx.fillText(ent.name, nx, ny);
+
+    // Classic White Speech Bubble
+    if (ent.speech) {
+      const sw = ctx.measureText(ent.speech).width + 16;
+      const bx = Math.round(nx - sw / 2), by = ny - 28;
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#12384a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(bx, by, sw, 20, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0a2a3d"; ctx.fillText(ent.speech, nx, by + 14);
+    }
+  }
+
+  function render(alpha) {
+    const w = getWorld();
+    if (!w) return;
+    const now = performance.now();
+
+    const rawCamX = state.camera.prevX + (state.camera.x - state.camera.prevX) * alpha;
+    const rawCamY = state.camera.prevY + (state.camera.y - state.camera.prevY) * alpha;
+    const shX = state.camera.shake ? (Math.random() - 0.5) * state.camera.shake * 2 : 0;
+    const shY = state.camera.shake ? (Math.random() - 0.5) * state.camera.shake * 2 : 0;
+    const camX = Math.round(rawCamX + shX);
+    const camY = Math.round(rawCamY + shY);
+    const pxPos = state.player.prevX + (state.player.x - state.player.prevX) * alpha;
+    const pyPos = state.player.prevY + (state.player.y - state.player.prevY) * alpha;
+
+    drawSky(w.weather || "sunny", camX, now);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.scale(state.zoom, state.zoom);
+    ctx.translate(-camX, -camY);
+
+    const x0 = Math.max(0, Math.floor(camX / TILE) - 1);
+    const x1 = Math.min(WORLD_W - 1, Math.ceil((camX + canvas.width / state.zoom) / TILE) + 1);
+    const y0 = Math.max(0, Math.floor(camY / TILE) - 1);
+    const y1 = Math.min(WORLD_H - 1, Math.ceil((camY + canvas.height / state.zoom) / TILE) + 1);
+
+    // Pass 1: Background Tiles
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const bg = w.bg[y][x];
+        if (bg && TEX[bg]) ctx.drawImage(TEX[bg], x * TILE, y * TILE, TILE, TILE);
+      }
+    }
+
+    // Pass 2: 2.5D Hard Pixel Drop Shadows (+4px, +4px) from foreground solid blocks
+    ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const fg = w.fg[y][x];
+        if (fg && ITEMS[fg]?.solid) ctx.fillRect(x * TILE + 4, y * TILE + 4, TILE, TILE);
+      }
+    }
+
+    // Pass 3: Foreground Tiles, Vending Icons, 4-Stage Trees & White Crack Stages
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const fg = w.fg[y][x];
+        const k = tKey(x, y);
+        const dm = state.damageMap[k];
+        const ox = dm && dm.shake > 0 ? Math.round((Math.random() - 0.5) * 4 * dm.shake) : 0;
+        const oy = dm && dm.shake > 0 ? Math.round((Math.random() - 0.5) * 4 * dm.shake) : 0;
+
+        if (fg) {
+          const it = ITEMS[fg];
+          let spr = TEX[fg];
+          if (fg === "brick" && y > 0 && w.fg[y - 1][x] === "brick") spr = TEX.brick_inner;
+          else if (it.animFrames && ANIMTEX[fg]) spr = ANIMTEX[fg][Math.floor(now / 180) % it.animFrames];
+          if (spr) ctx.drawImage(spr, x * TILE + ox, y * TILE + oy, TILE, TILE);
+
+          if (fg === "vending" && w.meta[k]?.item && TEX[w.meta[k].item]) {
+            ctx.drawImage(TEX[w.meta[k].item], x * TILE + 6, y * TILE + 6, 14, 14);
+          }
+          if (state.pinballFlash[k]) {
+            ctx.fillStyle = "rgba(255,255,255,0.7)";
+            ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+          }
+        }
+
+        // 4-Stage Pixel Tree
+        const tr = w.meta[k]?.tree;
+        if (tr) {
+          const prog = Math.min(1, (Date.now() - tr.plantedAt) / tr.growMs);
+          const stage = prog >= 1 ? 3 : (prog > 0.65 ? 2 : (prog > 0.3 ? 1 : 0));
+          const it = ITEMS[tr.id];
+          const px0 = x * TILE, py0 = y * TILE;
+          const th = [6, 12, 18, 22][stage];
+          ctx.fillStyle = "#5c3310"; ctx.fillRect(px0 + 12, py0 + TILE - th, 8, th);
+          ctx.fillStyle = "#8c5120"; ctx.fillRect(px0 + 14, py0 + TILE - th, 4, th);
+          const cw = [10, 16, 22, 26][stage], ch = [6, 10, 14, 16][stage];
+          ctx.fillStyle = "#217306"; ctx.fillRect(px0 + 16 - cw / 2 - 2, py0 + TILE - th - ch + 2, cw + 4, ch);
+          ctx.fillStyle = "#48c714"; ctx.fillRect(px0 + 16 - cw / 2, py0 + TILE - th - ch, cw, ch - 2);
+          ctx.fillStyle = "#74e82c"; ctx.fillRect(px0 + 16 - cw / 2 + 2, py0 + TILE - th - ch, cw - 4, 4);
+          if (stage === 3) {
+            [[7, -10], [19, -8], [13, -14]].forEach(([fx, fy]) => {
+              ctx.fillStyle = "#14161a"; ctx.fillRect(px0 + fx - 1, py0 + TILE - th + fy - 1, 7, 7);
+              ctx.fillStyle = it.color; ctx.fillRect(px0 + fx, py0 + TILE - th + fy, 5, 5);
+            });
+          }
+        }
+
+        // Classic Growtopia White Crack Stages
+        if (dm) {
+          const id = w.fg[y][x] || w.bg[y][x];
+          const stage = id ? Math.min(4, Math.ceil((dm.hits / ITEMS[id].hp) * 4)) : 1;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          if (stage >= 1) { ctx.fillRect(x * TILE + 12, y * TILE + 12, 4, 2); ctx.fillRect(x * TILE + 14, y * TILE + 14, 2, 4); }
+          if (stage >= 2) { ctx.fillRect(x * TILE + 16, y * TILE + 12, 6, 2); ctx.fillRect(x * TILE + 20, y * TILE + 10, 2, 4); }
+          if (stage >= 3) { ctx.fillRect(x * TILE + 8, y * TILE + 18, 6, 2); ctx.fillRect(x * TILE + 10, y * TILE + 20, 2, 6); }
+          if (stage >= 4) { ctx.fillRect(x * TILE + 18, y * TILE + 20, 6, 2); ctx.fillRect(x * TILE + 22, y * TILE + 22, 4, 4); }
+        }
+      }
+    }
+
+    // Pass 4: Drops
+    state.drops.forEach((d) => {
+      const by = Math.round(Math.sin(d.bob) * 2);
+      if (d.kind === "gem" && GEMTEX[d.id]) {
+        ctx.drawImage(GEMTEX[d.id], Math.round(d.x - 8), Math.round(d.y - 8 + by), 16, 16);
+      } else if (TEX[d.id]) {
+        ctx.fillStyle = "rgba(14, 52, 74, 0.55)"; ctx.fillRect(Math.round(d.x - 10), Math.round(d.y - 10 + by), 20, 20);
+        ctx.strokeStyle = "#58d8ff"; ctx.lineWidth = 1; ctx.strokeRect(Math.round(d.x - 10), Math.round(d.y - 10 + by), 20, 20);
+        ctx.drawImage(TEX[d.id], Math.round(d.x - 8), Math.round(d.y - 8 + by), 16, 16);
+      }
+    });
+
+    // Pass 5: NPCs & Player (strictly standing flush on top of tiles!)
+    state.npcs.forEach((n) => {
+      const nx = n.prevX + (n.x - n.prevX) * alpha;
+      const ny = n.prevY + (n.y - n.prevY) * alpha;
+      drawEntitySprite(n, nx, ny, now, false);
+    });
+    drawEntitySprite(state.player, pxPos, pyPos, now, true);
+
+    // Rayman's Fist Laser Beam
+    if (state.player.laserBeam) {
+      const lb = state.player.laserBeam;
+      ctx.save();
+      ctx.strokeStyle = "#4ce8ff"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Yellow-White Punch Impact Star
+    if (state.player.punchAnim > 0.08 && state.player.punchTarget) {
+      const pt = state.player.punchTarget;
+      ctx.fillStyle = "#ffe63b";
+      ctx.fillRect(pt.x - 10, pt.y - 2, 20, 4); ctx.fillRect(pt.x - 2, pt.y - 10, 4, 20);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
+    }
+
+    // Hover Reticle & Tooltips
+    if (state.hover.tx >= 0 && state.hover.ty >= 0) {
+      const hx = state.hover.tx * TILE, hy = state.hover.ty * TILE;
+      const selId = getSelId(), sel = ITEMS[selId];
+      const bad = !state.hover.inReach || (sel.solid && state.hover.blocked);
+
+      if (!bad && (sel.layer || sel.cat === "seed") && TEX[selId]) {
+        ctx.save(); ctx.globalAlpha = 0.45;
+        ctx.drawImage(TEX[selId], hx, hy, TILE, TILE);
+        ctx.restore();
+      }
+      ctx.strokeStyle = bad ? "rgba(248,113,113,0.75)" : "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hx + 1, hy + 1, TILE - 2, TILE - 2);
+
+      const hk = tKey(state.hover.tx, state.hover.ty);
+      let tip = null;
+      if (w.fg[state.hover.ty]?.[state.hover.tx] === "sign" && w.meta[hk]?.text) tip = w.meta[hk].text;
+      else if (w.fg[state.hover.ty]?.[state.hover.tx] === "vending" && w.meta[hk]?.item) {
+        tip = `Vending: ${ITEMS[w.meta[hk].item].name} (${w.meta[hk].price} Mücevher) — Sağ Tık!`;
+      } else if (w.meta[hk]?.tree) {
+        const tr = w.meta[hk].tree;
+        const pct = Math.min(100, Math.floor(((Date.now() - tr.plantedAt) / tr.growMs) * 100));
+        tip = pct >= 100 ? `${ITEMS[tr.id].name} Ağacı (HAZIR!)` : `${ITEMS[tr.id].name} Ağacı (%${pct})`;
+      }
+      if (tip) {
+        ctx.font = "bold 11px 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
+        const tw = ctx.measureText(tip).width + 14;
+        ctx.fillStyle = "rgba(14, 52, 74, 0.92)"; ctx.strokeStyle = "#58d8ff"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(hx + 16 - tw / 2, hy - 26, tw, 20, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffe038"; ctx.fillText(tip, hx + 16, hy - 12);
+      }
+    }
+
+    // Particles & Popups
+    state.particles.forEach((pt) => { ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); });
+    ctx.globalAlpha = 1;
+    ctx.font = "bold 12px 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
+    state.popups.forEach((po) => {
+      ctx.globalAlpha = Math.max(0, po.life);
+      ctx.fillStyle = "#000"; ctx.fillText(po.text, Math.round(po.x) + 1, Math.round(po.y) + 1);
+      ctx.fillStyle = po.color; ctx.fillText(po.text, Math.round(po.x), Math.round(po.y));
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    if (state.warpFade > 0) {
+      ctx.fillStyle = `rgba(6, 28, 42, ${state.warpFade.toFixed(2)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  /* ==========================================================================
+     10. MODALS (WORLDS, STORE, 6 ICONIC OUTFITS, RECIPES, VENDING & TRADE)
+     ========================================================================== */
+  const openModal = (id) => document.getElementById(id).classList.add("open");
+  const closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+  function openWorlds() {
+    const list = document.getElementById("worldsList"); list.innerHTML = "";
+    CURATED_WORLDS.forEach((cw) => {
+      const card = document.createElement("div"); card.className = "gt-card"; card.style.justifyContent = "space-between";
+      card.innerHTML = `<div><div style="font-weight:900;color:#ffe038;font-size:14px;">${cw.name}</div><div style="font-size:11px;color:#b5ecff;">${cw.desc}</div></div>`;
+      const b = document.createElement("button"); b.className = "gt-btn gt-btn-green"; b.textContent = "Gir";
+      b.onclick = () => { closeModal("modalWorlds"); enterWorld(cw.name); };
+      card.appendChild(b); list.appendChild(card);
+    });
+    openModal("modalWorlds");
+  }
+
+  function openStore() {
+    const list = document.getElementById("storeList"); list.innerHTML = "";
+    STORE_ITEMS.forEach((si) => {
+      const it = ITEMS[si.id];
+      const card = document.createElement("div"); card.className = "gt-card"; card.style.justifyContent = "space-between";
+      const left = document.createElement("div"); left.style.cssText = "display:flex;align-items:center;gap:10px;";
+      const ic = document.createElement("canvas"); ic.width = 32; ic.height = 32; drawIcon(ic, si.id); left.appendChild(ic);
+      left.insertAdjacentHTML("beforeend", `<div><div style="font-weight:900;color:#ffe038;">${it.name} ${si.qty > 1 ? `x${si.qty}` : ""}</div><div style="font-size:11px;color:#b5ecff;">${si.desc}</div></div>`);
+      const b = document.createElement("button"); b.className = "gt-btn gt-btn-gold"; b.textContent = `◆ ${si.price}`;
+      b.onclick = () => {
+        if (state.gems < si.price) { showToast("Yeterli Mücevher yok!"); return; }
+        state.gems -= si.price; addItem(si.id, si.qty);
+        SFX.vend(); showToast(`${it.name} satın alındı!`); saveGame();
+      };
+      card.append(left, b); list.appendChild(card);
+    });
+    openModal("modalStore");
+  }
+
+  function openOutfit() {
+    const body = document.getElementById("outfitBody");
+    body.innerHTML = `<div class="outfit-grid" id="outfitGrid"></div>
+      <div style="font-size:12px;font-weight:900;color:#ffe038;margin-top:6px;">Aksesuarlar (Giy / Çıkar)</div>
+      <div id="wearRow" style="display:flex;gap:6px;flex-wrap:wrap;"></div>`;
+
+    const grid = body.querySelector("#outfitGrid");
+    OUTFITS.forEach((of) => {
+      const card = document.createElement("div");
+      card.className = "outfit-card" + (state.player.outfit === of.id ? " active" : "");
+      const cv = document.createElement("canvas"); cv.width = 16; cv.height = 22;
+      const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+      drawCharacterToGrid(g, of.id, { facing: 1 });
+      card.appendChild(cv);
+      card.insertAdjacentHTML("beforeend", `<div style="font-weight:900;color:#ffe038;font-size:12.5px;">${of.name}</div><div style="font-size:10px;color:#b5ecff;text-align:center;">${of.desc}</div>`);
+      card.onclick = () => {
+        state.player.outfit = of.id;
+        SFX.splice();
+        showToast(`👕 Kostüm seçildi: ${of.name}!`);
+        saveGame(); openOutfit();
+      };
+      grid.appendChild(card);
+    });
+
+    Object.keys(state.inv).forEach((id) => {
+      const it = ITEMS[id];
+      if (!it || it.cat !== "wear") return;
+      const worn = state.equipped[it.slot] === id;
+      const b = document.createElement("button"); b.className = "gt-btn" + (worn ? " gt-btn-green" : "");
+      b.textContent = (worn ? "✓ " : "") + it.name;
+      b.onclick = () => { state.equipped[it.slot] = worn ? null : id; SFX.click(); saveGame(); openOutfit(); renderInventory(); };
+      body.querySelector("#wearRow").appendChild(b);
+    });
+    openModal("modalOutfit");
+  }
+
+  function openRecipes() {
+    const list = document.getElementById("recipesList"); list.innerHTML = "";
+    RECIPES.forEach(([a, b, res]) => {
+      const row = document.createElement("div"); row.className = "gt-card"; row.style.justifyContent = "space-between";
+      const left = document.createElement("div"); left.style.cssText = "display:flex;align-items:center;gap:6px;";
+      const c1 = document.createElement("canvas"), c2 = document.createElement("canvas"), c3 = document.createElement("canvas");
+      [c1, c2, c3].forEach((c) => { c.width = 32; c.height = 32; });
+      drawIcon(c1, a + "_seed"); drawIcon(c2, b + "_seed"); drawIcon(c3, res);
+      left.append(c1, "+", c2, "=", c3);
+      row.appendChild(left);
+      row.insertAdjacentHTML("beforeend", `<div style="text-align:right;"><div style="font-size:12px;font-weight:900;color:#ffe038;">${ITEMS[res].name}</div><div style="font-size:10px;color:#b5ecff;">${ITEMS[a].name} + ${ITEMS[b].name}</div></div>`);
+      list.appendChild(row);
+    });
+    openModal("modalRecipes");
+  }
+
+  function openVendModal(tx, ty) {
+    const w = getWorld(), k = tKey(tx, ty);
+    const vd = w.meta[k] || { item: "wl", price: 200 };
+    const it = ITEMS[vd.item] || ITEMS.wl;
+    document.getElementById("wrenchTitle").textContent = "🏪 Vending Makinesi";
+    const b = document.getElementById("wrenchBody");
+    b.innerHTML = "";
+    const card = document.createElement("div"); card.className = "gt-card"; card.style.justifyContent = "space-between";
+    const left = document.createElement("div"); left.style.cssText = "display:flex;align-items:center;gap:10px;";
+    const ic = document.createElement("canvas"); ic.width = 32; ic.height = 32; drawIcon(ic, it.id); left.appendChild(ic);
+    left.insertAdjacentHTML("beforeend", `<div><div style="font-weight:900;color:#ffe038;">${it.name}</div><div style="font-size:11px;color:#b5ecff;">Fiyat: ${vd.price} Mücevher</div></div>`);
+    const buy = document.createElement("button"); buy.className = "gt-btn gt-btn-gold"; buy.textContent = `Satın Al (◆ ${vd.price})`;
+    buy.onclick = () => {
+      if (state.gems < vd.price) { showToast("Yeterli Mücevher yok!"); return; }
+      state.gems -= vd.price; addItem(it.id, 1); SFX.vend();
+      showToast(`${it.name} satın alındı!`); saveGame();
+    };
+    card.append(left, buy); b.appendChild(card);
+    openModal("modalWrench");
+  }
+
+  function openTradeModal(npc) {
+    SFX.click();
+    const of = npc.offer;
+    const giveIt = ITEMS[of.give], wantIt = ITEMS[of.want];
+    document.getElementById("wrenchTitle").textContent = `🤝 Takas: ${npc.name}`;
+    const b = document.getElementById("wrenchBody");
+    b.innerHTML = `
+      <div class="trade-grid">
+        <div class="trade-col">
+          <div style="font-size:12px;font-weight:900;color:#74e82c;">Senin Vereceğin</div>
+          <div id="trYou" class="gt-card"></div>
+        </div>
+        <div class="trade-col">
+          <div style="font-size:12px;font-weight:900;color:#ffe038;">${npc.name} Vereceği</div>
+          <div id="trNpc" class="gt-card"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+        <button class="gt-btn gt-btn-red" id="trCancel">İptal</button>
+        <button class="gt-btn gt-btn-green" id="trAccept">Takası Onayla!</button>
+      </div>`;
+    const c1 = document.createElement("canvas"); c1.width = 32; c1.height = 32; drawIcon(c1, wantIt.id);
+    b.querySelector("#trYou").append(c1);
+    b.querySelector("#trYou").insertAdjacentHTML("beforeend", `<div><div style="font-weight:900;">${wantIt.name}</div><div style="font-size:11px;color:#b5ecff;">x${of.wantQty} (Sende: ${state.inv[of.want] || 0})</div></div>`);
+    const c2 = document.createElement("canvas"); c2.width = 32; c2.height = 32; drawIcon(c2, giveIt.id);
+    b.querySelector("#trNpc").append(c2);
+    b.querySelector("#trNpc").insertAdjacentHTML("beforeend", `<div><div style="font-weight:900;color:#ffe038;">${giveIt.name}</div><div style="font-size:11px;color:#b5ecff;">x${of.giveQty}</div></div>`);
+
+    b.querySelector("#trCancel").onclick = () => closeModal("modalWrench");
+    b.querySelector("#trAccept").onclick = () => {
+      if ((state.inv[of.want] || 0) < of.wantQty) { showToast(`Yeterli ${wantIt.name} yok!`); return; }
+      removeItem(of.want, of.wantQty);
+      addItem(of.give, of.giveQty);
+      SFX.splice();
+      npc.speech = "Güzel takastı, teşekkürler!"; npc.speechTimer = 4;
+      addChat(npc.name, "Güzel takastı, teşekkürler!", "npc");
+      showToast(`🤝 Takas tamamlandı! +${of.giveQty} ${giveIt.name}`);
+      saveGame(); closeModal("modalWrench");
+    };
+    openModal("modalWrench");
+  }
+
+  function openSignWrench(tx, ty) {
+    const w = getWorld(), k = tKey(tx, ty);
+    document.getElementById("wrenchTitle").textContent = "📋 Tabela Düzenle";
+    const b = document.getElementById("wrenchBody");
+    b.innerHTML = `<input id="sgIn" class="gt-input" maxlength="80" value="${esc(w.meta[k]?.text || "")}" /><button class="gt-btn gt-btn-green" id="sgSv">Kaydet</button>`;
+    b.querySelector("#sgSv").onclick = () => { if (!w.meta[k]) w.meta[k] = {}; w.meta[k].text = b.querySelector("#sgIn").value; saveGame(); closeModal("modalWrench"); };
+    openModal("modalWrench");
+  }
+
+  function openDoorWrench(tx, ty) {
+    const w = getWorld(), k = tKey(tx, ty);
+    document.getElementById("wrenchTitle").textContent = "🚪 Portal Kapı";
+    const b = document.getElementById("wrenchBody");
+    b.innerHTML = `<input id="drIn" class="gt-input" maxlength="16" value="${esc(w.meta[k]?.dest || "START")}" style="text-transform:uppercase;" />
+      <div style="display:flex;gap:8px;"><button class="gt-btn" id="drSv">Kaydet</button><button class="gt-btn gt-btn-green" id="drGo">Gir</button></div>`;
+    b.querySelector("#drSv").onclick = () => { if (!w.meta[k]) w.meta[k] = {}; w.meta[k].dest = b.querySelector("#drIn").value.toUpperCase() || "START"; saveGame(); closeModal("modalWrench"); };
+    b.querySelector("#drGo").onclick = () => { const d = b.querySelector("#drIn").value.toUpperCase() || "START"; closeModal("modalWrench"); enterWorld(d); };
+    openModal("modalWrench");
+  }
+
+  function sendChat() {
+    const inp = document.getElementById("chatInput");
+    const msg = inp.value.trim(); inp.value = "";
+    if (!msg) return;
+    if (msg.startsWith("/")) {
+      const [cmd, ...rest] = msg.slice(1).split(" ");
+      const c = cmd.toLowerCase(), arg = rest.join(" ").toLowerCase();
+      if (c === "help") addChat("Sistem", "Komutlar: /warp <dunya>, /home, /weather <sunny|midnight|sunset|hospital|cave|starry>", "sys");
+      else if (c === "warp" && arg) enterWorld(arg);
+      else if (c === "home") enterWorld("START");
+      else if (c === "weather" && WEATHERS.some((x) => x.id === arg)) { getWorld().weather = arg; updateHeader(); saveGame(); }
+      else addChat("Sistem", "Bilinmeyen komut. /help yaz.", "sys");
+      return;
+    }
+    addChat(state.player.name, msg);
+    state.player.speech = msg; state.player.speechTimer = 4;
+  }
+
+  /* ==========================================================================
+     11. MAIN LOOP & EVENT BINDINGS
+     ========================================================================== */
+  let lastTime = 0, acc = 0;
+  function frame(now) {
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000 || FIXED_DT);
+    lastTime = now;
+    acc += rawDt;
+    while (acc >= FIXED_DT) { fixedUpdate(FIXED_DT); acc -= FIXED_DT; }
+    render(acc / FIXED_DT);
+    requestAnimationFrame(frame);
+  }
+
+  function init() {
+    buildSprites();
+    const drawHudIco = (id, spr) => { const g = document.getElementById(id).getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(spr, 0, 0, 16, 16); };
+    drawHudIco("gemHudIcon", GEMTEX[1]);
+    drawHudIco("wlHudIcon", TEX.wl);
+    drawHudIco("dlHudIcon", TEX.dl);
+
+    loadGame();
+    enterWorld("START");
+    renderHotbar(); renderInventory(); updateInvDetail("fist");
+    addChat("Sistem", "GROWTOPIA'ya Hoş Geldin! Görünüm menüsünden 6 ikonik kostümü seçebilir, NPC'lere Sağ Tık ile takas yapabilirsin!", "sys");
+
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    window.addEventListener("resize", resize); resize();
+
+    const toggleDrawer = () => {
+      SFX.click();
+      const d = document.getElementById("drawerExpand");
+      d.classList.toggle("open");
+      document.getElementById("pullArrow").textContent = d.classList.contains("open") ? "▼" : "▲";
+    };
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement.tagName === "INPUT") {
+        if (e.key === "Enter" && document.activeElement.id === "chatInput") sendChat();
+        return;
+      }
+      state.keys[e.code] = true;
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { state.player.jumpBuf = 0.10; e.preventDefault(); }
+      if (e.key >= "1" && e.key <= "9") { state.selectedSlot = parseInt(e.key, 10) - 1; renderHotbar(); updateInvDetail(getSelId()); }
+      if (e.key === "i" || e.key === "I" || e.key === "Tab") { e.preventDefault(); toggleDrawer(); }
+      if (e.key === "Enter" || e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        document.getElementById("chatBox").classList.remove("collapsed", "faded");
+        document.getElementById("chatInput").focus();
+      }
+    });
+    window.addEventListener("keyup", (e) => { state.keys[e.code] = false; });
+
+    canvas.addEventListener("mousemove", (e) => { state.mouse.x = e.clientX; state.mouse.y = e.clientY; });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.zoom = Math.max(0.75, Math.min(2.25, Math.round((state.zoom - Math.sign(e.deltaY) * 0.25) * 100) / 100));
+    }, { passive: false });
+    canvas.addEventListener("mousedown", (e) => {
+      SFX.unlock();
+      state.mouse.x = e.clientX; state.mouse.y = e.clientY;
+      if (e.button === 2) { if (state.hover.inReach) interactTile(state.hover.tx, state.hover.ty, true); return; }
+      if (e.button === 0) {
+        state.mouse.down = true;
+        if (state.hover.inReach) { interactTile(state.hover.tx, state.hover.ty); state.mouse.cd = 0.19; }
+      }
+    });
+    window.addEventListener("mouseup", () => { state.mouse.down = false; });
+
+    if ("ontouchstart" in window || navigator.maxTouchPoints > 0) {
+      document.getElementById("touchControls").classList.add("show");
+      const bt = (id, key) => {
+        const el = document.getElementById(id);
+        el.addEventListener("touchstart", (e) => { e.preventDefault(); state.keys[key] = true; if (key === "Space") state.player.jumpBuf = 0.10; });
+        el.addEventListener("touchend", (e) => { e.preventDefault(); state.keys[key] = false; });
+      };
+      bt("tLeft", "ArrowLeft"); bt("tRight", "ArrowRight"); bt("tDown", "ArrowDown"); bt("tJump", "Space");
+    }
+
+    document.getElementById("invPullTab").onclick = toggleDrawer;
+    document.getElementById("btnChatToggle").onclick = () => document.getElementById("chatBox").classList.toggle("collapsed");
+    document.getElementById("btnSendChat").onclick = sendChat;
+    document.getElementById("btnWeather").onclick = cycleWeather;
+    document.getElementById("btnMute").onclick = () => { SFX.muted = !SFX.muted; document.getElementById("muteIco").textContent = SFX.muted ? "🔇" : "🔊"; };
+    document.getElementById("btnWorlds").onclick = () => { SFX.click(); openWorlds(); };
+    document.getElementById("btnWarpGo").onclick = () => {
+      const val = document.getElementById("warpWorldInput").value.trim();
+      if (val) { closeModal("modalWorlds"); enterWorld(val); }
+    };
+    document.getElementById("btnStore").onclick = () => { SFX.click(); openStore(); };
+    document.getElementById("btnOutfit").onclick = () => { SFX.click(); openOutfit(); };
+    document.getElementById("btnRecipes").onclick = () => { SFX.click(); openRecipes(); };
+
+    document.querySelectorAll(".cat-tab").forEach((b) => {
+      b.onclick = () => {
+        SFX.click();
+        document.querySelectorAll(".cat-tab").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.invCat = b.dataset.cat;
+        renderInventory();
+      };
+    });
+
+    document.getElementById("btnWearToggle").onclick = () => {
+      const id = state.invInspectId, it = ITEMS[id];
+      if (!it || it.cat !== "wear") return;
+      const worn = state.equipped[it.slot] === id;
+      state.equipped[it.slot] = worn ? null : id;
+      SFX.click(); showToast(worn ? `${it.name} çıkarıldı.` : `${it.name} giyildi!`);
+      updateInvDetail(id); renderInventory(); saveGame();
+    };
+    document.getElementById("btnDropItem").onclick = () => {
+      const id = state.invInspectId || getSelId();
+      if (!ITEMS[id] || ITEMS[id].cat === "tool") return;
+      if (removeItem(id, 1)) { spawnDrop(state.player.x + state.player.facing * 28, state.player.y + 8, "item", id, 1); SFX.click(); saveGame(); }
+    };
+    document.getElementById("btnTrashItem").onclick = () => {
+      const id = state.invInspectId || getSelId();
+      if (!ITEMS[id] || ITEMS[id].cat === "tool") return;
+      if (removeItem(id, 1)) { SFX.click(); showToast(`${ITEMS[id].name} çöpe atıldı.`); saveGame(); }
+    };
+    document.getElementById("btnRespawn").onclick = () => {
+      const w = getWorld();
+      state.player.x = state.player.prevX = w.spawn.x * TILE + 5;
+      state.player.y = state.player.prevY = findSafeSpawnY(w, w.spawn.x, state.player.h);
+      SFX.warp();
+    };
+    document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => closeModal(b.dataset.close); });
+
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("load", init);
+})();
+</script>
+</body>
+</html>
