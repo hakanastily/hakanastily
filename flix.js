@@ -160,7 +160,7 @@ const FLIX_API = '/api/hesap?p=';
     setTimeout(() => { const q = fall(w, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-24px) scale(.8)' }], { duration: 260, fill: 'forwards' }); q ? (q.onfinish = q.oncancel = () => w.remove()) : w.remove(); }, 2600);
   }
   // ---------- üst çubuk: her sayfada aynı sıra ----------
-  let shown = null, ct = null; const LAST = location.pathname.split('/').pop(), PAGE = (LAST || 'index').replace(/\.html$/, '') + '.html', CLEAN = !!LAST && !LAST.includes('.');
+  let shown = null, ct = null; const LAST = W.FLIX_PAGE || location.pathname.split('/').pop(), PAGE = (LAST || 'index').replace(/\.html$/, '') + '.html', CLEAN = !!LAST && !LAST.includes('.');
   // Adreste .html görünmüyorsa bağlantılar da onsuz açılır
   const tidy = a => { const m = CLEAN && /^([a-z]+)\.html(\?.*)?$/.exec(a.getAttribute('href') || ''); if (m) a.setAttribute('href', (m[1] === 'index' ? '/' : m[1]) + (m[2] || '')); };
   function drawHud() {
@@ -279,18 +279,83 @@ const FLIX_API = '/api/hesap?p=';
   const tab = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   FX.active = {
     // Aynı tarayıcıda iki sekme açıksa her sekme kendi koltuğunu hatırlar
-    save(o) { const a = acts(), k = PAGE.replace('.html', ''); a[k] = { ...o, t: Math.floor(Date.now() / 1000) }; set(AK, a); tab('flix_tab_' + k, a[k]); }, get() { const k = PAGE.replace('.html', ''), a = acts()[k] || null, t = tab('flix_tab_' + k); return a && t && t.code === a.code ? t : a; }, drop(k = PAGE.replace('.html', '')) { const a = acts(); delete a[k]; set(AK, a); try { localStorage.removeItem('flix_save_' + k); } catch (e) {} drawAct(); },
+    save(o) { const a = acts(), k = PAGE.replace('.html', ''); a[k] = { ...o, t: Math.floor(Date.now() / 1000), s: Date.now() }; set(AK, a); tab('flix_tab_' + k, a[k]); }, get() { const k = PAGE.replace('.html', ''), a = acts()[k] || null, t = tab('flix_tab_' + k); return a && t && t.code === a.code ? t : a; }, drop(k = PAGE.replace('.html', '')) { const a = acts(); delete a[k]; set(AK, a); try { localStorage.removeItem('flix_save_' + k); } catch (e) {} drawAct(); },
     keep(data) { const k = 'flix_save_' + PAGE.replace('.html', ''); tab(k, data); try { localStorage.setItem(k, JSON.stringify(data)); return true; } catch (e) { return false; } }, load() { const k = 'flix_save_' + PAGE.replace('.html', ''), l = get(k, null), t = tab(k); return l && t && (t.code || '') === (l.code || '') ? t : l; }, draw: () => drawAct()
   };
   // Biten odalar sunucuya yazılır; o sırada dışarıda olan oyuncuya artık "Dön" gösterilmez
   const roomApi = async d => { if (!api) return []; try { const r = await fetch(api + (api.endsWith('=') ? '' : '/api/') + 'oda', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); return r.ok ? (await r.json()).son || [] : []; } catch (e) { return []; } };
-  FX.room = { end: code => roomApi({ k: [PAGE.replace('.html', '') + ':' + code], son: 1 }) };
+  FX.room = { end: (code, k = PAGE.replace('.html', '')) => roomApi({ k: [k + ':' + code], son: 1 }) };
   async function dropEnded() { const a = acts(), K = Object.keys(a).filter(k => a[k].code).map(k => k + ':' + a[k].code); if (!K.length) return; (await roomApi({ k: K })).forEach(x => { const [k, c] = x.split(':'), n = acts()[k]; if (n && n.code === c) FX.active.drop(k); }); }
   async function resume() { const o = FX.active.get(); if (o && o.code) { await dropEnded(); if (!FX.active.get()) return toast('Oyun bitti, oda kapandı.'); } dispatchEvent(new Event('flixresume')); }
   setInterval(() => { if (!D.hidden && !busyHere()) dropEnded(); }, 20000);
+
+  // ==================== SEN YOKKEN SÜREN OYUN ====================
+  // Oyunlar tarayıcıda çalışır. Masada insan kalmayınca oyun kayıttan sürdürülür: oyun sayfası görünmeden açılır,
+  // saati hızlandırılır ve botlar geçen süre kadar oynar. Oyuna dönünce ya da "Dön" listesi çizilirken yapılır.
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  function simClock(o) { // görünmeyen sayfanın içinde, ilk iş olarak çalışır: kayıtlar, ses, ağ ve saat gerçeğine dokunmaz
+    const W = window, mem = v => { const m = new Map(Object.entries(v)); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, x) => { m.set(k, String(x)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+    const put = (k, v) => Object.defineProperty(W, k, { value: v, configurable: true, writable: true }), fake = () => ({ onfinish: null, cancel() {}, finish() {}, play() {}, pause() {}, finished: Promise.resolve() });
+    W.FLIX_SIM = 1; W.FLIX_PAGE = o.k; put('localStorage', mem(o.ls)); put('sessionStorage', mem({})); put('AudioContext', undefined); put('webkitAudioContext', undefined);
+    if (o.k !== 'okey' && o.k !== 'oyun') put('THREE', {}); else Object.defineProperty(W, 'onload', { set() {}, get: () => null }); // 3D sahne ve menü kurulmaz
+    put('Peer', class { on() {} destroy() {} connect() { return this; } }); W.fetch = () => Promise.reject(new Error('kapalı')); history.pushState = history.replaceState = () => {};
+    Element.prototype.animate = function (kf, t) { const a = fake(), ms = typeof t === 'number' ? t : t ? (t.duration || 0) + (t.delay || 0) : 0; W.setTimeout(() => a.onfinish && a.onfinish({}), ms); return a; };
+    let now = o.t, id = 0; const Q = new Map(), add = (f, ms, a, every) => { Q.set(++id, { t: now + Math.max(0, +ms || 0), f, a, every }); return id; }, real = Date.now.bind(Date), ch = new MessageChannel(); let go = null;
+    ch.port1.onmessage = () => go && go(); const tick = () => new Promise(r => { go = r; ch.port2.postMessage(0); });
+    W.setTimeout = (f, ms, ...a) => add(f, ms, a); W.setInterval = (f, ms, ...a) => add(f, ms, a, Math.max(50, +ms || 0)); W.clearTimeout = W.clearInterval = W.cancelAnimationFrame = i => { Q.delete(i); }; W.requestAnimationFrame = f => add(() => f(performance.now()), 1000, []);
+    Date.now = () => now; const p0 = now - 1000; Object.defineProperty(performance, 'now', { value: () => now - p0, configurable: true });
+    W.flixRun = async (d, till, max) => { // till: bu ana kadar oyna; max: en çok bu kadar gerçek süre harca
+      const over = W.flixSim(d), r0 = real(); let title = '', r1 = r0;
+      while (!(title = over()) && real() - r0 < max) { let k = 0, m = null; Q.forEach((q, i) => { if (!m || q.t < m.t) { m = q; k = i; } }); if (!m || m.t > till) break; now = Math.max(now, m.t); if (m.every) { Q.delete(k); Q.set(k, { ...m, t: now + m.every }); } else Q.delete(k); try { m.f(...m.a); } catch (e) { console.warn(e); } for (let i = 0; i < 30; i++) await null; if (real() - r1 > 12) { await tick(); r1 = real(); } }
+      return { title, at: now, d: W.localStorage.getItem('flix_save_' + o.k) };
+    };
+  }
+  let simQ = Promise.resolve();
+  const simulate = (...a) => (simQ = simQ.then(() => simOne(...a)).catch(() => null));
+  async function simOne(k, d, from, till, max) {
+    let f; try {
+      const ls = { ['flix_' + k + '_view']: '"2d"' }, r = await fetch(k + (CLEAN ? '' : '.html')); if (!r.ok) return null; if (k === 'okey') ls.flix_okey_view = '2d'; if (k === 'oyun') ls.flixpoly_view = '2d';
+      const html = (await r.text()).replace(/<script[^>]*src="[^"]*peerjs[^"]*"[^>]*><\/script>/g, '').replace(/<link[^>]*href="https:[^>]*>/g, '').replace(/<head[^>]*>/, m => `${m}<script>(${simClock})(${JSON.stringify({ k, ls, t: from }).replace(/</g, '\\u003c')})<\/script>`);
+      f = D.createElement('iframe'); f.hidden = true; f.style.display = 'none'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; const ready = new Promise(ok => { f.onload = ok; }); f.srcdoc = html; D.body.append(f); await Promise.race([ready, nap(15000)]);
+      const w = f.contentWindow; if (!w.flixRun || !w.flixSim) return null; const x = await w.flixRun(w.JSON.parse(JSON.stringify(d)), till, max); return { over: x.title, at: x.at, d: x.d ? JSON.parse(x.d) : null };
+    } catch (e) { console.warn('oyun ilerletilemedi', e); return null; } finally { if (f) f.remove(); }
+  }
+  // Kayıttaki oyun: masada başka oyuncu ya da bot varsa sürdürülebilir. mix: başka insan da var
+  function saved(k, rec) {
+    try { const l = get('flix_save_' + k, null); let d = l; if (!l) return null; if (l.raw) { const j = JSON.parse(l.raw), s = j.S || j, i = s.p.findIndex(p => p.cid === rec.cid); d = { S: s, chat: j.chat, mode: 'online', code: l.code, gen: l.gen, me: i, mySeat: i }; } return (d.code || '') === (rec.code || '') && canRun(d) ? d : null; } catch (e) { return null; }
+  }
+  const others = d => d.S.p.filter((p, i) => i !== (d.me || 0) && !p.empty && !p.out), canRun = d => !!(d && d.S && d.S.p && d.mode !== 'local' && d.me !== -1 && others(d).length), mixed = d => d.mode === 'online' && others(d).some(p => !p.bot || p.gone);
+  // Oyuna dönerken: oyunun şimdiki hâlini verir, sen yokken bittiyse null
+  FX.away = async d => {
+    const k = PAGE.replace('.html', ''), rec = FX.active.get(), from = rec && rec.s, now = Date.now(); if (!from || now - from < FX.WAIT || !canRun(d)) return d;
+    const r = await simulate(k, d, from, now, 20000); if (!r) return d; if (!r.over) return r.d && r.d.S ? { ...d, ...r.d, rack: null } : d;
+    FX.active.drop(); if (mixed(d)) FX.room.end(d.code, k); toast(`Sen yokken oyun bitti: ${r.over}`); return null;
+  };
+  // "Dön" listesi: oyunun ne zaman biteceği bir kez hesaplanır, o an gelince düğme kalkar
+  const EK = 'flix_end_v1', ends = () => get(EK, {}) || {}, PRE = { okey: 'flix101-', oyun: 'mulkkrali-' }; let looking = false; const dead = new Set();
+  const due = (k, v) => { const e = ends()[k]; return Date.now() - (v.s || 0) > FX.WAIT && (!e || e.s !== v.s || (e.e && Date.now() >= e.e)); };
+  const loadPeer = () => (W.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = D.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; s.onload = ok; s.onerror = no; D.head.append(s); }));
+  async function lookAway() {
+    if (looking || D.hidden || busyHere()) return; looking = true;
+    try {
+      for (const [k, v] of Object.entries(acts())) {
+        if (!v.s || dead.has(k + v.s) || !due(k, v)) continue; const d = saved(k, v); if (!d) { dead.add(k + v.s); continue; } const same = () => { const n = acts()[k]; return n && n.s === v.s && !busyHere(); }, keep = e => { const E = ends(); E[k] = { s: v.s, e }; set(EK, E); };
+        let e = ends()[k]; if (!e || e.s !== v.s) { const r = await simulate(k, d, v.s, v.s + 432e5, 15000); if (!same()) continue; if (!r) { dead.add(k + v.s); continue; } keep(r.over ? r.at : 0); e = ends()[k]; }
+        if (!e.e || Date.now() < e.e) continue;
+        if (mixed(d)) { // masada başka insanlar da vardı: oda hâlâ açıksa düğme kalır
+          let r; try { await loadPeer(); r = await FX.net.scan(PRE[k] || `hakanastily-${k}-`, v.code, Math.max(0, (d.gen || 0) - 1)); } catch (x) { r = { why: 'err' }; } if (r.peer) r.peer.destroy(); if (!same()) continue; if (r.conn || r.why !== 'none') { keep(Date.now() + 120000); continue; } if (v.role === 'host') FX.room.end(v.code, k);
+        }
+        FX.active.drop(k);
+      }
+    } finally { looking = false; drawAct(); }
+  }
+  if (!W.FLIX_SIM) {
+    setInterval(lookAway, 1500);
+    setInterval(() => { if (!busyHere()) return; const k = PAGE.replace('.html', ''), a = acts(); if (!a[k]) return; a[k].s = Date.now(); a[k].t = Math.floor(a[k].s / 1000); set(AK, a); const t = tab('flix_tab_' + k); if (t && t.code === a[k].code) tab('flix_tab_' + k, { ...t, s: a[k].s, t: a[k].t }); }, 2000); // en son ne zaman masadaydın
+  }
   const PG = { okey: 'okey', oyun: 'flixpoly' }, busyHere = () => { const g = id('gameView'), l = id('lobbyOverlay'); return g ? !g.hidden : l ? !l.classList.contains('hidden') ? false : true : false; };
   function drawAct() {
-    let e = id('fxActive'); const a = acts(), L = Object.entries(a).sort((x, y) => y[1].t - x[1].t), here = busyHere(), key = here ? '' : JSON.stringify(L.map(([k, v]) => [k, v.code, v.who, Math.floor((Date.now() / 1000 - v.t) / 60)])); if (!L.length || here) { if (e) e.remove(); return; } if (e && e.k === key) return;
+    let e = id('fxActive'); const a = acts(), L = Object.entries(a).filter(([k, v]) => !v.s || dead.has(k + v.s) || !due(k, v)).sort((x, y) => y[1].t - x[1].t), here = busyHere(), key = here ? '' : JSON.stringify(L.map(([k, v]) => [k, v.code, v.who, Math.floor((Date.now() / 1000 - v.t) / 60)])); if (!L.length || here) { if (e) e.remove(); return; } if (e && e.k === key) return;
     if (!e) { e = D.createElement('div'); e.id = 'fxActive'; e.setAttribute('role', 'region'); e.setAttribute('aria-label', 'Devam eden oyunların'); D.body.append(e); fall(e, [{ opacity: 0, transform: 'translateY(24px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.3,.45,1)' }); e.onclick = ev => { const x = ev.target.closest('[data-x]'), g = ev.target.closest('[data-go]'), m = ev.target.closest('[data-min]'); if (x) { FX.active.drop(x.dataset.x); tap(); } if (m) { e.classList.toggle('min'); set('flix_actmin', e.classList.contains('min') ? 1 : 0); } if (g) { tap(); const k = g.dataset.go; if (k === PAGE.replace('.html', '')) resume(); else location.href = k + (CLEAN ? '' : '.html') + '?don=1'; } }; e.classList.toggle('min', !!get('flix_actmin', 0)); }
     e.k = key; e.innerHTML = `<button type="button" class="hd" data-min aria-label="Küçült ya da büyüt"><b>Devam eden oyunların</b><i>${L.length}</i></button><div class="ls">${L.map(([k, v]) => `<div class="it"><div><b>${GN[PG[k] || k] || k}</b><small>${esc(v.who || '')} · ${ago(v.t)}</small></div><button type="button" class="fx-b p" data-go="${k}">Dön</button><button type="button" class="x" data-x="${k}" aria-label="Oyunu bırak">✕</button></div>`).join('')}</div>`;
   }
@@ -355,7 +420,7 @@ const FLIX_API = '/api/hesap?p=';
     },
     slow(c, max = 7) { const n = Date.now(); c.rate = (c.rate || []).filter(t => n - t < 5000); if (c.rate.length >= max) return true; c.rate.push(n); return false; } // sohbet hız sınırı
   };
-  FX.WAIT = W.FLIX_WAIT || 30000; // ayrılan oyuncunun yerine bilgisayar geçmeden önce beklenen süre
+  FX.WAIT = W.FLIX_WAIT || 15000; // ayrılan oyuncunun yerine bilgisayar geçmeden önce beklenen süre
 
   // ==================== BAŞLAT ====================
   if (typeof MV === 'undefined') R.classList.add('fx-g'); themeUI(); hud(); chat(); applyAll(get('hakanastily_theme_v1', DEF), false); fillName(); D.querySelectorAll('a[href]').forEach(tidy); D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tidy(a); }, true); drawOff(); askOff(); subs.push(drawOff); announcer(); subs.push(announcer); setTimeout(() => { if (/[?&]don=1/.test(location.search)) { history.replaceState(null, '', location.pathname); resume(); } else dropEnded(); drawAct(); }, 60); if (token && get('flix_ban_v1', 0)) banned(true); if (PAGE === 'games.html') setInterval(askOff, 30000);

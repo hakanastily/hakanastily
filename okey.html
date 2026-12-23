@@ -8046,7 +8046,7 @@ function keepNow() {
 setInterval(keepNow, 1500);
 // Ayrılan oyuncu bir süre beklenir, gelmezse yerine bilgisayar oynar. Oyun bitene kadar geri dönebilir.
 const goneBot = p => { p.bot = true; p.n = p.gone + ' (Bot)'; p.skin = 'kayin'; if (!p.per) p.per = makeBot(0).per; };
-function expect(p) { p.gone = p.gone || p.n; const g = S, k = p.wk = (p.wk || 0) + 1; setTimeout(() => { if (S !== g || !host || !p.gone || p.wk !== k || p.bot || !S.started) return; goneBot(p); broadcast({ toast: `${p.gone} dönmedi, yerine bilgisayar oynuyor.` }); scheduleBot(); }, window.FX ? FX.WAIT : 30000); }
+function expect(p) { p.gone = p.gone || p.n; const g = S, k = p.wk = (p.wk || 0) + 1; setTimeout(() => { if (S !== g || !host || !p.gone || p.wk !== k || p.bot || !S.started) return; goneBot(p); broadcast({ toast: `${p.gone} dönmedi, yerine bilgisayar oynuyor.` }); scheduleBot(); }, window.FX ? FX.WAIT : 15000); }
 // Oda sahibi çıkarsa oyunu sürdürebilsin diye sıradaki iki kişiye yedek gider
 let bkSent = '', backup = null, gen = 0, netSeq = 0, lastHeard = 0;
 function keepBk() {
@@ -8061,10 +8061,20 @@ addEventListener('flixresume', () => {
   if (d.mode === 'online' && d.S.p.some((p, i) => i !== d.mySeat && !p.empty && (!p.bot || p.gone))) { $('codeInput').value = d.code; return joinOnlineRoom(() => reopen(d), Math.max(0, (d.gen || 0) - 1)); } // sen yokken biri sürdürüyorsa ona katıl
   reopen(d);
 });
-function reopen(d) { takeOver(d); showToast('Kaldığın yerden devam.'); }
+async function reopen(d) { // sen yokken botlar oynamaya devam etti: önce oyun bugüne getirilir
+  const seq = ++netSeq; $('lobbyMsg').textContent = 'Oyun açılıyor...'; const r = window.FX ? await FX.away(d) : d; if (seq !== netSeq) return;
+  $('lobbyMsg').textContent = ''; if (r) { takeOver(r); showToast('Kaldığın yerden devam.'); }
+}
+// flix.js bu sayfayı görünmeden açıp yarım oyunu botlarla ilerletirken çağırır; ekran çizilmez
+window.flixSim = d => {
+  renderAll = renderChat = applyCamPreset = playFx = () => {}; S = d.S; mode = d.mode; host = true; me = d.me; mySeat = d.mySeat; roomCode = d.code || ''; gen = d.gen || 0;
+  S.p.forEach((p, i) => { if (!p.bot && !p.empty) expect(p); }); scheduleBot();
+  setInterval(() => { if (S.roundOver && !matchDone()) performAction(me, 'nextRound'); }, 5000);
+  return () => (matchDone() ? 'Maç bitti' : '');
+};
 function takeOver(d) {
   if (d.mode === 'online') createOnlineRoom(d); else { cleanupSession(); mode = d.mode; host = true; }
-  S = d.S; me = d.me; mySeat = d.mySeat; if (mode === 'online') S.p.forEach((p, i) => { if (i === mySeat) { if (p.gone) p.n = p.gone; p.bot = false; delete p.gone; p.cid = CID; } else if (!p.bot && !p.empty) expect(p); });
+  S = d.S; me = d.me; mySeat = d.mySeat; S.p.forEach((p, i) => { if (i === me) { if (p.gone) { p.n = p.gone; p.skin = wallet.skin; } p.bot = false; delete p.gone; p.cid = CID; } else if (mode === 'online' && !p.bot && !p.empty) expect(p); });
   rackSlots = Array.isArray(d.rack) && d.rack.length === RACK_SLOTS ? d.rack : getInitialRackLayout(getMyHand(), S.gosterge); applyCamPreset('table'); renderAll(); renderChat(); scheduleBot();
 }
 // Başka oyuncuların da olduğu maç bitince oda kapanır, "Dön" artık çıkmaz. Sonuç ekranı herkeste kalır.
@@ -8160,7 +8170,7 @@ function createOnlineRoom(back) {
         if (pid >= 0 && S && S.p[pid]) {
           if (!S.started) { S.p[pid] = emptySeat(); broadcast(); return; }
           if (S.p[pid].gone) return; expect(S.p[pid]);
-          broadcast({ toast: `${S.p[pid].n} ayrıldı, ${Math.round((window.FX ? FX.WAIT : 30000) / 1000)} saniye bekleniyor.` });
+          broadcast({ toast: `${S.p[pid].n} ayrıldı, ${Math.round((window.FX ? FX.WAIT : 15000) / 1000)} saniye bekleniyor.` });
         }
       });
     });

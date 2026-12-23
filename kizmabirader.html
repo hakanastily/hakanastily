@@ -2372,12 +2372,13 @@ const GAME = {
       const mat = [2, 5, 1, 6, 3, 4].map(k => new T.MeshStandardMaterial({ roughness: 0.28, map: M.canvasTex(128, 128, x => { x.fillStyle = '#fbf8ff'; x.fillRect(0, 0, 128, 128); D[k].forEach(([a, b]) => { x.fillStyle = k === 1 ? '#dc2626' : '#1c1330'; x.beginPath(); x.arc(64 + a * 29, 64 + b * 29, k === 1 ? 17 : 12, 0, 7); x.fill(); }); }) })); this.dmats = { sade: mat }; const m = this.dm = new T.Mesh(g, mat); m.castShadow = true; m.scale.setScalar(KD); m.userData.keep = 1;
       this.dq = { 1: [0, 1, 0], 6: [0, -1, 0], 2: [1, 0, 0], 5: [-1, 0, 0], 3: [0, 0, 1], 4: [0, 0, -1] }; this.dw = {}; for (const k in this.dq) this.dw[k] = new T.Quaternion().setFromUnitVectors(new T.Vector3(...this.dq[k]), new T.Vector3(0, 1, 0)); m.position.set(0, KD / 2, 0); this.tq = new T.Quaternion(); this.ty = new T.Vector3(0, 1, 0);
     }
-    if (this.dm.parent !== M.sc) M.sc.add(this.dm);
+    if (this.dm.parent !== M.sc) { M.sc.add(this.dm); if (g && V && V.g) this.dieSkin(V); }
   },
-  dieSk: () => (mySk() !== 'sade' ? mySk() : SKIN.cur('kboard')), // zar evin skinine uyar, ev sadeyse tahtaya
-  dieMat(M) { const id = this.dieSk(); return this.dmats[id] || (this.dmats[id] = [2, 5, 1, 6, 3, 4].map(n => new M.T.MeshStandardMaterial({ roughness: 0.32, map: M.canvasTex(256, 256, x => x.drawImage(SKIN.dieFace(id, n), 0, 0)) }))); },
-  dieSkin() { // masadaki zar, 3D ve 2D
-    const id = this.dieSk(); if (this.dm) this.dm.material = this.dieMat(MS); if (this.dk === id) return; this.dk = id; const R = document.documentElement; R.classList.toggle('kdsk', id !== 'sade'); if (id !== 'sade') for (let n = 1; n < 7; n++) R.style.setProperty('--kf' + n, `url(${SKIN.dieFace(id, n).toDataURL()})`);
+  dieSk: () => (mySk() !== 'sade' ? mySk() : SKIN.cur('kboard')), // lobide kendi zarın: evin skini, ev sadeyse tahtanınki
+  dieMat(M, id = this.dieSk()) { return this.dmats[id] || (this.dmats[id] = [2, 5, 1, 6, 3, 4].map(n => new M.T.MeshStandardMaterial({ roughness: 0.32, map: M.canvasTex(256, 256, x => x.drawImage(SKIN.dieFace(id, n), 0, 0)) }))); },
+  dieSkin(v, roll) { // masadaki zar herkeste atanın zarıdır; sonraki atana kadar öyle durur, sıra bana gelince benimki olur
+    if (roll) this.dieOf = v.g.turn; else if (this.dieOf === undefined || !v.p[this.dieOf] || (!this.roll && v.g.phase === 'roll' && this.myTurn(v, me) && !v.g.busy)) this.dieOf = v.wait ? me : v.g.turn;
+    const id = this.yardOf(this.dieOf); if (this.dm) { this.dm.material = this.dieMat(MS, id); MS.stir = 1; } if (this.dk === id) return; this.dk = id; const R = document.documentElement; R.classList.toggle('kdsk', id !== 'sade'); if (id !== 'sade') for (let n = 1; n < 7; n++) R.style.setProperty('--kf' + n, `url(${SKIN.dieFace(id, n).toDataURL()})`);
   },
   dieAt(v, yaw = 0.35) { return this.tq.setFromAxisAngle(this.ty, yaw).multiply(this.dw[v || 1]).clone(); },
   tick3(M, now) { // zar ve oynanabilir piyonlar
@@ -2385,7 +2386,7 @@ const GAME = {
     if (this.held && this.held.k === 'die') { const h = this.held, a = now / 60; m.position.lerp(new M.T.Vector3(h.x, 1.25, h.z), 0.45); m.rotation.set(a * 0.9, a * 1.1, a * 0.4); mv = true; }
     else if (R) {
       const u = Math.min(1, (now - R.t0) / R.d), e = 1 - Math.pow(1 - u, 2.4), b = u < 0.38 ? [0, 0.38, 1.7] : u < 0.68 ? [0.38, 0.68, 0.62] : u < 0.88 ? [0.68, 0.88, 0.2] : null; m.position.set(R.x * (1 - e) + R.ex, KD / 2 + (b ? Math.sin((u - b[0]) / (b[1] - b[0]) * Math.PI) * b[2] : 0) + (1 - Math.min(1, u / 0.3)) * R.y, R.z * (1 - e) + R.ez);
-      m.quaternion.copy(R.q); if (u < 1) m.quaternion.premultiply(this.tq.setFromAxisAngle(R.ax, Math.pow(1 - u, 1.7) * 17)); if (b && R.b !== b[0]) { if (R.b !== undefined) SFX.hop(); R.b = b[0]; } mv = true; if (u >= 1) this.roll = null;
+      m.quaternion.copy(R.q); if (u < 1) m.quaternion.premultiply(this.tq.setFromAxisAngle(R.ax, Math.pow(1 - u, 1.7) * 17)); if (b && R.b !== b[0]) { if (R.b !== undefined) SFX.hop(); R.b = b[0]; } mv = true; if (u >= 1) { this.roll = null; this.dieSkin(M.v); }
     }
     const can = this.ok || []; can.forEach((k, i) => { const e = M.ents.get(k); if (e && !e.fr && !(this.held && this.held.k === k)) { e.m.position.y = calm() ? 0 : Math.abs(Math.sin(now / 260 + i)) * 0.2; mv = true; } });
     if (this.held && this.held.k !== 'die') { const e = M.ents.get(this.held.k); if (e) { e.fr = null; e.m.position.lerp(new M.T.Vector3(this.held.x, 0.55, this.held.z), 0.4); mv = true; } }
@@ -2423,11 +2424,11 @@ const GAME = {
     const loc = mode === 'local', w = loc ? g.turn : me, who = esc(firstName(g.turn)), st = g.phase === 'end' ? 'Oyun bitti' : my ? (g.phase === 'roll' ? (g.tries ? `${3 - g.tries} hakkın kaldı` : loc ? `${who}, zar at` : g.die === 6 && this.again ? 'Altı! Bir daha at' : 'Sıra sende') : `${g.die} geldi, taşını seç`) : loc || g.turn === me ? (g.die && g.busy ? '...' : '') || '...' : who + ' oynuyor';
     return `<div class="bdock"><span class="kbar" style="background:${KCOL[g.col[w]]}"></span>${seatHTML(w, { on: my || loc, sub: `🏠 ${g.pos[w].filter(p => p >= 40).length}/${v.opt.pcs}` })}<div class="bact"><span class="status ${my ? 'go' : ''}">${st}</span><button type="button" class="btn btn-primary ${this.canRoll ? 'btn-aura' : ''}" id="kroll" data-act="roll" ${this.canRoll ? '' : 'disabled'}>🎲 Zar At</button></div></div>`;
   },
-  onLeave() { this.roll = this.held = null; this.ok = []; this.canRoll = false; this.hov = -1; },
+  onLeave() { this.roll = this.held = null; this.dieOf = undefined; this.ok = []; this.canRoll = false; this.hov = -1; },
   build() { this.hov = -1; this.held = null; },
   waiting3(v) { v.wait = true; v.g = { col: kcols(v.p), pos: v.p.map(() => Array(v.opt.pcs).fill(-1)), phase: 'wait', turn: -1, mv: [] }; this.render(v); },
   render(v, prev) {
-    const g = v.g, k = this.boardKey(); if (k !== this.bk) { this.bk = k; MS.tkey = MS.tkey2 = ''; } this.dieSkin(); this.again = prev && prev.g && prev.g.turn === g.turn;
+    const g = v.g, k = this.boardKey(); if (k !== this.bk) { this.bk = k; MS.tkey = MS.tkey2 = ''; } this.dieSkin(v, v.ev.some(e => e.type === 'roll')); this.again = prev && prev.g && prev.g.turn === g.turn;
     const mv = v.ev.find(e => e.type === 'move'), roll = v.ev.find(e => e.type === 'roll'); if (mv && mv.hit) mv.xy = this.at(kcell(g.col[mv.pid], mv.to, mv.k));
     MS.render(v, this.scene(v));
     if (roll) { SFX.dice(); this.throwDie(roll.v, g.turn); } else if (!v.wait && !this.roll) { if (!MS.on) { if (!v.ev.length || !this.flatN) this.flat(g.die, false); } else if (this.dm && !this.canRoll && g.die && !this.held) { this.dm.quaternion.copy(this.dieAt(g.die)); this.dm.position.set(0, KD / 2, 0); } }
@@ -2978,7 +2979,7 @@ let myAv = LS.get('flix_avatar', null);
 if (!AVATARS.includes(myAv)) myAv = pickOf(AVATARS);
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Oyuncu';
 const newPlayer = (name, av, bot = false) => ({ n: cleanName(name), av: AVATARS.includes(av) || bot ? av : '🙂', bot });
-const WAIT = () => (window.FX && FX.WAIT) || 30000;
+const WAIT = () => (window.FX && FX.WAIT) || 15000;
 const waited = pid => { const p = S.p[pid]; return !!p && !!p.away && !p.bot && Date.now() < (p.until || 0); }; // ayrıldı ama hâlâ bekleniyor
 const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || (S.p[pid].away && !waited(pid)));
 function expect(pid) { // süre dolunca yerine bilgisayar geçer; oyun bitene kadar yine dönebilir
@@ -3043,9 +3044,19 @@ function resumeGame() {
   if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), Math.max(0, (d.gen || 0) - 1)); // sen yokken biri sürdürüyorsa ona katıl
   reopen(d);
 }
-function reopen(d) {
+async function reopen(d) { // sen yokken botlar oynamaya devam etti: önce oyun bugüne getirilir
+  const seq = ++netSeq; lobbyMsg('Oyun açılıyor...', true); const r = FXO() ? await FXO().away(d) : d; if (seq !== netSeq) return;
+  lobbyMsg(''); if (!r) { reset(); showLobby(); return; } openSaved(r); showToast('Kaldığın yerden devam.');
+}
+// flix.js bu sayfayı görünmeden açıp yarım oyunu botlarla ilerletirken çağırır
+window.flixSim = d => {
+  entering = GAME.render = () => {}; if (GAME.build) GAME.build = () => {}; openSaved(d); expect(me); commit();
+  setInterval(() => { if (!S.over && isAuto(me) && S.g && /^(sum|pay)$/.test(S.g.phase)) doAct(me, 'next'); }, 4000);
+  return () => (S && S.over ? S.over.title || 'Oyun bitti' : '');
+};
+function openSaved(d) {
   reset(); mode = d.mode; host = true; me = d.me || 0; code = d.code || ''; gen = d.gen || 0; netNote = ''; roomTab = 'room'; S = d.S; chatLog = d.chat || [];
-  takeOver(); showToast('Kaldığın yerden devam.');
+  takeOver();
 }
 function takeOver() { // S yerinde; kurucu işlerini üstlen
   Object.assign(S, { turnKey: undefined, deadline: 0, ev: [], over: null });

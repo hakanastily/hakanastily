@@ -3166,7 +3166,7 @@ let myAv = LS.get('flix_avatar', null);
 if (!AVATARS.includes(myAv)) myAv = pickOf(AVATARS);
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Oyuncu';
 const newPlayer = (name, av, bot = false) => ({ n: cleanName(name), av: AVATARS.includes(av) || bot ? av : '🙂', bot });
-const WAIT = () => (window.FX && FX.WAIT) || 30000;
+const WAIT = () => (window.FX && FX.WAIT) || 15000;
 const waited = pid => { const p = S.p[pid]; return !!p && !!p.away && !p.bot && Date.now() < (p.until || 0); }; // ayrıldı ama hâlâ bekleniyor
 const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || (S.p[pid].away && !waited(pid)));
 function expect(pid) { // süre dolunca yerine bilgisayar geçer; oyun bitene kadar yine dönebilir
@@ -3231,9 +3231,19 @@ function resumeGame() {
   if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), Math.max(0, (d.gen || 0) - 1)); // sen yokken biri sürdürüyorsa ona katıl
   reopen(d);
 }
-function reopen(d) {
+async function reopen(d) { // sen yokken botlar oynamaya devam etti: önce oyun bugüne getirilir
+  const seq = ++netSeq; lobbyMsg('Oyun açılıyor...', true); const r = FXO() ? await FXO().away(d) : d; if (seq !== netSeq) return;
+  lobbyMsg(''); if (!r) { reset(); showLobby(); return; } openSaved(r); showToast('Kaldığın yerden devam.');
+}
+// flix.js bu sayfayı görünmeden açıp yarım oyunu botlarla ilerletirken çağırır
+window.flixSim = d => {
+  entering = ink = GAME.render = () => {}; if (GAME.build) GAME.build = () => {}; openSaved(d); expect(me); commit();
+  setInterval(() => { if (!S.over && isAuto(me) && S.g && /^(sum|pay)$/.test(S.g.phase)) doAct(me, 'next'); }, 4000);
+  return () => (S && S.over ? S.over.title || 'Oyun bitti' : '');
+};
+function openSaved(d) {
   reset(); mode = d.mode; host = true; me = d.me || 0; code = d.code || ''; gen = d.gen || 0; netNote = ''; roomTab = 'room'; S = d.S; chatLog = d.chat || [];
-  takeOver(); showToast('Kaldığın yerden devam.');
+  takeOver();
 }
 function takeOver() { // S yerinde; kurucu işlerini üstlen
   Object.assign(S, { turnKey: undefined, deadline: 0, ev: [], over: null });
