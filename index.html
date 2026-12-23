@@ -1023,7 +1023,7 @@ $('gear').innerHTML = GEAR.map(([icon, title, items]) => `<div>
 <span class="text-[11px] text-gray-200 font-mono leading-tight">${name}</span></a>`).join('')}</div></div>`).join('');
 
 const modal = $('modal'), track = $('track');
-track.innerHTML = [1, 2, 3, 4, 5].map(i => `<img src="setup${i}.png" alt="Setup ${i}" loading="lazy" onerror="this.src='https://placehold.co/800x450/120b20/c084fc?text=Setup+${i}'" class="w-full h-auto flex-shrink-0">`).join('');
+track.innerHTML = [1, 2, 3, 4, 5].map(i => `<img src="setup${i}.jpg" alt="Setup ${i}" loading="lazy" onerror="this.src='https://placehold.co/800x450/120b20/c084fc?text=Setup+${i}'" class="w-full h-auto flex-shrink-0">`).join('');
 let slide = 0, timer;
 function fit() { const h = track.children[slide].clientHeight; if (h) $('wrapper').style.height = h + 'px'; }
 function play() { clearInterval(timer); timer = setInterval(() => go(slide + 1), 5000); }
