@@ -1109,6 +1109,9 @@
   .mini .card { box-shadow: inset 0 0 0 1.5px #f6f1fb, 0 2px 5px rgba(0, 0, 0, 0.5); }
   .mini .card + .card { margin-left: calc(var(--cw) * -0.66); }
   .mini .card.back::after { display: none; }
+  .card.back.sk { background: #17131f var(--bk) center / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
+  .mini .card.back.sk { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.5); }
+  .card.back.sk::after, .mini .card.back.sk::after { display: none; }
   .tbl { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 20px 18px 16px; }
   .opps { display: flex; justify-content: space-evenly; align-items: flex-start; gap: 6px; }
   .opp { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
@@ -1199,6 +1202,7 @@
     <button type="button" class="icon-btn" id="themeBtn" title="Tema" aria-label="Tema">
       <svg viewBox="0 0 24 24"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/><path d="M14.5 17.5 4.5 15"/></svg>
     </button>
+    <button type="button" class="icon-btn" id="marketBtn" data-market title="Market" aria-label="Market">🛒</button>
     <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses">🔊</button>
     <button type="button" class="icon-btn" id="rulesBtn" title="Nasıl oynanır?" aria-label="Nasıl oynanır?">?</button>
   </div>
@@ -1338,6 +1342,7 @@
       <div id="localNames"></div>
       <button type="button" id="startLocalBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
     </div>
+    <button type="button" class="btn" data-market>🛒 Market</button>
     <div id="msg" role="status"></div>
   </div>
 </main>
@@ -1380,7 +1385,9 @@
 <div id="toast" role="status"></div>
 <canvas id="confetti"></canvas>
 
+<script src="skin.js"></script>
 <script>
+SKIN.market('pisti');
 const $ = id => document.getElementById(id);
 
 const THEME_KEY = 'hakanastily_theme_v1';
@@ -2107,7 +2114,7 @@ const GAME = {
     const sumP = g.phase === 'sum' ? `<div class="phase-panel"><div><h2>${g.round}. el bitti</h2>${g.sum.map((x, k) => `<div class="rank-row"><span class="nm">${esc(this.sideName(v, k))}<br><small>${x.n} kart · kâğıt ${x.cards}${x.most ? ' · çokluk 3' : ''}${x.p ? ` · pişti ${x.p}` : ''}</small></span><b>+${x.tot}</b><b style="color:var(--accent2)">${g.scores[k]}</b></div>`).join('')}${nextBtn(g.done ? 'Sonucu Gör' : 'Sonraki El', v)}</div></div>` : '';
     flip($('play'), () => {
       $('play').innerHTML = `<div class="table-top"><div class="table-mark">PİŞTİ</div></div><div class="tbl">
-        <div class="opps">${order.map(i => `<div class="opp">${seatHTML(i, { on: g.turn === i, sub: (mate && i === (me + 2) % 4 ? 'ortağın · ' : '') + sub(i) })}<div class="mini">${Array.from({ length: g.counts[i] }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: j * 70 })).join('')}</div></div>`).join('')}</div>
+        <div class="opps">${order.map(i => `<div class="opp">${seatHTML(i, { on: g.turn === i, sub: (mate && i === (me + 2) % 4 ? 'ortağın · ' : '') + sub(i) })}<div class="mini">${Array.from({ length: g.counts[i] }, (_, j) => cardHTML(-1, { sk: v.p[i].sk || '', k: `o${i}-${j}`, from: '#deck', d: j * 70 })).join('')}</div></div>`).join('')}</div>
         <div class="mid">
           <div class="stack" id="deck">${g.deck ? [2, 1, 0].filter(i => i * 10 < g.deck).map(i => cardHTML(-1, { style: `transform:translate(${-i * 2}px,${-i * 2}px)` })).join('') : ''}<span class="cnt">${g.deck ? g.deck + ' kart' : 'Deste bitti'}</span></div>
           <div class="stack" id="pile">${g.pile.slice(base).map((c, j) => { const i = base + j, h = (i * 47) % 23 - 11; return cardHTML(c, { k: c < 0 ? 'h' + i : 'c' + c, from: c < 0 ? '#deck' : `[data-seat="${g.lastBy}"] .face`, style: `transform:translate(${(i * 31) % 17 - 8 + (j - (g.pile.length - base) / 2) * CW * 0.13}px,${(i * 13) % 11 - 5}px) rotate(${h}deg)` }); }).join('')}<span class="cnt" style="bottom:-30px">${g.pile.length ? g.pile.length + ' kart ortada' : 'Orta boş'}</span></div>
@@ -2286,13 +2293,16 @@ function lostHost(gone) {
 addEventListener('flixresume', resumeGame);
 const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
+// Seçili skin: masadakiler benimkini görür, botlarda sade durur
+const SK = 'pisti', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? mySk() : p.sk || ''; };
+let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
     gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -2439,6 +2449,7 @@ function hostHears(c, d) {
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
+  if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk); if (p && p.sk !== v && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; commit(); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -2456,12 +2467,12 @@ function seatGuest(c, d) {
   const back = pid >= 0;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
-    S.p[pid].away = false; S.p[pid].until = 0;
+    S.p[pid].away = false; S.p[pid].until = 0; S.p[pid].sk = SKIN.clean(SK, d.sk);
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
     const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
-    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id };
+    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id, sk: SKIN.clean(SK, d.sk) };
     if (!S.started || (GAME.lateJoin && S.p.length < GAME.max)) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
@@ -2526,7 +2537,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   });
   c.on('close', () => lost(false));
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
-  post(c, { join: myName(), av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+  post(c, { join: myName(), av: myAv, cid, sk: mySk() }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
 window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
@@ -3015,11 +3026,13 @@ function faceSVG(c) {
   const mid = r >= 10 ? court(r, s) + `<g>${suitSVG(s, 29, 22, 11)}${suitSVG(s, 71, 120, 11, 1)}</g>` : r === 0 ? suitSVG(s, 50, 71, 46) : PIPS[r + 1].map(([x, y]) => suitSVG(s, x, y, 19, y > 71)).join('');
   return faceCache[c] = `<svg viewBox="0 0 100 142" aria-hidden="true"><g fill="${col}" font-family="Inter,system-ui,sans-serif">${mid}${corner}<g transform="rotate(180 50 71)">${corner}</g></g></svg>`;
 }
+const backOf = id => { const k = id === undefined ? mySk() : SKIN.clean(SK, id); return k === 'sade' ? '' : `;--bk:url(${SKIN.url(SK, k)})`; }; // kapalı kartın deseni; id yoksa benimki
 // opt: k, from, d, act, data, cls, tag, style, why, dis
 function cardHTML(c, o = {}) {
   const t = o.act ? 'button type="button"' : 'div', back = c === null || c === undefined || c < 0;
-  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', o.style ? `style="${o.style}"` : '', back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
-  return `<${t} class="card ${back ? 'back' : ''} ${o.cls || ''}" ${at}>${back ? '' : faceSVG(c)}</${o.act ? 'button' : 'div'}>`;
+  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', o.style || back ? `style="${o.style || ''}${back ? backOf(o.sk) : ''}"` : '', back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
+  const bk = back ? backOf(o.sk) : '';
+  return `<${t} class="card ${back ? 'back' : ''} ${bk ? 'sk' : ''} ${o.cls || ''}" ${at}>${back ? '' : faceSVG(c)}</${o.act ? 'button' : 'div'}>`;
 }
 let CW = 80;
 function fitCards(wr = 0.13, hr = 0.175, max = 98) { const p = $('play'); if (p.clientWidth < 560) wr *= 1.4; CW = Math.round(Math.max(p.clientHeight < 400 ? 40 : 48, Math.min(p.clientWidth * wr, p.clientHeight * hr, max))); p.style.setProperty('--cw', CW + 'px'); }

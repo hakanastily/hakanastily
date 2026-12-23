@@ -1235,10 +1235,9 @@
   .u3bar .me-bar .seat { background: rgba(var(--bg-rgb), 0.6); border-radius: 99px; padding: 3px 14px 3px 4px; }
   @media (max-width: 480px) { .u-seat .seat { padding: 3px 5px; } .u3lab .seat .bot-tag { display: none; } }
   @media (max-height: 500px) and (min-width: 560px) { .u-tbl .mini { display: none !important; } .u3bar .me-bar { justify-content: flex-start; padding-left: 10px; } }
-  .card.back { background: #12101a; box-shadow: inset 0 0 0 calc(var(--cw) * 0.05) #f4f2f7, 0 5px 12px rgba(0, 0, 0, 0.45); }
-  .card.back::after { width: 44%; rotate: 45deg; border: 0; border-radius: 12%; font-size: 0; background: linear-gradient(#12101a, #12101a) center / 100% 9% no-repeat, linear-gradient(#12101a, #12101a) center / 9% 100% no-repeat, conic-gradient(#3b82f6 0 25%, #f2b01e 0 50%, #1fa463 0 75%, #e5484d 0); }
-  .mini .card.back { box-shadow: inset 0 0 0 1.5px #f4f2f7, 0 2px 5px rgba(0, 0, 0, 0.5); }
-  .mini .card.back::after { display: grid; }
+  .card.back.sk { background: #17131f var(--bk) center / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 5px 12px rgba(0, 0, 0, 0.42); }
+  .mini .card.back.sk { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.5); }
+  .card.back.sk::after, .mini .card.back.sk::after { display: none; }
   .u-seat .seat { background: rgba(var(--bg-rgb), 0.78); border: 1px solid rgba(255, 255, 255, 0.09); }
   .u-seat .face { width: 38px; height: 38px; font-size: 1.15rem; }
   .hand .ucard, .u-deck { touch-action: none; cursor: grab; }
@@ -1352,6 +1351,7 @@
     <button type="button" class="icon-btn" id="themeBtn" title="Tema" aria-label="Tema">
       <svg viewBox="0 0 24 24"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/><path d="M14.5 17.5 4.5 15"/></svg>
     </button>
+    <button type="button" class="icon-btn" id="marketBtn" data-market title="Market" aria-label="Market">🛒</button>
     <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses">🔊</button>
     <button type="button" class="icon-btn" id="rulesBtn" title="Nasıl oynanır?" aria-label="Nasıl oynanır?">?</button>
   </div>
@@ -1491,6 +1491,7 @@
       <div id="localNames"></div>
       <button type="button" id="startLocalBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
     </div>
+    <button type="button" class="btn" data-market>🛒 Market</button>
     <div id="msg" role="status"></div>
   </div>
 </main>
@@ -1535,7 +1536,9 @@
 <div id="toast" role="status"></div>
 <canvas id="confetti"></canvas>
 
+<script src="skin.js"></script>
 <script>
+SKIN.market('uno');
 const $ = id => document.getElementById(id);
 
 const THEME_KEY = 'hakanastily_theme_v1';
@@ -2381,7 +2384,7 @@ const GAME = {
       $('play').innerHTML = `<div class="u-oval" style="left:${W / 2 - rad}px;top:${top}px;width:${D}px;height:${D}px;--uc:${hex}"><span class="u-mark" ${py + ring / 2 + 34 > H - CW * 1.42 - 76 ? "hidden" : ""} style="top:${py + ring / 2 - top + 6}px">TEK</span></div><div class="tbl u-tbl">
         ${order.map((i, q) => {
           const k = Math.min(g.counts[i], small ? 6 : 9), a = ang[q];
-          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${this.seatBox(v, i, { on: g.turn === i, badge: v.wait ? '' : g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
+          return `<div class="mini" style="${at(a, mr)};transform:translate(-50%,-50%) rotate(${180 - a}deg)">${Array.from({ length: k }, (_, j) => cardHTML(-1, { sk: v.p[i].sk || '', k: `o${i}-${j}`, from: '#deck', d: lagO(i, j) })).join('')}</div><div class="opp u-seat" style="${at(a, rad + (small ? 2 : 8), flat ? 1.55 : 1, flat ? 0.8 : 1)}">${this.seatBox(v, i, { on: g.turn === i, badge: v.wait ? '' : g.counts[i], sub: '' })}${g.vuln === i ? `<button type="button" class="btn btn-sm btn-danger u-catch" data-act="catch">Yakala!</button>` : ''}</div>`;
         }).join('')}
         ${v.wait ? `<div class="mid u-waitmid" style="left:${W / 2}px;top:${small ? cy : Math.min(cy, H * 0.5)}px">${this.waitBox(v)}</div>` : `<div class="mid" style="left:${W / 2 - ring / 2}px;top:${py - ring / 2}px;width:${ring}px;height:${ring}px;--cw:${cw}px">
           <svg class="u-dir ${g.dir < 0 ? 'rev' : ''}" viewBox="0 0 200 200" style="color:${hex}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M100 5A95 95 0 0 1 195 100"/><path d="M100 195A95 95 0 0 1 5 100"/></g><path d="M187 94l8 14 8-14Z M-3 106l8-14 8 14Z" fill="currentColor"/></svg>
@@ -2418,28 +2421,33 @@ const GAME = {
   svg(id) { const k = UCARDS[id].c + UCARDS[id].v; return this.svgs[k] || (this.svgs[k] = this.drawCard(id)); }, // her kart bir kez çizilir
   svgs: {},
   drawCard(id) {
-    const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', fg = c < 4 ? UHEX[c] : '#17131f', ink = c === 3 ? '#8a5a00' : fg;
-    const quad = (x, y, w) => UHEX.map((h, i) => `<rect x="${x + (i % 2) * w}" y="${y + (i > 1 ? w : 0)}" width="${w - 1}" height="${w - 1}" rx="${w * 0.16}" fill="${h}"/>`).join('');
-    const sh = 'M50 47 70 54v17q0 17-20 25-20-8-20-25V54Z', ln = `fill="none" stroke="${c === 4 ? '#fff' : ink}" stroke-linecap="round" stroke-linejoin="round"`;
-    const plus = n => `<g opacity=".95">${quad(30, 51, 20)}</g><circle cx="50" cy="71" r="${n > 9 ? 19 : 17}" fill="#17131f"/><text x="49" y="${n > 9 ? 78 : 79}" font-size="${n > 9 ? 19 : 22}" text-anchor="middle" fill="#fff">+${n}</text>`;
+    const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', ink = bg, dk = '#17131f', wild = c === 4;
+    const sect = (rx, ry) => UHEX.map((h, i) => { const q = [[-rx, 0, 0, -ry], [0, -ry, rx, 0], [0, ry, -rx, 0], [rx, 0, 0, ry]][i]; return `<path d="M0 0L${q[0]} ${q[1]}A${rx} ${ry} 0 0 1 ${q[2]} ${q[3]}Z" fill="${h}"/>`; }).join('');
+    const sh = 'M50 47 70 54v17q0 17-20 25-20-8-20-25V54Z', ln = `fill="none" stroke="${wild ? '#fff' : dk}" stroke-linecap="round" stroke-linejoin="round"`;
+    const txt = (t, x, y, sz, fill, w = 2.4) => `<g transform="translate(${x} ${y}) skewX(-8)" font-size="${sz}" text-anchor="middle"><text x="${-w * 0.7}" y="${w * 0.7}" fill="${dk}" stroke="${dk}" stroke-width="${w}" stroke-linejoin="round">${t}</text><text fill="${fill}" stroke="${dk}" stroke-width="${w * 0.75}" stroke-linejoin="round" paint-order="stroke">${t}</text></g>`; // koyu gölgeli kalın yazı
+    const mini4 = (x, y, r, h, w = 19) => [[dk, 4.6], ['#fff', 2.4]].map(([k, q]) => `<rect x="${-w / 2}" y="${-w * 0.71}" width="${w}" height="${w * 1.42}" rx="${w * 0.15}" transform="translate(${x} ${y}) rotate(${r})" fill="${h}" stroke="${k}" stroke-width="${q}"/>`).join('');
+    const pair = mini4(59, 58, 14, ink, 27) + mini4(41, 83, 14, ink, 27), plus = n => `${mini4(33, 78, 12, UHEX[1])}${mini4(47, 60, 12, UHEX[2])}${mini4(56, 84, 12, UHEX[0])}${mini4(68, 62, 12, UHEX[3])}${txt('+' + n, 50, n > 9 ? 81 : 82, n > 9 ? 29 : 33, '#fff', 3.4)}`;
+    const ban = (w, k) => `<g fill="none" stroke="${k}" stroke-width="${w}"><circle cx="50" cy="71" r="19"/><path d="M36.500 84.500 63.500 57.500"/></g>`, arr = 'M33 74V63q0-9 9-9h10v-7l15 12-15 12v-7h-8q-2 0-2 2v8Z', arrows = `<g fill="${ink}" stroke="${dk}" stroke-width="2.400" stroke-linejoin="round"><path d="${arr}"/><path d="${arr}" transform="rotate(180 50 71)"/></g>`;
     const icon = {
-      S: () => `<circle cx="50" cy="71" r="19" fill="none" stroke="${ink}" stroke-width="7"/><path d="M37 84 63 58" stroke="${ink}" stroke-width="7"/>`,
-      R: () => `<g fill="none" stroke="${ink}" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"><path d="M34 62h29m-9-10 10 10-10 9"/><path d="M66 82H37m9-10-10 10 10 9"/></g>`,
-      D: () => `<text x="50" y="86" font-size="40" text-anchor="middle" fill="${ink}">+2</text>`,
-      A: () => `<g fill="none" stroke="${ink}" stroke-width="5"><circle cx="40" cy="62" r="11"/><path d="M32 70 48 54"/><circle cx="61" cy="80" r="11"/><path d="M53 88 69 72"/></g>`,
-      E: () => `<g ${ln} stroke-width="4"><rect x="31" y="57" width="21" height="29" rx="3" transform="rotate(-14 41 71)"/><rect x="40" y="55" width="21" height="29" rx="3" fill="#fff"/><rect x="49" y="57" width="21" height="29" rx="3" fill="#fff" transform="rotate(14 59 71)"/></g>`,
-      W: () => quad(30, 51, 20), F: () => plus(4), X: () => plus(6), Y: () => plus(10),
-      K: () => `<clipPath id="ks"><path d="${sh}"/></clipPath><g clip-path="url(#ks)">${quad(28, 47, 25)}</g><path d="${sh}" ${ln} stroke-width="4"/><path d="M41 70l7 8 12-15" ${ln} stroke-width="5"/>`,
+      S: () => ban(11, dk) + ban(6.5, ink),
+      R: () => arrows,
+      D: () => pair,
+      A: () => `<g fill="none" stroke="${dk}" stroke-width="8.500"><circle cx="40" cy="60" r="12"/><path d="M31.500 68.500 48.500 51.500"/><circle cx="60" cy="83" r="12"/><path d="M51.500 91.500 68.500 74.500"/></g><g fill="none" stroke="${ink}" stroke-width="4.800"><circle cx="40" cy="60" r="12"/><path d="M31.500 68.500 48.500 51.500"/><circle cx="60" cy="83" r="12"/><path d="M51.500 91.500 68.500 74.500"/></g>`,
+      E: () => mini4(35, 74, -18, ink, 23) + mini4(50, 70, 0, ink, 23) + mini4(65, 74, 18, ink, 23),
+      W: () => '', F: () => plus(4), X: () => plus(6), Y: () => plus(10),
+      K: () => `<path d="${sh}" fill="#3b82f6"/><path d="M50 47 70 54v17q0 17-20 25Z" fill="#1fa463"/><path d="${sh}" ${ln} stroke-width="4"/><path d="M41 70l7 8 12-15" ${ln} stroke-width="5"/>`,
       H: () => `<g ${ln} stroke-width="5"><path d="M30 78a21 21 0 0 1 34-23l4 5m1-11v12H57" stroke="#7dd3fc"/><path d="M70 64a21 21 0 0 1-34 23l-4-5m-1 11V81h12" stroke="#fcd34d"/></g>`,
       G: () => `<rect x="32" y="65" width="36" height="27" rx="3" fill="#e5484d"/><rect x="29" y="56" width="42" height="11" rx="3" fill="#f2b01e"/><path d="M50 56v36" stroke="#fff" stroke-width="5"/><path d="M50 56q-15-1-12-10 6-6 12 10 6-16 12-10 3 9-12 10Z" fill="none" stroke="#fff" stroke-width="4"/>`,
       B: () => `<circle cx="47" cy="76" r="19" fill="#e5484d"/><path d="M57 60q4-12 14-8" ${ln} stroke-width="4"/><path d="M73 44l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fcd34d"/><text x="47" y="83" font-size="19" text-anchor="middle" fill="#fff">2</text>`,
       C: () => UHEX.concat(UHEX).map((h, i) => { const a = i * Math.PI / 4, b = a + Math.PI / 4; return `<path d="M50 71 ${50 + 23 * Math.cos(a)} ${71 + 23 * Math.sin(a)}A23 23 0 0 1 ${50 + 23 * Math.cos(b)} ${71 + 23 * Math.sin(b)}Z" fill="${h}"/>`; }).join('') + '<circle cx="50" cy="71" r="7" fill="#fff"/><path d="M44 42h12l-6 10Z" fill="#fff"/>',
       M: () => `<g ${ln} stroke-width="5"><path d="M30 60h8l22 22h9m-7-7 8 7-8 7" stroke="#86efac"/><path d="M30 82h8l22-22h9m-7-7 8 7-8 7" stroke="#f9a8d4"/></g>`
     }[v];
-    const big = icon ? icon() : `<text x="50" y="90" font-size="54" text-anchor="middle" fill="${ink}">${v}</text>`;
-    const cn = { R: '⇄', D: '+2', F: '+4', X: '+6', Y: '+10', W: '✦' }[v] || v, mini = icon && !['R', 'D', 'F', 'X', 'Y', 'W', 'S'].includes(v);
-    const cor = `${v === 'S' ? '<g stroke="#fff" stroke-width="2.800" fill="none"><circle cx="16" cy="18" r="6.500"/><path d="M11.500 22.500l9-9"/></g>' : mini ? `<g transform="translate(17 19) scale(.4) translate(-50 -71)">${(c < 4 ? big.replaceAll(ink, '#fff').replaceAll('fill="#fff"', 'fill="none"') : big)}</g>` : `<text x="8" y="25" font-size="${cn.length > 1 ? 17 : 21}" fill="#fff">${cn}</text>`}${c < 4 ? `<text x="9" y="39" font-size="11" fill="#fff" opacity=".85">${USYM[c]}</text>` : ''}`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 142" aria-hidden="true"><rect x="5" y="5" width="90" height="132" rx="8" fill="${bg}"/><path d="M5 104 95 38V13a8 8 0 0 0-8-8H13a8 8 0 0 0-8 8Z" fill="#fff" opacity=".13"/><g font-family="Inter,system-ui,sans-serif" font-weight="800"><rect x="22" y="43" width="56" height="56" rx="13" fill="${c === 4 ? '#2a2338' : '#fff'}" transform="rotate(45 50 71)"/>${big}${cor}<g transform="rotate(180 50 71)">${cor}</g></g></svg>`;
+    // Klasik kart: renkli zemin, eğik büyük oval, ortada koyu gölgeli işaret, iki köşede küçüğü
+    const big = icon ? icon() : txt(v, 50, 94, 66, ink, 3.6) + ('69'.includes(v) ? `<path d="M37 101H62" stroke="${dk}" stroke-width="5.500" stroke-linecap="round"/><path d="M37 101H62" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/>` : '');
+    const oval = v === 'W' || 'FXY'.includes(v) ? `${sect(37, 60)}<ellipse rx="37" ry="60" fill="none" stroke="#fff" stroke-width="3"/>` : wild ? `<ellipse rx="37" ry="60" fill="#2a2338"/>${UHEX.map((h, i) => `<ellipse rx="37" ry="60" fill="none" stroke="${h}" stroke-width="3.500" pathLength="100" stroke-dasharray="25 75" stroke-dashoffset="${-25 * i}"/>`).join('')}` : '<ellipse rx="37" ry="60" fill="#fff"/>';
+    const cn = { D: '+2', F: '+4', X: '+6', Y: '+10' }[v] || (icon ? '' : v), small = `<g transform="translate(16 20) scale(${v === 'S' || v === 'R' ? 0.36 : 0.34}) translate(-50 -71)">${v === 'S' ? ban(13, dk) + ban(8, '#fff') : v === 'R' ? arrows.replace(`fill="${ink}"`, 'fill="#fff"') : v === 'W' ? `<g transform="translate(50 71) rotate(24)">${sect(26, 38)}<ellipse rx="26" ry="38" fill="none" stroke="#fff" stroke-width="4"/></g>` : big}</g>`;
+    const cor = `${cn !== '' ? txt(cn, cn.length > 2 ? 24 : cn.length > 1 ? 21 : 16, 27, cn.length > 2 ? 15 : cn.length > 1 ? 18 : 22, '#fff', 1.8) : small}${c < 4 ? `<text x="${cn.length > 1 ? 11 : 10}" y="40" font-size="10" fill="#fff" opacity=".9">${USYM[c]}</text>` : ''}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 142" aria-hidden="true"><rect x="5" y="5" width="90" height="132" rx="8" fill="${bg}"/><g font-family="Inter,system-ui,sans-serif" font-weight="900"><g transform="translate(50 71) rotate(24)">${oval}</g>${big}${cor}<g transform="rotate(180 50 71)">${cor}</g></g></svg>`;
   },
   card(id, o) {
     const c = UCARDS[id].c, svg = this.svg(id), tag = o.hand ? 'button' : 'div';
@@ -2724,7 +2732,7 @@ const U3 = {
     const t = new this.T.CanvasTexture(c); t.encoding = this.T.sRGBEncoding; t.anisotropy = 8; return t;
   },
   shape() { const tall = this.w && this.w / this.h < 0.85; this.SX = tall ? 1 : 1.08; this.SZ = tall ? 1.06 : 1.04; if (this.oval) this.oval.scale.set(this.SX, 1, this.SZ); },
-  key() { return this.css('--accent') + this.css('--accent2') + TB.felt + TB.rim; },
+  key() { return this.css('--accent') + this.css('--accent2') + TB.felt + TB.rim + mySk(); },
   table() {
     const T = this.T, sc = this.sc;
     if (this.tb) { sc.remove(this.tb); this.tb.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -2762,15 +2770,15 @@ const U3 = {
     oval.add(top, rim, trim, body); tb.add(leg, floor, ring, this.glow);
     sc.add(tb);
     // kart arkası
-    if (this.backMat) { this.backMat.map.dispose(); this.backMat.dispose(); this.back1.dispose(); }
-    this.backMat = new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.canvasTex(256, 364, c => {
-      c.fillStyle = '#f4f2f7'; c.fillRect(0, 0, 256, 364); c.fillStyle = '#12101a'; c.fillRect(13, 13, 230, 338);
-      c.translate(128, 182); c.rotate(Math.PI / 4); [[-1, -1, 0], [1, -1, 1], [-1, 1, 2], [1, 1, 3]].forEach(([x, y, k]) => { c.fillStyle = UHEX[k]; c.fillRect(x < 0 ? -56 : 5, y < 0 ? -56 : 5, 51, 51); });
-    }) });
+    this.backMat = this.backOf(mySk()); if (this.back1) this.back1.dispose();
     this.back1 = new T.MeshLambertMaterial({ side: T.BackSide, map: this.backMat.map }); // açık kartın arkası: önden boşuna boyanmasın
-    this.ents.forEach(e => { if (e.m.userData.back) e.m.material = this.backMat; else e.m.children[0].material = this.back1; });
+    this.ents.forEach(e => { if (!e.m.userData.back) e.m.children[0].material = this.back1; else if (e.sk === undefined) e.m.material = this.backMat; });
     if (this.deckG) this.deckG.children[1].material = this.backMat;
     this.stir = 1;
+  },
+  backs: {},
+  backOf(id) { // her sırt deseni bir kez çizilir
+    const k = SKIN.clean('uno', id), T = this.T; return this.backs[k] || (this.backs[k] = new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.canvasTex(320, 454, c => { c.scale(320 / 500, 454 / 710); SKIN.paint(c, 'uno', k); }) }));
   },
   faceTex(id) {
     const { c, v } = UCARDS[id], key = c + v;
@@ -2860,7 +2868,7 @@ const U3 = {
       e.m.material.color.set(0xffffff); if (e.fr && s && j === g.disc.length - 1 && v.ev.some(x => x.type === 'play')) { e.lift = 1.25; e.spin = s.a > 180 ? 1 : -1; e.dur = 520 * SPEED + 1; }
     });
     // rakip elleri
-    order.forEach((i, k) => { const m = Math.min(g.counts[i], 14); for (let j = 0; j < m; j++) this.put(`o${i}-${j}`, undefined, this.sc, this.oppPose(ang[k], j, m), deck, GAME.lagO(i, j)); });
+    order.forEach((i, k) => { const m = Math.min(g.counts[i], 14); for (let j = 0; j < m; j++) { const e = this.put(`o${i}-${j}`, undefined, this.sc, this.oppPose(ang[k], j, m), deck, GAME.lagO(i, j)); e.sk = v.p[i].sk || ''; e.m.material = this.backOf(e.sk); } });
     // elim
     const from = this.seats.find(x => x.i === GAME.src), srcPose = from ? this.oppPose(from.a, 0, 1) : null;
     const list = UD.list(g.hand), d = UD.d; this.handIds = list;
@@ -3244,13 +3252,16 @@ function lostHost(gone) {
 addEventListener('flixresume', resumeGame);
 const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
+// Seçili skin: masadakiler benimkini görür, botlarda sade durur
+const SK = 'uno', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? mySk() : p.sk || ''; };
+let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
     gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -3397,6 +3408,7 @@ function hostHears(c, d) {
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
+  if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk); if (p && p.sk !== v && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; commit(); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -3414,12 +3426,12 @@ function seatGuest(c, d) {
   const back = pid >= 0;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
-    S.p[pid].away = false; S.p[pid].until = 0;
+    S.p[pid].away = false; S.p[pid].until = 0; S.p[pid].sk = SKIN.clean(SK, d.sk);
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
     const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
-    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id };
+    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id, sk: SKIN.clean(SK, d.sk) };
     if (!S.started || (GAME.lateJoin && S.p.length < GAME.max)) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
@@ -3484,7 +3496,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   });
   c.on('close', () => lost(false));
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
-  post(c, { join: myName(), av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+  post(c, { join: myName(), av: myAv, cid, sk: mySk() }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
 window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
@@ -3973,11 +3985,13 @@ function faceSVG(c) {
   const mid = r >= 10 ? court(r, s) + `<g>${suitSVG(s, 29, 22, 11)}${suitSVG(s, 71, 120, 11, 1)}</g>` : r === 0 ? suitSVG(s, 50, 71, 46) : PIPS[r + 1].map(([x, y]) => suitSVG(s, x, y, 19, y > 71)).join('');
   return faceCache[c] = `<svg viewBox="0 0 100 142" aria-hidden="true"><g fill="${col}" font-family="Inter,system-ui,sans-serif">${mid}${corner}<g transform="rotate(180 50 71)">${corner}</g></g></svg>`;
 }
+const backOf = id => { const k = id === undefined ? mySk() : SKIN.clean(SK, id); return k === 'sade' ? '' : `;--bk:url(${SKIN.url(SK, k)})`; }; // kapalı kartın deseni; id yoksa benimki
 // opt: k, from, d, act, data, cls, tag, style, why, dis
 function cardHTML(c, o = {}) {
   const t = o.act ? 'button type="button"' : 'div', back = c === null || c === undefined || c < 0;
-  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', o.style ? `style="${o.style}"` : '', back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
-  return `<${t} class="card ${back ? 'back' : ''} ${o.cls || ''}" ${at}>${back ? '' : faceSVG(c)}</${o.act ? 'button' : 'div'}>`;
+  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', o.style || back ? `style="${o.style || ''}${back ? backOf(o.sk) : ''}"` : '', back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
+  const bk = back ? backOf(o.sk) : '';
+  return `<${t} class="card ${back ? 'back' : ''} ${bk ? 'sk' : ''} ${o.cls || ''}" ${at}>${back ? '' : faceSVG(c)}</${o.act ? 'button' : 'div'}>`;
 }
 let CW = 80;
 function fitCards(wr = 0.13, hr = 0.175, max = 98) { const p = $('play'); if (p.clientWidth < 560) wr *= 1.4; CW = Math.round(Math.max(p.clientHeight < 400 ? 40 : 48, Math.min(p.clientWidth * wr, p.clientHeight * hr, max))); p.style.setProperty('--cw', CW + 'px'); }
