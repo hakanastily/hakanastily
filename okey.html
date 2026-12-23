@@ -1619,6 +1619,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="skin.js"></script>
 <script>
 // =========================================================================
 // 1. SHARED THEME & WEB AUDIO ENGINE
@@ -2787,6 +2788,7 @@ const FELT_PATTERNS = {
     c.globalAlpha = 1; c.strokeStyle = 'rgba(226,190,150,.6)'; c.lineWidth = 4; c.strokeRect(50, 50, 924, 924);
   }
 };
+for (const id in SKIN.table) FELT_PATTERNS['s' + id] = c => SKIN.on(c, () => SKIN.table[id].art()); // skin.js'teki yeni masalar
 
 let woodGrainTex = null;
 function getWoodGrain() {
@@ -3102,8 +3104,8 @@ function stoneCanvas() { // siyah mermer
 }
 
 const RACK_SKINS = {
-  kayin: { name: 'Doğal ahşap', price: 0, note: 'Sade kayın. Masanın ahşap rengini alır.' },
-  tel: { name: 'Gül ağacı, altın tel', price: 60, note: 'Koyu kırmızı ahşapta ince altın çizgiler.', color: '#6b2a20', cap: '#33120e', screw: '#e2c274', rough: 0.24, art(c, W, H) {
+  kayin: { name: 'Doğal ahşap', note: 'Sade kayın. Masanın ahşap rengini alır.' },
+  tel: { name: 'Gül ağacı, altın tel', note: 'Koyu kırmızı ahşapta ince altın çizgiler.', color: '#6b2a20', cap: '#33120e', screw: '#e2c274', rough: 0.24, art(c, W, H) {
     artKit.wood(c, W, H, '#6a261d');
     c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 5; c.shadowOffsetY = 2;
     const g = artKit.gold(c, W, H);
@@ -3114,7 +3116,7 @@ const RACK_SKINS = {
     c.lineWidth = 8; for (const r of [52, 252]) { c.beginPath(); c.arc(W / 2, H - 62, r, Math.PI, 0); c.stroke(); }
     c.lineWidth = 5; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const y = H - 62 - i * 14; c.beginPath(); c.moveTo(W / 2 + d * (270 + i * 26), y); c.lineTo(W / 2 + d * (850 - i * 60), y); c.stroke(); }
   } },
-  sedef: { name: 'Ceviz, sedef kakma', price: 100, note: 'Sedef yıldızlı geleneksel kakma işi.', color: '#5d3a22', cap: '#2b180e', screw: '#e8e2d2', rough: 0.3, art(c, W, H) {
+  sedef: { name: 'Ceviz, sedef kakma', note: 'Sedef yıldızlı geleneksel kakma işi.', color: '#5d3a22', cap: '#2b180e', screw: '#e8e2d2', rough: 0.3, art(c, W, H) {
     artKit.wood(c, W, H, '#523019');
     const r = seeded(11), pearl = ['#f5f0e6', '#dceae6', '#efe0ea', '#e4e8f2', '#f7ead2'];
     const inlay = (draw, dark) => { draw(); c.fillStyle = dark ? '#1c0f08' : pearl[(r() * 5) | 0]; c.fill(); c.strokeStyle = '#140a05'; c.lineWidth = 2; c.stroke(); };
@@ -3130,7 +3132,7 @@ const RACK_SKINS = {
     medal(W / 2, H / 2, 102);
     for (const d of [-1, 1]) { medal(W / 2 + d * 330, H / 2, 66); medal(W / 2 + d * 640, H / 2, 66); c.strokeStyle = '#efe6d4'; c.lineWidth = 3; for (const [a, b] of [[112, 256], [404, 566], [714, 900]]) { c.beginPath(); c.moveTo(W / 2 + d * a, H / 2); c.lineTo(W / 2 + d * b, H / 2); c.stroke(); inlay(() => artKit.star(c, W / 2 + d * (a + b) / 2, H / 2, 17, 4, 0.5)); } }
   } },
-  telkari: { name: 'Abanoz, gümüş telkari', price: 130, note: 'Siyah ahşapta kıvrımlı gümüş işçiliği.', color: '#2f2a2c', cap: '#aeb4bd', capMetal: true, screw: '#33363b', rough: 0.26, art(c, W, H) {
+  telkari: { name: 'Abanoz, gümüş telkari', note: 'Siyah ahşapta kıvrımlı gümüş işçiliği.', color: '#2f2a2c', cap: '#aeb4bd', capMetal: true, screw: '#33363b', rough: 0.26, art(c, W, H) {
     artKit.wood(c, W, H, '#262224');
     const g = c.createLinearGradient(0, 0, W, H); ['#8f98a3', '#f2f5f8', '#a5adb7', '#ffffff', '#97a0ab'].forEach((x, i) => g.addColorStop(i / 4, x));
     c.strokeStyle = g; c.lineCap = 'round'; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.shadowOffsetY = 2;
@@ -3149,17 +3151,17 @@ const RACK_SKINS = {
     for (let i = 0; i < 8; i++) { c.lineWidth = 5; artKit.curl(c, W / 2, mid, 44, i % 2 ? 1 : -1, i * Math.PI / 4); }
     c.lineWidth = 4; c.beginPath(); c.arc(W / 2, mid, 100, 0, 7); c.stroke(); c.fillStyle = g; c.beginPath(); c.arc(W / 2, mid, 14, 0, 7); c.fill();
   } },
-  ebru: { name: 'Ebru', price: 150, note: 'Lacivert, krem ve kiremit renkli battal ebru.', color: '#24364f', cap: '#18243a', screw: '#e0c48a', rough: 0.34, art(c, W, H) {
+  ebru: { name: 'Ebru', note: 'Lacivert, krem ve kiremit renkli battal ebru.', color: '#24364f', cap: '#18243a', screw: '#e0c48a', rough: 0.34, art(c, W, H) {
     c.imageSmoothingQuality = 'high';
     c.drawImage(artKit.ebru(900, 169, ['#17304f', '#e9dfc8', '#2b5673', '#a5472f', '#122640', '#d9b26a', '#3f7383'], 42, 0.0105), 0, 0, W, H);
     artKit.frame(c, W, H, 11, 22, '#18243a'); artKit.frame(c, W, H, 25, 5, artKit.gold(c, W, H));
   } },
-  mermer: { name: 'Siyah mermer', price: 170, note: 'Beyaz damarlı taş, pirinç köşeler.', stone: true, color: '#d8d8d8', cap: '#b8904a', capMetal: true, screw: '#2a2a2c', rough: 0.14, art(c, W, H) {
+  mermer: { name: 'Siyah mermer', note: 'Beyaz damarlı taş, pirinç köşeler.', stone: true, color: '#d8d8d8', cap: '#b8904a', capMetal: true, screw: '#2a2a2c', rough: 0.14, art(c, W, H) {
     c.drawImage(stoneCanvas(), 0, 0, 1024, 384, 0, 0, W, 768);
     artKit.frame(c, W, H, 24, 6, artKit.gold(c, W, H));
     c.fillStyle = artKit.gold(c, W, H); for (const x of [24, W - 24]) for (const y of [24, H - 24]) { artKit.star(c, x, y, 24, 4, 0.7); c.fill(); }
   } },
-  iznik: { name: 'İznik bahçesi', price: 200, note: 'Lale ve karanfilli el çizimi çini pano.', color: '#1d3a63', cap: '#14294a', screw: '#e9dcc0', rough: 0.22, art(c, W, H) {
+  iznik: { name: 'İznik bahçesi', note: 'Lale ve karanfilli el çizimi çini pano.', color: '#1d3a63', cap: '#14294a', screw: '#e9dcc0', rough: 0.22, art(c, W, H) {
     c.fillStyle = '#efece0'; c.fillRect(0, 0, W, H);
     const navy = '#1f3f7d', red = '#b23a2a', teal = '#2b8089', green = '#2f7f6a';
     c.lineCap = 'round';
@@ -3179,7 +3181,7 @@ const RACK_SKINS = {
     for (let x = 42; x < W - 20; x += 49) for (const y of [21, H - 21]) { c.fillStyle = '#efece0'; artKit.star(c, x, y, 13, 6, 0.5); c.fill(); }
     for (let y = 72; y < H - 40; y += 48) for (const x of [21, W - 21]) { c.fillStyle = '#efece0'; artKit.star(c, x, y, 13, 6, 0.5); c.fill(); }
   } },
-  bogaz: { name: 'Boğaz akşamı', price: 240, note: 'Gün batımında İstanbul silüeti.', color: '#3a2a3a', cap: '#221a2c', screw: '#f0b27a', rough: 0.34, art(c, W, H) {
+  bogaz: { name: 'Boğaz akşamı', note: 'Gün batımında İstanbul silüeti.', color: '#3a2a3a', cap: '#221a2c', screw: '#f0b27a', rough: 0.34, art(c, W, H) {
     const hz = 262, r = seeded(5), sky = c.createLinearGradient(0, 0, 0, hz);
     [['#27284f', 0], ['#6b4270', 0.42], ['#cf6d5c', 0.76], ['#f3b26d', 1]].forEach(([x, p]) => sky.addColorStop(p, x));
     c.fillStyle = sky; c.fillRect(0, 0, W, hz);
@@ -3209,7 +3211,7 @@ const RACK_SKINS = {
     c.lineWidth = 3; for (const [x, y, q] of [[1080, 84, 1], [1130, 62, 0.8], [1180, 98, 0.7], [700, 60, 0.7]]) { c.beginPath(); c.arc(x - 11 * q, y, 11 * q, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(x + 11 * q, y, 11 * q, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
     artKit.frame(c, W, H, 9, 18, '#221a2c'); artKit.frame(c, W, H, 20, 4, '#e2a878');
   } },
-  kapadokya: { name: 'Kapadokya sabahı', price: 280, note: 'Peribacaları üstünde sıcak hava balonları.', color: '#7b5a48', cap: '#4a3128', screw: '#f2d3a4', rough: 0.4, art(c, W, H) {
+  kapadokya: { name: 'Kapadokya sabahı', note: 'Peribacaları üstünde sıcak hava balonları.', color: '#7b5a48', cap: '#4a3128', screw: '#f2d3a4', rough: 0.4, art(c, W, H) {
     const r = seeded(23), sky = c.createLinearGradient(0, 0, 0, H);
     [['#6f93b5', 0], ['#c9bfc4', 0.42], ['#f2c9a0', 0.72], ['#e9a87c', 1]].forEach(([x, p]) => sky.addColorStop(p, x)); c.fillStyle = sky; c.fillRect(0, 0, W, H);
     const hill = (base, amp, col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 14) c.lineTo(x, base - Math.sin(x / (170 * k) + k * 4) * amp - Math.sin(x / (63 * k)) * amp * 0.4); c.lineTo(W, H); c.fill(); };
@@ -3229,6 +3231,10 @@ const RACK_SKINS = {
     artKit.frame(c, W, H, 9, 18, '#4a3128'); artKit.frame(c, W, H, 20, 4, '#f2d3a4');
   } }
 };
+// Yeni desenler skin.js'ten gelir; adlar ve fiyatlar da orada
+const NEW_RACKS = { ejder: 'Torii kapıları arasında alev kusan ejderha.', sehir: 'Mor gecede ışıklı şehir ve kasetler.', duvar: 'Balon harfli duvar yazıları.', fiyonk: 'Dantel, fiyonk ve çilekler.', sihir: 'Kanatlı kalp ve yıldızlar.', abanoz: 'Siyah ahşapta sedef çiçekler.', tezhip: 'Koyu ebruda altın damarlar.', boya: 'Tuğla duvarda dev graffiti.', oni: 'Oni maskesi, katanalar ve ejderhalar.', simsek: 'Siyah taşta mor şimşekler.' };
+for (const id in NEW_RACKS) RACK_SKINS[id] = { ...SKIN.rack[id], note: NEW_RACKS[id], art: (c, W, H) => SKIN.on(c, () => SKIN.rack[id].art(W, H)) };
+for (const id in RACK_SKINS) { const it = SKIN.items['rack:' + id]; RACK_SKINS[id].price = it ? it[1] : 0; if (it) RACK_SKINS[id].name = it[0]; }
 const validSkin = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(RACK_SKINS, id) ? id : 'kayin';
 
 function getSkinMats(id) {
@@ -6179,12 +6185,15 @@ setInterval(() => {
 const WALLET_KEY = 'flix_okey101_wallet_v2';
 
 const TABLE_THEMES = {
-  konak: { name: 'Konak', price: 80, note: 'Koyu yeşil çuha, ceviz masa, pirinç bordür.', felt: '#08261b', wood: '#5a3a24', pattern: 'konak', accent: '#3f7a5a', accent2: '#d9bd7c', bg: '#050a07' },
-  mehtap: { name: 'Mehtap', price: 100, note: 'Lacivert suda ay ışığı.', felt: '#0b1a33', wood: '#3a3f4c', pattern: 'mehtap', accent: '#3b628f', accent2: '#b9cde2', bg: '#04070d' },
-  deko: { name: 'Pera gecesi', price: 120, note: 'Siyah çuhada altın art deco çizgiler.', felt: '#1d1c1f', wood: '#2b211c', pattern: 'deko', accent: '#8a6a34', accent2: '#dcbd7e', bg: '#070605' },
-  ebru: { name: 'Mürdüm ebru', price: 140, note: 'Mor ve toprak tonlarında mermer kâğıdı.', felt: '#3b2233', wood: '#4a2f2b', pattern: 'ebru', accent: '#7f4a62', accent2: '#e0b896', bg: '#0a0508' },
-  hali: { name: 'Saray halısı', price: 180, note: 'Bordo zemin, lacivert göbekli Uşak halısı.', felt: '#33181c', wood: '#4b2e1d', pattern: 'hali', accent: '#8a3a32', accent2: '#dcc7a0', bg: '#090505' }
+  konak: { name: 'Konak', note: 'Koyu yeşil çuha, ceviz masa, pirinç bordür.', felt: '#08261b', wood: '#5a3a24', pattern: 'konak', accent: '#3f7a5a', accent2: '#d9bd7c', bg: '#050a07' },
+  mehtap: { name: 'Mehtap', note: 'Lacivert suda ay ışığı.', felt: '#0b1a33', wood: '#3a3f4c', pattern: 'mehtap', accent: '#3b628f', accent2: '#b9cde2', bg: '#04070d' },
+  deko: { name: 'Pera gecesi', note: 'Siyah çuhada altın art deco çizgiler.', felt: '#1d1c1f', wood: '#2b211c', pattern: 'deko', accent: '#8a6a34', accent2: '#dcbd7e', bg: '#070605' },
+  ebru: { name: 'Mürdüm ebru', note: 'Mor ve toprak tonlarında mermer kâğıdı.', felt: '#3b2233', wood: '#4a2f2b', pattern: 'ebru', accent: '#7f4a62', accent2: '#e0b896', bg: '#0a0508' },
+  hali: { name: 'Saray halısı', note: 'Bordo zemin, lacivert göbekli Uşak halısı.', felt: '#33181c', wood: '#4b2e1d', pattern: 'hali', accent: '#8a3a32', accent2: '#dcc7a0', bg: '#090505' }
 };
+const NEW_TABLES = { ejder: 'Mavi ve kızıl ejderhalar, sakura yaprakları.', sehir: 'Yıldızlı gecede şehir silüeti.', duvar: 'Siyah zeminde boya ve duvar yazıları.', fiyonk: 'Dantel örtü, fiyonk ve çilekler.', sihir: 'Lavanta zeminde ay, yıldız ve asalar.', abanoz: 'Siyah zeminde gümüş çerçeve.', tezhip: 'Mavi ebruda altın damarlar.', boya: 'Tuğla duvarda graffiti.', oni: 'Kızıl zeminde katanalar ve bulutlar.', simsek: 'Mor kadifede gümüş kıvrımlar.' };
+for (const id in NEW_TABLES) { const { art, ...t } = SKIN.table[id]; TABLE_THEMES[id] = { ...t, note: NEW_TABLES[id], pattern: 's' + id }; }
+for (const id in TABLE_THEMES) { const it = SKIN.items['table:' + id]; TABLE_THEMES[id].price = it ? it[1] : 0; if (it) TABLE_THEMES[id].name = it[0]; }
 const RETIRED_ITEMS = { 'rack:ceviz': 40, 'rack:maun': 60, 'rack:abanoz': 80, 'rack:mermer': 0, 'rack:karbon': 140, 'rack:cini': 180, 'rack:buz': 200, 'rack:altin': 260, 'rack:galaksi': 320, 'table:bogaz': 80, 'table:kilim': 100, 'table:selcuk': 120, 'table:uzay': 150 };
 let wallet = { cash: 150, cashKey: '', tokens: 0, owned: [], skin: 'kayin', claimed: [] };
 function loadWallet() {
@@ -6316,7 +6325,7 @@ function renderMarket() {
   $('marketTabs').querySelectorAll('button').forEach(b => { b.classList.toggle('active', b.dataset.tab === marketTab); b.setAttribute('aria-selected', b.dataset.tab === marketTab); });
   $('marketNote').textContent = marketTab === 'rack' ? 'Üstte rakiplerinin gördüğü arka yüz, altta senin gördüğün ön yüz var.' : 'Çuha, masa ahşabı ve arayüz renkleri birlikte değişir. Bu görünümü yalnızca sen görürsün.';
   const all = marketTab === 'rack' ? RACK_SKINS : TABLE_THEMES;
-  $('marketGrid').innerHTML = Object.keys(all).map(id => {
+  $('marketGrid').innerHTML = Object.keys(all).sort((a, b) => all[a].price - all[b].price).map(id => {
     const it = all[id], own = ownsItem(marketTab, id);
     const on = marketTab === 'rack' ? wallet.skin === id : tableStyle.pattern === all[id].pattern && tableStyle.felt === all[id].felt;
     const short = it.price - wallet.tokens;

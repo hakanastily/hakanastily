@@ -1250,6 +1250,7 @@
     <button type="button" class="icon-btn" id="themeBtn" title="Tema" aria-label="Tema">
       <svg viewBox="0 0 24 24"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/><path d="M14.5 17.5 4.5 15"/></svg>
     </button>
+    <button type="button" class="icon-btn" id="marketBtn" data-market title="Market" aria-label="Market">🛒</button>
     <button type="button" class="icon-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses">🔊</button>
     <button type="button" class="icon-btn" id="rulesBtn" title="Nasıl oynanır?" aria-label="Nasıl oynanır?">?</button>
   </div>
@@ -1389,6 +1390,7 @@
       <div id="localNames"></div>
       <button type="button" id="startLocalBtn" class="btn btn-primary btn-aura">Oyuna Başla</button>
     </div>
+    <button type="button" class="btn" data-market>🛒 Market</button>
     <div id="msg" role="status"></div>
   </div>
 </main>
@@ -1433,7 +1435,9 @@
 <div id="toast" role="status"></div>
 <canvas id="confetti"></canvas>
 
+<script src="skin.js"></script>
 <script>
+SKIN.market('kboard', 'kbase');
 const $ = id => document.getElementById(id);
 
 const THEME_KEY = 'hakanastily_theme_v1';
@@ -2198,20 +2202,22 @@ const GAME = {
   tableKind: () => 's',
   rot() { return mode === 'local' || !V || !V.g || !V.g.col ? 0 : (3 - V.g.col[me] + 4) % 4; }, // herkes kendi evini sol altta görür
   at(p, r = this.rot()) { const [x, y] = krot(p, r); return [(x - 5) * KU, (y - 5) * KU]; },
+  baseOf: i => (i < 0 || !V.p[i] ? 'sade' : i === me && !V.p[i].bot ? mySk() : SKIN.clean('kbase', V.p[i].sk)),
   feltDraw(c) {
+    const bd = SKIN.cur('kboard'), B = SKIN.kb, on = B.has(bd); if (on) { c.save(); const L = MS.outline(MS.geo(), 0.02); c.beginPath(); L.forEach(([x, z]) => c.lineTo(x, z)); c.clip(); B.bg(c, bd, 4.95); c.restore(); }
     const r = this.rot(), pcs = V.opt.pcs, col = V.g.col, disc = (p, R, f, s, w = 0.05) => { const [x, z] = this.at(p, r); c.beginPath(); c.arc(x, z, R, 0, 7); c.fillStyle = f; c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(); } };
-    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.09; c.lineJoin = 'round'; c.beginPath(); KTRACK.forEach((p, i) => { const [x, z] = this.at(p, r); i ? c.lineTo(x, z) : c.moveTo(x, z); }); c.closePath(); c.stroke();
+    if (!on) { c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.09; c.lineJoin = 'round'; c.beginPath(); KTRACK.forEach((p, i) => { const [x, z] = this.at(p, r); i ? c.lineTo(x, z) : c.moveTo(x, z); }); c.closePath(); c.stroke(); }
     for (let q = 0; q < 4; q++) {
-      const k = KCOL[q]; c.globalAlpha = col.includes(q) ? 1 : 0.3; const [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36; c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke();
-      KHOME(q).slice(0, pcs).forEach(p => disc(p, 0.4, 'rgba(10,6,18,.6)', k, 0.07)); KGOAL(q).forEach(p => disc(p, 0.34, k + 'b0', '#ffffff66', 0.04)); c.globalAlpha = 1;
+      const k = KCOL[q]; c.globalAlpha = col.includes(q) ? 1 : 0.3; const [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36, own = B.yard(c, this.baseOf(col.indexOf(q)), x, z, h, k, pcs); if (!own) { c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = on ? k + '66' : k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke(); }
+      if (!own) KHOME(q).slice(0, pcs).forEach(p => disc(p, 0.4, 'rgba(10,6,18,.6)', k, 0.07)); KGOAL(q).forEach(p => (on ? B.cell(c, bd, ...this.at(p, r), 0.34, k) : disc(p, 0.34, k + 'b0', '#ffffff66', 0.04))); c.globalAlpha = 1;
     }
-    KTRACK.forEach((p, i) => { const q = i / 10, st = i % 10 === 0 && col.includes(q); disc(p, 0.36, st ? KCOL[q] : '#f5f0fb', st ? '#fff' : 'rgba(0,0,0,.4)'); if (st) { const [x, z] = this.at(p, r); c.save(); c.translate(x, z); c.fillStyle = '#fff'; if (V.opt.safe) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? 0.1 : 0.23; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); } else { c.rotate((q + r) * Math.PI / 2); c.beginPath(); c.moveTo(-0.1, -0.15); c.lineTo(0.16, 0); c.lineTo(-0.1, 0.15); c.fill(); } c.restore(); } });
-    c.beginPath(); c.arc(0, 0, 0.4, 0, 7); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.stroke();
+    KTRACK.forEach((p, i) => { const q = i / 10, st = i % 10 === 0 && col.includes(q); if (on) B.cell(c, bd, ...this.at(p, r), 0.36, st ? KCOL[q] : null); else disc(p, 0.36, st ? KCOL[q] : '#f5f0fb', st ? '#fff' : 'rgba(0,0,0,.4)'); if (st) { const [x, z] = this.at(p, r); c.save(); c.translate(x, z); c.fillStyle = '#fff'; if (V.opt.safe) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? 0.1 : 0.23; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); } else { c.rotate((q + r) * Math.PI / 2); c.beginPath(); c.moveTo(-0.1, -0.15); c.lineTo(0.16, 0); c.lineTo(-0.1, 0.15); c.fill(); } c.restore(); } });
+    if (on) B.mid(c, bd, 4.95); else { c.beginPath(); c.arc(0, 0, 0.4, 0, 7); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.stroke(); }
   },
   feltSVG(g) { // 2D tahta aynı çizimin resmidir
     const n = 1320, c = document.createElement('canvas'), x = c.getContext('2d'), w = 2 * g.rx; c.width = c.height = n; x.scale(n / w, n / w); x.translate(g.rx, g.rz); this.feltDraw(x); return `<image x="${-g.rx}" y="${-g.rz}" width="${w}" height="${w}" href="${c.toDataURL()}"/>`;
   },
-  boardKey() { return [this.rot(), V.g.col.join(''), V.opt.pcs, V.opt.safe].join(); },
+  boardKey() { return [SKIN.cur('kboard'), V.p.map((p, i) => this.baseOf(i)).join(), this.rot(), V.g.col.join(''), V.opt.pcs, V.opt.safe].join(); },
   make3(M, o) {
     if (o.pawn === undefined) return null; const T = M.T;
     M.pgeo = M.pgeo || kpawnGeo(T); const m = new T.Mesh(M.pgeo, M.tex['pw' + o.pawn] || (M.tex['pw' + o.pawn] = new T.MeshStandardMaterial({ color: M.col(KCOL[o.pawn]), roughness: 0.32, metalness: 0.05 }))); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m;
@@ -2574,7 +2580,7 @@ const MS = {
   table(g) {
     const T = this.T, sc = this.sc; this.tkey = this.key(g); this.g = g;
     if (this.tb) { sc.remove(this.tb); this.tb.traverse(o => { if (o.geometry && o.geometry !== this.chipGeo && o.geometry !== this.cgeo) o.geometry.dispose(); if (o.material && !o.userData.keep) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
-    const tb = this.tb = new T.Group(), f = feltHex(), a2 = cssVar('--accent2') || '#c084fc', out = this.outline(g), W = 2 * g.rx + 0.2, H = g.zc + g.rz - g.zb + 0.2, x0 = -W / 2, z0 = g.zb - 0.1, px = 1100 / Math.max(W, H);
+    const tb = this.tb = new T.Group(), f = feltHex(), a2 = cssVar('--accent2') || '#c084fc', out = this.outline(g), W = 2 * g.rx + 0.2, H = g.zc + g.rz - g.zb + 0.2, x0 = -W / 2, z0 = g.zb - 0.1, px = 1500 / Math.max(W, H);
     const map = this.canvasTex(Math.round(W * px), Math.round(H * px), c => {
       c.scale(px, px); c.translate(-x0, -z0); const gr = c.createRadialGradient(0, g.zc + 0.4, 0.4, 0, g.zc + 0.4, Math.max(g.rx, g.rz) * 1.05);
       gr.addColorStop(0, shade(f, 1.3, 34)); gr.addColorStop(0.55, shade(f, 1.02, 8)); gr.addColorStop(1, shade(f, 0.42)); c.fillStyle = gr; c.fillRect(x0, z0, W, H);
@@ -2910,13 +2916,16 @@ function lostHost(gone) {
 addEventListener('flixresume', resumeGame);
 const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
+// Seçili skin: masadakiler benimkini görür, botlarda sade durur
+const SK = 'kbase', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? mySk() : p.sk || ''; };
+let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
     gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -3063,6 +3072,7 @@ function hostHears(c, d) {
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
+  if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk); if (p && p.sk !== v && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; commit(); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -3080,12 +3090,12 @@ function seatGuest(c, d) {
   const back = pid >= 0;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
-    S.p[pid].away = false; S.p[pid].until = 0;
+    S.p[pid].away = false; S.p[pid].until = 0; S.p[pid].sk = SKIN.clean(SK, d.sk);
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
     const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
-    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id };
+    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id, sk: SKIN.clean(SK, d.sk) };
     if (!S.started || (GAME.lateJoin && S.p.length < GAME.max)) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
@@ -3150,7 +3160,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   });
   c.on('close', () => lost(false));
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
-  post(c, { join: myName(), av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+  post(c, { join: myName(), av: myAv, cid, sk: mySk() }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
 window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
