@@ -601,3 +601,187 @@ const FLIX_API = '/api/hesap?p=';
   const pn = id('playerName'); if (pn) pn.addEventListener('change', () => { const n = pn.value.trim().slice(0, 14); if (n) { set('flix_player_name', n); push(); } });
   if (token && api) call('me').then(r => { take(r.me, r.look); lookSoon(); const L = get('flix_pend_v1', []); if (Array.isArray(L) && L.length) { set('flix_pend_v1', L.slice(1)); FX.result(L[0].game, { ...L[0], late: 1 }); } /* bağlantı yüzünden yazılamayan sonuç */ if (!get('flix_dirty_v1', 0)) usePrefs(r.me.prefs); else flush(); }).catch(() => {}); setTimeout(() => dispatchEvent(new Event('flix')), 0);
 })();
+
+// ==================== BİRİKEN KAR VE YAPRAKLAR ====================
+// Kar, yaprak ve kiraz modunda ekranın altında birikir; fareyle itilir. Ayarları sayfadaki "weather" nesnesinden okur.
+(() => {
+  const base = document.getElementById('rainCanvas');
+  if (!base || typeof weather === 'undefined' || typeof weatherLeaf !== 'function') return;
+  const cv = document.createElement('canvas'), X = cv.getContext('2d'), css = getComputedStyle(base), rnd = Math.random;
+  cv.id = 'birikme'; cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${css.zIndex}`;
+  base.after(cv);
+
+  const C = 4, MAX_BALL = 4, G = 0.38;
+  let w = 0, h = 0, mode = '', fade = 1, last = 0, raf = 0;
+  let H = [], cap = [], own = [], balls = [], bits = [], leaves = [], bins = [];
+  const M = { x: 0, y: 0, px: 0, py: 0, on: false };
+  const want = () => (window.weatherLite ? '' : { snow: 'snow', leaves: 'leaves', sakura: 'sakura' }[weather.precip] || '');
+  const col = x => Math.max(0, Math.min(H.length - 1, Math.floor(x / C)));
+
+  function reset() {
+    H = Array(Math.ceil(w / C) + 1).fill(0); own = Array(H.length).fill(null); balls = []; bits = []; leaves = []; bins = [];
+    const top = Math.min(78, h * 0.1), a = rnd() * 6, b = rnd() * 6;
+    cap = H.map((_, i) => top * (0.76 + 0.15 * Math.sin(i * 0.021 + a) + 0.09 * Math.sin(i * 0.057 + b)));
+  }
+  function size() {
+    if (w === innerWidth && h === innerHeight) return;
+    w = innerWidth; h = innerHeight; cv.width = w; cv.height = h; reset();
+  }
+
+  // ---------- Kar ----------
+  // Topun geçtiği yer, top patlayana kadar ancak ince bir tabaka tutar
+  const limit = i => (own[i] && !own[i].dead ? cap[i] * 0.3 : cap[i]);
+  function deposit(x, much) {
+    const c = Math.round(x / C), n = 7;
+    for (let k = -n; k <= n; k++) {
+      const i = c + k, L = limit(i);
+      if (i >= 0 && i < H.length && H[i] < L) H[i] = Math.min(L, H[i] + much * (1 - (k / (n + 1)) ** 2));
+    }
+  }
+  function collect(b, x0, x1) {
+    const a = col(Math.min(x0, x1) - b.r * 0.8), z = col(Math.max(x0, x1) + b.r * 0.8);
+    for (let i = a; i <= z; i++) {
+      const keep = cap[i] * 0.14;
+      if (H[i] > keep) { b.area += (H[i] - keep) * C * 0.5; H[i] = keep; }
+      own[i] = b;
+    }
+    b.r = Math.min(Math.min(120, h * 0.17), Math.sqrt(b.area / Math.PI));
+  }
+  function burst(b) {
+    b.dead = true;
+    const n = Math.min(110, 24 + Math.round(b.r));
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.283, q = Math.sqrt(rnd()) * b.r, s = 1.5 + rnd() * (3 + b.r * 0.08);
+      bits.push({ x: b.x + Math.cos(a) * q, y: b.y + Math.sin(a) * q, vx: Math.cos(a) * s - Math.sign(b.x - w / 2) * rnd() * 6, vy: Math.sin(a) * s - 3 - rnd() * 5, r: 1.5 + rnd() * (2 + b.r * 0.07) });
+    }
+  }
+  function pushSnow(dx) {
+    if (Math.abs(dx) < 1) return;
+    const dir = Math.sign(dx), lo = Math.min(M.px, M.x), hi = Math.max(M.px, M.x);
+    let hit = false;
+    for (const b of balls) {
+      if (M.y < b.y - b.r - 8 || hi < b.x - b.r || lo > b.x + b.r) continue;
+      if ((b.x - M.px) * dir < -b.r * 0.4) continue; // fare topu çoktan geçmiş
+      hit = true; b.idle = 0;
+      const nx = M.x + dir * b.r * 0.75, x0 = b.x;
+      if ((nx - b.x) * dir > 0) { b.x = Math.max(b.r, Math.min(w - b.r, nx)); b.rot += (b.x - x0) / b.r; collect(b, x0, b.x); }
+      b.vx = dir * Math.min(16, Math.max(Math.abs(b.vx), Math.abs(dx) * 0.55));
+    }
+    const i = col(M.x);
+    if (hit || balls.length >= MAX_BALL || H[i] < 12 || M.y < h - H[i] - 4) return;
+    const b = { x: Math.max(16, Math.min(w - 16, M.x + dir * 12)), y: h, r: 13, area: 530, vx: dir * 2, rot: 0, idle: 0, dead: false };
+    collect(b, b.x, b.x); balls.push(b);
+  }
+  function snow(k) {
+    if (mode === want()) {
+      for (const d of weatherParticles) {
+        if (d.y > h - H[col(d.x)] && d.y < h + 40 && d.r) { deposit(d.x, d.r * 1.5); d.y = -12 - rnd() * 30; d.x = rnd() * w; }
+      }
+      // Seyrek yağışta da zemin yavaşça dolsun
+      for (let n = weather.density * weather.speed * k * 0.22; n > 0; n--) if (n >= 1 || rnd() < n) deposit(rnd() * w, 2.4);
+    }
+    pushSnow(M.x - M.px);
+    for (const b of balls) {
+      const x0 = b.x;
+      b.x += b.vx * k; b.vx *= Math.pow(0.965, k); b.rot += (b.x - x0) / b.r; b.idle += k;
+      if (Math.abs(b.x - x0) > 0.05) collect(b, x0, b.x);
+      const g = h - b.r * 0.94 - H[col(b.x)] * 0.5;
+      b.y += (g - b.y) * (b.y > h - 1 ? 1 : Math.min(1, 0.35 * k));
+      if (b.x - b.r <= 1 || b.x + b.r >= w - 1 || b.idle > 2700) burst(b);
+    }
+    // Yan yana gelen iki top tek top olur
+    for (const a of balls) for (const b of balls) if (a !== b && !a.dead && !b.dead && a.r >= b.r && Math.abs(a.x - b.x) < (a.r + b.r) * 0.8) {
+      a.area += b.area; a.vx += b.vx * 0.5; b.dead = true; a.r = Math.min(Math.min(120, h * 0.17), Math.sqrt(a.area / Math.PI)); own.forEach((o, i) => { if (o === b) own[i] = a; });
+    }
+    balls = balls.filter(b => !b.dead);
+    // Dik kenarlar yumuşak bir yamaca kayar
+    for (let i = 1; i < H.length; i++) { const d = H[i] - H[i - 1]; if (Math.abs(d) > 3) { const m = (Math.abs(d) - 3) * 0.2 * Math.sign(d); H[i] -= m; H[i - 1] += m; } }
+
+    const g = X.createLinearGradient(0, h - 90, 0, h);
+    g.addColorStop(0, 'rgba(245, 249, 255, 0.92)'); g.addColorStop(0.45, 'rgba(214, 226, 246, 0.66)'); g.addColorStop(1, 'rgba(168, 186, 220, 0.5)');
+    X.fillStyle = g; X.beginPath(); X.moveTo(0, h);
+    for (let i = 0; i < H.length; i++) X.lineTo(i * C, h - H[i]);
+    X.lineTo(w, h); X.fill();
+    X.strokeStyle = 'rgba(255, 255, 255, 0.75)'; X.lineWidth = 1.5; X.beginPath();
+    for (let i = 0; i < H.length; i++) if (H[i] > 0.6) (i && H[i - 1] > 0.6 ? X.lineTo(i * C, h - H[i]) : X.moveTo(i * C, h - H[i]));
+    X.stroke();
+
+    for (const b of balls) {
+      const s = X.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+      s.addColorStop(0, '#ffffff'); s.addColorStop(0.6, '#e6eefb'); s.addColorStop(1, '#a9bad8');
+      X.fillStyle = s; X.beginPath(); X.arc(b.x, b.y, b.r, 0, 6.283); X.fill();
+      X.save(); X.translate(b.x, b.y); X.rotate(b.rot); X.lineCap = 'round'; X.strokeStyle = 'rgba(126, 148, 190, 0.42)'; X.lineWidth = Math.max(1, b.r * 0.045);
+      [[0.72, 0.2, 1.3], [0.45, 2.3, 3.6], [0.78, 3.4, 4.1], [0.55, 4.9, 5.8]].forEach(([q, a, z]) => { X.beginPath(); X.arc(0, 0, b.r * q, a, z); X.stroke(); });
+      X.restore();
+    }
+    X.fillStyle = '#eef4ff';
+    bits = bits.filter(p => {
+      p.vy += G * k; p.x += p.vx * k; p.y += p.vy * k;
+      if (p.x < 0 || p.x > w) { p.vx *= -0.5; p.x = Math.max(0, Math.min(w, p.x)); }
+      if (p.vy > 0 && p.y > h - H[col(p.x)]) { deposit(p.x, p.r * 0.7); return false; }
+      X.beginPath(); X.arc(p.x, p.y, p.r, 0, 6.283); X.fill(); return true;
+    });
+  }
+
+  // ---------- Yaprak ve kiraz çiçeği ----------
+  const BIN = 22, STEP = 4.5;
+  function leaf(x, y) {
+    const L = mode === 'leaves';
+    return { x, y, r: L ? 8 + rnd() * 8 : 6 + rnd() * 5, a: rnd() * 6.283, va: (rnd() - 0.5) * 0.06, vx: 0, vy: 0.8 + rnd() * 0.8, f: 0.6 + rnd() * 0.4, ph: rnd() * 6.283, c: Math.floor(rnd() * 4), rest: false, o: 0.72 + rnd() * 0.28 };
+  }
+  function foliage(k) {
+    const max = Math.min(430, Math.round(w / 3.6)), nb = Math.ceil(w / BIN) + 1;
+    if (mode === want() && leaves.length < max) {
+      for (const d of weatherParticles) if (d.y > h - 8 - (bins[Math.floor(d.x / BIN)] || 0) * STEP && leaves.length < max) { const n = leaf(d.x, d.y); n.c = d.c; n.r = d.r; n.a = d.a; leaves.push(n); d.y = -20; d.x = rnd() * w; }
+      if (rnd() < 0.055 * k * weather.density * weather.speed) leaves.push(leaf(rnd() * w, -20));
+    }
+    const dx = M.x - M.px, dy = M.y - M.py, sp = Math.hypot(dx, dy), old = bins;
+    bins = Array(nb).fill(0);
+    for (const p of leaves) {
+      if (sp > 1.5) { // farenin geçtiği çizgiye uzaklık
+        const t = Math.max(0, Math.min(1, ((p.x - M.px) * dx + (p.y - M.py) * dy) / (sp * sp))), q = Math.hypot(p.x - M.px - dx * t, p.y - M.py - dy * t), R = 62;
+        if (q < R) { const e = 1 - q / R, s = Math.min(sp, 45); p.vx += dx / sp * s * 0.24 * e; p.vy += dy / sp * s * 0.1 * e - s * 0.09 * e * rnd(); p.va = (rnd() - 0.5) * 0.35; p.rest = false; }
+      }
+      let b = Math.max(0, Math.min(nb - 1, Math.floor(p.x / BIN))), level = bins[b];
+      if (p.rest) {
+        const l = b ? old[b - 1] || 0 : 99, r = b < nb - 1 ? old[b + 1] || 0 : 99; // yüksek yığından kenara kay
+        if (level > Math.min(l, r) + 4) p.x += (l < r ? -1 : 1) * 1.1 * k;
+        const y = h - 5 - level * STEP;
+        if (y - p.y > 14) { p.rest = false; p.vy = 0; } else p.y += (y - p.y) * Math.min(1, 0.2 * k);
+        bins[b]++;
+      } else {
+        p.ph += 0.05 * k; p.vy = Math.min(2.1 * p.f, p.vy + 0.13 * k); p.vx *= Math.pow(0.955, k);
+        p.x += (p.vx + Math.sin(p.ph) * 0.7) * k; p.y += p.vy * k; p.a += p.va * k;
+        const y = h - 5 - (old[b] || 0) * STEP;
+        if (p.vy > 0 && p.y >= y) {
+          p.y = Math.min(p.y, h - 5);
+          if (Math.abs(p.vx) < 1.2) { p.rest = true; p.vx = 0; bins[b]++; } else { p.vy = -Math.abs(p.vx) * 0.12; p.vx *= 0.82; }
+        }
+      }
+      if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.4; } else if (p.x > w - 6) { p.x = w - 6; p.vx = -Math.abs(p.vx) * 0.4; }
+      const sx = p.rest ? 1 : 0.4 + 0.6 * Math.abs(Math.cos(p.ph)), c = Math.cos(p.a), s = Math.sin(p.a);
+      X.setTransform(c * sx, s * sx, -s, c, p.x, p.y); X.globalAlpha = p.o;
+      X.drawImage(weatherLeaf(mode === 'sakura', p.c), -p.r, -p.r, p.r * 2, p.r * 2);
+    }
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    const next = want(), k = Math.min(3, Math.max(0.2, (now - last) / 16.7)); last = now;
+    size();
+    if (next !== mode) { fade -= 0.035 * k; if (!mode || fade <= 0) { mode = next; reset(); fade = 1; } } else if (fade < 1) fade = Math.min(1, fade + 0.05 * k);
+    cv.style.opacity = fade;
+    X.clearRect(0, 0, w, h);
+    if (mode === 'snow') snow(k); else if (mode) foliage(k);
+    M.px = M.x; M.py = M.y;
+    raf = mode || next ? requestAnimationFrame(frame) : 0;
+  }
+  addEventListener('pointermove', e => {
+    M.x = e.clientX; M.y = e.clientY;
+    if (!M.on) { M.on = true; M.px = M.x; M.py = M.y; }
+  }, { passive: true, capture: true });
+  addEventListener('pointerdown', e => { M.x = M.px = e.clientX; M.y = M.py = e.clientY; M.on = true; }, { passive: true, capture: true });
+  document.documentElement.addEventListener('pointerleave', () => { M.on = false; });
+  setInterval(() => { if (!raf && want()) { last = performance.now(); raf = requestAnimationFrame(frame); } }, 400);
+})();
