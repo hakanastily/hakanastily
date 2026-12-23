@@ -466,8 +466,117 @@ const FLIX_API = '/api/hesap?p=';
   }
   FX.WAIT = W.FLIX_WAIT || 15000; // ayrılan oyuncunun yerine bilgisayar geçmeden önce beklenen süre
 
+  // ==================== SESLİ SOHBET ====================
+  // Ses oyuncudan oyuncuya doğrudan gider. Oda sahibi yalnızca kimin nerede olduğunu ve bağlantı kurma iletilerini taşır.
+  // Oyuna özel kural: window.flixSes = { ok(i, gonder), boss(), gizli, not() }
+  const VC = (() => {
+    const me9 = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join(''), M = new Map(), P = new Map(), off9 = new Set(), mu = new Set(), talk = new Map();
+    let mic = null, ac = null, an = null, buf = null, busy = false, deaf = !!get('flix_ses_kapali', 0), ros = null, sent = '', all = 0, pr = null, was = '', saidT = 0, said = '', drawn = '', serial = 0;
+    const room = () => W.flixRoom, rule = () => W.flixSes || {}, raw = c => c.c || c, ppl = () => { try { return room() && room().up ? room().people() : []; } catch (e) { return []; } }, mine = () => { const p = ppl().find(x => x.me); return p ? p.id : -1; }, isHost = () => room().hs();
+    const push9 = (c, m) => { const r = raw(c); if (r.open) try { r.send({ vo: m }); } catch (e) {} }, row = v => ros && ros.r.find(e => e.v === v), boss = () => (rule().boss ? rule().boss() : mine());
+    const ice = () => ({ ...((W.PEER_OPTS || {}).config || (W.peerjs && W.peerjs.util && W.peerjs.util.defaultConfig) || { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }) });
+
+    // ---------- oda sahibi: liste ve taşıma ----------
+    function roster() {
+      M.forEach((o, c) => { if (!raw(c).open || !(c.pid >= 0)) M.delete(c); }); const r = [{ v: me9, i: mine(), m: mic ? 1 : 0 }]; M.forEach((o, c) => r.push({ v: o.v, i: c.pid, m: o.m })); const has = v => r.some(e => e.v === v); mu.forEach(v => { if (!has(v)) mu.delete(v); }); if (pr && !pr.every(has)) pr = null;
+      const R = { r, mu: [...mu], all, pr, b: boss() }, s = JSON.stringify(R); if (s === sent) return; sent = s; ros = R; M.forEach((o, c) => push9(c, { R })); step();
+    }
+    function host(c, d) {
+      const n = Date.now(); if (!c.vt || n - c.vt > 10000) { c.vt = n; c.vn = 0; } if (++c.vn > 500) return;
+      if (typeof d.j === 'string' && /^[0-9a-f]{16}$/.test(d.j)) { if (d.j === me9 || [...M].some(([x, o]) => x !== c && o.v === d.j)) return; const old = M.get(c); M.set(c, { v: d.j, m: d.m ? 1 : 0 }); if (!old) sent = ''; return roster(); }
+      const o = M.get(c); if (!o) return;
+      if (d.k) { if (c.pid === boss()) cmd(d.k, d.v, o.v); return; }
+      if (d.to && d.s && JSON.stringify(d.s).length < 24000) relay(o.v, d.to, d.s);
+    }
+    function relay(fr, to, s) { if (to === me9) return signal(fr, s); M.forEach((o, c) => { if (o.v === to) push9(c, { fr, s }); }); }
+    function cmd(k, v, by) { // yalnız masayı yöneten kullanır
+      if (k === 'mu') { if (v === by) return; mu.has(v) ? mu.delete(v) : mu.add(v); } else if (k === 'all') all = all ? 0 : 1; else if (k === 'pr' && rule().gizli) pr = pr && pr[1] === v ? null : v === by ? null : [by, v]; roster();
+    }
+    const order = (k, v) => (isHost() ? cmd(k, v, me9) : room().up({ k, v })), out = (to, s) => (isHost() ? relay(me9, to, s) : room().up({ to, s }));
+    function hear(d) { if (d.R && Array.isArray(d.R.r)) { ros = d.R; step(); } else if (d.fr && d.s) signal(d.fr, d.s); }
+
+    // ---------- kim kimi duyar ----------
+    const quiet = e => ros.mu.includes(e.v) || (ros.all && e.i !== ros.b), pair = (a, b) => { const p = ros.pr; if (!p) return true; return a === p[0] ? b === p[1] : a === p[1] ? b === p[0] : true; };
+    const canSend = e => { const m = row(me9); return !!mic && !!m && !quiet(m) && pair(me9, e.v) && (!rule().ok || rule().ok(e.i, true)); }, canHear = e => !deaf && !off9.has(e.v) && !quiet(e) && pair(e.v, me9) && (!rule().ok || rule().ok(e.i, false));
+
+    // ---------- bağlantılar ----------
+    function kill(v) { const p = P.get(v); if (!p) return; P.delete(v); try { p.pc.close(); } catch (e) {} if (p.el) { p.el.srcObject = null; p.el.remove(); } }
+    function make(v, n) {
+      kill(v); const pc = new RTCPeerConnection(ice()), p = { pc, n, q: [], snd: null, el: null, cur: null, t: Date.now() }; P.set(v, p);
+      pc.onicecandidate = e => { if (e.candidate && P.get(v) === p) out(v, { n, i: e.candidate.toJSON() }); };
+      pc.ontrack = e => { const a = p.el || (p.el = D.createElement('audio')); a.autoplay = true; a.setAttribute('playsinline', ''); a.muted = true; a.srcObject = new MediaStream([e.track]); a.hidden = true; D.body.append(a); a.play().catch(() => {}); step(); };
+      pc.onconnectionstatechange = () => { if (P.get(v) === p && pc.connectionState === 'failed') { const t = (p.fail || 0); kill(v); fails.set(v, { t: Date.now(), n: (fails.get(v) || { n: 0 }).n + 1 + t }); } if (pc.connectionState === 'connected') fails.delete(v); }; return p;
+    }
+    const fails = new Map();
+    async function call9(v) { const p = make(v, me9.slice(0, 4) + ++serial); try { p.snd = p.pc.addTransceiver('audio', { direction: 'sendrecv' }).sender; await p.pc.setLocalDescription(await p.pc.createOffer()); if (P.get(v) === p) out(v, { n: p.n, d: { type: 'offer', sdp: p.pc.localDescription.sdp } }); } catch (e) { console.warn(e); } }
+    async function signal(v, s) {
+      if (!ros || !row(v) || typeof RTCPeerConnection === 'undefined') return; let p = P.get(v);
+      try {
+        if (s.d && s.d.type === 'offer') { if (me9 < v) return; p = make(v, s.n); await p.pc.setRemoteDescription(s.d); const t = p.pc.getTransceivers()[0]; t.direction = 'sendrecv'; p.snd = t.sender; await p.pc.setLocalDescription(await p.pc.createAnswer()); if (P.get(v) === p) out(v, { n: p.n, d: { type: 'answer', sdp: p.pc.localDescription.sdp } }); }
+        else if (!p || p.n !== s.n) return; else if (s.d && s.d.type === 'answer') await p.pc.setRemoteDescription(s.d); else if (s.i) { if (!p.pc.remoteDescription) return p.q.push(s.i); return await p.pc.addIceCandidate(s.i); }
+        for (const i of p.q.splice(0)) await p.pc.addIceCandidate(i);
+      } catch (e) { console.warn(e); }
+      step();
+    }
+    function step() { // her değişiklikte ve sürekli: kim bağlı, kim konuşabilir
+      if (!ros) return; const track = mic ? mic.getAudioTracks()[0] : null; P.forEach((p, v) => { if (!row(v)) kill(v); });
+      ros.r.forEach(e => {
+        if (e.v === me9) return; let p = P.get(e.v); const f = fails.get(e.v), n = Date.now();
+        if (me9 < e.v && (mic || e.m) && (!p || (p.pc.connectionState !== 'connected' && n - p.t > 20000)) && !(f && (f.n > 6 || n - f.t < 2000 * f.n))) { call9(e.v); p = P.get(e.v); }
+        if (!p) return; const w = canSend(e) ? track : null; if (p.snd && p.cur !== w) { p.cur = w; p.snd.replaceTrack(w).catch(() => { p.cur = null; }); } if (p.el) { const m = !canHear(e); if (p.el.muted !== m) p.el.muted = m; if (!m && p.el.paused) p.el.play().catch(() => {}); }
+      });
+    }
+    function stopMic() { if (mic) mic.getTracks().forEach(t => { t.onended = null; t.stop(); }); mic = null; an = null; said = ''; }
+    async function toggle() {
+      if (busy) return; if (mic) { stopMic(); snd([420, 0.08, 0.05]); return tick(); } if (acc && acc.look && acc.look.mute > Date.now() / 1000) return toast('Susturuldun, şu an konuşamazsın.'); if (!navigator.mediaDevices || typeof RTCPeerConnection === 'undefined') return toast('Tarayıcın sesli sohbeti desteklemiyor.');
+      busy = true; draw(); try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); if (!was) { s.getTracks().forEach(t => t.stop()); return; }
+        mic = s; s.getAudioTracks()[0].onended = () => { stopMic(); toast('Mikrofon bağlantısı kesildi.'); tick(); }; const A = W.AudioContext || W.webkitAudioContext; if (A) { ac = ac || new A(); if (ac.state === 'suspended') ac.resume(); an = ac.createAnalyser(); an.fftSize = 512; buf = new Float32Array(512); ac.createMediaStreamSource(s).connect(an); } snd([620, 0.07, 0.05], [880, 0.09, 0.05, 0.07]);
+      } catch (e) { toast(e.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Adres çubuğundan izin verebilirsin.' : e.name === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı. Başka bir program kullanıyor olabilir.'); } finally { busy = false; tick(); }
+    }
+    function end() { stopMic(); [...P.keys()].forEach(kill); M.clear(); mu.clear(); off9.clear(); talk.clear(); fails.clear(); ros = null; sent = said = ''; all = 0; pr = null; }
+    function tick() {
+      if (W.FLIX_SIM || !room() || !room().up) return; const code = room().code(), i = mine(), k = code && (i >= 0 || isHost()) && ppl().length ? code + (isHost() ? 'h' : 'g') : '';
+      if (k !== was) { const same = k && was && k.slice(0, -1) === was.slice(0, -1); was = k; if (!same) end(); else { M.clear(); sent = said = ''; ros = null; } } if (!k) return draw();
+      if (isHost()) roster(); else { const q = mic ? '1' : '0', r = row(me9); if ((said !== q || !r || !!r.m !== !!mic || Date.now() - saidT > 5000) && Date.now() - saidT > 700) { said = q; saidT = Date.now(); room().up({ j: me9, m: +q }); } } step(); draw();
+    }
+
+    // ---------- konuşanlar ----------
+    function level() {
+      if (!ros || D.hidden) return; const n = Date.now(); if (mic && an) { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; if (Math.sqrt(s / buf.length) > 0.018 && ros.r.some(e => e.v !== me9 && canSend(e))) talk.set(me9, n); }
+      P.forEach((p, v) => { const e = row(v), r = p.pc.getReceivers()[0], q = r && r.getSynchronizationSources ? r.getSynchronizationSources()[0] : null; if (e && canHear(e) && q && q.audioLevel > 0.012 && performance.timeOrigin + performance.now() - q.timestamp < 1000) talk.set(v, n); }); talk.forEach((t, v) => { if (n - t > 450 || !row(v)) talk.delete(v); });
+      const on = ros.r.filter(e => talk.has(e.v)), nm = new Map(ppl().map(p => [p.id, p.n])), h = on.filter(e => ![...D.querySelectorAll(`[data-seat="${e.i}"]`)].some(x => x.getClientRects().length)).map(e => `<span>🎤 ${esc(nm.get(e.i) || '')}</span>`).join(''), b = id('fxTalk'); if (b && b.h !== h) { b.h = h; b.innerHTML = h; }
+      const S = new Set(); on.forEach(e => D.querySelectorAll(`[data-seat="${e.i}"]`).forEach(x => S.add(x.querySelector('.face,.av') || x))); D.querySelectorAll('.fx-konus').forEach(x => { if (!S.has(x)) x.classList.remove('fx-konus'); }); S.forEach(x => x.classList.add('fx-konus')); D.querySelectorAll('#fxSesP [data-r]').forEach(x => x.classList.toggle('on', talk.has(x.dataset.r)));
+    }
+
+    // ---------- düğme ve pencere ----------
+    function ui() {
+      const c = id('fxCoin'); if (!c || !room()) return; const s = D.createElement('style'); s.textContent = `
+  .fx-ses { display: inline-flex; flex-shrink: 0; height: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); overflow: hidden; } .fx-ses[hidden] { display: none; } .fx-ses button { border: 0; background: none; color: #cbd5e1; cursor: pointer; font: inherit; display: grid; place-items: center; padding: 0; } .fx-ses button:first-child { width: 36px; } .fx-ses button:last-child { width: 22px; border-left: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.6rem; } .fx-ses button:hover { background: rgba(255, 255, 255, 0.09); color: #fff; } .fx-ses svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .fx-ses.on { border-color: rgba(52, 211, 153, 0.7); background: rgba(16, 185, 129, 0.2); } .fx-ses.on button { color: #6ee7b7; } .fx-ses.on.sus { border-color: rgba(251, 191, 36, 0.6); background: rgba(245, 158, 11, 0.16); } .fx-ses.on.sus button { color: #fcd34d; } .fx-ses .sl { display: block; } .fx-ses.on .sl { display: none; } .fx-ses.bz { opacity: 0.55; }
+  #fxSesP { width: 292px; max-width: calc(100vw - 20px); max-height: min(520px, calc(100dvh - 90px)); overflow-y: auto; padding: 13px; background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.86); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); } #fxSesP h3 { font-size: 0.92rem; font-weight: 800; margin: 0 0 10px; } #fxSesP button { font: inherit; cursor: pointer; color: #fff; } .fx-sb { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.07); font-size: 0.84rem !important; font-weight: 700 !important; } .fx-sb.go { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; } .fx-s2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 7px; margin-top: 7px; } .fx-s2 .fx-sb { font-size: 0.75rem !important; padding: 8px 6px; } .fx-sb.act { border-color: rgba(251, 113, 133, 0.7); background: rgba(225, 29, 72, 0.25); } .fx-sn { margin: 9px 0 0; font-size: 0.76rem; color: #fcd34d; }
+  .fx-sl { display: flex; flex-direction: column; gap: 5px; margin-top: 11px; } .fx-sr { display: flex; align-items: center; gap: 7px; padding: 6px 7px 6px 10px; min-height: 42px; border-radius: 11px; border: 1.5px solid transparent; background: rgba(255, 255, 255, 0.05); font-size: 0.82rem; } .fx-sr.on { border-color: #34d399; } .fx-sr b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fx-sr i { font-style: normal; font-size: 0.72rem; color: #94a3b8; } .fx-sr button { width: 31px; height: 29px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); font-size: 0.82rem; padding: 0; } .fx-sr button.act { background: rgba(225, 29, 72, 0.4); border-color: rgba(251, 113, 133, 0.6); } .fx-sr button.giz { background: rgba(var(--accent-rgb), 0.6); }
+  #fxTalk { position: fixed; left: 10px; top: 42%; z-index: 57; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; } #fxTalk span { padding: 4px 11px 4px 8px; border-radius: 99px; background: rgba(6, 40, 30, 0.88); border: 1px solid rgba(52, 211, 153, 0.7); color: #d1fae5; font-size: 0.75rem; font-weight: 700; } .fx-konus { outline: 2.5px solid #34d399 !important; outline-offset: 2px; }
+  @media (max-width: 640px) { .fx-ses button:first-child { width: 33px; } .fx-ses button:last-child { width: 19px; } } @media (max-width: 640px) { .topnav:has(.fx-ses:not([hidden])) .nav-badge { display: none; } } @media (max-width: 420px) { body:has(.fx-ses:not([hidden])) .nav-back { white-space: nowrap; font-size: 0.72rem; letter-spacing: -0.02em; } }
+  @media (max-height: 500px) and (min-width: 560px) { .fx-ses { height: 29px; } }`; D.head.append(s);
+      const b = D.createElement('div'); b.id = 'fxSes'; b.className = 'fx-ses'; b.hidden = true; b.innerHTML = '<button type="button" aria-label="Mikrofon" title="Mikrofon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/><path class="sl" d="M4 4l16 16"/></svg></button><button type="button" aria-label="Sesli sohbet ayarları" title="Sesli sohbet">▼</button>'; c.after(b);
+      const p = D.createElement('div'); p.id = 'fxSesP'; p.className = 'fx-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Sesli sohbet'); const t = D.createElement('div'); t.id = 'fxTalk'; t.setAttribute('aria-hidden', 'true'); D.body.append(p, t);
+      b.firstChild.onclick = toggle; b.lastChild.onclick = () => { tap(); if (p.classList.contains('open')) return p.classList.remove('open'); drawn = ''; p.classList.add('open'); draw(); const r = b.getBoundingClientRect(), x = Math.max(10, Math.min(innerWidth - p.offsetWidth - 10, r.left + r.width / 2 - p.offsetWidth / 2)); p.style.left = x + 'px'; p.style.top = r.bottom + 10 + 'px'; p.style.setProperty('--ox', r.left + r.width / 2 - x + 'px'); };
+      p.onclick = e => { const q = e.target.closest('button'); if (!q) return; const v = q.dataset.v, k = q.dataset.k; if (k === 'mic') return toggle(); tap(); if (k === 'deaf') { deaf = !deaf; set('flix_ses_kapali', deaf ? 1 : null); } else if (k === 'off') off9.has(v) ? off9.delete(v) : off9.add(v); else order(k, v); tick(); };
+      D.addEventListener('pointerdown', e => { if (!e.target.closest('#fxSes,#fxSesP')) p.classList.remove('open'); P.forEach(q => { if (q.el && q.el.paused) q.el.play().catch(() => {}); }); }); D.addEventListener('keydown', e => { if (e.key === 'Escape') p.classList.remove('open'); });
+      setInterval(tick, 500); setInterval(level, 150); addEventListener('pagehide', stopMic);
+    }
+    function draw() {
+      const b = id('fxSes'), p = id('fxSesP'); if (!b) return; b.hidden = !was; if (!was) { p.classList.remove('open'); const t = id('fxTalk'); if (t.h) t.innerHTML = t.h = ''; return; } const m = row(me9), hush = !!(mic && ros && m && (quiet(m) || (ros.r.length > 1 && !ros.r.some(e => e.v !== me9 && canSend(e))))); b.classList.toggle('on', !!mic); b.classList.toggle('sus', hush); b.classList.toggle('bz', busy); b.firstChild.setAttribute('aria-pressed', !!mic); b.firstChild.title = mic ? 'Mikrofonu kapat' : 'Mikrofonu aç';
+      if (!p.classList.contains('open')) return; const bs = ros && m && ros.b === m.i, nm = new Map(ppl().map(x => [x.id, x.n])), note = m && quiet(m) ? 'Masayı yöneten seni susturdu.' : ros && ros.pr && ros.pr.includes(me9) ? `${nm.get((row(ros.pr[ros.pr[0] === me9 ? 1 : 0]) || {}).i) || ''} ile gizli konuşuyorsun.` : (rule().not && rule().not()) || '', L = ros ? ros.r.filter(e => e.v !== me9) : [];
+      const h = `<h3>Sesli sohbet</h3><button type="button" class="fx-sb ${mic ? '' : 'go'}" data-k="mic">${busy ? 'İzin bekleniyor...' : mic ? 'Mikrofonu kapat' : '🎤 Mikrofonu aç'}</button><div class="fx-s2"><button type="button" class="fx-sb ${deaf ? 'act' : ''}" data-k="deaf">${deaf ? '🔇 Ses kapalı' : '🔊 Ses açık'}</button>${bs && L.length ? `<button type="button" class="fx-sb ${ros.all ? 'act' : ''}" data-k="all">${ros.all ? 'Susturmayı kaldır' : 'Herkesi sustur'}</button>` : ''}</div>${note ? `<p class="fx-sn">${esc(note)}</p>` : ''}<div class="fx-sl">${L.map(e => `<div class="fx-sr" data-r="${e.v}"><b>${esc(nm.get(e.i) || 'Oyuncu')}</b><i>${quiet(e) ? 'susturuldu' : e.m ? '🎤' : 'dinliyor'}</i><button type="button" class="${off9.has(e.v) ? 'act' : ''}" data-k="off" data-v="${e.v}" title="Sadece bende sesini kapat" aria-label="Sadece bende sesini kapat">${off9.has(e.v) ? '🔇' : '🔊'}</button>${bs && rule().gizli ? `<button type="button" class="${ros.pr && ros.pr[1] === e.v ? 'giz' : ''}" data-k="pr" data-v="${e.v}" title="Gizli konuş" aria-label="Gizli konuş">🤫</button>` : ''}${bs ? `<button type="button" class="${ros.mu.includes(e.v) ? 'act' : ''}" data-k="mu" data-v="${e.v}" title="Herkes için sustur" aria-label="Herkes için sustur">🚫</button>` : ''}</div>`).join('') || '<div class="fx-sr"><i>Odada başka oyuncu yok.</i></div>'}</div>`; if (h !== drawn) { drawn = h; p.innerHTML = h; }
+    }
+    return { host: (c, d) => { if (d && typeof d === 'object') host(c, d); }, hear: d => { if (d && typeof d === 'object') hear(d); }, ui, tick, info: () => ({ ros, mic: !!mic, me: me9, talk: [...talk.keys()], pc: [...P].map(([v, p]) => [v, p.pc.connectionState, !!p.cur, p.el ? p.el.muted : null]) }) };
+  })();
+  FX.ses = VC;
+
   // ==================== BAŞLAT ====================
-  if (typeof MV === 'undefined') R.classList.add('fx-g'); themeUI(); hud(); chat(); if (!W.flixRun) lobiUI(); applyAll(get('hakanastily_theme_v1', DEF), false); fillName(); D.querySelectorAll('a[href]').forEach(tidy); D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tidy(a); }, true); drawOff(); askOff(); subs.push(drawOff); announcer(); subs.push(announcer); setTimeout(() => { if (/[?&]don=1/.test(location.search)) { history.replaceState(null, '', location.pathname); resume(); } else dropEnded(); drawAct(); }, 60); if (token && get('flix_ban_v1', 0)) banned(true); if (PAGE === 'games.html') setInterval(askOff, 30000);
+  if (typeof MV === 'undefined') R.classList.add('fx-g'); themeUI(); hud(); chat(); if (!W.flixRun) lobiUI(), VC.ui(); applyAll(get('hakanastily_theme_v1', DEF), false); fillName(); D.querySelectorAll('a[href]').forEach(tidy); D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tidy(a); }, true); drawOff(); askOff(); subs.push(drawOff); announcer(); subs.push(announcer); setTimeout(() => { if (/[?&]don=1/.test(location.search)) { history.replaceState(null, '', location.pathname); resume(); } else dropEnded(); drawAct(); }, 60); if (token && get('flix_ban_v1', 0)) banned(true); if (PAGE === 'games.html') setInterval(askOff, 30000);
   addEventListener('storage', e => { if (e.key === 'hakanastily_theme_v1' && e.newValue) applyAll(get('hakanastily_theme_v1', DEF)); if (e.key === 'flix_guest_v1' && e.newValue) { guest = get('flix_guest_v1', guest); changed(); } if (e.key === 'flix_acc_v1' || e.key === 'flix_token_v1') { token = get('flix_token_v1', null); acc = token ? get('flix_acc_v1', null) : null; fillName(); changed(); } });
   const pn = id('playerName'); if (pn) pn.addEventListener('change', () => { const n = pn.value.trim().slice(0, 14); if (n) { set('flix_player_name', n); push(); } });
   if (token && api) call('me').then(r => { take(r.me, r.look); lookSoon(); const L = get('flix_pend_v1', []); if (Array.isArray(L) && L.length) { set('flix_pend_v1', L.slice(1)); FX.result(L[0].game, { ...L[0], late: 1 }); } /* bağlantı yüzünden yazılamayan sonuç */ if (!get('flix_dirty_v1', 0)) usePrefs(r.me.prefs); else flush(); }).catch(() => {}); setTimeout(() => dispatchEvent(new Event('flix')), 0);

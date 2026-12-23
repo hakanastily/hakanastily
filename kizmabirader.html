@@ -3240,7 +3240,7 @@ function hostHears(c, d) {
   if (!S || d.ping) return;
   if (d.bye) { dropConn(c); try { c.close(); } catch (e) {} return; }
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
-  if (c.pid === undefined) return;
+  if (c.pid === undefined) return; if (d.vo) { if (FXO()) FXO().ses.host(c, d.vo); return; }
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
   if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk), w = SKIN.clean('kboard', d.bd); if (p && (p.sk !== v || p.bd !== w) && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; p.bd = w; commit(); } return; }
   if (d.chat !== undefined) {
@@ -3326,7 +3326,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
     if (d.no || d.bye) { left = true; reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
     if (d.hist) { chatLog = d.hist; lobbyMsg(''); drawChat(); return; }
     if (typeof d.bk === 'string') { backup = d.bk; if (FXO()) FXO().active.keep({ raw: backup, code, gen }); return; }
-    if (d.pk) { if (FXO()) FXO().prank(d.pk, code); return; }
+    if (d.vo) { if (FXO()) FXO().ses.hear(d.vo); return; } if (d.pk) { if (FXO()) FXO().prank(d.pk, code); return; }
     if (d.v) return receive(d.v, d.me);
     if (d.chat) return receiveChat(d.chat);
     if (d.x !== undefined && GAME.stream) GAME.stream(d.x);
@@ -3337,7 +3337,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
 window.flixLobi = { info: () => { if (!host || mode !== 'online' || !peer || !code || !S || S.fin) return null; const n = S.p.filter(p => !p.gone).length, m = GAME.max; return { c: code, ad: (S.g && S.g.title) || S.p[me].n, n, m, kl: S.pw ? 1 : 0, bs: S.started ? 1 : 0, ac: !S.over && (S.started ? (GAME.lateJoin && n < m) || S.p.some(p => p.bot) : n < m) ? 1 : 0 }; }, join: c => joinRoom(c), stop: () => { reset(); showLobby(); lobbyMsg(''); } };
-window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
+window.flixRoom = { hs: () => host, up: m => { if (!host && conn) post(conn, { vo: m }); }, code: () => (mode === 'online' ? code : ''), people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
 setInterval(() => {
   if (mode !== 'online' || !peer) return;
   if (host) { toAll({ ping: 1 }); conns.filter(c => c.pid !== undefined && Date.now() - c.seen > 25000).forEach(c => { try { c.close(); } catch (e) {} dropConn(c); }); }
