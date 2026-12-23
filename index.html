@@ -1,1236 +1,749 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hakan | hakanastily</title>
-<meta name="description" content="Hakan'ın sayfası: yayınlar, tarayıcıda oynanan oyunlar ve setup.">
-<link rel="icon" href="logo.png" type="image/png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<style>
-  :root {
-    --bg: #07050c;
-    --bg-rgb: 7, 5, 12;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
-    --bg-center: rgba(var(--accent-rgb), 0.36);
-  }
-
-  body {
-    background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg) 78%) fixed;
-    color: #fff;
-    overflow-x: hidden;
-    transition: background 0.4s ease;
-  }
-
-  /* Soft Precipitation Canvas */
-  #rainCanvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 1;
-    transition: opacity 0.45s ease;
-  }
-  #rainCanvas.off {
-    opacity: 0;
-  }
-
-  .glass-card {
-    background: rgba(var(--bg-rgb), 0.72);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(var(--accent-rgb), 0.25);
-    box-shadow: 0 0 50px rgba(var(--accent-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    transition: border-color 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease, transform 0.5s ease;
-  }
-
-  /* Theme-aware accents for original layout elements */
-  .theme-ring {
-    border-color: var(--accent2) !important;
-  }
-  .theme-ring-glow {
-    border-color: var(--accent2) !important;
-    box-shadow: 0 0 20px rgba(var(--accent2-rgb), 0.8) !important;
-  }
-  .theme-text { color: var(--accent2) !important; }
-  .theme-text-soft { color: rgba(var(--accent2-rgb), 0.82) !important; }
-  .theme-border { border-color: rgba(var(--accent-rgb), 0.3) !important; }
-  .theme-border-soft { border-color: rgba(var(--accent-rgb), 0.18) !important; }
-  .theme-btn-primary {
-    background: linear-gradient(135deg, var(--accent), rgba(var(--accent2-rgb), 0.82)) !important;
-    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.36);
-  }
-  .theme-btn-primary:hover {
-    filter: brightness(1.1);
-  }
-  .theme-btn-subtle {
-    background: rgba(var(--accent-rgb), 0.12);
-    border-color: rgba(var(--accent-rgb), 0.28);
-  }
-  .theme-btn-subtle:hover {
-    background: rgba(var(--accent-rgb), 0.26);
-    border-color: rgba(var(--accent2-rgb), 0.55);
-  }
-  .theme-hover-text:hover { color: var(--accent2) !important; }
-  .theme-live-badge { background: var(--accent) !important; }
-  .theme-side-glow { box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.34); }
-
-  .cursor {
-    display: inline-block;
-    width: 2px;
-    background: var(--accent2);
-    animation: blink 1s infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  /* sayacın rengi temayla değişir: üstüne yalnızca renk boyanır, yazı beyaz kalır */
-  .views { position: relative; display: inline-flex; isolation: isolate; overflow: hidden; border-radius: 4px; }
-  .views i { position: absolute; inset: 0; mix-blend-mode: color; background: var(--accent); }
-  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(var(--accent2-rgb), 0.5);
-    border-radius: 10px;
-  }
-
-  /* Floating Top-Right Controls (Rain, Theme, Sound) */
-  .ctrl-dock {
-    position: fixed;
-    top: 14px;
-    right: 14px;
-    z-index: 60;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px;
-    border-radius: 15px;
-    background: rgba(var(--bg-rgb), 0.68);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-  .ctrl-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.04);
-    color: #94a3b8;
-    font-size: 0.9rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-  .ctrl-btn:hover {
-    color: #fff;
-    border-color: rgba(var(--accent2-rgb), 0.55);
-    background: rgba(var(--accent-rgb), 0.2);
-    transform: translateY(-1px);
-  }
-  .ctrl-btn.active {
-    color: var(--accent2);
-    border-color: rgba(var(--accent2-rgb), 0.65);
-    background: rgba(var(--accent-rgb), 0.26);
-  }
-  .ctrl-btn svg {
-    width: 17px;
-    height: 17px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  /* Liquid Glass Popovers */
-  .popover {
-    position: fixed;
-    top: 68px;
-    right: 14px;
-    width: 296px;
-    max-width: calc(100vw - 28px);
-    border-radius: 18px;
-    padding: 15px 16px;
-    z-index: 65;
-    background: rgba(var(--bg-rgb), 0.82);
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    opacity: 0;
-    transform: translateY(-10px) scale(0.96);
-    pointer-events: none;
-    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .popover.open {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
-  }
-  .pop-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-    padding: 4px;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 12px;
-  }
-  .pop-tab {
-    padding: 6px;
-    border-radius: 7px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #94a3b8;
-    font-size: 0.76rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .pop-tab.active {
-    color: #fff;
-    background: rgba(var(--accent-rgb), 0.28);
-    border-color: rgba(var(--accent2-rgb), 0.5);
-  }
-  .color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 7px;
-    font-size: 0.76rem;
-  }
-  .color-input {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 26px;
-    height: 26px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 7px;
-    background: transparent;
-    cursor: pointer;
-    padding: 0;
-  }
-  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
-  .color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
-  .preset-dot {
-    width: 23px;
-    height: 23px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.25);
-    cursor: pointer;
-    transition: transform 0.16s, border-color 0.2s;
-  }
-  .preset-dot:hover { transform: scale(1.16); border-color: #fff; }
-  .vol-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 6px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.14);
-    outline: none;
-    cursor: pointer;
-  }
-  .vol-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--accent2);
-    border: 2px solid #fff;
-    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7);
-  }
-
-  /* Toast Notification */
-  #toast {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(60px);
-    padding: 8px 16px;
-    border-radius: 99px;
-    background: rgba(var(--bg-rgb), 0.92);
-    border: 1px solid rgba(var(--accent2-rgb), 0.5);
-    color: #f8fafc;
-    font-size: 0.78rem;
-    font-weight: 600;
-    z-index: 120;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  #toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  /* Hava durumu paneli (bütün sayfalarda aynı) */
-  #weatherPopover { position: fixed; top: 68px; right: 14px; width: 296px; max-width: calc(100vw - 28px); padding: 15px 16px; border-radius: 18px; z-index: 65; color: #f8fafc; background: rgba(var(--bg-rgb), 0.985); border: 1px solid rgba(255, 255, 255, 0.11); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14); opacity: 0; visibility: hidden; transform: translateY(-10px) scale(0.96); transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s; }
-  #weatherPopover.open { opacity: 1; visibility: visible; transform: none; }
-  #weatherPopover button { font-family: inherit; }
-  .wx-head, .wx-line { display: flex; align-items: center; justify-content: space-between; }
-  .wx-head { margin-bottom: 12px; }
-  .wx-head h3 { font-size: 0.88rem; font-weight: 700; margin: 0; }
-  .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; margin-bottom: 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.08); }
-  .wx-tabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 2px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
-  .wx-tabs button.active { color: #fff; background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.5); }
-  .wx-row { padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.76rem; color: #cbd5e1; }
-  .wx-row:last-child { margin-bottom: 0; }
-  .wx-row b { color: #fff; }
-  .wx-ends { font-size: 0.64rem; color: #94a3b8; }
-  #weatherPopover input[type="range"] { display: block; width: 100%; margin: 9px 0 6px; accent-color: var(--accent2); cursor: pointer; }
-  #weatherPopover input:disabled { opacity: 0.4; cursor: default; }
-  .wx-switch { position: relative; width: 38px; height: 21px; flex-shrink: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer; transition: background 0.2s; }
-  .wx-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #e2e8f0; transition: transform 0.2s; }
-  .wx-switch.on { background: var(--accent); }
-  .wx-switch.on::after { transform: translateX(17px); background: #fff; }
-  #weatherPopover :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
-
-  /* ---------- Portfolyo düzeni ---------- */
-  html { scroll-behavior: smooth; }
-  .wrap { position: relative; z-index: 10; width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
-  .site-top { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 22px 26px; }
-  .site-top a { font-size: 0.88rem; font-weight: 600; color: #cbd5e1; text-decoration: none; transition: color 0.2s; } .site-top a:hover { color: #fff; }
-  .site-top .ad { font-size: 1.05rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; } .site-top .ad i { color: var(--accent2); font-style: normal; }
-  .hero { min-height: min(820px, 100svh); display: grid; grid-template-columns: 1fr 320px; align-items: center; gap: 56px; padding: 110px 0 60px; }
-  .hero h1 { font-size: clamp(2.5rem, 6vw, 4.4rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.035em; margin: 0; } .hero h1 i { font-size: 0.42em; vertical-align: 0.42em; }
-  .hero .yaz { height: 1.5rem; margin-top: 16px; font-family: ui-monospace, Consolas, monospace; font-size: 0.92rem; }
-  .hero .ne { max-width: 33rem; margin: 18px 0 0; font-size: 1.06rem; line-height: 1.65; color: #cbd5e1; }
-  .dugme { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-  .dg { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 20px; border-radius: 13px; border: 1px solid transparent; color: #fff; font-size: 0.92rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform 0.2s, background 0.2s, border-color 0.2s, filter 0.2s; } .dg:hover { transform: translateY(-2px); }
-  #socials { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 40px; }
-  .foto { position: relative; width: 100%; aspect-ratio: 1; } .foto img { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 34px; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 70px rgba(var(--accent-rgb), 0.32); }
-  .foto::before { content: ''; position: absolute; inset: -11px; border-radius: 44px; border: 2px solid rgba(var(--accent2-rgb), 0.55); }
-  .simdi { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; } .simdi > div { border-radius: 14px; }
-  .yan { display: none; position: absolute; top: 0; z-index: 2; height: min(820px, 100svh); align-items: center; pointer-events: none; } .yan img { width: 250px; opacity: 0.5; mix-blend-mode: lighten; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
-  @media (min-width: 1640px) { .yan { display: flex; } }
-  .bol { padding: 54px 0; scroll-margin-top: 20px; } .bas { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; } .bas h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.025em; margin: 0; } .bas a, .bas button { font-size: 0.88rem; font-weight: 700; color: var(--accent2); text-decoration: none; white-space: nowrap; background: none; border: 0; cursor: pointer; padding: 8px 0; } .bas a:hover, .bas button:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .oylar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 14px; }
-  .oy { display: block; min-width: 0; color: #fff; text-decoration: none; } .oy .cv { display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; height: 128px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.11); transition: transform 0.3s, border-color 0.3s; } .oy:hover .cv { transform: translateY(-4px); border-color: rgba(var(--accent2-rgb), 0.7); } .oy .cv svg { max-width: 92%; } .oy .text-5xl { font-size: 3rem; line-height: 1; } .oy b { display: block; margin-top: 10px; font-size: 0.95rem; font-weight: 700; } .oy small { font-size: 0.78rem; color: #94a3b8; }
-  .kur { display: grid; grid-template-columns: 1.35fr 1fr; gap: 26px; align-items: stretch; } .kf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .kf button { padding: 0; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 14px; overflow: hidden; background: #0c0912; cursor: pointer; aspect-ratio: 1; } .kf button:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; } .kf img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; } .kf button:hover img { transform: scale(1.04); }
-  .kl { display: flex; flex-direction: column; justify-content: space-between; margin: 0; } .kl div { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: 1; padding: 11px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); } .kl div:last-child { border-bottom: 0; } .kl dt { font-size: 0.86rem; color: #94a3b8; } .kl dd { margin: 0; text-align: right; font-size: 0.94rem; font-weight: 600; }
-  .ulas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .ulas a { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(var(--bg-rgb), 0.55); color: #fff; text-decoration: none; transition: border-color 0.2s, background 0.2s; } .ulas a:hover { border-color: rgba(var(--accent2-rgb), 0.6); background: rgba(var(--accent-rgb), 0.16); } .ulas a > span:first-child { font-size: 1.35rem; color: var(--accent2); width: 26px; display: grid; place-items: center; } .ulas svg { transform: none; } .ulas b { display: block; font-size: 0.95rem; } .ulas small { color: #94a3b8; font-size: 0.8rem; }
-  .alt { display: flex; align-items: center; gap: 10px 26px; flex-wrap: wrap; padding: 26px 0 40px; border-top: 1px solid rgba(255, 255, 255, 0.09); font-size: 0.8rem; color: #94a3b8; } .alt > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
-  .wrap a:focus-visible, .wrap button:focus-visible, .site-top a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
-  @media (max-width: 860px) {
-    .site-top { padding: 24px 20px; } .site-top a:not(.ad) { display: none; }
-    .hero { grid-template-columns: 1fr; gap: 30px; min-height: 0; padding: 104px 0 34px; } .hero > div:last-child { display: contents; } .foto { width: 150px; order: -1; margin-left: 8px; } .simdi { order: 2; margin-top: 0; } .foto img { border-radius: 26px; } .foto::before { inset: -8px; border-radius: 33px; }
-    .oylar { grid-template-columns: repeat(2, 1fr); } .kur { grid-template-columns: 1fr; } .ulas { grid-template-columns: 1fr 1fr; gap: 10px; } .ulas a { padding: 14px; gap: 10px; } .bol { padding: 34px 0; }
-  }
-  @media (max-width: 440px) { .dugme .dg { flex: 1 1 40%; } .dugme .dg:first-child { flex-basis: 100%; } .ulas small { font-size: 0.72rem; } }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .dg:hover, .oy:hover .cv, .kf button:hover img { transform: none; } }
-</style>
-<style id="tw">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.-inset-1\.5{inset:-.375rem}.inset-0{inset:0}.-top-4{top:-1rem}.bottom-4{bottom:1rem}.left-0{left:0}.left-10{left:2.5rem}.left-3{left:.75rem}.left-4{left:1rem}.right-0{right:0}.right-10{right:2.5rem}.right-4{right:1rem}.top-0{top:0}.top-1\/2{top:50%}.top-3{top:.75rem}.top-4{top:1rem}.isolate{isolation:isolate}.z-10{z-index:10}.z-20{z-index:20}.z-\[100\]{z-index:100}.mx-4{margin-left:1rem;margin-right:1rem}.mx-auto{margin-left:auto;margin-right:auto}.my-3{margin-top:.75rem;margin-bottom:.75rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.ml-auto{margin-left:auto}.mr-2{margin-right:.5rem}.mr-3{margin-right:.75rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.aspect-square{aspect-ratio:1/1}.h-32{height:8rem}.h-36{height:9rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-8{height:2rem}.h-\[1em\]{height:1em}.h-auto{height:auto}.h-full{height:100%}.max-h-\[85vh\]{max-height:85vh}.min-h-screen{min-height:100vh}.w-1\/4{width:25%}.w-32{width:8rem}.w-36{width:9rem}.w-64{width:16rem}.w-8{width:2rem}.w-\[1em\]{width:1em}.w-full{width:100%}.max-w-3xl{max-width:48rem}.max-w-sm{max-width:24rem}.flex-shrink{flex-shrink:1}.flex-shrink-0{flex-shrink:0}.shrink{flex-shrink:1}.-translate-y-1\/2{--tw-translate-y:-50%}.-translate-y-1\/2,.translate-x-\[-20px\]{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-\[-20px\]{--tw-translate-x:-20px}.translate-x-\[20px\]{--tw-translate-x:20px}.translate-x-\[20px\],.translate-y-\[3px\]{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-\[3px\]{--tw-translate-y:3px}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-row-reverse{flex-direction:row-reverse}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-10>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2.5rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-\[3px\]{border-width:3px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.bg-black\/20{background-color:rgba(0,0,0,.2)}.bg-black\/40{background-color:rgba(0,0,0,.4)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-white\/5{background-color:hsla(0,0%,100%,.05)}.bg-white\/\[0\.03\]{background-color:hsla(0,0%,100%,.03)}.bg-gradient-to-t{background-image:linear-gradient(to top,var(--tw-gradient-stops))}.from-black\/90{--tw-gradient-from:rgba(0,0,0,.9) var(--tw-gradient-from-position);--tw-gradient-to:transparent var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),transparent var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.bg-clip-text{-webkit-background-clip:text;background-clip:text}.fill-current{fill:currentColor}.object-cover{-o-object-fit:cover;object-fit:cover}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-2{padding-bottom:.5rem}.pl-4{padding-left:1rem}.pr-4{padding-right:1rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-gray-200{--tw-text-opacity:1;color:rgb(229 231 235/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-transparent{color:transparent}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-0{opacity:0}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.grayscale{--tw-grayscale:grayscale(100%)}.filter,.grayscale{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-\[height\]{transition-property:height;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.duration-700{transition-duration:.7s}.ease-in{transition-timing-function:cubic-bezier(.4,0,1,1)}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05}.hover\:scale-105:hover,.hover\:scale-110:hover{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1}.hover\:scale-\[1\.02\]:hover{--tw-scale-x:1.02;--tw-scale-y:1.02;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-white\/30:hover{border-color:hsla(0,0%,100%,.3)}.hover\:bg-white\/10:hover{background-color:hsla(0,0%,100%,.1)}.hover\:bg-white\/5:hover{background-color:hsla(0,0%,100%,.05)}.hover\:bg-gradient-to-l:hover{background-image:linear-gradient(to left,var(--tw-gradient-stops))}.hover\:bg-gradient-to-r:hover{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.hover\:from-black\/50:hover{--tw-gradient-from:rgba(0,0,0,.5) var(--tw-gradient-from-position);--tw-gradient-to:transparent var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.group:hover .group-hover\:pointer-events-auto{pointer-events:auto}.group:hover .group-hover\:translate-x-0{--tw-translate-x:0px}.group:hover .group-hover\:scale-110,.group:hover .group-hover\:translate-x-0{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1}.group:hover .group-hover\:opacity-100{opacity:1}@media (min-width:640px){.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width:1280px){.xl\:flex{display:flex}}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flixtopia — 2D Online Sandbox</title>
+  <script>
+    // Adres sonda / olmadan açılırsa dosya yolları bozulmasın
+    if (!/(\/|\.html)$/.test(location.pathname)) {
+      const b = document.createElement('base');
+      b.href = location.pathname + '/';
+      document.head.appendChild(b);
+    }
+  </script>
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body class="min-h-screen w-full font-sans">
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas"></canvas>
 
-<!-- Ambient Light Precipitation Canvas -->
-<canvas id="rainCanvas"></canvas>
 
-<!-- Top-Right Floating Controls: Rain Toggle, Theme Brush, Sound Settings -->
-<div class="ctrl-dock">
-  <button type="button" class="ctrl-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
-  <button type="button" class="ctrl-btn" id="themeBtn" title="Tema Özelleştir" aria-label="Tema">
-    <svg viewBox="0 0 24 24">
-      <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/>
-      <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
-      <path d="M14.5 17.5 4.5 15"/>
-    </svg>
-  </button>
-  <button type="button" class="ctrl-btn" id="soundBtn" title="Ses Ayarları" aria-label="Ses Ayarları">🔊</button>
-</div>
+    <!-- ==================== ZORUNLU GİRİŞ / HESAP OLUŞTURMA EKRANI (FLIXTOPIA) ==================== -->
+    <div id="auth-screen">
+      <div class="gt-glass auth-card">
+        <div class="auth-logo">FLIX<span class="auth-logo-accent">TOPIA</span></div>
+        <div class="auth-subtitle">Oynamaya başlamak için hesabına giriş yap veya yeni hesap oluştur.</div>
 
-<!-- Hava durumu paneli (bütün sayfalarda aynı) -->
-<div id="weatherPopover">
-  <div class="wx-head">
-    <h3>Hava Durumu</h3>
-    <button type="button" class="ctrl-btn" id="closeWeatherBtn" aria-label="Kapat" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
-  </div>
-  <div class="wx-tabs" id="precipTabs">
-    <button type="button" data-precip="none">🚫 Kapalı</button>
-    <button type="button" data-precip="rain">🌧️ Yağmur</button>
-    <button type="button" data-precip="storm">⛈️ Fırtına</button>
-    <button type="button" data-precip="hail">🧊 Dolu</button>
-    <button type="button" data-precip="snow">❄️ Kar</button>
-    <button type="button" data-precip="fog">🌫️ Sis</button>
-    <button type="button" data-precip="wind">💨 Rüzgâr</button>
-    <button type="button" data-precip="leaves">🍂 Yaprak</button>
-    <button type="button" data-precip="sakura">🌸 Kiraz</button>
-    <button type="button" data-precip="stars">✨ Yıldızlar</button>
-    <button type="button" data-precip="aurora">🌌 Aurora</button>
-    <button type="button" data-precip="sun">☀️ Güneşli</button>
-  </div>
-  <div class="wx-row wx-line">
-    <span>☁️ Bulutlu hava</span>
-    <button type="button" id="cloudToggle" class="wx-switch" aria-label="Bulutlu havayı aç veya kapat"></button>
-  </div>
-  <div class="wx-row">
-    <div class="wx-line"><label for="weatherDensityRange">Yoğunluk</label><b id="weatherDensityLabel">Normal</b></div>
-    <input type="range" id="weatherDensityRange" min="20" max="500" step="10" value="100">
-    <div class="wx-line wx-ends"><span>Az</span><span>Çok</span></div>
-  </div>
-  <div class="wx-row">
-    <div class="wx-line"><label for="weatherSpeedRange">Hız</label><b id="weatherSpeedLabel">1.0x</b></div>
-    <input type="range" id="weatherSpeedRange" min="20" max="250" step="10" value="100">
-    <div class="wx-line wx-ends"><span>Yavaş</span><span>Hızlı</span></div>
-  </div>
-</div>
+        <div class="auth-tabs" id="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-mode="login">Giriş Yap</button>
+          <button type="button" class="auth-tab" data-auth-mode="register">Hesap Oluştur</button>
+        </div>
 
-<!-- Theme Customizer Popover -->
-<div id="themePopover" class="popover">
-  <div class="flex items-center justify-between mb-3">
-    <h3 class="text-sm font-bold">Tema Özelleştir</h3>
-    <button type="button" class="ctrl-btn" id="closeThemeBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
-  </div>
-  <div class="pop-tabs">
-    <button type="button" class="pop-tab active" id="tabOrig">Orijinal</button>
-    <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
-  </div>
-  <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
-    Varsayılan <b class="text-white">Midnight Purple</b> teması aktif. Değişiklikler tüm oyun sayfalarında geçerli olur.
-  </div>
-  <div id="themeCustControls" class="hidden">
-    <div class="color-row">
-      <label for="pickAccent">Ana Vurgu</label>
-      <div class="flex items-center gap-2">
-        <span id="hexAccent" class="text-[11px] font-mono text-slate-400">#9333EA</span>
-        <input type="color" id="pickAccent" class="color-input" value="#9333ea">
+        <form id="auth-form" class="auth-form" autocomplete="on">
+          <div class="auth-field">
+            <label for="auth-username">Kullanıcı Adı</label>
+            <input id="auth-username" type="text" maxlength="16" class="gt-input full-w" placeholder="örn: hakanflix (3–16 karakter)" autocomplete="username" required />
+          </div>
+
+          <div class="auth-field">
+            <label for="auth-password">Şifre</label>
+            <input id="auth-password" type="password" maxlength="64" class="gt-input full-w" placeholder="En az 6 karakter" autocomplete="current-password" required />
+          </div>
+
+          <div id="auth-confirm-wrap" class="auth-field hidden">
+            <label for="auth-password-confirm">Şifre Tekrar</label>
+            <input id="auth-password-confirm" type="password" maxlength="64" class="gt-input full-w" placeholder="Şifreni tekrar yaz" autocomplete="new-password" />
+          </div>
+
+          <label class="auth-remember">
+            <input id="auth-remember" type="checkbox" />
+            <span>Oturumu bu tarayıcıda hatırla</span>
+          </label>
+
+          <div id="auth-error" class="auth-error hidden"></div>
+
+          <button id="btn-auth-submit" type="submit" class="gt-btn gt-btn-mod full-w auth-submit-btn">Giriş Yap &amp; Oyna</button>
+        </form>
+
+        <div id="auth-mode-note" class="auth-note"></div>
+        <a class="auth-note" href="../games.html" style="display:block;color:#5ed2ff;text-decoration:none;">← Oyunlara dön</a>
       </div>
     </div>
-    <div class="color-row">
-      <label for="pickAccent2">İkincil Parlama</label>
-      <div class="flex items-center gap-2">
-        <span id="hexAccent2" class="text-[11px] font-mono text-slate-400">#C084FC</span>
-        <input type="color" id="pickAccent2" class="color-input" value="#c084fc">
-      </div>
-    </div>
-    <div class="color-row">
-      <label for="pickBg">Arka Plan Tonu</label>
-      <div class="flex items-center gap-2">
-        <span id="hexBg" class="text-[11px] font-mono text-slate-400">#07050C</span>
-        <input type="color" id="pickBg" class="color-input" value="#07050c">
-      </div>
-    </div>
-    <div class="flex items-center justify-between my-3">
-      <span class="text-xs text-slate-400 font-medium">Hızlı Temalar</span>
-      <div class="flex gap-2">
-        <button type="button" class="preset-dot" title="Gece Moru" style="background:linear-gradient(135deg,#9333ea,#c084fc);" data-preset="original"></button>
-        <button type="button" class="preset-dot" title="Siber Camgöbeği" style="background:linear-gradient(135deg,#0891b2,#38bdf8);" data-preset="cyber"></button>
-        <button type="button" class="preset-dot" title="Yakut Kırmızı" style="background:linear-gradient(135deg,#e11d48,#fb7185);" data-preset="ruby"></button>
-        <button type="button" class="preset-dot" title="Zümrüt Gece" style="background:linear-gradient(135deg,#059669,#34d399);" data-preset="emerald"></button>
-      </div>
-    </div>
-    <button type="button" id="resetThemeBtn" class="w-full py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">Orijinale Dön</button>
-  </div>
-</div>
 
-<!-- Sound Settings Popover -->
-<div id="soundPopover" class="popover">
-  <div class="flex items-center justify-between mb-3">
-    <h3 class="text-sm font-bold">Ses Ayarları</h3>
-    <button type="button" class="ctrl-btn" id="closeSoundBtn" style="width:26px;height:26px;font-size:0.72rem;">✕</button>
-  </div>
-  <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 mb-3">
-    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-      <span>Tıklama & Efekt Sesi</span>
-      <b id="volLabel" class="text-white tabular-nums">80%</b>
+    <!-- Super Broadcast (SB) / Red Ban Duyuru Bandı -->
+    <div id="sb-banner" class="hidden">
+      <span id="sb-tag" class="sb-tag">SB</span>
+      <span id="sb-text"></span>
     </div>
-    <input type="range" id="volRange" class="vol-slider" min="0" max="100" value="80">
-  </div>
-  <div class="grid grid-cols-2 gap-2">
-    <button type="button" id="muteInnerBtn" class="py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 transition">🔇 Sessize Al</button>
-    <button type="button" id="testSoundBtn" class="py-2 rounded-lg text-xs font-semibold theme-btn-primary text-white transition">🔔 Test Et</button>
-  </div>
-</div>
 
-<!-- Üst çubuk -->
-<nav class="site-top" aria-label="Sayfa bölümleri">
-  <a class="ad" href="#ust">hakanastily<i>.</i></a><a href="#oyunlar">Oyunlar</a><a href="#setup">Setup</a><a href="#iletisim">İletişim</a>
-</nav>
-
-<div class="yan" style="left:2vw" aria-hidden="true"><img src="hxh.png" alt="" onerror="this.remove()"></div>
-<div class="yan" style="right:2vw" aria-hidden="true"><img src="toji.png" alt="" onerror="this.remove()"></div>
-
-<main class="wrap" id="ust">
-  <!-- Giriş -->
-  <section class="hero">
-    <div>
-      <h1>Merhaba,<br>ben Hakan <i class="fa-solid fa-circle-check theme-text"></i></h1>
-      <div class="yaz theme-text"><span id="typewriter"></span><span class="cursor">&nbsp;</span></div>
-      <p class="ne">Kick, YouTube ve TikTok'ta içerik üretiyorum. Bir de arkadaşlarınla tarayıcıdan oynayabileceğin oyunlar yapıyorum.</p>
-      <div class="dugme">
-        <a class="dg theme-btn-primary" href="games.html"><i class="fa-solid fa-gamepad"></i>Oyun Oyna</a>
-        <a class="dg theme-btn-subtle" href="dnd.html"><i class="fa-solid fa-dice-d20 theme-text"></i>DnD Oyna</a>
-        <a class="dg theme-btn-subtle" href="https://www.youtube.com/@hakanastily/"><i class="fa-brands fa-youtube theme-text"></i>YouTube</a>
-      </div>
-      <div id="socials"></div>
+    <!-- Parkur Kronometresi (Sadece aktif parkurda görünür) -->
+    <div id="parkour-hud" class="gt-glass hidden">
+      <span class="pk-label">PARKOUR</span>
+      <span id="pk-timer" class="pk-timer">00:00.000</span>
+      <span id="pk-best" class="pk-best">En İyi: --</span>
     </div>
-    <div>
-      <div class="foto"><img src="avatar.jpeg" alt="Profil" onerror="this.src='https://placehold.co/256x256/1a0b2e/c084fc?text=H'"></div>
-      <div class="simdi">
-        <div id="spotify-card" class="hidden p-4 rounded-xl bg-black/40 border theme-border flex items-center gap-4">
-            <i class="fa-brands fa-spotify theme-text text-3xl animate-pulse"></i>
-            <div class="text-left w-full overflow-hidden">
-                <p class="text-[10px] theme-text-soft uppercase tracking-widest mb-1">Şu an Spotify'da</p>
-                <p id="song-name" class="font-bold text-sm truncate"></p>
-                <p id="artist-name" class="text-xs theme-text truncate"></p>
+
+    <!-- ==================== ÜST HUD (SADE & TEMİZ) ==================== -->
+    <div id="hud-top">
+      <!-- SOL ÜST: Tek Kompakt Durum Kapsülü + Şeffaf Chat Log -->
+      <div class="hud-left-col">
+        <div class="gt-glass status-capsule">
+          <!-- Dünya Bilgisi -->
+          <div class="cap-group cap-world" title="Bulunduğun dünya (ESC → Exit World)">
+            <span id="hud-world-name" class="cap-world-name">START</span>
+            <span id="hud-world-owner" class="cap-micro-badge badge-gold hidden">🔒</span>
+            <span id="hud-jammer-badge" class="cap-micro-badge badge-red hidden">JAM</span>
+            <span id="hud-fps" class="cap-fps">60 FPS</span>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- İnce Level & XP Barı (Tıklayınca Profil & Gardırop) -->
+          <div id="hud-xp-box" class="cap-group cap-xp" title="Profil &amp; Gardırop (Kendine Wrench ile de açılır)">
+            <span id="hud-level-badge" class="cap-lv">LV 1</span>
+            <div class="xp-track">
+              <div id="hud-xp-fill" class="xp-fill" style="width: 0%;"></div>
             </div>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- Gem & Growtoken Sayacı (Tıklayınca Store) -->
+          <div id="hud-gem-box" class="cap-group cap-gems" title="Gem &amp; Growtoken • Store için tıkla">
+            <canvas id="hud-gem-icon" width="16" height="16"></canvas>
+            <span id="hud-gems" class="cap-gem-val">0</span>
+            <canvas id="hud-token-icon" width="16" height="16"></canvas>
+            <span id="hud-tokens" class="cap-tok-val">0</span>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- WL / DL Ekonomi Özeti -->
+          <div id="hud-lock-summary" class="cap-group cap-locks" title="Envanterindeki Diamond Lock &amp; World Lock özeti">
+            <span id="hud-dl-val" class="lock-dl">0 DL</span>
+            <span class="cap-dot">•</span>
+            <span id="hud-wl-val" class="lock-wl">0 WL</span>
+          </div>
         </div>
-        <div id="game-card" class="hidden p-4 rounded-xl bg-black/40 border theme-border flex items-center gap-4">
-            <i class="fa-solid fa-gamepad theme-text text-3xl animate-pulse"></i>
-            <div class="text-left w-full overflow-hidden">
-                <p class="text-[10px] theme-text-soft uppercase tracking-widest mb-1">Şu an Oynuyor</p>
-                <p id="game-name" class="font-bold text-sm truncate"></p>
-                <p id="game-details" class="text-xs theme-text truncate"></p>
+
+        <!-- Sol Üst Süreli Aktif Buff Rozetleri -->
+        <div id="active-buff-bar" class="active-buff-bar hidden"></div>
+
+        <!-- Şeffaf Chat Log + Tam Altına Yapışık Temiz Chat Yazma Çubuğu -->
+        <div class="chat-area">
+          <div class="chat-stack">
+            <div id="chat-log-panel" class="chat-log compact">
+              <div id="chat-messages"></div>
             </div>
+            <div id="chat-input-bar" class="gt-glass chat-input-inline hidden">
+              <span id="chat-input-prefix" class="chat-prefix">@Mod:</span>
+              <input id="chat-input" type="text" maxlength="120" placeholder="Mesaj veya /komut yaz (Enter: Gönder)..." autocomplete="off" />
+              <button id="btn-chat-send" class="gt-btn gt-btn-sm">↵</button>
+            </div>
+          </div>
+          <div class="chat-mini-controls">
+            <button id="btn-chat-expand" class="icon-chip-btn" title="Sohbet Geçmişini Genişlet / Daralt">▾</button>
+            <button id="btn-chat-write" class="icon-chip-btn" title="Mesaj Yaz (Enter)">💬</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAĞ ÜST: Minimal 6 İkon Çubuğu + Aktif Mod Rozetleri -->
+      <div class="hud-right-col">
+        <div class="gt-glass icon-dock">
+          <button id="btn-online" class="dock-btn dock-online" data-tip="Online &amp; Sesli Sohbet">🌐</button>
+          <button id="btn-voice-quick" class="dock-btn dock-voice" data-tip="Mikrofon Aç / Sustur">🎤</button>
+          <button id="btn-store" class="dock-btn dock-gold" data-tip="Store (Mağaza)">🛒</button>
+          <button id="btn-growpedia" class="dock-btn" data-tip="Codex (Oyun İçi Wiki)">📖</button>
+          <button id="btn-quests" class="dock-btn" data-tip="Günlük Görevler">📋</button>
+          <button id="btn-event" class="dock-btn dock-event" data-tip="Aktif Etkinlik">🎉</button>
+          <button id="btn-mod" class="dock-btn dock-mod" data-tip="Moderatör Menüsü (F2)">⚡</button>
+          <button id="btn-menu" class="dock-btn" data-tip="Oyun Menüsü (ESC)">☰</button>
+        </div>
+        <div id="active-mod-bar" class="active-mod-bar hidden"></div>
+      </div>
+    </div>
+
+    <!-- SAĞ ALT: Minimal Zoom Göstergesi (Sadece zoom değişince 1.5s görünür) -->
+    <div id="zoom-indicator" class="gt-glass zoom-pill hidden">1.4x</div>
+
+
+
+    <!-- ==================== ALT ORTA: GROWTOPIA TARZI SÜRGÜLÜ LIQUID GLASS ENVANTER ==================== -->
+    <div id="hud-bottom">
+      <div id="inventory-sheet" class="gt-glass inv-sheet">
+        <!-- Growtopia Tarzı Sürgü Tutamacı (Tut ve Yukarı / Aşağı Çek) -->
+        <div id="inv-drag-handle" class="inv-drag-handle" title="Tut ve yukarı / aşağı çek">
+          <span id="selected-item-label" class="inv-held-pill">Fist (Yumruk)</span>
+          <div class="inv-grab-center">
+            <span class="inv-grab-pill"></span>
+          </div>
+          <div class="inv-handle-right">
+            <button id="btn-inv-undo-clear" class="inv-mini-btn inv-undo-btn hidden" title="Silinen envanteri geri al">↩ Geri Al</button>
+            <button id="btn-inv-clear-all" class="inv-mini-btn inv-clear-btn" title="Envanterdeki tüm eşyaları tek tıkla sil">🗑️ Temizle</button>
+          </div>
+        </div>
+
+        <!-- Her Zaman Görünür Sade Hızlı Erişim Şeridi (Hotbar) -->
+        <div id="hotbar-strip" class="hotbar-strip">
+          <div id="hotbar-grid" class="hotbar-grid"></div>
+        </div>
+
+        <!-- Sürgüyle Yukarı Açılan Sade & Anlaşılır Çanta İçeriği -->
+        <div id="inventory-drawer-panel" class="inv-drawer-content">
+          <!-- Sade Kategori Sekmeleri + Arama -->
+          <div class="inv-toolbar">
+            <div id="inv-cat-tabs" class="pill-tabs">
+              <button class="pill-tab active" data-inv-cat="all">Tümü <span class="inv-tab-cnt" data-cnt="all">0</span></button>
+              <button class="pill-tab" data-inv-cat="lock">Kilit <span class="inv-tab-cnt" data-cnt="lock">0</span></button>
+              <button class="pill-tab" data-inv-cat="block">Blok <span class="inv-tab-cnt" data-cnt="block">0</span></button>
+              <button class="pill-tab" data-inv-cat="seed">Tohum <span class="inv-tab-cnt" data-cnt="seed">0</span></button>
+              <button class="pill-tab" data-inv-cat="wearable">Kıyafet <span class="inv-tab-cnt" data-cnt="wearable">0</span></button>
+              <button class="pill-tab" data-inv-cat="profession">Diğer <span class="inv-tab-cnt" data-cnt="profession">0</span></button>
+            </div>
+            <input id="inv-search" type="text" class="gt-input gt-input-sm inv-search-input" placeholder="Ara..." autocomplete="off" />
+          </div>
+
+          <!-- Ferah 32×32 İkon Grid'i -->
+          <div id="inventory-grid" class="inv-full-grid"></div>
+
+          <!-- Alt Sade Seçili Eşya Aksiyon Şeridi -->
+          <div id="inv-action-bar" class="inv-action-bar">
+            <div class="inv-sel-info">
+              <canvas id="inv-detail-icon" width="32" height="32"></canvas>
+              <div class="inv-sel-texts">
+                <div class="inv-sel-title-row">
+                  <span id="inv-detail-name" class="inv-detail-name">Fist (Yumruk)</span>
+                  <span id="inv-detail-meta" class="inv-detail-meta">ARAÇ</span>
+                </div>
+                <div id="inv-detail-desc" class="inv-detail-desc">Blok kırar ve ağaçları hasat eder.</div>
+              </div>
+            </div>
+            <div id="inv-detail-actions" class="inv-action-btns">
+              <button id="btn-inv-equip" class="gt-btn gt-btn-sm gt-btn-gold hidden">Giy</button>
+              <button id="btn-inv-use" class="gt-btn gt-btn-sm gt-btn-green hidden">Kullan</button>
+              <button id="btn-inv-convert" class="gt-btn gt-btn-sm gt-btn-cyan hidden">Dönüştür</button>
+              <button id="btn-inv-convert-down" class="gt-btn gt-btn-sm hidden">Parçala</button>
+              <button id="btn-inv-drop" class="gt-btn gt-btn-sm hidden">Drop</button>
+              <button id="btn-inv-trash" class="gt-btn gt-btn-sm gt-btn-danger hidden">Sil</button>
+              <button id="btn-inv-info" class="gt-btn gt-btn-sm">Wiki</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- Oyunlar -->
-  <section class="bol" id="oyunlar">
-    <div class="bas"><h2>Oyunlarım</h2><a href="games.html">Hepsini gör</a></div>
-    <div class="oylar">
-      <a class="oy" href="oyun.html"><span class="cv" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.42), rgba(var(--bg-rgb), 0.92));"><span class="text-5xl drop-shadow-[0_0_20px_rgba(255,255,255,0.28)]">🎲</span></span><b>FlixPoly</b><small>2–8 Oyuncu</small></a>
-      <a class="oy" href="okey.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.36), rgba(10, 7, 18, 0.94));"><div class="flex gap-1.5" aria-hidden="true"><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(-9deg) translateY(4px);">10<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(-3deg) translateY(0px);">11<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(3deg) translateY(0px);">12<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span><span style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:54px;border-radius:7px;background:linear-gradient(#fffefb,#e8dcc4);box-shadow:0 3px 0 #b9aa8b,0 8px 16px rgba(0,0,0,.45);color:#dc2626;font-weight:800;font-size:1.25rem;line-height:1;transform:rotate(9deg) translateY(4px);">13<i style="width:7px;height:7px;border-radius:50%;background:currentColor;"></i></span></div></span><b>Flix 101 Okey</b><small>1–4 Oyuncu</small></a>
-      <a class="oy" href="pisti.html"><span class="cv" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="translate(64 60) rotate(-14)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#1c2333">J</text><text y="22" font-size="17" text-anchor="middle" fill="#1c2333">♠</text></g><g transform="translate(100 54) rotate(0)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#d0213c">7</text><text y="22" font-size="17" text-anchor="middle" fill="#d0213c">♥</text></g><g transform="translate(136 60) rotate(14)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#1c2333">7</text><text y="22" font-size="17" text-anchor="middle" fill="#1c2333">♣</text></g></svg></span><b>Pişti</b><small>2–4 Oyuncu</small></a>
-      <a class="oy" href="uno.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="translate(58 62) rotate(-18)"><rect x="-23" y="-33" width="46" height="66" rx="7" fill="#fff"/><rect x="-20" y="-30" width="40" height="60" rx="5" fill="#e5484d"/><rect x="-12" y="-12" width="24" height="24" rx="6" fill="#fff" transform="rotate(45)"/><text y="7" font-size="18" text-anchor="middle" fill="#e5484d">7</text></g><g transform="translate(86 54) rotate(-6)"><rect x="-23" y="-33" width="46" height="66" rx="7" fill="#fff"/><rect x="-20" y="-30" width="40" height="60" rx="5" fill="#3b82f6"/><rect x="-12" y="-12" width="24" height="24" rx="6" fill="#fff" transform="rotate(45)"/><text y="7" font-size="18" text-anchor="middle" fill="#3b82f6">⇄</text></g><g transform="translate(114 54) rotate(6)"><rect x="-23" y="-33" width="46" height="66" rx="7" fill="#fff"/><rect x="-20" y="-30" width="40" height="60" rx="5" fill="#1fa463"/><rect x="-12" y="-12" width="24" height="24" rx="6" fill="#fff" transform="rotate(45)"/><text y="7" font-size="18" text-anchor="middle" fill="#1fa463">+2</text></g><g transform="translate(142 62) rotate(18)"><rect x="-23" y="-33" width="46" height="66" rx="7" fill="#fff"/><rect x="-20" y="-30" width="40" height="60" rx="5" fill="#f2b01e"/><rect x="-12" y="-12" width="24" height="24" rx="6" fill="#fff" transform="rotate(45)"/><text y="7" font-size="18" text-anchor="middle" fill="#f2b01e">1</text></g></svg></span><b>Tek</b><small>2–6 Oyuncu</small></a>
-      <a class="oy" href="blackjack.html"><span class="cv" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="translate(84 55) rotate(-8)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#1c2333">A</text><text y="22" font-size="17" text-anchor="middle" fill="#1c2333">♠</text></g><g transform="translate(120 55) rotate(8)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#d0213c">K</text><text y="22" font-size="17" text-anchor="middle" fill="#d0213c">♥</text></g><g transform="translate(158 78)"><circle r="17" fill="#7c3aed" stroke="#fff" stroke-width="4" stroke-dasharray="7 6.300"/><text y="5" font-size="13" text-anchor="middle" fill="#fff">21</text></g></svg></span><b>Blackjack</b><small>1–5 Oyuncu</small></a>
-      <a class="oy" href="kizmabirader.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="translate(52 62) scale(1)"><path d="M0-12c10 0 11 17 19 33 3 6-1 11-7 11h-24c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="#ef4444" stroke="#1a1226" stroke-width="3"/><circle cy="-22" r="14" fill="#ef4444" stroke="#1a1226" stroke-width="3"/></g><g transform="translate(84 66) scale(1)"><path d="M0-12c10 0 11 17 19 33 3 6-1 11-7 11h-24c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="#3b82f6" stroke="#1a1226" stroke-width="3"/><circle cy="-22" r="14" fill="#3b82f6" stroke="#1a1226" stroke-width="3"/></g><g transform="translate(116 66) scale(1)"><path d="M0-12c10 0 11 17 19 33 3 6-1 11-7 11h-24c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="#22c55e" stroke="#1a1226" stroke-width="3"/><circle cy="-22" r="14" fill="#22c55e" stroke="#1a1226" stroke-width="3"/></g><g transform="translate(148 62) scale(1)"><path d="M0-12c10 0 11 17 19 33 3 6-1 11-7 11h-24c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="#f5b81f" stroke="#1a1226" stroke-width="3"/><circle cy="-22" r="14" fill="#f5b81f" stroke="#1a1226" stroke-width="3"/></g></svg></span><b>Kızma Birader</b><small>2–4 Oyuncu</small></a>
-      <a class="oy" href="adamasmaca.html"><span class="cv" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><path d="M78 46Q89.0 66 100 76" stroke="#fff9" fill="none"/><ellipse cx="78" cy="30" rx="13" ry="16" fill="#fb7185"/><path d="M100 38Q100.0 66 100 76" stroke="#fff9" fill="none"/><ellipse cx="100" cy="22" rx="13" ry="16" fill="#fcd34d"/><path d="M122 46Q111.0 66 100 76" stroke="#fff9" fill="none"/><ellipse cx="122" cy="30" rx="13" ry="16" fill="#5eead4"/><g stroke="#d08a45" fill="#d08a45" stroke-linecap="round" stroke-width="6"><path d="M95 91 101 77M93 92l-9-5M91 101l-3 7M96 101l3 7"/><circle cx="92" cy="83" r="5"/><path d="M93 92v7" stroke-width="10"/></g><path d="M89 82v1M95 82v1M89.500 86q2.500 2 5 0" stroke="#fff" stroke-width="1.600" stroke-linecap="round" fill="none"/><g fill="none" stroke="#fff" stroke-width="3"><path d="M20 100h20M46 100h20M134 100h20M160 100h20"/></g><g fill="#fff" font-size="17" text-anchor="middle"><text x="30" y="94">A</text><text x="170" y="94">M</text></g></svg></span><b>Adam Asmaca</b><small>1–6 Oyuncu</small></a>
-      <a class="oy" href="ciz.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="rotate(-3 100 55)"><rect x="44" y="10" width="112" height="84" rx="7" fill="#fff"/><path d="M66 78V52l26-22 26 22v26Z" fill="#fde68a" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/><path d="M60 55l32-28 32 28" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M85 78V62h14v16" fill="#92400e"/><circle cx="138" cy="30" r="8" fill="#facc15"/></g><g transform="translate(150 78) rotate(40)"><rect x="-5" y="-44" width="10" height="38" fill="var(--accent2)" stroke="#fff"/><path d="M-5-6h10L0 6Z" fill="#fde68a"/></g></svg></span><b>Çiz</b><small>2–10 Oyuncu</small></a>
-      <a class="oy" href="vampirkoylu.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><circle cx="152" cy="28" r="17" fill="#fdf0c4"/><circle cx="147" cy="24" r="3" fill="#dcc68a"/><circle cx="157" cy="33" r="4" fill="#dcc68a"/><path d="M10 104q90-44 180 0Z" fill="#14533f"/><g transform="translate(48 96)"><path d="M-17-20h34V0h-34Z" fill="#f3e4c8"/><path d="M-23-19 0-41 23-19Z" fill="#e11d48" stroke="#1a1226" stroke-width="2" stroke-linejoin="round"/><path d="M-12-15h8v8h-8ZM4-15h8v8H4Z" fill="#ffd35c"/></g><g transform="translate(100 90)"><path d="M-17-20h34V0h-34Z" fill="#f3e4c8"/><path d="M-23-19 0-41 23-19Z" fill="#a855f7" stroke="#1a1226" stroke-width="2" stroke-linejoin="round"/><path d="M-12-15h8v8h-8ZM4-15h8v8H4Z" fill="#ffd35c"/></g><g transform="translate(152 96)"><path d="M-17-20h34V0h-34Z" fill="#f3e4c8"/><path d="M-23-19 0-41 23-19Z" fill="#f59e0b" stroke="#1a1226" stroke-width="2" stroke-linejoin="round"/><path d="M-12-15h8v8h-8ZM4-15h8v8H4Z" fill="#ffd35c"/></g><g fill="#6d4aa8"><path id="vb" d="M40 40q9-9 16-1 2-5 6-5t6 5q7-8 16 1-8 0-11 8-6-4-11 5-5-9-11-5-3-8-11-8Z"/><path transform="translate(72 -14) scale(.7)" d="M40 40q9-9 16-1 2-5 6-5t6 5q7-8 16 1-8 0-11 8-6-4-11 5-5-9-11-5-3-8-11-8Z"/></g></svg></span><b>Vampir Köylü</b><small>5–12 Oyuncu</small></a>
-      <a class="oy" href="dnd.html"><span class="cv" style="background:radial-gradient(circle at 70% 25%, rgba(var(--accent2-rgb), 0.4), rgba(var(--bg-rgb), 0.93));"><svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Georgia,serif" font-weight="700"><path d="M22 96 60 72h80l38 24Z" fill="#2c2a35"/><path d="M41 84h118M60 72 45 96M80 72 74 96M100 72v24M120 72l6 24M140 72l15 24" stroke="#57536a" stroke-width="1.500" fill="none"/><path d="M34 88 48 52l9 16 6-9 14 29Z" fill="#6b6977"/><path d="M48 52l9 16-5 5-5-6-5 3Z" fill="#eef2ff"/><g transform="translate(158 84)"><path d="M-2 0h4v8h-4Z" fill="#5b3a20"/><path d="M0-34 11-14H6L15 2h-30l9-16h-5Z" fill="#2b6f40"/></g><g transform="translate(100 46)" stroke-linejoin="round"><path d="M0-40 35-20v40L0 40-35 20v-40Z" fill="#6b1414" stroke="#f0b95a" stroke-width="3"/><path d="M0-24 25 15h-50ZM0-40v16M35-20 0-24-35-20M35-20 25 15l10 5M-35-20-25 15l-10 5M-25 15 0 40 25 15" fill="none" stroke="#f0b95a" stroke-width="2"/><text y="11" text-anchor="middle" font-size="21" fill="#ffe9b8">20</text></g></svg></span><b>DnD</b><small>1–9 Oyuncu</small></a>
-    </div>
-  </section>
-
-  <!-- Setup -->
-  <section class="bol" id="setup">
-    <div class="bas"><h2>Setup</h2><button type="button" onclick="toggleModal()">Tüm ekipmanlar</button></div>
-    <div class="kur"><div class="kf" id="setupPics"></div><dl class="kl" id="setupList"></dl></div>
-  </section>
-
-  <!-- İletişim -->
-  <section class="bol" id="iletisim">
-    <div class="bas"><h2>Bana ulaş</h2></div>
-    <div class="ulas" id="reach"></div>
-  </section>
-
-  <footer class="alt"><span>hakanastily.com</span><span><i class="fa-solid fa-eye"></i> Ziyaret <span class="views"><img src="https://hits.sh/hakanastily.com.svg?style=flat-square&label=+&color=a855f7" alt="Ziyaretçi sayısı" class="h-4"><i id="viewsTint"></i></span></span></footer>
-</main>
-
-<!-- Setup & Gear Modal -->
-<div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
-    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-pointer" onclick="toggleModal()"></div>
-    <div class="glass-card relative w-full max-w-3xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
-        <button onclick="toggleModal()" aria-label="Kapat" class="absolute top-4 right-4 text-gray-400 theme-hover-text bg-black/40 rounded-full w-8 h-8 border theme-border-soft z-20"><i class="fa-solid fa-xmark text-lg"></i></button>
-        <h2 class="text-2xl font-extrabold mb-6 flex items-center gap-2" style="color:var(--tint,#f3e8ff)"><i class="fa-solid fa-computer theme-text"></i> Setup Vitrini</h2>
-        <div id="wrapper" class="w-full mb-8 rounded-xl overflow-hidden border theme-border relative group transition-[height] duration-500 bg-black/20">
-            <div id="track" class="flex transition-transform duration-700 ease-in-out w-full items-start"></div>
-            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"></div>
-            <span class="absolute bottom-4 left-4 theme-text-soft font-mono text-sm tracking-wider pointer-events-none"><i class="fa-solid fa-moon"></i> Setup</span>
-            <button onclick="go(slide-1)" aria-label="Önceki" class="absolute left-0 top-0 h-full w-1/4 text-left pl-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-r hover:from-black/50"><i class="fa-solid fa-chevron-left text-3xl theme-text"></i></button>
-            <button onclick="go(slide+1)" aria-label="Sonraki" class="absolute right-0 top-0 h-full w-1/4 text-right pr-4 opacity-0 group-hover:opacity-100 transition hover:bg-gradient-to-l hover:from-black/50"><i class="fa-solid fa-chevron-right text-3xl theme-text"></i></button>
+    <!-- ==================== AKILLI HOVER TOOLTIP (UI + DÜNYA BLOĞU/NPC/AĞAÇ) ==================== -->
+    <div id="gt-tooltip" class="gt-glass hidden">
+      <div class="tt-top">
+        <canvas id="tt-icon" width="32" height="32"></canvas>
+        <div class="tt-head">
+          <div id="tt-name" class="tt-name">Item Name</div>
+          <div class="tt-badges">
+            <span id="tt-type" class="tt-type-badge">ÖN BLOK</span>
+            <span id="tt-rarity" class="tt-meta-pill">Rarity 1</span>
+            <span id="tt-value" class="tt-meta-pill">~1 WL</span>
+          </div>
         </div>
-        <div id="gear" class="space-y-10 text-left"></div>
+      </div>
+      <div id="tt-desc" class="tt-desc"></div>
+      <div id="tt-hint" class="tt-hint hidden"></div>
     </div>
-</div>
 
-<div id="toast"></div>
+    <!-- ==================== SADE & PREMIUM SIDEBAR @MOD MENÜ (F2) ==================== -->
+    <div id="mod-menu" class="gt-glass mod-window hidden">
+      <div id="mod-menu-header" class="mod-titlebar">
+        <div class="mod-title-left">
+          <span class="mod-pill-tag">@MOD</span>
+          <span>Kontrol Paneli</span>
+        </div>
+        <div class="mod-title-actions">
+          <button id="btn-mod-min" class="win-ctrl-btn" title="Küçült / Büyüt">—</button>
+          <button id="btn-mod-close" class="win-ctrl-btn win-close" title="Kapat (F2)">✕</button>
+        </div>
+      </div>
 
-<script>
-const $ = id => document.getElementById(id);
-const EXT = 'target="_blank" rel="noopener noreferrer"';
-const AK = 'https://www.akakce.com/', WR = 'https://wraithesports.com/products/';
+      <div id="mod-body-wrap" class="mod-layout">
+        <!-- Sol Kenar Sidebar (5 Temiz İkonlu Sekme) -->
+        <div id="mod-sidebar" class="mod-sidebar">
+          <button class="side-tab active" data-mod-tab="spawner"><span class="st-ico">📦</span><span>Spawner</span></button>
+          <button class="side-tab" data-mod-tab="powers"><span class="st-ico">⚡</span><span>Güçler</span></button>
+          <button class="side-tab" data-mod-tab="economy"><span class="st-ico">💎</span><span>Ekonomi</span></button>
+          <button class="side-tab" data-mod-tab="world"><span class="st-ico">🌍</span><span>Dünya</span></button>
+          <button class="side-tab" data-mod-tab="bots"><span class="st-ico">🤖</span><span>Bot/Event</span></button>
+        </div>
 
-// ==================== 1. SHARED THEME, SOUND & RAIN SETTINGS ====================
-const THEME_KEY = 'hakanastily_theme_v1';
-const SOUND_KEY = 'hakanastily_sound_v1';
-const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
-const THEME_PRESETS = {
-  original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
-  cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
-  ruby:     { mode: 'custom',   bg: '#0c0508', accent: '#e11d48', accent2: '#fb7185' },
-  emerald:  { mode: 'custom',   bg: '#040b08', accent: '#059669', accent2: '#34d399' }
-};
+        <!-- Sağ İçerik Alanı -->
+        <div class="mod-content">
+          <!-- 1. SPAWNER -->
+          <div class="mod-pane" data-pane="spawner">
+            <div class="mod-spawner-head">
+              <span class="mod-sec-lbl" style="margin:0;">Eşya Spawner</span>
+              <span id="mod-spawner-count" class="spawner-count-badge">Toplam 0 Eşya</span>
+            </div>
+            <input id="mod-search" type="text" class="gt-input full-w" placeholder="Eşya, blok, tohum, kanat, weather ara..." autocomplete="off" />
+            <div id="mod-cat-pills" class="pill-tabs wrap-pills">
+              <button class="pill-tab active" data-sp-cat="all">Tümü</button>
+              <button class="pill-tab" data-sp-cat="block">Blok</button>
+              <button class="pill-tab" data-sp-cat="bg">Duvar</button>
+              <button class="pill-tab" data-sp-cat="seed">Tohum</button>
+              <button class="pill-tab" data-sp-cat="lock">Kilit</button>
+              <button class="pill-tab" data-sp-cat="machine">Makine</button>
+              <button class="pill-tab" data-sp-cat="wearable">Kozmetik</button>
+              <button class="pill-tab" data-sp-cat="pet">Pet</button>
+              <button class="pill-tab" data-sp-cat="weather">Weather</button>
+              <button class="pill-tab" data-sp-cat="profession">Meslek</button>
+              <button class="pill-tab" data-sp-cat="tool">Araç</button>
+            </div>
+            <div id="mod-item-list" class="mod-item-grid"></div>
+            <div class="mod-spawner-bar">
+              <div class="mod-sel-line">Seçili: <b id="mod-selected-name">—</b></div>
+              <div class="mod-row">
+                <div class="qty-seg">
+                  <button class="seg-btn mod-qty-btn active" data-qty="1">x1</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="10">x10</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="50">x50</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="200">x200</button>
+                </div>
+                <button id="btn-mod-give" class="gt-btn gt-btn-sm gt-btn-gold">Ekle</button>
+                <button id="btn-mod-drop" class="gt-btn gt-btn-sm">Drop</button>
+              </div>
+            </div>
+          </div>
 
-let toastTimer = null;
-function showToast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
-}
+          <!-- 2. GÜÇLER (Modern Toggle Switch'ler & Slider'lar) -->
+          <div class="mod-pane hidden" data-pane="powers">
+            <div class="switch-list">
+              <label class="switch-row">
+                <div class="sw-info"><b>Creative Mod</b><small>Sınırsız blok ve tohum koyma</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-creative" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>One-Hit Break</b><small>Tek yumrukta tüm blokları kırma</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-onehit" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Fly / NoClip</b><small>Yerçekimsiz serbest uçuş ve duvar geçişi</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-fly" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>God Mode</b><small>Lav ve diken hasarsızlığı</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-god" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Sınırsız Menzil</b><small>Ekranın herhangi bir karesine erişim</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-range" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Görünmezlik (Invis)</b><small>Karakteri yarı saydam hayalet yap</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-invis" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Mega Mıknatıs</b><small>Eşya ve gemleri 4 kat uzaktan çeker</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-magnet" /><span class="slider"></span></span>
+              </label>
+            </div>
 
-function hexToRgb(hex) {
-  const clean = String(hex || '#07050c').replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-  const n = parseInt(full, 16);
-  return Number.isNaN(n) ? [7, 5, 12] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+            <div class="slider-group">
+              <div class="slider-item">
+                <div class="sl-head"><span>Hız Çarpanı</span><b id="val-mod-speed">1.0x</b></div>
+                <input id="rng-mod-speed" type="range" min="0.5" max="3.0" step="0.1" value="1.0" />
+              </div>
+              <div class="slider-item">
+                <div class="sl-head"><span>Zıplama Çarpanı</span><b id="val-mod-jump">1.0x</b></div>
+                <input id="rng-mod-jump" type="range" min="0.5" max="2.5" step="0.1" value="1.0" />
+              </div>
+              <div class="slider-item">
+                <div class="sl-head"><span>Yerçekimi</span><b id="val-mod-grav">1.0x</b></div>
+                <input id="rng-mod-grav" type="range" min="0.3" max="2.0" step="0.1" value="1.0" />
+              </div>
+            </div>
 
-let currentAccent2Rgb = [192, 132, 252];
+            <button id="btn-mod-reset-powers" class="gt-btn gt-btn-sm gt-btn-danger full-w">Tüm Güçleri Sıfırla</button>
+          </div>
 
-function applyTheme(t, save = false) {
-  const th = { ...DEFAULT_THEME, ...t };
-  const root = document.documentElement;
-  const bgRgb = hexToRgb(th.bg);
-  const accRgb = hexToRgb(th.accent);
-  const acc2Rgb = hexToRgb(th.accent2);
-  currentAccent2Rgb = acc2Rgb;
+          <!-- 3. EKONOMİ & SETLER -->
+          <div class="mod-pane hidden" data-pane="economy">
+            <div class="stat-strip">
+              <span>Gems: <b id="mod-gem-current">0</b></span>
+              <span>Growtoken: <b id="mod-tok-current">0</b></span>
+            </div>
+            <div class="mod-sec-lbl">Hızlı Gem &amp; Token</div>
+            <div class="btn-grid-3">
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="1000">+1K Gem</button>
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="10000">+10K Gem</button>
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="100000">+100K</button>
+            </div>
+            <div class="mod-row">
+              <input id="mod-custom-gems" type="number" class="gt-input gt-input-sm flex-1" placeholder="Özel Gem..." />
+              <button id="btn-mod-add-custom-gems" class="gt-btn gt-btn-sm">Ekle</button>
+              <button id="btn-mod-reset-gems" class="gt-btn gt-btn-sm gt-btn-danger">0</button>
+            </div>
+            <div class="mod-row">
+              <button id="btn-mod-tokens" class="gt-btn gt-btn-sm gt-btn-gold flex-1">+100 Growtoken</button>
+              <button id="btn-mod-unlockrecipes" class="gt-btn gt-btn-sm flex-1">Tarifleri Aç</button>
+            </div>
 
-  root.style.setProperty('--bg', th.mode === 'original' ? '#000000' : th.bg);
-  root.style.setProperty('--bg-rgb', (th.mode === 'original' ? [0, 0, 0] : bgRgb).join(', '));
-  root.style.setProperty('--accent', th.accent);
-  root.style.setProperty('--accent-rgb', accRgb.join(', '));
-  root.style.setProperty('--accent2', th.accent2);
-  root.style.setProperty('--accent2-rgb', acc2Rgb.join(', '));
-  root.style.setProperty('--bg-center', th.mode === 'original' ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+            <div class="mod-sec-lbl">Hızlı Kilitler (RL / SL+ / AL)</div>
+            <div class="btn-grid-3">
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-give-lock="63" data-give-qty="100">+100 RL</button>
+              <button class="gt-btn gt-btn-sm gt-btn-cyan" data-give-lock="64" data-give-qty="10">+10 SL+</button>
+              <button class="gt-btn gt-btn-sm gt-btn-mod" data-give-lock="65" data-give-qty="1">+1 AL</button>
+            </div>
 
-  const isCust = th.mode === 'custom';
-  $('tabOrig').classList.toggle('active', !isCust);
-  $('tabCust').classList.toggle('active', isCust);
-  $('themeOrigNote').classList.toggle('hidden', isCust);
-  $('themeCustControls').classList.toggle('hidden', !isCust);
+            <div class="mod-sec-lbl">İsim, Rozet &amp; Seviye</div>
+            <div class="mod-row">
+              <input id="mod-name-input" type="text" maxlength="16" class="gt-input gt-input-sm flex-1" placeholder="İsim (örn: Mod)" />
+              <button id="btn-mod-apply-name" class="gt-btn gt-btn-sm">Uygula</button>
+            </div>
+            <div class="mod-row">
+              <label class="mini-chk"><input type="checkbox" id="chk-mod-at" checked /> @ Rozeti</label>
+              <label class="mini-chk"><input type="checkbox" id="chk-mod-dr" /> Dr. Unvanı</label>
+              <input id="mod-level-input" type="number" min="1" max="125" class="gt-input gt-input-sm" style="width:74px;" placeholder="LV" />
+              <button id="btn-mod-setlevel" class="gt-btn gt-btn-sm gt-btn-gold">Ayarla</button>
+            </div>
 
-  $('pickAccent').value = th.accent;
-  $('hexAccent').textContent = th.accent.toUpperCase();
-  $('pickAccent2').value = th.accent2;
-  $('hexAccent2').textContent = th.accent2.toUpperCase();
-  $('pickBg').value = th.bg;
-  $('hexBg').textContent = th.bg.toUpperCase();
+            <div class="mod-sec-lbl">Tek Tık Hazır Setler</div>
+            <div class="btn-grid-3">
+              <button id="btn-mod-set-pro" class="gt-btn gt-btn-sm gt-btn-mod">Mod Pro</button>
+              <button id="btn-mod-set-doc" class="gt-btn gt-btn-sm gt-btn-cyan">Doktor</button>
+              <button id="btn-mod-set-ninja" class="gt-btn gt-btn-sm gt-btn-danger">Ninja</button>
+            </div>
+            <div class="mod-row">
+              <button id="btn-mod-set-dragon" class="gt-btn gt-btn-sm gt-btn-gold flex-1">🐉 Ejderha Seti</button>
+              <button id="btn-mod-give-dragons" class="gt-btn gt-btn-sm gt-btn-danger flex-1">🔥 Tüm Ejderhaları Ver</button>
+            </div>
+            <button id="btn-mod-give-cosmetics" class="gt-btn gt-btn-sm gt-btn-gold full-w">🎁 Tüm Kanat, Saç &amp; Petleri Ver</button>
+          </div>
 
-  if (save) {
-    saveSoon(THEME_KEY, th);
-  }
-}
+          <!-- 4. DÜNYA -->
+          <div class="mod-pane hidden" data-pane="world">
+            <div class="mod-sec-lbl">Anında Işınlan (Warp)</div>
+            <div class="mod-row">
+              <input id="mod-warp-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="DÜNYA ADI" maxlength="24" />
+              <button id="btn-mod-warp" class="gt-btn gt-btn-sm gt-btn-gold">Warp</button>
+            </div>
 
-function loadTheme() {
-  try {
-    const raw = localStorage.getItem(THEME_KEY);
-    if (raw) return applyTheme(JSON.parse(raw), false);
-  } catch (e) {}
-  applyTheme(DEFAULT_THEME, false);
-}
+            <div class="mod-sec-lbl">Dünya Araçları</div>
+            <div class="btn-grid-3">
+              <button id="btn-mod-growall" class="gt-btn gt-btn-sm gt-btn-green">Grow All</button>
+              <button id="btn-mod-cleardrops" class="gt-btn gt-btn-sm">Clear Drops</button>
+              <button id="btn-mod-clearworld" class="gt-btn gt-btn-sm gt-btn-danger">Clear World</button>
+            </div>
 
-// Web Audio Click & UI SFX
-const SFX = {
-  ctx: null,
-  muted: false,
-  volume: 0.8,
-  init() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  },
-  tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
-    if (this.muted || this.volume <= 0) return;
-    try {
-      this.init();
-      if (!this.ctx) return;
-      const t = this.ctx.currentTime + delay;
-      const o = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(Math.max(0.0009, vol * this.volume), t);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      o.connect(g);
-      g.connect(this.ctx.destination);
-      o.start(t);
-      o.stop(t + dur);
-    } catch (e) {}
-  },
-  click() {
-    this.tone(640, 0.04, 'sine', 0.055, 0);
-    this.tone(920, 0.035, 'triangle', 0.03, 0.015);
-  },
-  chime() {
-    this.tone(740, 0.1, 'sine', 0.07, 0);
-    this.tone(1108, 0.16, 'sine', 0.07, 0.07);
-  }
-};
+            <div class="mod-sec-lbl">Weather (Hava Durumu)</div>
+            <div class="weather-cards weather-cards-scroll">
+              <button class="weather-card" data-set-weather="sunny">☀️<span>Sunny</span></button>
+              <button class="weather-card" data-set-weather="night">🌙<span>Night</span></button>
+              <button class="weather-card" data-set-weather="rainy">🌧️<span>Rainy</span></button>
+              <button class="weather-card" data-set-weather="spooky">🎃<span>Spooky</span></button>
+              <button class="weather-card" data-set-weather="snowy">❄️<span>Snowy</span></button>
+              <button class="weather-card" data-set-weather="sunset">🌇<span>Sunset</span></button>
+              <button class="weather-card" data-set-weather="galaxy">🌌<span>Galaxy</span></button>
+              <button class="weather-card" data-set-weather="warp">🚀<span>Warp</span></button>
+              <button class="weather-card" data-set-weather="midnight_purple">🟣<span>Midnight</span></button>
+              <button class="weather-card" data-set-weather="autumn">🍂<span>Autumn</span></button>
+              <button class="weather-card" data-set-weather="harvest_moon">🌕<span>Harvest</span></button>
+              <button class="weather-card" data-set-weather="valentine">💖<span>Heart</span></button>
+              <button class="weather-card" data-set-weather="st_patrick">🍀<span>Clover</span></button>
+              <button class="weather-card" data-set-weather="beach">🏖️<span>Beach</span></button>
+              <button class="weather-card" data-set-weather="city">🏙️<span>City</span></button>
+              <button class="weather-card" data-set-weather="underwater">🫧<span>Ocean</span></button>
+              <button class="weather-card" data-set-weather="matrix">💻<span>Matrix</span></button>
+              <button class="weather-card" data-set-weather="ghost">👻<span>Ghost</span></button>
+              <button class="weather-card" data-set-weather="party">🪩<span>Party</span></button>
+              <button class="weather-card" data-set-weather="volcanic">🌋<span>Volcano</span></button>
+            </div>
 
-function saveSoundSettings() {
-  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ muted: SFX.muted, volume: SFX.volume })); } catch (e) {}
-}
+            <div class="mod-sec-lbl">Super Broadcast (SB)</div>
+            <div class="mod-row">
+              <input id="mod-sb-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="Altın duyuru mesajı..." maxlength="100" />
+              <button id="btn-mod-sb" class="gt-btn gt-btn-sm gt-btn-gold">Gönder</button>
+            </div>
 
-function updateSoundUI() {
-  const pct = Math.round(SFX.volume * 100);
-  $('volRange').value = pct;
-  $('volLabel').textContent = SFX.muted ? 'Sessiz' : pct + '%';
-  $('soundBtn').textContent = (SFX.muted || pct === 0) ? '🔇' : (pct < 45 ? '🔉' : '🔊');
-  $('muteInnerBtn').textContent = SFX.muted ? '🔊 Sesi Aç' : '🔇 Sessize Al';
-}
+            <div class="mod-sec-lbl">Dünya Yedekleme (JSON)</div>
+            <div class="mod-row">
+              <button id="btn-mod-export" class="gt-btn gt-btn-sm flex-1">📤 JSON Dışa Aktar</button>
+              <button id="btn-mod-import" class="gt-btn gt-btn-sm gt-btn-cyan flex-1">📥 JSON İçe Aktar</button>
+              <input id="mod-import-file" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
 
-function loadSoundSettings() {
-  try {
-    const raw = localStorage.getItem(SOUND_KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (typeof d.muted === 'boolean') SFX.muted = d.muted;
-      if (typeof d.volume === 'number') SFX.volume = Math.max(0, Math.min(1, d.volume));
-    }
-  } catch (e) {}
-  updateSoundUI();
-}
+          <!-- 5. BOT & ETKİNLİK -->
+          <div class="mod-pane hidden" data-pane="bots">
+            <div class="mod-sec-lbl">NPC Bot Kontrolü</div>
+            <div class="mod-row">
+              <button id="btn-mod-spawnbot" class="gt-btn gt-btn-sm flex-1">+ Bot Spawn</button>
+              <button id="btn-mod-clearbots" class="gt-btn gt-btn-sm gt-btn-danger flex-1">Botları Temizle</button>
+            </div>
+            <div class="mod-row">
+              <input id="mod-botsay-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="Botlara söylet..." maxlength="80" />
+              <button id="btn-mod-botsay" class="gt-btn gt-btn-sm">Söylet</button>
+            </div>
+            <button id="btn-mod-banwand" class="gt-btn gt-btn-sm gt-btn-mod full-w">⚡ Ban Wand Al &amp; Seç</button>
 
-const WEATHER_KEY = 'hakanastily_weather_v1';
-// Renk seçici ve kaydırıcılar saniyede onlarca olay yollar: kare başına bir kez uygula, en son hâlini kaydet
-function perFrame(fn) {
-  let queued = false;
-  return () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; fn(); });
-  };
-}
-const saveTimers = {};
-function saveSoon(key, value) {
-  clearTimeout(saveTimers[key]);
-  saveTimers[key] = setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }, 250);
-}
-// ==================== [PAYLAŞILAN] KAR / YAĞMUR / BULUT ====================
-// Bütün sayfalarda aynı bölüm: buradan [PAYLAŞILAN SONU] işaretine kadar.
-// Ayar anahtarı WEATHER_KEY, tema anahtarı THEME_KEY (applyTheme); bütün sayfalar aynı kaydı okur.
-// HTML: #rainCanvas, #weatherPopover, #themePopover
-const DEFAULT_WEATHER = { precip: 'rain', clouds: false, speed: 1, density: 1 };
-// Türler: simge, taban sayı (genişlik / bölen, en az, en çok), yoğunluk adları
-const WEATHERS = {
-  rain: { i: '🌧️', n: [18, 32, 85], t: ['Çiseliyor', 'Normal', 'Yoğun', 'Sağanak'] }, storm: { i: '⛈️', n: [9, 60, 170], t: ['Hafif', 'Normal', 'Sert', 'Kasırga'] },
-  hail: { i: '🧊', n: [26, 26, 60], t: ['Seyrek', 'Normal', 'Yoğun', 'Çok yoğun'] }, snow: { i: '❄️', n: [15, 40, 100], t: ['Serpiştiriyor', 'Normal', 'Yoğun', 'Tipi'] },
-  fog: { i: '🌫️', n: [190, 6, 11], t: ['İnce', 'Normal', 'Yoğun', 'Göz gözü görmüyor'] }, wind: { i: '💨', n: [70, 12, 26], t: ['Esinti', 'Normal', 'Sert', 'Fırtına gibi'] },
-  leaves: { i: '🍂', n: [60, 12, 28], t: ['Tek tük', 'Normal', 'Yoğun', 'Hazan'] }, sakura: { i: '🌸', n: [46, 16, 36], t: ['Tek tük', 'Normal', 'Yoğun', 'Çiçek yağmuru'] },
-  stars: { i: '✨', n: [11, 60, 150], t: ['Seyrek', 'Normal', 'Yoğun', 'Samanyolu'] }, aurora: { i: '🌌', n: [600, 2, 4], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }, sun: { i: '☀️', n: [400, 3, 5], t: ['Soluk', 'Normal', 'Parlak', 'Çok parlak'] }
-};
-let weather = { ...DEFAULT_WEATHER };
-let weatherParticles = [];
-let weatherClouds = [];
-let weatherRaf = null, weatherT = 0, weatherClock = 0, weatherBolt = 0, weatherNext = 5, weatherShot = null;
-const rainCanvas = $('rainCanvas');
-const rainCtx = rainCanvas ? rainCanvas.getContext('2d') : null;
-const weatherCalm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            <div class="mod-sec-lbl">Aktif Etkinlik Seçici</div>
+            <div id="mod-event-grid" class="btn-grid-2">
+              <button class="gt-btn gt-btn-sm event-pick-btn active" data-event="normal">Normal</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="gems">💎 Double Gem (2x)</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="harvest">🌾 Harvest Fest</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="carnival">🎪 Carnival Day</button>
+            </div>
 
-function weatherCount() {
-  const k = WEATHERS[weather.precip];
-  if (!k) return 0;
-  const glow = weather.precip === 'aurora' || weather.precip === 'sun';
-  return Math.round(Math.min(k.n[2], Math.max(k.n[1], window.innerWidth / k.n[0])) * (glow ? 1 : weather.density));
-}
-function makeWeatherParticle(w, h) {
-  const R = Math.random, x = R() * w, y = R() * h, p = weather.precip;
-  if (p === 'snow') return { x, y, r: 1.2 + R() * 2.6, vy: 0.65 + R() * 1.15, vx: (R() - 0.5) * 0.4, phase: R() * 6.28, sway: 0.35 + R() * 0.65, alpha: 0.22 + R() * 0.5, tint: R() < 0.28 };
-  if (p === 'hail') return { x, y, r: 1.6 + R() * 2.2, vy: 7 + R() * 4, vx: -0.8 - R() * 0.8, alpha: 0.35 + R() * 0.45, b: 0, fl: h * (0.86 + R() * 0.13) };
-  if (p === 'fog') return { x: x * 1.4 - w * 0.2, y: h * (0.25 + R() * 0.75), r: 260 + R() * 320, vx: (0.16 + R() * 0.3) * (R() < 0.5 ? -1 : 1), phase: R() * 6.28, alpha: 0.2 + R() * 0.16 };
-  if (p === 'wind') return { x, y, len: 120 + R() * 220, vx: 5 + R() * 6, amp: 6 + R() * 16, phase: R() * 6.28, alpha: 0.13 + R() * 0.2, tint: R() < 0.4, loop: R() < 0.22 };
-  if (p === 'leaves' || p === 'sakura') { const L = p === 'leaves'; return { x, y, r: L ? 8 + R() * 9 : 5.5 + R() * 5.5, vy: (L ? 0.55 : 0.45) + R() * 0.7, vx: 0.25 + R() * 0.7, phase: R() * 6.28, sway: 0.6 + R() * 1, a: R() * 6.28, va: (R() - 0.5) * 0.05, alpha: 0.5 + R() * 0.4, c: Math.floor(R() * 4) }; }
-  if (p === 'stars') return { x, y: y * 0.85, r: 0.5 + R() * R() * 1.7, phase: R() * 6.28, f: 0.6 + R() * 1.8, alpha: 0.25 + R() * 0.65, tint: R() < 0.2 };
-  if (p === 'aurora' || p === 'sun') return { phase: R() * 6.28, k: R() };
-  const s = p === 'storm';
-  return { x, y, len: (s ? 17 : 9) + R() * (s ? 20 : 14), vy: (s ? 8 : 2.3) + R() * (s ? 5 : 2.9), vx: (s ? -2.6 : -0.45) - R() * (s ? 1.1 : 0.4), alpha: (s ? 0.12 : 0.09) + R() * 0.2, tint: R() < (s ? 0.2 : 0.45) };
-}
+            <div class="mod-sec-lbl">Tıklanabilir Chat Komutları</div>
+            <div id="mod-cmd-chips" class="cmd-chips">
+              <button class="cmd-chip" data-cmd="/set pro">/set pro</button>
+              <button class="cmd-chip" data-cmd="/pet dragon">/pet dragon</button>
+              <button class="cmd-chip" data-cmd="/gems 10000">/gems 10000</button>
+              <button class="cmd-chip" data-cmd="/give wl 100">/give wl 100</button>
+              <button class="cmd-chip" data-cmd="/warp PARKOUR">/warp PARKOUR</button>
+              <button class="cmd-chip" data-cmd="/growall">/growall</button>
+              <button class="cmd-chip" data-cmd="/fly">/fly</button>
+              <button class="cmd-chip" data-cmd="/dragon legend">/dragon legend</button>
+              <button class="cmd-chip" data-cmd="/dragon frost">/dragon frost</button>
+              <button class="cmd-chip" data-cmd="/dance">/dance</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-function initWeatherEntities() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  weatherParticles = Array.from({ length: weatherCount() }, () => makeWeatherParticle(w, h));
-  weatherShot = null; weatherBolt = 0; weatherNext = weatherClock + 3 + Math.random() * 4;
+    <!-- ==================== MODALLAR (AKICI 150ms GEÇİŞLİ) ==================== -->
 
-  const cloudCount = Math.min(8, Math.max(4, Math.floor(w / 220)));
-  weatherClouds = Array.from({ length: cloudCount }, (_, idx) => {
-    const scale = 0.72 + Math.random() * 0.8;
-    return {
-      x: (w / cloudCount) * idx + (Math.random() - 0.5) * 140,
-      y: 32 + Math.random() * (h * 0.38),
-      vx: (0.14 + Math.random() * 0.24) * (idx % 2 === 0 ? 1 : 0.75),
-      scale,
-      alpha: 0.11 + Math.random() * 0.11,
-      puffs: [
-        { ox: -78 * scale, oy: 12 * scale, rx: 72 * scale, ry: 34 * scale },
-        { ox: -22 * scale, oy: -12 * scale, rx: 88 * scale, ry: 44 * scale },
-        { ox: 44 * scale, oy: -4 * scale, rx: 80 * scale, ry: 40 * scale },
-        { ox: 94 * scale, oy: 14 * scale, rx: 64 * scale, ry: 30 * scale }
-      ]
-    };
-  });
-}
+    <!-- 0. Online Multiplayer & Sesli Sohbet Modalı -->
+    <div id="online-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>🌐 ONLINE &amp; 🎤 SESLİ SOHBET</span>
+          <button class="icon-close-btn" data-close="online-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div class="info-box online-status-box">
+            <div>Bağlantı: <b id="online-status-text">Çevrimdışı (Tek Oyunculu)</b></div>
 
-function resizeRain() {
-  if (!rainCanvas || !rainCtx) return;
-  const dpr = 1;
-  rainCanvas.width = Math.floor(window.innerWidth * dpr);
-  rainCanvas.height = Math.floor(window.innerHeight * dpr);
-  rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  initWeatherEntities();
-}
+          </div>
 
-const weatherSprites = {};
-function weatherSprite(kind, r, g, b) {
-  const key = r + ',' + g + ',' + b;
-  const old = weatherSprites[kind];
-  if (old && old.key === key) return old.cv;
-  const cv = document.createElement('canvas'), big = kind === 'cloud' || kind === 'fog' || kind === 'glow';
-  cv.width = cv.height = big ? 128 : 16;
-  const h = cv.width / 2, c = cv.getContext('2d');
-  const grad = c.createRadialGradient(h, h, 0, h, h, h);
-  const mix = (k, a, z) => `rgba(${Math.round(r * k + a)}, ${Math.round(g * k + a)}, ${Math.round(b * k + a + z)}, `;
-  if (kind === 'cloud') {
-    grad.addColorStop(0.08, mix(0.45, 115, 20) + '1)');
-    grad.addColorStop(0.55, mix(0.3, 45, 20) + '0.48)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  } else if (kind === 'fog') {
-    grad.addColorStop(0, mix(0.22, 165, 8) + '0.9)');
-    grad.addColorStop(0.5, mix(0.22, 150, 8) + '0.4)');
-    grad.addColorStop(1, mix(0.22, 150, 8) + '0)');
-  } else {
-    grad.addColorStop(0, `rgba(${key}, 1)`);
-    if (big) grad.addColorStop(0.35, `rgba(${key}, 0.38)`);
-    grad.addColorStop(1, `rgba(${key}, 0)`);
-  }
-  c.fillStyle = grad;
-  c.fillRect(0, 0, cv.width, cv.width);
-  weatherSprites[kind] = { key, cv };
-  return cv;
-}
-const LEAF_COL = ['#c2571a', '#d98a2b', '#9c3d1e', '#b8a13a'], PETAL_COL = ['#ffc7dc', '#ffb0cd', '#ffe1ec', '#f99bbf'];
-function weatherLeaf(petal, i) { // yaprak ve çiçek bir kez çizilir, sonra kopyalanır
-  const k = (petal ? 'p' : 'l') + i;
-  if (weatherSprites[k]) return weatherSprites[k];
-  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const c = cv.getContext('2d'); c.translate(24, 24); c.fillStyle = (petal ? PETAL_COL : LEAF_COL)[i]; c.beginPath();
-  if (petal) { c.moveTo(0, 20); c.bezierCurveTo(-22, 6, -16, -18, -4, -19); c.lineTo(0, -13); c.lineTo(4, -19); c.bezierCurveTo(16, -18, 22, 6, 0, 20); c.fill(); c.strokeStyle = 'rgba(214, 72, 128, 0.35)'; }
-  else { c.moveTo(0, -22); c.bezierCurveTo(17, -10, 15, 10, 0, 19); c.bezierCurveTo(-15, 10, -17, -10, 0, -22); c.fill(); c.strokeStyle = 'rgba(50, 20, 5, 0.5)'; }
-  c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, petal ? 14 : 23); c.lineTo(0, petal ? -4 : -16); if (!petal) [-8, 0, 8].forEach(y => { c.moveTo(0, y + 4); c.lineTo(7, y - 2); c.moveTo(0, y + 4); c.lineTo(-7, y - 2); }); c.stroke();
-  return weatherSprites[k] = cv;
-}
-let auroraCv = null;
+          <div class="mod-row">
 
-function drawWeatherFrame(now) {
-  const active = weather.precip !== 'none' || weather.clouds;
-  if (!active || !rainCtx) {
-    weatherRaf = null;
-    return;
-  }
-  now = now || performance.now();
-  weatherRaf = requestAnimationFrame(drawWeatherFrame);
-  const p = weather.precip, slow = window.weatherLite || p === 'fog' || p === 'stars' || p === 'aurora' || p === 'sun';
-  if (slow && now - weatherT < 31) return;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  // kare hızından bağımsız: 1 = saniyede 60 karelik adım
-  const step = Math.min(4, Math.max(0.2, (now - weatherT) / 16.7)), spd = weather.speed * step, D = weather.density, X = rainCtx;
-  weatherT = now; weatherClock += step / 60;
-  const T = weatherClock * weather.speed;
-  X.clearRect(0, 0, w, h);
-  const [r, g, b] = currentAccent2Rgb;
+            <button id="btn-online-connect" class="gt-btn gt-btn-sm gt-btn-green">Bağlan</button>
+            <button id="btn-online-disconnect" class="gt-btn gt-btn-sm gt-btn-danger hidden">Ayrıl</button>
+          </div>
 
-  if (p === 'sun') {
-    const q = Math.min(1.5, 0.65 + D * 0.35), sx = w * 0.86, sy = -h * 0.04, R = Math.max(w, h);
-    X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.34 * q; X.drawImage(weatherSprite('glow', 255, 196, 104), sx - R * 0.75, sy - R * 0.75, R * 1.5, R * 1.5);
-    for (let i = 0; i < 9; i++) { const a = 1.75 + i * 0.19 + Math.sin(T * 0.12 + i * 1.7) * 0.05, a2 = a + 0.045 + 0.025 * Math.sin(T * 0.3 + i * 2.1), L = R * 1.35, G = X.createLinearGradient(sx, sy, sx + Math.cos(a) * L, sy + Math.sin(a) * L), k = 0.1 * q * (0.6 + 0.4 * Math.sin(T * 0.4 + i * 2.6)); G.addColorStop(0, `rgba(255, 226, 160, ${k})`); G.addColorStop(1, 'rgba(255, 226, 160, 0)'); X.globalAlpha = 1; X.fillStyle = G; X.beginPath(); X.moveTo(sx, sy); X.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); X.lineTo(sx + Math.cos(a2) * L, sy + Math.sin(a2) * L); X.fill(); }
-    X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
-  } else if (p === 'aurora') {
-    const cw = 160, ch = 70, A = auroraCv || (auroraCv = document.createElement('canvas')), c = A.getContext('2d'); if (A.width !== cw) { A.width = cw; A.height = ch; } c.clearRect(0, 0, cw, ch); c.globalCompositeOperation = 'lighter';
-    [[70, 255, 170], [60, 190, 255], [r, g, b]].forEach((C, j) => { for (let x = 0; x < cw; x += 2) { const y = 30 + j * 5 + Math.sin(x * 0.035 + T * 0.22 + j * 2) * 9 + Math.sin(x * 0.09 - T * 0.31 + j) * 4, H = 20 + 12 * Math.sin(x * 0.06 + T * 0.4 + j * 1.7), k = Math.min(0.85, (0.15 + 0.11 * Math.sin(x * 0.13 + T * 0.7 + j * 3)) * (0.7 + D * 0.4)); const G = c.createLinearGradient(0, y - H, 0, y + 7); G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.75, `rgba(${C}, ${Math.max(0, k)})`); G.addColorStop(1, `rgba(${C}, 0)`); c.fillStyle = G; c.fillRect(x, y - H, 2, H + 7); } });
-    X.imageSmoothingQuality = 'high'; X.drawImage(A, 0, -h * 0.05, w, h * 0.72);
-  } else if (p === 'stars') {
-    for (const d of weatherParticles) { X.globalAlpha = d.alpha * (0.6 + 0.4 * Math.sin(T * d.f + d.phase)); X.fillStyle = d.tint ? `rgb(${r}, ${g}, ${b})` : '#fff'; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill(); }
-    if (!weatherShot && weatherClock > weatherNext && !weatherCalm()) weatherShot = { x: w * (0.3 + Math.random() * 0.7), y: h * Math.random() * 0.3, t: 0 };
-    if (weatherShot) { const s = weatherShot; s.t += step / 60 * weather.speed; const k = s.t / 0.9; if (k >= 1) { weatherShot = null; weatherNext = weatherClock + 4 + Math.random() * 7; } else { const x = s.x - k * 420, y = s.y + k * 190, G = X.createLinearGradient(x, y, x + 130, y - 59); G.addColorStop(0, `rgba(255, 255, 255, ${0.9 * Math.sin(k * Math.PI)})`); G.addColorStop(1, 'rgba(255, 255, 255, 0)'); X.globalAlpha = 1; X.strokeStyle = G; X.lineWidth = 1.8; X.beginPath(); X.moveTo(x, y); X.lineTo(x + 130, y - 59); X.stroke(); } }
-    X.globalAlpha = 1;
-  }
+          <div id="online-peers-box" class="info-box">
+            <div style="font-size:11px;color:#5ed2ff;font-weight:800;margin-bottom:4px;">BU DÜNYADAKİ ONLINE OYUNCULAR</div>
+            <div id="online-peers-list" style="font-size:12px;color:#cbd5e1;">Henüz bağlı değil.</div>
+          </div>
 
-  if (weather.clouds || p === 'storm') {
-    for (let i = 0; i < weatherClouds.length; i++) {
-      const c = weatherClouds[i];
-      c.x += c.vx * spd;
-      if (c.x - 210 * c.scale > w) {
-        c.x = -210 * c.scale;
-        c.y = 32 + Math.random() * (h * 0.38);
-      }
-      X.globalAlpha = c.alpha;
-      for (const pf of c.puffs) X.drawImage(weatherSprite('cloud', r, g, b), c.x + pf.ox - pf.rx, c.y + pf.oy - pf.ry, pf.rx * 2, pf.ry * 2);
-      X.globalAlpha = 1;
-    }
-  }
+          <div class="mod-sec-lbl" style="margin-top:4px;">🎤 Sesli Sohbet (WebRTC Voice Chat)</div>
+          <div class="mod-row">
+            <button id="btn-voice-enable" class="gt-btn gt-btn-sm gt-btn-cyan flex-1">🎤 Sesli Sohbeti Aç</button>
+            <button id="btn-voice-mute" class="gt-btn gt-btn-sm flex-1 hidden">🔊 Mikrofon: Açık</button>
+          </div>
 
-  if (p === 'rain' || p === 'storm') {
-    X.lineCap = 'round';
-    for (const d of weatherParticles) {
-      d.x += d.vx * spd;
-      d.y += d.vy * spd;
-      if (d.y > h + 20) {
-        d.y = -20 - Math.random() * 30;
-        d.x = Math.random() * (w * (p === 'storm' ? 1.35 : 1) + 60);
-      }
-      if (d.x < -30 && p === 'rain') d.x = w + 20;
-      X.strokeStyle = d.tint ? `rgba(${r}, ${g}, ${b}, ${d.alpha})` : `rgba(255, 255, 255, ${d.alpha * 0.8})`;
-      X.lineWidth = d.tint ? 1.2 : 0.9;
-      const L = d.len * Math.min(1.45, 0.75 + weather.speed * 0.25);
-      X.beginPath();
-      X.moveTo(d.x, d.y);
-      X.lineTo(d.x + (p === 'storm' ? d.vx / d.vy * L : d.vx * 2.4), d.y + L);
-      X.stroke();
-    }
-    if (p === 'storm' && !weatherCalm()) { // uzaktan çakan yumuşak şimşek: yavaş söner, göz yormaz
-      if (weatherClock > weatherNext) { weatherBolt = 1; weatherNext = weatherClock + 7 + Math.random() * 9; weatherBoltX = w * (0.15 + Math.random() * 0.7); }
-      if (weatherBolt > 0.01) { weatherBolt *= Math.pow(0.95, step); X.globalAlpha = weatherBolt * 0.3; const R = Math.max(w, h) * 0.6; X.drawImage(weatherSprite('glow', 205, 218, 255), weatherBoltX - R, -R * 1.05, R * 2, R * 2); X.globalAlpha = 1; }
-    }
-  } else if (p === 'snow') {
-    for (const d of weatherParticles) {
-      d.phase += 0.018 * spd;
-      d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd;
-      d.y += d.vy * spd;
-      if (d.y > h + 12) {
-        d.y = -12 - Math.random() * 20;
-        d.x = Math.random() * w;
-      }
-      if (d.x < -12) d.x = w + 10;
-      else if (d.x > w + 12) d.x = -10;
-      const rs = d.r * 1.6;
-      X.globalAlpha = d.alpha;
-      X.drawImage(d.tint ? weatherSprite('flakeTint', r, g, b) : weatherSprite('flake', 255, 255, 255), d.x - rs, d.y - rs, rs * 2, rs * 2);
-    }
-    X.globalAlpha = 1;
-  } else if (p === 'hail') {
-    X.fillStyle = '#e4efff';
-    for (const d of weatherParticles) {
-      d.x += d.vx * spd; d.y += d.vy * spd; if (d.b) { d.vy += 0.42 * spd; }
-      if (!d.b && d.y > d.fl) { d.b = 1; d.y = d.fl; d.vy = -2.2 - Math.random() * 1.8; d.vx = (Math.random() - 0.5) * 2; } else if (d.b && d.y > d.fl && d.vy > 0) { d.b = 0; d.y = -10 - Math.random() * 60; d.x = Math.random() * w * 1.1; d.vy = 7 + Math.random() * 4; d.vx = -0.8 - Math.random() * 0.8; }
-      X.globalAlpha = d.alpha; X.beginPath(); X.arc(d.x, d.y, d.r, 0, 6.28); X.fill();
-    }
-    X.globalAlpha = 1;
-  } else if (p === 'fog') {
-    for (const d of weatherParticles) { d.x += d.vx * spd; if (d.x - d.r > w) d.x = -d.r; else if (d.x + d.r < 0) d.x = w + d.r; X.globalAlpha = d.alpha * (0.75 + 0.25 * Math.sin(T * 0.3 + d.phase)); X.drawImage(weatherSprite('fog', r, g, b), d.x - d.r, d.y - d.r * 0.42, d.r * 2, d.r * 0.84); }
-    X.globalAlpha = 1;
-  } else if (p === 'wind') {
-    X.lineCap = 'round';
-    for (const d of weatherParticles) {
-      d.x += d.vx * spd; if (d.x - d.len > w) { d.x = -Math.random() * 200; d.y = Math.random() * h; } const G = X.createLinearGradient(d.x - d.len, 0, d.x, 0), C = d.tint ? `${r}, ${g}, ${b}` : '255, 255, 255'; G.addColorStop(0, `rgba(${C}, 0)`); G.addColorStop(0.7, `rgba(${C}, ${d.alpha})`); G.addColorStop(1, `rgba(${C}, 0)`); X.strokeStyle = G; X.lineWidth = 1.3;
-      const Y = x => d.y + Math.sin(x * 0.012 + d.phase) * d.amp; X.beginPath(); for (let i = 0; i <= 12; i++) { const x = d.x - d.len + d.len * i / 12; i ? X.lineTo(x, Y(x)) : X.moveTo(x, Y(x)); } X.stroke();
-      if (d.loop) { X.strokeStyle = `rgba(${C}, ${d.alpha * 0.8})`; X.beginPath(); X.arc(d.x - d.len * 0.3, Y(d.x - d.len * 0.3) - 9, 9, 1.6, 6.6); X.stroke(); }
-    }
-  } else if (p === 'leaves' || p === 'sakura') {
-    for (const d of weatherParticles) {
-      d.phase += 0.02 * spd; d.a += (d.va + Math.sin(d.phase) * 0.012) * spd; d.x += (d.vx + Math.sin(d.phase) * d.sway) * spd; d.y += (d.vy + Math.cos(d.phase * 1.3) * 0.25) * spd;
-      if (d.y > h + 20) { d.y = -20; d.x = Math.random() * w; } if (d.x > w + 20) d.x = -18; else if (d.x < -20) d.x = w + 18;
-      X.save(); X.translate(d.x, d.y); X.rotate(d.a); X.scale(0.35 + 0.65 * Math.abs(Math.cos(d.phase * 0.8)), 1); X.globalAlpha = d.alpha; X.drawImage(weatherLeaf(p === 'sakura', d.c), -d.r, -d.r, d.r * 2, d.r * 2); X.restore();
-    }
-  }
-}
-let weatherBoltX = 0;
+          <div class="voice-meter-wrap">
+            <span style="font-size:11px;color:#94a3b8;font-weight:700;">Mikrofon Seviyesi</span>
+            <div class="voice-meter-track">
+              <div id="voice-meter-fill" class="voice-meter-fill" style="width:0%;"></div>
+            </div>
+          </div>
 
-function updateWeatherUI() {
-  const active = weather.precip !== 'none' || weather.clouds, k = WEATHERS[weather.precip];
-  const wb = $('weatherBtn');
-  if (wb) {
-    wb.classList.toggle('active', active || $('weatherPopover').classList.contains('open'));
-    wb.textContent = k ? k.i : weather.clouds ? '☁️' : '⛅';
-  }
-  $('precipTabs').querySelectorAll('[data-precip]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.precip === weather.precip);
-    btn.setAttribute('aria-pressed', btn.dataset.precip === weather.precip);
-  });
-  $('cloudToggle').classList.toggle('on', !!weather.clouds);
-  $('cloudToggle').setAttribute('aria-pressed', !!weather.clouds);
-  $('weatherSpeedRange').value = Math.round(weather.speed * 100);
-  $('weatherSpeedLabel').textContent = weather.speed.toFixed(1) + 'x';
-  const d = weather.density;
-  $('weatherDensityRange').value = Math.round(d * 100);
-  $('weatherDensityRange').disabled = !k;
-  $('weatherDensityLabel').textContent = !k ? 'Kapalı' : k.t[d < 0.7 ? 0 : d < 1.6 ? 1 : d < 3.2 ? 2 : 3];
-}
+          <div class="switch-list">
+            <label class="switch-row">
+              <div class="sw-info"><b>Bas-Konuş (Push-to-Talk: V)</b><small>Kapalıysa açık mikrofon; açıksa V tuşuna basılı tut</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-ptt" /><span class="slider"></span></span>
+            </label>
+            <label class="switch-row">
+              <div class="sw-info"><b>Yakınlık Sesi (Proximity Voice)</b><small>Yakındaki oyuncular yüksek, uzaktakiler kısık duyulur</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-prox" checked /><span class="slider"></span></span>
+            </label>
+            <label class="switch-row">
+              <div class="sw-info"><b>Mikrofon Testi (Kendini Duy)</b><small>Tek başına sesini test etmek için yerel geri besleme</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-test" /><span class="slider"></span></span>
+            </label>
+          </div>
 
-function applyWeather(next, save = false, rebuild = false) {
-  const prevPrecip = weather.precip;
-  weather = { ...DEFAULT_WEATHER, ...weather, ...next };
-  if (weather.precip !== 'none' && !Object.hasOwn(WEATHERS, weather.precip)) weather.precip = 'rain';
-  weather.speed = Math.max(0.2, Math.min(2.5, Number(weather.speed) || 1));
-  weather.density = Math.max(0.2, Math.min(5, Number(weather.density) || 1));
-  // Yoğunluk değişince mevcut taneler yerinde kalır, yalnızca fark eklenir/çıkarılır
-  if (!rebuild && prevPrecip === weather.precip && weatherParticles.length) {
-    const n = weatherCount();
-    while (weatherParticles.length < n) weatherParticles.push(makeWeatherParticle(window.innerWidth, window.innerHeight));
-    weatherParticles.length = n;
-  }
-  if (rebuild || prevPrecip !== weather.precip || !weatherParticles.length) initWeatherEntities();
-  const active = weather.precip !== 'none' || weather.clouds;
-  if (rainCanvas) rainCanvas.classList.toggle('off', !active);
-  updateWeatherUI();
+          <div class="slider-item">
+            <div class="sl-head"><span>Hoparlör Ses Seviyesi</span><b id="val-voice-vol">85%</b></div>
+            <input id="rng-voice-vol" type="range" min="0" max="100" step="5" value="85" />
+          </div>
+        </div>
+      </div>
+    </div>
 
-  if (active) {
-    if (!weatherRaf) weatherRaf = requestAnimationFrame(drawWeatherFrame);
-  } else {
-    if (weatherRaf) { cancelAnimationFrame(weatherRaf); weatherRaf = null; }
-    if (rainCtx) rainCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  }
-  if (save) {
-    try {
-      saveSoon(WEATHER_KEY, weather);
-      localStorage.setItem(RAIN_KEY, active ? '1' : '0');
-    } catch (e) {}
-  }
-}
+    <!-- 1. Oyun Menüsü (ESC) -->
+    <div id="pause-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span>OYUN MENÜSÜ</span>
+          <button class="icon-close-btn" data-close="pause-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div class="menu-subinfo">Dünya: <b id="menu-world-name">START</b> &bull; <span id="menu-coords">X: 50 Y: 23</span></div>
+          <button id="btn-menu-resume" class="gt-btn">▶ Oyuna Devam Et</button>
+          <button id="btn-menu-profile" class="gt-btn">👤 Profil &amp; Gardırop</button>
+          <button id="btn-menu-respawn" class="gt-btn">🚪 Respawn (White Door)</button>
+          <div class="mod-row">
+            <button id="btn-menu-mute" class="gt-btn flex-1">🔊 Ses: Açık</button>
+            <button id="btn-menu-zoom-reset" class="gt-btn flex-1">🔍 Zoom: 1.0x</button>
+          </div>
+          <button id="btn-menu-guide" class="gt-btn gt-btn-cyan">? Kontroller &amp; Rehber</button>
+          <div class="menu-subinfo" style="font-size:11.5px;color:#94a3b8;">Hesap: <b id="menu-account-name" style="color:#c084fc;">—</b></div>
+          <button id="btn-menu-exit" class="gt-btn gt-btn-danger">Exit World (Dünyadan Çık)</button>
+          <button id="btn-menu-logout" class="gt-btn gt-btn-sm">🚪 Hesaptan Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
 
-function loadWeatherSetting() {
-  try {
-    const raw = localStorage.getItem(WEATHER_KEY);
-    if (raw) return applyWeather(JSON.parse(raw), false, true);
-    if (localStorage.getItem(RAIN_KEY) === '0') return applyWeather({ precip: 'none', clouds: false, speed: 1, density: 1 }, false, true);
-  } catch (e) {}
-  applyWeather(DEFAULT_WEATHER, false, true);
-}
+    <!-- 2. Aktif Etkinlik Modalı -->
+    <div id="event-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span>🎉 CANLI ETKİNLİK DURUMU</span>
+          <button class="icon-close-btn" data-close="event-modal">✕</button>
+        </div>
+        <div id="event-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
 
-function bindWeather() {
-  const tap = () => { if (SFX.tap) SFX.tap(); };
-  const close = () => { $('weatherPopover').classList.remove('open'); updateWeatherUI(); };
-  $('weatherBtn').onclick = () => { $('weatherPopover').classList.toggle('open'); updateWeatherUI(); tap(); };
-  $('closeWeatherBtn').onclick = close;
-  $('precipTabs').onclick = e => {
-    const b = e.target.closest('[data-precip]');
-    if (b) { applyWeather({ precip: b.dataset.precip }, true, true); tap(); }
-  };
-  $('cloudToggle').onclick = () => { applyWeather({ clouds: !weather.clouds }, true, false); tap(); };
-  $('weatherDensityRange').oninput = perFrame(() => applyWeather({ density: Number($('weatherDensityRange').value) / 100 }, true, false));
-  $('weatherSpeedRange').oninput = perFrame(() => applyWeather({ speed: Number($('weatherSpeedRange').value) / 100 }, true, false));
-  // Yakalama aşaması: diğer düğmeler tıklamayı durdursa bile panel kapanır
-  document.addEventListener('click', e => {
-    if (!$('weatherPopover').contains(e.target) && !e.target.closest('#weatherBtn')) close();
-  }, true);
-  window.addEventListener('resize', resizeRain);
-  window.addEventListener('storage', e => { if (e.key === WEATHER_KEY || e.key === RAIN_KEY) loadWeatherSetting(); });
-  resizeRain();
-  loadWeatherSetting();
-}
-// ==================== [PAYLAŞILAN SONU] ====================
+    <!-- 3. Rehber Modalı -->
+    <div id="guide-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span>? KONTROLLER &amp; REHBER</span>
+          <button class="icon-close-btn" data-close="guide-modal">✕</button>
+        </div>
+        <div class="modal-body guide-grid">
+          <div class="info-box">
+            <div class="guide-h">🎮 Kontroller &amp; Kamera</div>
+            <ul>
+              <li><b>A / D</b>: Yürü &bull; <b>W / Space</b>: Zıpla (Kanatla Double Jump)</li>
+              <li><b>S</b>: Platformdan aşağı in</li>
+              <li><b>Fare Tekerleği (Canvas)</b>: Akıcı Zoom (`0.55x` – `2.6x`)</li>
+              <li><b>Orta Tık / 0 Tuşu</b>: Zoom'u `1.0x` sıfırla</li>
+              <li><b>Tab / I</b>: Envanter Çekmecesini Aç/Kapat</li>
+              <li><b>Enter</b>: Sohbet &bull; <b>ESC</b>: Pencere Kapat / Menü &bull; <b>F2</b>: @MOD</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <div class="guide-h">🔧 Wrench &amp; Etkileşim</div>
+            <ul>
+              <li><b>Kendi Karakterine Wrench:</b> Profil, 6 Ten Rengi &amp; 9 Slot Gardırop</li>
+              <li><b>NPC Botlara Wrench:</b> 2 Aşamalı <b>Trade</b> veya Mod Ban</li>
+              <li><b>Vending / Magplant / Gaia / UT:</b> Stokla, Remote al, gelir çek</li>
+              <li><b>WL / DL / BGL Çift Tık:</b> 100 WL ↔ 1 DL ↔ 100 DL ↔ 1 BGL</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
 
-// Sync settings across tabs
-window.addEventListener('storage', e => {
-  if (e.key === THEME_KEY && e.newValue) {
-    try { applyTheme(JSON.parse(e.newValue), false); } catch (err) {}
-  }
-  if (e.key === SOUND_KEY && e.newValue) loadSoundSettings();
-});
+    <!-- 4. Dünya Seçim Ekranı -->
+    <div id="world-select-screen" class="hidden">
+      <div class="gt-glass world-select-card">
+        <div class="ws-title">FLIX<span class="ws-accent">TOPIA</span> — WORLD SELECT</div>
+        <div class="ws-subtitle">Bir dünya adı yazıp girin; kayıtlı dünyalar kaldığı yerden yüklenir, yeni isimler sıfırdan üretilir.</div>
+        <form id="ws-form" class="ws-form">
+          <input id="ws-input" type="text" maxlength="24" placeholder="WORLD NAME (START, FARM, BUYWL, PARKOUR...)" autocomplete="off" />
+          <button type="submit" class="gt-btn gt-btn-gold ws-enter-btn">Enter World</button>
+        </form>
+        <div class="ws-section-label">HAZIR &amp; SON GİRİLEN DÜNYALAR</div>
+        <div id="ws-cards" class="ws-cards"></div>
+      </div>
+    </div>
 
-// ==================== 3. ORIGINAL PAGE CONTENT & INTERACTIONS ====================
-const kick = '<svg class="h-[1em] w-[1em] fill-current translate-y-[3px]" viewBox="2 2 20 20"><path d="M2 2H8V8H14V2H22V10H18V14H22V22H14V16H8V22H2Z"/></svg>';
-const brand = n => `<i class="fa-brands fa-${n}"></i>`;
-const SOCIAL = [
-  ['https://kick.com/hakanastily', kick, 1, 'Kick', 'hakanastily'],
-  ['https://youtube.com/@hakanastily', brand('youtube'), 1, 'YouTube', '@hakanastily'],
-  ['https://discord.gg/nuhungemisi', brand('discord'), 0, 'Discord', 'nuhungemisi'],
-  ['https://open.spotify.com/user/niog6niq1svjh8r5t6w60963r?si=e4175e15cb994f29', brand('spotify'), 0, 'Spotify', 'Hakan'],
-  ['https://instagram.com/hakanastily', brand('instagram'), 0, 'Instagram', '@hakanastily'],
-  ['https://tiktok.com/@hakntechs', brand('tiktok'), 1, 'TikTok', '@hakntechs']
-];
-$('reach').innerHTML = SOCIAL.map(([url, icon, , name, who]) => `<a href="${url}" ${EXT}><span>${icon}</span><span><b>${name}</b><small>${who}</small></span></a>`).join('');
-$('socials').innerHTML = SOCIAL.map(([url, icon, live, name]) => `<div class="relative flex flex-col items-center">${live ? '<span class="absolute -top-4 theme-live-badge text-[9px] font-extrabold px-1.5 py-0.5 rounded animate-pulse tracking-wider">LIVE</span>' : ''}<a href="${url}" ${EXT} aria-label="${name}" class="text-gray-400 theme-hover-text transition hover:scale-110 text-2xl">${icon}</a></div>`).join('');
+    <!-- 5. Store -->
+    <div id="store-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span>🛒 FLIXTOPIA STORE</span>
+          <div class="modal-header-right">
+            <span class="store-gem-badge">Gems: <b id="store-gem-count">0</b></span>
+            <span class="store-token-badge">Token: <b id="store-token-count">0</b></span>
+            <button class="icon-close-btn" data-close="store-modal">✕</button>
+          </div>
+        </div>
+        <div class="modal-tabs" id="store-tabs">
+          <button class="tab-btn active" data-store-tab="locks">Kilitler</button>
+          <button class="tab-btn" data-store-tab="machines">Otomasyon</button>
+          <button class="tab-btn" data-store-tab="packs">Paketler</button>
+          <button class="tab-btn" data-store-tab="wearables">Kozmetik</button>
+          <button class="tab-btn" data-store-tab="pets">Petler</button>
+          <button class="tab-btn" data-store-tab="tokens">Growtoken</button>
+          <button class="tab-btn" data-store-tab="weather">Weather</button>
+        </div>
+        <div id="store-grid" class="modal-body store-grid"></div>
+      </div>
+    </div>
 
-const GEAR = [
-['server','Kasa & Donanım',[
-['islemci','İşlemci','AMD Ryzen 7<br>7800X3D',AK+'islemci/en-ucuz-amd-ryzen-7-7800x3d-sekiz-cekirdek-4-2-ghz-fiyati,334009206.html'],
-['ekrankarti','Ekran Kartı','Sapphire Pulse<br>RX 9070 XT',AK+'ekran-karti/en-ucuz-sapphire-rx-9070-xt-pulse-11348-03-20g-256-bit-gddr6-16-gb-fiyati,965200325.html'],
-['anakart','Anakart','Gigabyte X870<br>GAMING WIFI6',AK+'anakart/en-ucuz-gigabyte-x870-gaming-wifi6-amd-am5-ddr5-atx-fiyati,812619459.html'],
-['ram','RAM','32 GB<br>DDR5 Bellek',AK+'ram/en-ucuz-corsair-vengeance-rgb-32-gb-2x16-6000-mhz-cl36-cmh32gx5m2e6000z36-ddr5-fiyati,488657384.html'],
-['sogutucu','Sıvı Soğutma','DeepCool<br>LE360 V2',AK+'islemci-sogutucu/en-ucuz-deepcool-le360-v2-rgb-360-mm-islemci-sivi-sogutucu-fiyati,1165291865.html'],
-['ssd','M.2 SSD 1','1TB Crucial P3<br>Plus PCIe 4.0',AK+'ssd/en-ucuz-crucial-1-tb-p3-plus-3d-nand-m-2-ct1000p3p8-pci-express-4-0-fiyati,206171049.html'],
-['ssd2','M.2 SSD 2','1TB Lexar NM610<br>PRO PCIe 3.0','https://www.hepsiburada.com/lexar-1tb-nm610pro-m-2-ssd-3300mb-okuma-2600mb-yazma-lnm610p001t-rnnng-p-HBCV000063U32I?magaza=Fikirsahibiyiz&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.49.1'],
-['psu','Güç Kaynağı','High Power<br>1000W 80+ Gold',AK+'power-supply/en-ucuz-high-power-performance-hp1-s21000gd-f12s-gen5-1-1000-w-fiyati,989419218.html'],
-['kasa','Kasa','NZXT<br>H6 Flow',AK+'bilgisayar-kasasi/en-ucuz-nzxt-h6-flow-cc-h61fb-01-3-fanli-siyah-atx-oyuncu-kasasi-fiyati,568909468.html']]],
-['gamepad','Çevre Birimleri',[
-['klavye','Ana Klavye','ATK<br>RS7 V2 Ultra',WR+'atk-rs7-v2-aluminyum-klavye-manyetik-switch-he?variant=49595024736449'],
-['klavye2','Klavye 2','Pwnage<br>Zenblade V2 Nyomi',WR+'pwnage-zenblade-65-klavye-manyetik-switch-he?_pos=1&_sid=8a0f4cc38&_ss=r&variant=49296558325953'],
-['klavye3','Klavye 3','ATK<br>RS6',WR+'atk-rs6-aluminyum-klavye-manyetik-switch-he?_pos=2&_sid=2e84abe1a&_ss=r'],
-['mouse','Ana Mouse','WLMouse<br>Beast X Max',WR+'wlmouse-beast-x-max?_pos=2&_sid=5a48737ef&_ss=r'],
-['mouse2','Mouse 2','Logitech G Pro X2<br>Superstrike','https://www.gaming.gen.tr/urun/1018355/logitech-g-pro-x2-superstrike-ultra-hafif-hero-2-lightspeed-kablosuz-gaming-mouse-910-007777/?ref=akakce'],
-['mouse3','Mouse 3','ATK<br>Dragonfly A9 Air',WR+'atk-dragonfly-a9-air-wireless-mouse?_pos=1&_sid=23d138e56&_ss=r&variant=49917857956033'],
-['mouse4','Mouse 4','Teevolution<br>Terra Pro',WR+'teevolution-terra-pro-wireless-mouse?_pos=1&_sid=40a8decb4&_ss=r&variant=49358385479873'],
-['mousepad1','Mousepad 1','Wraith<br>Spirit of Aim Pro',WR+'spirit-of-aim-pro-mousepad?variant=48788247544001'],
-['mousepad2','Mousepad 2','Ulugames<br>ONYX GlassPad','https://ulugames.com.tr/products/ulugames-cam-mousepad?variant=45657297715309'],
-['kulaklik1','Kulaküstü Kulaklık','HyperX<br>Cloud III S Wireless','https://www.hepsiburada.com/hyperx-cloud-iii-s-kablosuz-oyuncu-kulakligi-siyah-kirmizi-mikrofonlu-kulakustu-tam-boy-a59z0aa-p-HBCV00009HSBNQ?magaza=Hepsiburada&wt_pc=akakce&adj_t=1fmpah5v_1fmqteof&adj_campaign=akakce&mwebtoapp=1&v=1.40.4'],
-['kulaklik2','Kulakiçi Kulaklık','Wraith<br>evoX IEM',WR+'wraith-evox-iem-kulaklik?_pos=2&_sid=c79774b7e&_ss=r'],
-['mikrofon','Mikrofon 1','Havit<br>GK60 PRO',AK+'profesyonel-mikrofon/en-ucuz-havit-gamenote-gk60-pro-rgb-profesyonel-oyuncu-ve-yayinci-mikrofonu-fiyati,1062213963.html'],
-['mikrofon2','Yaka Mikrofonu','Maono<br>AU-WM820','https://www.amazon.com.tr/dp/B09L7ZS5GM?psc=1&language=tr_TR'],
-['boomarm','Mikrofon Standı','Amortisörlü<br>Mikrofon Kolu','https://hakanastily.com'],
-['seskarti','Ses Kartı','NICEHCK<br>NK1 Max',WR+'nicehck-nk1-max-dac-amp-ses-karti?variant=49936440492225']]],
-['desktop','Monitörler & Stant',[
-['monitor1','Ana Monitör','James Donkey Q70<br>2K 210Hz',AK+'monitor/en-ucuz-james-donkey-ravel-q70-27-1-ms-2k-pivot-ips-210-hz-oyuncu-u-fiyati,1666877363.html'],
-['monitor2','Yan Monitör','MSI MAG 244F<br>200Hz',AK+'monitor/en-ucuz-msi-mag-244f-23-8-0-5-ms-full-hd-ips-200-hz-oyuncu-u-fiyati,1046764760.html'],
-['monitor3','Yan Monitör','AOC<br>24G50Z2',AK+'monitor/en-ucuz-aoc-24g50z2-23-8-0-3-ms-full-hd-ips-200-hz-260-hz-oc-oyuncu-u-fiyati,1663833714.html'],
-['monitorkolu','Monitör Standı','3 Adet<br>Amortisörlü Kol',AK+'monitor-standi/en-ucuz-north-bayou-h100-17-32-inc-tek-kollu-amortisorlu-fiyati,1333995384.html']]],
-['camera','Yayın, Aksesuar & Dekor',[
-['soundbar','Ses Sistemi','Throne Harmony<br>RGB Soundbar','https://www.hepsiburada.com/throne-harmony-5w-2-chromatic-rgb-50mm-suruculu-premium-soundbar-speaker-bluetooth-v5-3-type-c-cift-mod-pm-HBC00006XWM23'],
-['gamepad1','Kontrolcü 1','Secuzi<br>LIG-3603S','https://secuzi.com.tr/ces/product/15904&name=wireless-oyun-kolu-siyah&c=125'],
-['gamepad2','Kontrolcü 2','Secuzi<br>LIG-3601',AK+'oyun-kolu/en-ucuz-secuzi-lig-3601-kablolu-kablosuz-fiyati,1261449885.html'],
-['pixelscreen','Dekoratif Işık','Pixel<br>Ekran (Akıllı)','https://www.amazon.com/dp/B0CGJ57Y9M?plpRedirect=mhFallback'],
-['katana','Dekorasyon','Eskitme Siyah<br>Katana Kılıç','https://kilicustasi.com/products/katana-kilici']]]
-];
-const telegram = `<a href="https://t.me/hakanflix" ${EXT} class="ml-auto text-[10px] text-gray-400 theme-hover-text"><i class="fa-brands fa-telegram"></i> Tüm Kullandıklarım</a>`;
-$('gear').innerHTML = GEAR.map(([icon, title, items]) => `<div>
-<h3 class="text-xs font-bold theme-text uppercase tracking-widest mb-4 flex items-center gap-2 border-b theme-border-soft pb-2"><i class="fa-solid fa-${icon}"></i> ${title}${icon === 'gamepad' ? telegram : ''}</h3>
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${items.map(([img, tag, name, url]) => `
-<a href="${url}" ${img === 'boomarm' ? '' : EXT} class="group flex flex-col items-center bg-black/40 p-3 rounded-xl border theme-border-soft hover:border-white/30 transition-all duration-300 text-center">
-<div class="w-full aspect-square rounded-lg overflow-hidden bg-white/5 mb-3"><img src="${img}_foto.png" alt="${tag}" loading="lazy" onerror="this.src='https://placehold.co/300x300/120b20/c084fc?text=${encodeURIComponent(tag)}'" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"></div>
-<span class="text-[10px] theme-text font-bold uppercase tracking-widest mb-1">${tag}</span>
-<span class="text-[11px] text-gray-200 font-mono leading-tight">${name}</span></a>`).join('')}</div></div>`).join('');
+    <!-- 6. Drop / Trash Adet Modalı -->
+    <div id="qty-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span id="qty-modal-title">Eşya At</span>
+          <button class="icon-close-btn" data-close="qty-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div id="qty-modal-desc" class="menu-subinfo"></div>
+          <input id="qty-modal-input" type="number" min="1" max="200" value="1" class="gt-input" />
+          <div class="mod-row">
+            <button id="btn-qty-confirm" class="gt-btn gt-btn-gold flex-1">Onayla</button>
+            <button class="gt-btn flex-1" data-close="qty-modal">İptal</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-const PART = (...k) => k.map(id => GEAR.flatMap(g => g[2]).find(x => x[0] === id));
-$('setupList').innerHTML = PART('islemci', 'ekrankarti', 'ram', 'monitor1', 'klavye', 'mouse', 'mikrofon').map(([, tag, name]) => `<div><dt>${tag.replace(' 1', '')}</dt><dd>${name.replace('<br>', ' ')}</dd></div>`).join('');
-$('setupPics').innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" aria-label="Setup fotoğrafı ${i}, büyüt" onclick="toggleModal();go(${i - 1})"><img src="setup${i}.jpg" alt="" loading="lazy"></button>`).join('');
+    <!-- 7. Wrench Modalı -->
+    <div id="wrench-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span id="wrench-modal-title">Wrench Düzenle</span>
+          <button class="icon-close-btn" data-close="wrench-modal">✕</button>
+        </div>
+        <div id="wrench-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
 
-const modal = $('modal'), track = $('track');
-track.innerHTML = [1, 2, 3, 4, 5].map(i => `<img src="setup${i}.jpg" alt="Setup ${i}" loading="lazy" onerror="this.src='https://placehold.co/800x450/120b20/c084fc?text=Setup+${i}'" class="w-full h-auto flex-shrink-0">`).join('');
-let slide = 0, timer;
-function fit() { const h = track.children[slide].clientHeight; if (h) $('wrapper').style.height = h + 'px'; }
-function play() { clearInterval(timer); timer = setInterval(() => go(slide + 1), 5000); }
-function go(n) { slide = (n + 5) % 5; track.style.transform = `translateX(-${slide * 100}%)`; fit(); play(); }
-function toggleModal() {
-  const open = !modal.classList.toggle('hidden');
-  modal.classList.toggle('flex', open);
-  if (open) { play(); setTimeout(fit, 10); } else clearInterval(timer);
-}
-track.addEventListener('load', fit, true);
-addEventListener('resize', fit);
-addEventListener('keydown', e => {
-  if (modal.classList.contains('hidden')) return;
-  if (e.key === 'Escape') toggleModal();
-  if (e.key === 'ArrowRight') go(slide + 1);
-  if (e.key === 'ArrowLeft') go(slide - 1);
-});
+    <!-- 8. Trade Modalı -->
+    <div id="trade-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span id="trade-modal-title">TRADE</span>
+          <button class="icon-close-btn" data-close="trade-modal">✕</button>
+        </div>
+        <div id="trade-modal-body" class="modal-body"></div>
+      </div>
+    </div>
 
-const text = 'Not Zenin?, Huh!';
-let letters = 0;
-(function type() {
-  $('typewriter').textContent = text.slice(0, ++letters);
-  if (letters < text.length) setTimeout(type, 100);
-  else setTimeout(() => { letters = 0; type(); }, 2000);
-})();
+    <!-- 9. Profil & Gardırop -->
+    <div id="profile-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>👤 PROFİL &amp; GARDIROP</span>
+          <button class="icon-close-btn" data-close="profile-modal">✕</button>
+        </div>
+        <div id="profile-modal-body" class="modal-body"></div>
+      </div>
+    </div>
 
-function updateActivities() {
-  if (document.hidden) return;
-  fetch('https://api.lanyard.rest/v1/users/425665649260363786')
-    .then(r => r.json())
-    .then(({ success, data }) => {
-      if (!success) return;
-      const s = data.spotify, g = data.activities.find(a => a.type === 0);
-      $('spotify-card').classList.toggle('hidden', !s);
-      $('game-card').classList.toggle('hidden', !g);
-      if (s) { $('song-name').textContent = s.song; $('artist-name').textContent = s.artist; }
-      if (g) { $('game-name').textContent = g.name; $('game-details').textContent = g.details || 'Oyun Oynuyor'; }
-    })
-    .catch(() => {});
-}
-updateActivities();
-setInterval(updateActivities, 5000);
-document.addEventListener('visibilitychange', updateActivities);
+    <!-- 10. Oyun İçi Wiki (CODEX) -->
+    <div id="growpedia-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-xl">
+        <div class="modal-header">
+          <span>📖 FLIXTOPIA CODEX — OYUN İÇİ WIKI</span>
+          <div class="modal-header-right">
+            <span id="growpedia-progress" class="store-gem-badge">0 / 47</span>
+            <button class="icon-close-btn" data-close="growpedia-modal">✕</button>
+          </div>
+        </div>
+        <div id="growpedia-modal-body" class="modal-body"></div>
+      </div>
+    </div>
 
-// ==================== 4. CONTROL BINDINGS & GLOBAL CLICK SFX ====================
-$('themeBtn').onclick = e => {
-  e.stopPropagation();
-  $('soundPopover').classList.remove('open');
-  $('soundBtn').classList.remove('active');
-  const open = $('themePopover').classList.toggle('open');
-  $('themeBtn').classList.toggle('active', open);
-};
-$('closeThemeBtn').onclick = () => {
-  $('themePopover').classList.remove('open');
-  $('themeBtn').classList.remove('active');
-};
-$('tabOrig').onclick = () => applyTheme(DEFAULT_THEME, true);
-$('tabCust').onclick = () => applyTheme({
-  mode: 'custom',
-  accent: $('pickAccent').value,
-  accent2: $('pickAccent2').value,
-  bg: $('pickBg').value
-}, true);
-['pickAccent', 'pickAccent2', 'pickBg'].forEach(id => {
-  $(id).oninput = perFrame(() => applyTheme({
-    mode: 'custom',
-    accent: $('pickAccent').value,
-    accent2: $('pickAccent2').value,
-    bg: $('pickBg').value
-  }, true));
-});
-document.querySelectorAll('.preset-dot').forEach(btn => {
-  btn.onclick = () => {
-    const p = THEME_PRESETS[btn.dataset.preset];
-    if (p) applyTheme(p, true);
-  };
-});
-$('resetThemeBtn').onclick = () => applyTheme(DEFAULT_THEME, true);
+    <!-- 11. Günlük Görevler -->
+    <div id="quest-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>📋 GÜNLÜK GÖREVLER</span>
+          <button class="icon-close-btn" data-close="quest-modal">✕</button>
+        </div>
+        <div id="quest-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
+  </div>
 
-$('soundBtn').onclick = e => {
-  e.stopPropagation();
-  $('themePopover').classList.remove('open');
-  $('themeBtn').classList.remove('active');
-  const open = $('soundPopover').classList.toggle('open');
-  $('soundBtn').classList.toggle('active', open);
-};
-$('closeSoundBtn').onclick = () => {
-  $('soundPopover').classList.remove('open');
-  $('soundBtn').classList.remove('active');
-};
-$('volRange').oninput = e => {
-  SFX.volume = Number(e.target.value) / 100;
-  SFX.muted = SFX.volume === 0;
-  updateSoundUI();
-  saveSoundSettings();
-};
-$('muteInnerBtn').onclick = () => {
-  SFX.muted = !SFX.muted;
-  if (!SFX.muted && SFX.volume === 0) SFX.volume = 0.6;
-  updateSoundUI();
-  saveSoundSettings();
-};
-$('testSoundBtn').onclick = () => {
-  if (SFX.muted) {
-    SFX.muted = false;
-    if (SFX.volume === 0) SFX.volume = 0.8;
-    updateSoundUI();
-    saveSoundSettings();
-  }
-  SFX.chime();
-};
-
-// Close popovers on outside click + global click sound on interactive controls
-document.addEventListener('click', e => {
-  if (!$('themePopover').contains(e.target) && !e.target.closest('#themeBtn')) {
-    $('themePopover').classList.remove('open');
-    $('themeBtn').classList.remove('active');
-  }
-  if (!$('soundPopover').contains(e.target) && !e.target.closest('#soundBtn')) {
-    $('soundPopover').classList.remove('open');
-    $('soundBtn').classList.remove('active');
-  }
-  const hit = e.target.closest('button, a');
-  if (hit && hit.id !== 'testSoundBtn') {
-    SFX.click();
-  }
-});
-
-// Görsellerin inmesini beklemeden başla: tema ve hava anında gelir
-(function init() {
-  loadTheme();
-  loadSoundSettings();
-  bindWeather();
-})();
-</script>
-<script src="flix.js"></script>
+  <script src="./ayar.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
