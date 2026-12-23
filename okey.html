@@ -8133,7 +8133,7 @@ function createOnlineRoom(back) {
     peer = new Peer('flix101-' + roomCode + (gen ? '-' + gen : ''), window.PEER_OPTS || {}); const P0 = peer; P0.on('disconnected', () => setTimeout(() => { if (P0 === peer && !P0.destroyed) try { P0.reconnect(); } catch (e) {} }, 1500));
     peer.on('error', err => {
       if (back) { if (err.type === 'unavailable-id') { const q = peer; setTimeout(() => { if (peer === q && S && host && roomCode === back.code) { try { q.destroy(); } catch (e) {} open(); } }, 4000); } return; }
-      $('lobbyMsg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
+      $('lobbyMsg').textContent = err.type === 'network' ? 'Oda sunucusuna ulaşılamadı. Birkaç dakika sonra tekrar dene.' : 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
       $('createRoomBtn').disabled = false;
       $('joinRoomBtn').disabled = false;
     });

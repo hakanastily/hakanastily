@@ -5380,7 +5380,7 @@ function createOnlineRoom(back) {
     peer = new Peer('mulkkrali-' + code + (gen ? '-' + gen : ''), window.PEER_OPTS || {}); const P0 = peer; P0.on('disconnected', () => setTimeout(() => { if (P0 === peer && !P0.destroyed) try { P0.reconnect(); } catch (e) {} }, 1500));
     peer.on('error', err => {
       if (back) { if (err.type === 'unavailable-id') { const q = peer; setTimeout(() => { if (peer === q && S && host && code === back.code) { try { q.destroy(); } catch (e) {} open(); } }, 4000); } return; }
-      $('msg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
+      $('msg').textContent = err.type === 'network' ? 'Oda sunucusuna ulaşılamadı. Birkaç dakika sonra tekrar dene.' : 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
       $('createBtn').disabled = false;
       $('joinBtn').disabled = false;
     });

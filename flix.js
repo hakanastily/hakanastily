@@ -350,7 +350,7 @@ const FLIX_API = '/api/hesap?p=';
         let e = ends()[k]; if (!e || e.s !== v.s) { const r = await simulate(k, d, v.s, v.s + 432e5, 15000); if (!same()) continue; if (!r) { dead.add(k + v.s); continue; } keep(r.over ? r.at : 0); e = ends()[k]; }
         if (!e.e || Date.now() < e.e) continue;
         if (mixed(d)) { // masada başka insanlar da vardı: oda hâlâ açıksa düğme kalır
-          let r; try { await loadPeer(); r = await FX.net.scan(PRE[k] || `hakanastily-${k}-`, v.code, Math.max(0, (d.gen || 0) - 1)); } catch (x) { r = { why: 'err' }; } if (r.peer) r.peer.destroy(); if (!same()) continue; if (r.conn || r.why !== 'none') { keep(Date.now() + 120000); continue; } if (v.role === 'host') FX.room.end(v.code, k);
+          let r; try { await loadPeer(); r = await FX.net.scan(PRE[k] || `hakanastily-${k}-`, v.code, Math.max(0, (d.gen || 0) - 1)); } catch (x) { r = { why: 'err' }; } if (r.peer) r.peer.destroy(); if (!same()) continue; if (r.conn || r.why !== 'none') { keep(Date.now() + (r.why === 'err' ? 900000 : 300000)); continue; } if (v.role === 'host') FX.room.end(v.code, k);
         }
         FX.active.drop(k);
       }
@@ -414,11 +414,31 @@ const FLIX_API = '/api/hesap?p=';
 
   // ==================== BAĞLANTI: oda sahibi değişse de oyun sürer ====================
   // Oda adresi: önek + kod + (kaçıncı sahip). Sahip çıkınca sıradaki oyuncu aynı kodun bir sonraki adresini açar, diğerleri oraya geçer.
+  // Bağlantı sunucusu çok sık denenirse o internet adresini bir süre engelliyor. Oyunlar p.reconnect() der, araları burada açılır.
+  function calmPeer() {
+    const Q = W.Peer && W.Peer.prototype; if (!Q || Q.fxCalm || !Q.reconnect) return; Q.fxCalm = true; const go = Q.reconnect, GAP = [0, 5, 15, 40, 90, 180];
+    Q.reconnect = function () {
+      if (this.fxT || this.destroyed || !this.disconnected) return; clearTimeout(this.fxS);
+      if (!this.fxO) { this.fxO = true; this.on('open', () => { clearTimeout(this.fxS); this.fxS = setTimeout(() => { this.fxN = 0; }, 60000); }); }
+      const n = this.fxN || 0; this.fxN = n + 1; this.fxT = setTimeout(() => { this.fxT = 0; if (!this.destroyed && this.disconnected) try { go.call(this); } catch (e) {} }, GAP[Math.min(n, GAP.length - 1)] * 1000);
+    };
+  }
+  calmPeer(); D.addEventListener('DOMContentLoaded', calmPeer);
   const wait = ms => new Promise(r => setTimeout(r, ms)), net = FX.net = {
     id: (pre, code, gen) => pre + code + (gen ? '-' + gen : ''),
     dial(target, ms = 7000) { return new Promise(ok => { let done = false, p; const end = (why, c) => { if (done) return; done = true; clearTimeout(t); if (!c) try { p.destroy(); } catch (e) {} ok({ why, peer: c ? p : null, conn: c }); }, t = setTimeout(() => end('slow'), ms); try { p = new W.Peer(W.PEER_OPTS || {}); p.on('error', e => end(e.type === 'peer-unavailable' ? 'none' : 'err')); p.on('open', () => { const c = p.connect(target, { reliable: true }); c.on('open', () => end('ok', c)); }); } catch (e) { end('err'); } }); },
-    // Kaçıncı sahipte olduğu bilinmez: olası adresler aynı anda denenir, ilk açılan kazanır
-    scan(pre, code, from = 0) { return new Promise(ok => { let left = 5, done = false, why = 'none'; for (let k = 0; k < 5; k++) net.dial(net.id(pre, code, from + k), 13000).then(r => { if (done) { if (r.peer) r.peer.destroy(); return; } if (r.conn) { done = true; return ok({ ...r, gen: from + k }); } if (r.why === 'err' || (r.why === 'slow' && why !== 'err')) why = r.why; if (!--left) ok({ why, conn: null }); }); }); },
+    // Kaçıncı sahipte olduğu bilinmez: olası adresler tek bağlantı üstünden aynı anda denenir, ilk açılan kazanır
+    scan(pre, code, from = 0) {
+      return new Promise(ok => {
+        calmPeer(); const T = new Map(); let p, done = false; for (let k = 0; k < 5; k++) T.set(net.id(pre, code, from + k), { k });
+        const end = (why, c, k) => { if (done) return; done = true; clearTimeout(t); T.forEach(x => { if (x.c && x.c !== c) try { x.c.close(); } catch (e) {} }); if (!c) try { p.destroy(); } catch (e) {} ok(c ? { why, peer: p, conn: c, gen: from + k } : { why, conn: null }); }, t = setTimeout(() => end('slow'), 13000);
+        try {
+          p = new W.Peer(W.PEER_OPTS || {});
+          p.on('error', e => { if (done) return; if (e.type !== 'peer-unavailable') return end('err'); for (const q of T.keys()) if (String(e.message).endsWith(' ' + q)) { T.delete(q); break; } if (!T.size) end('none'); });
+          p.on('open', () => { if (!done && !p.fxGo) { p.fxGo = true; T.forEach((x, q) => { x.c = p.connect(q, { reliable: true }); x.c.on('open', () => end('ok', x.c, x.k)); }); } });
+        } catch (e) { end('err'); }
+      });
+    },
     // o: { pre, code, gen, gone, rank, can, live(), join(r), host(gen), fail() }
     async relink(o) {
       if (!o.gone) for (let i = 0; i < 3; i++) { if (!o.live()) return; const r = await net.dial(net.id(o.pre, o.code, o.gen), 6000); if (!o.live()) { if (r.peer) r.peer.destroy(); return; } if (r.conn) return o.join({ ...r, gen: o.gen }); if (r.why === 'none') break; await wait(1500); }
