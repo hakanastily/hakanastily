@@ -3040,9 +3040,11 @@ const WAIT = () => (window.FX && FX.WAIT) || 30000;
 const waited = pid => { const p = S.p[pid]; return !!p && !!p.away && !p.bot && Date.now() < (p.until || 0); }; // ayrıldı ama hâlâ bekleniyor
 const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || (S.p[pid].away && !waited(pid)));
 function expect(pid) { // süre dolunca yerine bilgisayar geçer; oyun bitene kadar yine dönebilir
-  const p = S.p[pid], gid = S.gid; p.away = true; p.until = Date.now() + WAIT();
-  setTimeout(() => { if (!host || !S || S.gid !== gid || S.p[pid] !== p || !p.away || !S.started || S.over) return; p.until = 0; say(`${p.n} dönmedi${GAME.awayNote || ', yerine bilgisayar oynuyor'}.`, 'bad'); if (GAME.onAway) GAME.onAway(S, pid); commit(); }, WAIT() + 50);
+  const p = S.p[pid], gid = S.gid; p.away = true; const u = p.until = Date.now() + WAIT();
+  setTimeout(() => { if (!host || !S || S.gid !== gid || S.p[pid] !== p || !p.away || p.until !== u || !S.started || S.over) return; p.until = 0; say(`${p.n} dönmedi${GAME.awayNote || ', yerine bilgisayar oynuyor'}.`, 'bad'); if (GAME.onAway) GAME.onAway(S, pid); commit(); goOn(); }, WAIT() + 50);
 }
+// Tur arasında herkes hazırsa ve yalnız ayrılan bekleniyorduysa oyun sürer
+function goOn() { const r = S && !S.over && S.g && S.g.rdy, L = r ? Object.keys(r) : []; if (L.length && S.p.every((p, i) => isAuto(i) || r[i])) doAct(+L[0], 'next'); }
 const firstName = pid => { const p = (S || V).p[pid]; return p ? (p.bot ? p.n.split(' ')[0] : p.n) : ''; };
 const nextPid = (pid, dir = 1, n = S.p.length) => (pid + dir + n) % n;
 
@@ -3091,10 +3093,12 @@ function keepGame() {
 }
 function resumeGame() {
   const a = FXO() && FXO().active.get(); if (!a) return;
-  if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code); }
-  const d = FXO().active.load(); if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
+  const d = FXO().active.load();
+  if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code, d && d.raw && d.code === a.code ? () => { // odada kimse kalmadıysa eldeki yedekten sürer
+    const b = JSON.parse(d.raw), i = b.S.p.findIndex(p => p.cid === cid); if (i < 0) { reset(); showLobby(); return lobbyMsg(PEER_ERR['peer-unavailable']); } reopen({ S: b.S, chat: b.chat, me: i, mode: 'online', code: a.code, gen: (d.gen || 0) + 1 });
+  } : null); } if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
   if (d.cid) { cid = d.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} }
-  if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), (d.gen || 0) + 1); // sen yokken biri sürdürüyorsa ona katıl
+  if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), Math.max(0, (d.gen || 0) - 1)); // sen yokken biri sürdürüyorsa ona katıl
   reopen(d);
 }
 function reopen(d) {
@@ -3110,6 +3114,7 @@ function takeOver() { // S yerinde; kurucu işlerini üstlen
 let gen = 0, backup = null, netSeq = 0;
 function lostHost(gone) {
   if (!V || host) return; const seq = ++netSeq, o = peer; peer = null; conn = null; if (o) try { o.destroy(); } catch (e) {}
+  if (V.over) { V.fin = true; if ($('overModal').classList.contains('open')) overBtns(); return; } // oyun bitti, sonuç ekranda kalır
   const out = msg => { reset(); showLobby(); lobbyMsg(msg); };
   if (!FXO() || (gone && !V.started) || (V.over && gone)) return out('Oda sahibi odadan çıktı.');
   const hp = V.hp || 0, L = V.p.map((p, i) => i).filter(i => i !== hp && !V.p[i].bot && !V.p[i].away), k = L.indexOf(me);
@@ -3124,7 +3129,7 @@ const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot 
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
-    gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
+    gid: S.gid, fin: !!S.fin, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
     p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
@@ -3180,9 +3185,14 @@ const nextBtn = (label, v = V) => `<button type="button" class="btn btn-primary"
 // Devralan oda sahibi yeni oyunda ilk koltuğa geçer
 function toFront() { if (mode !== 'online' || !me) return; const k = me; S.p.unshift(S.p.splice(k, 1)[0]); conns.forEach(x => { if (x.pid !== undefined && x.pid < k) x.pid++; }); me = 0; }
 function finish(over) { // {title, sub, win:[pid], rows:[{pid,n,t}]}
-  S.over = over;
-  commit();
+  S.over = over; S.fin = mode === 'online' && !!code && S.p.some((p, i) => i !== me && !p.bot);
+  commit(); if (S.fin) shutRoom();
   if (over.win && over.win.length) botsReact(S.p[over.win[0]].bot ? 'bittiben' : 'bitti', over.win[0], true);
+}
+// Başka oyuncuların da olduğu oyun bitince oda kapanır, "Dön" artık çıkmaz. Sonuç ekranı herkeste kalır.
+function shutRoom() {
+  const p = peer; if (FXO()) FXO().room.end(code);
+  setTimeout(() => { if (!p || p !== peer || !S || !S.fin) return; peer = null; toAll({ bye: 'Oyun bitti, oda kapandı.' }); conns = []; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); }, 3000);
 }
 function startGame() {
   clearLaters();
@@ -3271,6 +3281,7 @@ function openPeer(name, tries, again) { // again: geri dönen oda sahibi aynı k
 }
 function hostHears(c, d) {
   if (!S || d.ping) return;
+  if (d.bye) { dropConn(c); try { c.close(); } catch (e) {} return; }
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
@@ -3286,6 +3297,7 @@ function hostHears(c, d) {
   if (typeof d.a === 'string') doAct(c.pid, d.a, d.d);
 }
 function seatGuest(c, d) {
+  if (S.fin) return post(c, { no: 'Oyun bitti, oda kapandı.', fin: 1 });
   const id = String(d.cid || '').slice(0, 60);
   let pid = id ? S.p.findIndex(p => p.cid === id) : -1;
   const back = pid >= 0;
@@ -3350,10 +3362,11 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   c.on('data', d => {
     if (p !== peer || !d) return;
     lastHeard = Date.now();
-    if (d.bye && d.mv && V && V.started && !V.over) return lost(true);
+    if (d.bye && V && V.started && (V.over || d.mv)) return lost(true);
+    if (d.fin && FXO()) FXO().active.drop();
     if (d.no || d.bye) { left = true; reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
     if (d.hist) { chatLog = d.hist; lobbyMsg(''); drawChat(); return; }
-    if (typeof d.bk === 'string') { backup = d.bk; return; }
+    if (typeof d.bk === 'string') { backup = d.bk; if (FXO()) FXO().active.keep({ raw: backup, code, gen }); return; }
     if (d.pk) { if (FXO()) FXO().prank(d.pk, code); return; }
     if (d.v) return receive(d.v, d.me);
     if (d.chat) return receiveChat(d.chat);
@@ -3376,7 +3389,7 @@ function leaveGame() {
   reset(); showLobby(); lobbyMsg('');
 }
 const sayBye = () => { const mv = !!(S && S.started && !S.over); conns.forEach(c => post(c, { bye: 'Oda sahibi odadan çıktı.', mv })); };
-window.addEventListener('pagehide', () => { if (host && mode === 'online') sayBye(); });
+window.addEventListener('pagehide', () => { if (mode !== 'online') return; if (host) sayBye(); else if (conn) { post(conn, { bye: 1 }); try { conn.close(); } catch (e) {} } });
 
 // ---------- ekran ----------
 let shownOver = null, wasTurn = false, enterT = -1e9;
@@ -3508,13 +3521,15 @@ function copyLink() {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(() => showToast('Link kopyalandı, arkadaşına gönder.'), manual);
   else manual();
 }
+// Oda kapandıysa yalnız menüye dönülür
+function overBtns() { const b = $('overBtns'); if (b) b.innerHTML = V.fin ? '<button type="button" class="btn btn-primary" style="grid-column:1/-1" data-over="leave">Menüye Dön</button>' : `${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}`; }
 function showOver() {
   const o = V.over;
   const won = mode !== 'local' && (o.win || []).includes(me);
   $('overBox').innerHTML = `<div style="font-size:2.4rem;text-align:center;">${won || mode === 'local' ? '👑' : '🏁'}</div><h2>${esc(o.title)}</h2>${o.sub ? `<p class="rules" style="text-align:center;">${esc(o.sub)}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:5px;">${(o.rows || []).map((r, i) => `<div class="rank-row ${r.pid === me && mode !== 'local' ? 'on' : ''}"><b>${i + 1}.</b><span class="nm">${esc(r.n)}</span><b>${esc(r.t)}</b></div>`).join('')}</div>
-    ${GAME.overHTML ? GAME.overHTML(o) : ''}<div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
-  openModal('overModal');
+    ${GAME.overHTML ? GAME.overHTML(o) : ''}<div class="two" id="overBtns"></div>`;
+  overBtns(); openModal('overModal');
   if (won || mode === 'local') { SFX.win(); confetti(); } else SFX.good();
 }
 $('overBox').onclick = e => {

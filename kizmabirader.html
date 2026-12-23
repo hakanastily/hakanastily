@@ -1217,11 +1217,13 @@
   .bdock .seat { flex-direction: row; gap: 9px; } .bdock .face { width: 42px; height: 42px; } .bdock .btn { white-space: nowrap; }
   .bact { display: flex; align-items: center; gap: 14px; }
   #lobbyView .lobby-card { max-width: 410px; } .m3hint { padding: 7px 16px; border-radius: 99px; background: rgba(var(--bg-rgb), 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 0.8rem; font-weight: 600; }
-  .lobby-title { display: flex; flex-direction: column; align-items: center; gap: 4px; } .kttl { display: flex; gap: 5px; } .kttl i { width: 34px; animation: tileDrop 0.8s var(--pop) backwards; animation-delay: calc(var(--i) * 0.09s); } .kttl svg { width: 100%; display: block; transition: transform 0.45s var(--spring); } .kttl i:hover svg { transform: translateY(-9px) rotate(-8deg); }
-  .m2.pawn { width: calc(var(--mk) * 0.72); height: calc(var(--mk) * 0.9); pointer-events: none; } .m2.pawn .m2i { transform: translateY(-26%); } .m2.pawn svg { width: 100%; height: 100%; display: block; overflow: visible; } .m2.pawn.ok .m2i { animation: kbob 0.6s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #fff); } @keyframes kbob { to { transform: translateY(-42%); } }
+  .lobby-title { display: flex; flex-direction: column; align-items: center; gap: 4px; } .kttl { display: flex; gap: 5px; } .kttl i { width: 34px; animation: tileDrop 0.8s var(--pop) backwards; animation-delay: calc(var(--i) * 0.09s); } .kttl svg, .kttl img { width: 100%; display: block; transition: transform 0.45s var(--spring); } .kttl i:hover svg, .kttl i:hover img { transform: translateY(-9px) rotate(-8deg); }
+  .m2.pawn { width: calc(var(--mk) * 0.72); height: calc(var(--mk) * 0.9); pointer-events: none; } .m2.pawn .m2i { transform: translateY(-26%); } .m2.pawn svg, .m2.pawn img { width: 100%; height: 100%; display: block; overflow: visible; } .m2.pawn.ok .m2i { animation: kbob 0.6s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px #fff); } @keyframes kbob { to { transform: translateY(-42%); } }
+  .m2.pawn img { width: 132%; height: 132%; margin: -36% 0 0 -16%; max-width: none; }
   .kdlab { pointer-events: none; --kd: calc(var(--mk, 60px) * 0.62); } .kdlab.go .kdice { animation: kshk 0.9s ease-in-out infinite; } @keyframes kshk { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-8px) rotate(-9deg); } 85% { transform: rotate(7deg); } }
   .kdice { width: var(--kd, 40px); height: var(--kd, 40px); perspective: 420px; } .kcube { --h: calc(var(--kd, 40px) / 2); position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.85s cubic-bezier(0.2, 0.7, 0.25, 1); }
   .kf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 15%; border-radius: 17%; background: linear-gradient(145deg, #fff, #e5daf5); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); backface-visibility: hidden; place-items: center; }
+  .kdsk .f1 { background: var(--kf1) center/100% 100%; } .kdsk .f2 { background: var(--kf2) center/100% 100%; } .kdsk .f3 { background: var(--kf3) center/100% 100%; } .kdsk .f4 { background: var(--kf4) center/100% 100%; } .kdsk .f5 { background: var(--kf5) center/100% 100%; } .kdsk .f6 { background: var(--kf6) center/100% 100%; } .kdsk .kf i { visibility: hidden; }
   .kf i { width: 74%; aspect-ratio: 1; border-radius: 50%; }
   .kf i.on { background: radial-gradient(circle at 40% 35%, var(--accent), #1c0f2e); }
   .f1 { transform: translateZ(var(--h)); } .f6 { transform: rotateY(180deg) translateZ(var(--h)); }
@@ -2045,6 +2047,43 @@ const KSTEP = 165, KKIND = [['oda', '🌐', 'Birlikte', 'Arkadaş ve botlarla, �
 function kcols(p) { const c = p.map(x => (Number.isInteger(x.kc) && !x.bot ? x.kc : -1)); c.forEach((x, i) => { if (x >= 0 && c.indexOf(x) !== i) c[i] = -1; }); const base = c[0] >= 0 ? c[0] : 3, order = [0, 2, 1, 3].map(k => (base + k) % 4); return c.map((x, i) => (x >= 0 ? x : c[i] = order.find(k => !c.includes(k)))); }
 const KU = 0.86, KD = 0.62; // kare aralığı, zar boyu
 function kpawnGeo(T) { return new T.LatheGeometry([[0, 0], [0.3, 0], [0.32, 0.03], [0.32, 0.09], [0.28, 0.13], [0.2, 0.18], [0.145, 0.3], [0.115, 0.46], [0.11, 0.54], [0.175, 0.57], [0.175, 0.6], [0.12, 0.63], [0.17, 0.68], [0.2, 0.77], [0.185, 0.87], [0.12, 0.95], [0, 0.975]].map(p => new T.Vector2(...p)), 28); }
+// Skin piyonları (3D): parçalar tek gövdede birleşir. k = oyuncu rengi, m: 0 mat, 1 parlak, 2 ışıklı. Düz resimleri skin.js içinde
+const KP3 = {
+  karaoni(p, k) { p.lathe([[0, 0], [0.33, 0], [0.33, 0.09], [0.27, 0.13], [0, 0.13]], '#2a1719'); p.tor(0.3, 0.018, '#e3b45f', 0, 0.12, 0, 1); p.lathe([[0.26, 0.12], [0.22, 0.24], [0.15, 0.48], [0.12, 0.56]], k); [0.24, 0.36].forEach((y, i) => p.tor(0.215 - i * 0.045, 0.016, '#e3b45f', 0, y, 0, 1)); p.cyl(0.12, 0.27, 0.12, k, 0, 0.52, 0); p.tor(0.265, 0.016, '#e3b45f', 0, 0.465, 0, 1); p.ball(0.2, '#2a1719', 0, 0.74, 0); p.lathe([[0.225, 0.78], [0.2, 0.87], [0.12, 0.95], [0, 0.975]], k); p.ball(0.045, '#e3b45f', 0, 0.97, 0, { m: 1 }); p.tor(0.215, 0.016, '#e3b45f', 0, 0.785, 0, 1); for (const s of [-1, 1]) { p.horn(s); p.ball(0.036, '#fff3b0', s * 0.075, 0.745, 0.178, { m: 2, s: [1.25, 0.7, 0.6] }); p.cone(0.022, 0.08, '#ffffff', s * 0.055, 0.665, 0.18); } p.box(0.15, 0.03, 0.03, '#1a0c0c', 0, 0.635, 0.17); },
+  aysihri(p, k) { p.lathe([[0, 0], [0.32, 0], [0.32, 0.08], [0.27, 0.12], [0, 0.12]], '#fff4ff'); p.tor(0.29, 0.018, '#f2c45c', 0, 0.115, 0, 1); p.lathe([[0.25, 0.11], [0.2, 0.18], [0.12, 0.3], [0.085, 0.46], [0.08, 0.56]], k); p.tor(0.09, 0.03, '#f2c45c', 0, 0.56, 0, 1); for (const s of [-1, 1]) [[0.2, 0.52, 0.5, 0.15], [0.17, 0.45, 0.2, 0.12], [0.14, 0.39, -0.1, 0.09]].forEach(([x, y, r, l]) => p.ball(l, '#ffffff', s * x, y, -0.06, { s: [1, 0.36, 0.3], r: [0, 0, s * r] })); p.moon('#ffd766', 0, 0.8); p.ball(0.125, k, 0.055, 0.8, 0, { m: 1 }); p.star(0.07, 0.03, '#ffffff', 0.055, 0.8, 0.12); },
+  celikmecha(p, k) { p.cyl(0.29, 0.33, 0.12, '#8a95a3', 0, 0.06, 0, { n: 6, m: 1 }); p.cyl(0.23, 0.23, 0.03, '#ffcf24', 0, 0.13, 0, { n: 6 }); for (const s of [-1, 1]) { p.box(0.1, 0.16, 0.13, '#66717f', s * 0.085, 0.21, 0, { m: 1 }); p.box(0.13, 0.2, 0.2, k, s * 0.235, 0.47, 0); p.box(0.135, 0.03, 0.205, '#ffcf24', s * 0.235, 0.4, 0); } p.cyl(0.24, 0.18, 0.28, k, 0, 0.42, 0, { n: 4, r: [0, Math.PI / 4, 0] }); p.cyl(0.055, 0.055, 0.05, '#5ff0ff', 0, 0.44, 0.16, { r: [Math.PI / 2, 0, 0], m: 2 }); p.cyl(0.07, 0.07, 0.06, '#3b424c', 0, 0.585, 0); p.box(0.28, 0.25, 0.25, '#dbe3ec', 0, 0.73, 0, { m: 1 }); p.box(0.2, 0.06, 0.24, k, 0, 0.87, 0); p.box(0.24, 0.085, 0.03, '#12323c', 0, 0.755, 0.125); p.box(0.18, 0.035, 0.03, '#5ff0ff', 0, 0.755, 0.135, { m: 2 }); p.box(0.11, 0.02, 0.02, '#3b424c', 0, 0.655, 0.125); p.cyl(0.012, 0.012, 0.18, '#3b424c', 0.12, 0.94, 0); p.ball(0.032, '#ff5a4d', 0.12, 1.04, 0, { m: 2 }); },
+  neonarena(p, k) { p.lathe([[0, 0], [0.34, 0], [0.34, 0.1], [0.3, 0.14], [0, 0.14]], '#171a28'); p.tor(0.3, 0.026, k, 0, 0.14, 0, 2); p.lathe([[0.18, 0.14], [0.16, 0.21], [0.1, 0.26], [0, 0.27]], '#2f3550'); ['#ff4fd8', '#28d7ff', '#48f07a', '#ffcf3f'].forEach((f, i) => { const a = Math.PI / 4 + i * Math.PI / 2; p.cyl(0.028, 0.028, 0.03, f, Math.cos(a) * 0.23, 0.15, Math.sin(a) * 0.23, { m: 2 }); }); p.cyl(0.04, 0.04, 0.42, '#dfe5f5', 0, 0.44, 0, { m: 1 }); p.tor(0.055, 0.03, '#28d7ff', 0, 0.38, 0, 2); p.ball(0.205, k, 0, 0.77, 0, { m: 1 }); p.tor(0.207, 0.012, '#ffffff', 0, 0.77, 0, 2); },
+  cizgiroman(p, k) { p.lathe([[0, 0], [0.33, 0], [0.33, 0.08], [0.29, 0.11], [0, 0.11]], k); p.tor(0.29, 0.016, '#ffcf24', 0, 0.11, 0); p.lathe([[0.2, 0.1], [0.15, 0.3], [0.19, 0.5], [0.12, 0.57], [0, 0.59]], k); p.tor(0.158, 0.026, '#ffcf24', 0, 0.28, 0); p.cape(k); p.bolt('#ffe14a', 0, 0.44, 0.165); p.ball(0.18, '#f0c09a', 0, 0.74, 0); p.lathe([[0.186, 0.725], [0.188, 0.75], [0.18, 0.8]], k); for (const s of [-1, 1]) p.ball(0.034, '#ffffff', s * 0.07, 0.76, 0.163, { s: [1.2, 0.75, 0.5] }); p.ball(0.186, '#2b2440', 0, 0.8, -0.03, { s: [1.02, 0.8, 1] }); for (let i = 0; i < 7; i++) { const a = i * 0.9 - 2.7; p.cone(0.06, 0.17, '#2b2440', Math.sin(a) * 0.1, 0.94, Math.cos(a) * 0.09, { r: [Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6] }); } },
+  pistgaraj(p, k) { for (const y of [0.085, 0.225]) { p.tor(0.24, 0.085, '#24262b', 0, y, 0); p.cyl(0.19, 0.19, 0.1, '#dfe4ec', 0, y, 0, { m: 1 }); } p.cyl(0.13, 0.13, 0.18, '#c9d0da', 0, 0.38, 0, { m: 1 }); p.ball(0.29, k, 0, 0.7, 0, { s: [1, 0.98, 1.06], m: 1 }); p.cyl(0.25, 0.22, 0.09, k, 0, 0.47, 0, { m: 1 }); p.ball(0.294, '#ffffff', 0, 0.703, -0.004, { s: [0.22, 1, 1.06] }); p.visor('#16202e', 0, 0.7, 0); p.box(0.3, 0.025, 0.02, '#ffffff', 0, 0.49, 0.235); },
+  pembekedi(p, k) { p.lathe([[0, 0], [0.33, 0], [0.33, 0.07], [0.29, 0.1], [0, 0.1]], k); p.tor(0.29, 0.014, '#ffffff', 0, 0.1, 0); p.lathe([[0.22, 0.09], [0.225, 0.2], [0.18, 0.38], [0.11, 0.5], [0, 0.52]], k); p.ball(0.11, '#fff4ea', 0, 0.24, 0.13, { s: [1, 1.1, 0.9] }); for (const s of [-1, 1]) { p.ball(0.07, '#fff4ea', s * 0.1, 0.12, 0.19, { s: [1, 0.7, 1.2] }); p.cone(0.09, 0.17, '#fff4ea', s * 0.145, 0.93, 0, { r: [0, 0, -s * 0.32], s: [1, 1, 0.6] }); p.cone(0.055, 0.11, '#ff9db5', s * 0.142, 0.92, 0.035, { r: [0, 0, -s * 0.32], s: [1, 1, 0.5] }); p.ball(0.03, '#1a1226', s * 0.095, 0.73, 0.198, { s: [0.85, 1.2, 0.6] }); p.ball(0.03, '#ffb3c4', s * 0.155, 0.67, 0.165, { s: [1, 0.6, 0.4] }); p.cone(0.075, 0.13, '#ff5f8c', s * 0.07, 0.505, 0.17, { r: [0, 0, s * Math.PI / 2] }); } p.ball(0.23, '#fff4ea', 0, 0.72, 0, { s: [1.08, 0.92, 0.95] }); p.ball(0.12, '#f2b07a', 0.12, 0.84, 0.05, { s: [1, 0.7, 1] }); p.ball(0.022, '#ff7f9f', 0, 0.69, 0.222); p.ball(0.032, '#ff8fb0', 0, 0.505, 0.18); p.tail('#fff4ea'); },
+  ormanyolu(p, k) { p.lathe([[0, 0], [0.34, 0], [0.33, 0.06], [0.25, 0.1], [0, 0.11]], '#6fae58'); p.lathe([[0.2, 0.08], [0.16, 0.2], [0.14, 0.4], [0.15, 0.58]], '#f7ebd0'); p.box(0.11, 0.17, 0.04, '#8a5a34', 0, 0.18, 0.165); p.cyl(0.055, 0.055, 0.04, '#8a5a34', 0, 0.265, 0.165, { r: [Math.PI / 2, 0, 0] }); p.cyl(0.045, 0.045, 0.03, '#ffe9a0', 0, 0.42, 0.14, { r: [Math.PI / 2, 0, 0], m: 2 }); p.lathe([[0, 0.56], [0.15, 0.56], [0.33, 0.54], [0.36, 0.58], [0.34, 0.7], [0.26, 0.85], [0.14, 0.94], [0, 0.965]], k); [[0, 1.2], [1.05, 0.55], [-1.05, 0.55], [2.5, 0.6], [-2.5, 0.6], [0, 0.42], [3.14, 1.1]].forEach(([a, e], i) => p.dot(a, e, i ? 0.062 : 0.07)); for (const [x, z] of [[0.24, 0.17], [-0.25, 0.14]]) { p.ball(0.035, '#ffffff', x, 0.09, z, { s: [1, 0.5, 1] }); p.ball(0.018, '#ffcf3f', x, 0.108, z); } },
+  pikselkale(p, k) { p.box(0.6, 0.12, 0.6, '#7d86a3', 0, 0.06, 0); p.box(0.42, 0.44, 0.42, '#a9b1c9', 0, 0.34, 0); [[-0.11, 0.48], [0.12, 0.42], [0.13, 0.25], [-0.13, 0.27]].forEach(([x, y]) => [0, 1, 2, 3].forEach(i => { const a = i * Math.PI / 2; p.box(0.1, 0.05, 0.015, '#8a93ae', Math.cos(a) * x + Math.sin(a) * 0.21, y, -Math.sin(a) * x + Math.cos(a) * 0.21, { r: [0, a, 0] }); })); p.box(0.15, 0.2, 0.03, '#5a3a24', 0, 0.22, 0.21); p.box(0.09, 0.09, 0.03, '#1b2036', 0, 0.42, 0.21); p.box(0.54, 0.14, 0.54, k, 0, 0.63, 0); for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || z) p.box(0.12, 0.12, 0.12, k, x * 0.21, 0.76, z * 0.21); p.box(0.03, 0.42, 0.03, '#3a3f55', 0, 0.91, 0); p.box(0.17, 0.11, 0.02, '#ffd23f', 0.1, 1.05, 0); },
+  sokakduvar(p, k) { p.cyl(0.3, 0.32, 0.07, k, 0, 0.035, 0, { m: 1 }); p.tor(0.245, 0.02, '#c9d0da', 0, 0.075, 0, 1); p.cyl(0.24, 0.24, 0.56, k, 0, 0.34, 0, { m: 1 }); p.cyl(0.244, 0.244, 0.28, '#f7f5ee', 0, 0.36, 0); p.tor(0.24, 0.014, '#c9d0da', 0, 0.62, 0, 1); p.lathe([[0.24, 0.62], [0.215, 0.7], [0.14, 0.76], [0.1, 0.77], [0, 0.775]], '#dfe5ee', 1); p.cyl(0.09, 0.09, 0.07, '#3a3d47', 0, 0.8, 0); p.cyl(0.065, 0.065, 0.12, k, 0, 0.89, 0); p.cyl(0.018, 0.018, 0.03, '#1a1226', 0, 0.9, 0.065, { r: [Math.PI / 2, 0, 0] }); for (const a of [0, 2.1, 4.2]) p.star(0.115, 0.03, k, Math.sin(a) * 0.24, 0.36, Math.cos(a) * 0.24, a); for (const [a, l] of [[0.62, 0.1], [0.78, 0.17], [-0.7, 0.13]]) p.box(0.026, l, 0.02, k, Math.sin(a) * 0.24, 0.23 - l / 2 + 0.05, Math.cos(a) * 0.24, { r: [0, a, 0] }); }
+};
+function kskinGeo(M, id, k) {
+  const T = M.T, L = [[], [], []], E = new T.Euler(), Q = new T.Quaternion(), P = {
+    add(g, f, x = 0, y = 0, z = 0, o = {}) { const s = o.s || [1, 1, 1]; g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(...(o.r || [0, 0, 0]))), new T.Vector3(...s))); L[o.m || 0].push([g.index ? g.toNonIndexed() : g, M.col(f)]); },
+    lathe(q, f, m) { this.add(new T.LatheGeometry(q.map(a => new T.Vector2(...a)), 28), f, 0, 0, 0, { m }); },
+    ball(r, f, x, y, z, o) { this.add(new T.SphereGeometry(r, r > 0.1 ? 24 : 12, r > 0.1 ? 16 : 8), f, x, y, z, o); },
+    cyl(a, b, h, f, x, y, z, o = {}) { this.add(new T.CylinderGeometry(a, b, h, o.n || (a > 0.1 ? 28 : 14)), f, x, y, z, o); },
+    cone(r, h, f, x, y, z, o) { this.add(new T.ConeGeometry(r, h, 12), f, x, y, z, o); },
+    box(a, b, d, f, x, y, z, o) { this.add(new T.BoxGeometry(a, b, d), f, x, y, z, o); },
+    tor(R, r, f, x, y, z, m) { this.add(new T.TorusGeometry(R, r, 8, 32), f, x, y, z, { r: [Math.PI / 2, 0, 0], m }); },
+    flat(q, d, f, x, y, z, a = 0, m = 0) { const s = new T.Shape(); q.forEach((v, i) => (i ? s.lineTo(...v) : s.moveTo(...v))); this.add(new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), f, x, y, z, { r: [0, a, 0], m }); },
+    star(r, d, f, x, y, z, a) { this.flat(Array.from({ length: 10 }, (_, i) => { const w = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; return [Math.cos(w) * q, Math.sin(w) * q]; }), d, f, x, y, z, a); },
+    bolt(f, x, y, z) { this.flat([[0.03, 0.09], [-0.06, -0.015], [-0.005, -0.015], [-0.035, -0.1], [0.065, 0.02], [0.01, 0.02]], 0.03, f, x, y, z); },
+    tube(q, r, f, m) { this.add(new T.TubeGeometry(new T.CatmullRomCurve3(q.map(a => new T.Vector3(...a))), 16, r, 8), f, 0, 0, 0, { m }); },
+    horn(s) { for (let i = 0; i < 9; i++) { const u = i / 8; this.ball(0.052 * (1 - u) + 0.008, '#fff0cf', s * (0.17 + 0.13 * Math.sin(u * 2)), 0.82 + 0.2 * u * u + 0.05 * u, 0, { s: [1, 1.3, 1] }); } },
+    moon(f, x, y) { const q = [], n = 18; for (let i = 0; i <= n; i++) { const a = 0.75 + i / n * (Math.PI * 2 - 1.5); q.push([Math.cos(a) * 0.23, Math.sin(a) * 0.23]); } for (let i = n; i >= 0; i--) { const a = 0.95 + i / n * (Math.PI * 2 - 1.9); q.push([0.075 + Math.cos(a) * 0.17, Math.sin(a) * 0.185]); } this.flat(q, 0.07, f, x, y, -0.035, 0, 1); },
+    cape(f) { const g = new T.CylinderGeometry(0.17, 0.33, 0.44, 20, 1, true, Math.PI * 0.62, Math.PI * 0.76), h = g.clone(); h.index.array.reverse(); const d = mix(f, '#000000', 0.35); this.add(g, d, 0, 0.33, 0); this.add(h, d, 0, 0.33, 0); },
+    visor(f, x, y, z) { this.add(new T.SphereGeometry(0.302, 28, 12, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.36, Math.PI * 0.24), f, x, y, z, { s: [1, 0.98, 1.06], m: 1 }); },
+    tail(f) { this.tube([[0.1, 0.14, -0.18], [0.27, 0.16, -0.17], [0.34, 0.3, -0.14], [0.27, 0.42, -0.12]], 0.035, f); },
+    dot(a, e, r) { const c = Math.cos(e), R = 0.335; this.ball(r, '#fffaf0', Math.sin(a) * c * R, 0.595 + Math.sin(e) * 0.36, Math.cos(a) * c * R, { r: [-e, a, 0], s: [1, 1, 0.35] }); }
+  }; const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString(); // dot: şapkadaki benek
+  KP3[id](P, k); const n = L.flat().reduce((a, [g]) => a + g.attributes.position.count, 0), g = new T.BufferGeometry(), A = [0, 1, 2].map(() => new Float32Array(n * 3)); let i = 0;
+  L.forEach((q, m) => { const s = i; q.forEach(([p, c]) => { A[0].set(p.attributes.position.array, i * 3); A[1].set(p.attributes.normal.array, i * 3); for (let j = 0; j < p.attributes.position.count; j++) A[2].set([c.r, c.g, c.b], (i + j) * 3); i += p.attributes.position.count; p.dispose(); }); if (i > s) g.addGroup(s, i - s, m); });
+  ['position', 'normal', 'color'].forEach((a, j) => g.setAttribute(a, new T.BufferAttribute(A[j], 3))); return g;
+}
 // ==================== ANA MENÜ SAHNESİ ====================
 // Panelin çevresinde bir yol: piyonlar sırayla zıplar, birbirine çarpan "Kızma!" diye uçar. Dokunulan piyon zar atıp yürür.
 const KMENU = {
@@ -2053,8 +2092,8 @@ const KMENU = {
     sc.add(new T.HemisphereLight(0xffffff, 0x554466, 0.75)); const L = this.sun = new T.SpotLight(0xfff1dd, 1, 50, 0.8, 0.7, 0.5); L.position.set(4, 15, 4); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.radius = 5; L.shadow.bias = -0.0008; L.shadow.camera.near = 6; L.shadow.camera.far = 28; sc.add(L, L.target);
     const fl = new T.Mesh(new T.PlaneGeometry(44, 34), new T.ShadowMaterial({ opacity: 0.4 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
     const N = this.N = 40, t = this.tiles = new T.InstancedMesh(new T.CylinderGeometry(0.46, 0.5, 0.14, 32), new T.MeshStandardMaterial({ roughness: 0.5 }), N); t.castShadow = t.receiveShadow = true; t.frustumCulled = false; for (let i = 0; i < N; i++) t.setColorAt(i, MS.col(i % 10 === 0 ? KCOL[i / 10] : '#ece6f6')); sc.add(t); this.mx = new T.Matrix4(); this.dn = Array(N).fill(0);
-    this.pw = Array.from({ length: 8 }, (_, i) => { const m = GAME.make3(MS, { pawn: i % 4 }); sc.add(m); return { m, c: i % 4, at: 0, q: [], y: 0, vy: 0 }; });
-    if (!GAME.dm) GAME.props3({ T, sc: { add() {} }, canvasTex: (...a) => MS.canvasTex(...a) }); this.dice = []; this.dg = GAME.dm.geometry; this.dmat = GAME.dm.material;
+    this.pw = Array.from({ length: 8 }, (_, i) => { const m = GAME.make3(MS, { pawn: i % 4, sk: mySk() }); sc.add(m); return { m, c: i % 4, at: 0, q: [], y: 0, vy: 0 }; });
+    if (!GAME.dm) GAME.props3({ T, sc: { add() {} }, canvasTex: (...a) => MS.canvasTex(...a) }); this.dice = []; this.dg = GAME.dm.geometry;
     const el = $('menu3'), aim = e => this.ground(e.clientX, e.clientY), hit = () => { const h = this.ray.intersectObjects(this.pw.map(p => p.m))[0]; return h && this.pw.find(p => p.m === h.object); };
     el.addEventListener('pointerdown', e => { const p = aim(e), w = hit(); this.stir = 1; if (w) { if (!w.q.length && !w.fly) { const n = 1 + rnd(6); this.step(w, n); floaty({ getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY - 40, width: 0, height: 0 }) }, '🎲 ' + n, KCOL[w.c]); SFX.tap(); } } else if (p) this.toss(p.x, p.z); });
     el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; aim(e); el.style.cursor = hit() ? 'pointer' : 'default'; });
@@ -2069,7 +2108,8 @@ const KMENU = {
   },
   replay() { this.T0 = performance.now(); this.next = this.T0 + 2600; this.dice.forEach(d => this.sc.remove(d.m)); this.dice = []; this.pw.forEach((p, i) => { p.at = (p.c * 10 + (i > 3 ? 4 : 0)) % this.N; p.q = []; p.fly = null; p.t0 = this.T0 + 900 + i * 90; }); },
   step(p, n) { p.q = Array.from({ length: n }, (_, i) => (p.at + i + 1) % this.N); p.s0 = performance.now(); p.from = p.at; },
-  toss(x, z) { const T = MS.T, m = new T.Mesh(this.dg, this.dmat), v = 1 + rnd(6); m.castShadow = true; this.sc.add(m); this.dice.push({ m, x, z, t0: performance.now(), q: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.random() * 6).multiply(GAME.dw[v]), ax: new T.Vector3(Math.random() - 0.5, 0.3, Math.random() - 0.5).normalize() }); if (this.dice.length > 6) this.sc.remove(this.dice.shift().m); SFX.dice(); this.stir = 1; },
+  skin() { if (!this.sc) return; this.pw.forEach(p => { this.sc.remove(p.m); p.m = GAME.make3(MS, { pawn: p.c, sk: mySk() }); this.sc.add(p.m); }); this.dice.forEach(d => { d.m.material = GAME.dieMat(MS); }); this.stir = 1; },
+  toss(x, z) { const T = MS.T, m = new T.Mesh(this.dg, GAME.dieMat(MS)), v = 1 + rnd(6); m.castShadow = true; this.sc.add(m); this.dice.forEach(d => { d.out = d.out || performance.now(); }); this.dice.push({ m, x, z, t0: performance.now(), q: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.random() * 6).multiply(GAME.dw[v]), ax: new T.Vector3(Math.random() - 0.5, 0.3, Math.random() - 0.5).normalize() }); SFX.dice(); this.stir = 1; },
   land(p) { const o = this.pw.find(q => q !== p && !q.fly && !q.q.length && q.at === p.at); this.dn[p.at] = 1; if (!o) return; o.fly = performance.now(); o.a = this.tp[o.at]; o.at = o.c * 10; while (this.pw.some(q => q !== o && q.at === o.at)) o.at = (o.at + 1) % this.N; const v = new MS.T.Vector3(o.a[0], 0.6, o.a[1]).project(this.cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; floaty({ getBoundingClientRect: () => ({ left: x, top: y - 20, width: 0, height: 0 }) }, 'Kızma!', KCOL[o.c]); if (SFX.ctx) SFX.pop(); },
   frame(t) {
     this.raf = null; if (!this.on) return; this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; } const now = performance.now(), still = calm(), T = (now - this.T0) / 1000, k = () => this.k; if (t - (this.chk || 0) > 300) { this.chk = t; this.size(); }
@@ -2082,7 +2122,8 @@ const KMENU = {
       else if (p.fly) { const u = Math.min(1, (now - p.fly) / 950), w = u * u * (3 - 2 * u); x = p.a[0] + (x - p.a[0]) * w; z = p.a[1] + (z - p.a[1]) * w; y += Math.sin(u * Math.PI) * 4.2; rz = u * Math.PI * 6; if (u >= 1) { p.fly = null; rz = 0; this.dn[p.at] = 1; if (SFX.ctx) SFX.thud(); } }
       m.position.set(x, y - this.dn[p.at] * 0.07, z); m.rotation.set(0, 0, rz); m.scale.y *= sq;
     });
-    this.dice.forEach(d => { const u = Math.min(1, (now - d.t0) / 1100), h = KD * 1.5 * k(), e = 1 - Math.pow(1 - u, 2.2), b = u < 0.45 ? [0, 0.45, 2.4] : u < 0.75 ? [0.45, 0.75, 0.8] : u < 0.92 ? [0.75, 0.92, 0.25] : null; d.m.scale.setScalar(h); d.m.position.set(d.x * e + d.x * 0.3 * (1 - e), h / 2 + (b ? Math.sin((u - b[0]) / (b[1] - b[0]) * Math.PI) * b[2] : 0) + (1 - Math.min(1, u / 0.35)) * 2, d.z * e + 8 * (1 - e)); d.m.quaternion.copy(d.q); if (u < 1) d.m.quaternion.premultiply(new MS.T.Quaternion().setFromAxisAngle(d.ax, Math.pow(1 - u, 1.6) * 18)); });
+    this.dice = this.dice.filter(d => { const gone = d.out && now - d.out > 180; if (gone) this.sc.remove(d.m); return !gone; }); // yeni zar atılınca eskisi küçülüp gider
+    this.dice.forEach(d => { const u = Math.min(1, (now - d.t0) / 1100), h = KD * 1.5 * k() * (d.out ? Math.max(0.001, 1 - (now - d.out) / 180) : 1), e = 1 - Math.pow(1 - u, 2.2), b = u < 0.45 ? [0, 0.45, 2.4] : u < 0.75 ? [0.45, 0.75, 0.8] : u < 0.92 ? [0.75, 0.92, 0.25] : null; d.m.scale.setScalar(h); d.m.position.set(d.x * e + d.x * 0.3 * (1 - e), h / 2 + (b ? Math.sin((u - b[0]) / (b[1] - b[0]) * Math.PI) * b[2] : 0) + (1 - Math.min(1, u / 0.35)) * 2, d.z * e + 8 * (1 - e)); d.m.quaternion.copy(d.q); if (u < 1) d.m.quaternion.premultiply(new MS.T.Quaternion().setFromAxisAngle(d.ax, Math.pow(1 - u, 1.6) * 18)); });
     if (busy) { this.ms = (this.ms || 16) * 0.95 + Math.min(0.1, (t - (this.tk || t)) / 1000) * 50; if (this.ms > 32 && T > 3 && this.sun.castShadow) this.sun.castShadow = false; } this.tk = t; MS.r.shadowMap.needsUpdate = !!busy; MS.r.render(this.sc, this.cam);
   }
 };
@@ -2202,13 +2243,13 @@ const GAME = {
   tableKind: () => 's',
   rot() { return mode === 'local' || !V || !V.g || !V.g.col ? 0 : (3 - V.g.col[me] + 4) % 4; }, // herkes kendi evini sol altta görür
   at(p, r = this.rot()) { const [x, y] = krot(p, r); return [(x - 5) * KU, (y - 5) * KU]; },
-  baseOf: i => (i < 0 || !V.p[i] ? 'sade' : i === me && !V.p[i].bot ? mySk() : SKIN.clean('kbase', V.p[i].sk)),
+  baseOf: i => (i < 0 || !V.p[i] || V.p[i].bot || i === me ? mySk() : SKIN.clean('kbase', V.p[i].sk)), // boş ve bot yerlerinde bakanın kendi skini durur
   feltDraw(c) {
     const bd = SKIN.cur('kboard'), B = SKIN.kb, on = B.has(bd); if (on) { c.save(); const L = MS.outline(MS.geo(), 0.02); c.beginPath(); L.forEach(([x, z]) => c.lineTo(x, z)); c.clip(); B.bg(c, bd, 4.95); c.restore(); }
     const r = this.rot(), pcs = V.opt.pcs, col = V.g.col, disc = (p, R, f, s, w = 0.05) => { const [x, z] = this.at(p, r); c.beginPath(); c.arc(x, z, R, 0, 7); c.fillStyle = f; c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(); } };
     if (!on) { c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.09; c.lineJoin = 'round'; c.beginPath(); KTRACK.forEach((p, i) => { const [x, z] = this.at(p, r); i ? c.lineTo(x, z) : c.moveTo(x, z); }); c.closePath(); c.stroke(); }
     for (let q = 0; q < 4; q++) {
-      const k = KCOL[q]; c.globalAlpha = col.includes(q) ? 1 : 0.3; const [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36, own = B.yard(c, this.baseOf(col.indexOf(q)), x, z, h, k, pcs); if (!own) { c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = on ? k + '66' : k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke(); }
+      const k = KCOL[q], dim = col.includes(q) ? 1 : 0.3, [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36, own = B.yard(c, this.baseOf(col.indexOf(q)), x, z, h, k, pcs); c.globalAlpha = dim; if (!own) { c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = on ? k + '66' : k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke(); }
       if (!own) KHOME(q).slice(0, pcs).forEach(p => disc(p, 0.4, 'rgba(10,6,18,.6)', k, 0.07)); KGOAL(q).forEach(p => (on ? B.cell(c, bd, ...this.at(p, r), 0.34, k) : disc(p, 0.34, k + 'b0', '#ffffff66', 0.04))); c.globalAlpha = 1;
     }
     KTRACK.forEach((p, i) => { const q = i / 10, st = i % 10 === 0 && col.includes(q); if (on) B.cell(c, bd, ...this.at(p, r), 0.36, st ? KCOL[q] : null, i); else disc(p, 0.36, st ? KCOL[q] : '#f5f0fb', st ? '#fff' : 'rgba(0,0,0,.4)'); if (st) { const [x, z] = this.at(p, r); c.save(); c.translate(x, z); c.fillStyle = '#fff'; if (V.opt.safe) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? 0.1 : 0.23; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); } else { c.rotate((q + r) * Math.PI / 2); c.beginPath(); c.moveTo(-0.1, -0.15); c.lineTo(0.16, 0); c.lineTo(-0.1, 0.15); c.fill(); } c.restore(); } });
@@ -2219,19 +2260,26 @@ const GAME = {
   },
   boardKey() { return [SKIN.cur('kboard'), V.p.map((p, i) => this.baseOf(i)).join(), this.rot(), V.g.col.join(''), V.opt.pcs, V.opt.safe].join(); },
   make3(M, o) {
-    if (o.pawn === undefined) return null; const T = M.T;
+    if (o.pawn === undefined) return null; const T = M.T, sk = o.sk && KP3[o.sk] ? o.sk : '';
+    if (sk) { const key = 'pg' + sk + o.pawn, m = new T.Mesh(M.tex[key] || (M.tex[key] = kskinGeo(M, sk, KCOL[o.pawn])), this.pmat || (this.pmat = [new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.15 }), new T.MeshBasicMaterial({ vertexColors: true })])); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m; }
     M.pgeo = M.pgeo || kpawnGeo(T); const m = new T.Mesh(M.pgeo, M.tex['pw' + o.pawn] || (M.tex['pw' + o.pawn] = new T.MeshStandardMaterial({ color: M.col(KCOL[o.pawn]), roughness: 0.32, metalness: 0.05 }))); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m;
   },
+  pawnHTML(q, sk) { const u = SKIN.pawnURL(sk, KCOL[q]); return u ? `<img src="${u}" alt="" draggable="false">` : this.pawnSVG(q); },
   pawnSVG: q => `<svg viewBox="0 0 64 80" aria-hidden="true"><ellipse cx="32" cy="72" rx="23" ry="7" fill="#000" opacity=".4"/><path d="M32 30c10 0 11 17 19 33 3 6-1 11-7 11H20c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="${KCOL[q]}" stroke="#1a1226" stroke-width="3"/><circle cx="32" cy="20" r="14.5" fill="${KCOL[q]}" stroke="#1a1226" stroke-width="3"/><path d="M24 17q2-7 9-7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/><path d="M22 62q4-9 6-20" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".45"/></svg>`,
   cube: () => { const P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }; return `<div class="kdice"><div class="kcube" id="kcube">${[1, 6, 2, 5, 3, 4].map(n => `<div class="kf f${n}">${Array.from({ length: 9 }, (_, j) => `<i class="${P[n].includes(j + 1) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div></div>`; },
   props3(M, tb) {
     const T = M.T; if (!this.dm) { // yuvarlak köşeli zar
       const g = new T.BoxGeometry(1, 1, 1, 8, 8, 8), p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3(), R = 0.16; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.copy(v).clampScalar(-0.5 + R, 0.5 - R); v.sub(c); if (v.lengthSq() > 1e-9) { v.normalize(); n.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(R); } v.add(c); p.setXYZ(i, v.x, v.y, v.z); }
       const D = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
-      const mat = [2, 5, 1, 6, 3, 4].map(k => new T.MeshStandardMaterial({ roughness: 0.28, map: M.canvasTex(128, 128, x => { x.fillStyle = '#fbf8ff'; x.fillRect(0, 0, 128, 128); D[k].forEach(([a, b]) => { x.fillStyle = k === 1 ? '#dc2626' : '#1c1330'; x.beginPath(); x.arc(64 + a * 29, 64 + b * 29, k === 1 ? 17 : 12, 0, 7); x.fill(); }); }) })); const m = this.dm = new T.Mesh(g, mat); m.castShadow = true; m.scale.setScalar(KD); m.userData.keep = 1;
+      const mat = [2, 5, 1, 6, 3, 4].map(k => new T.MeshStandardMaterial({ roughness: 0.28, map: M.canvasTex(128, 128, x => { x.fillStyle = '#fbf8ff'; x.fillRect(0, 0, 128, 128); D[k].forEach(([a, b]) => { x.fillStyle = k === 1 ? '#dc2626' : '#1c1330'; x.beginPath(); x.arc(64 + a * 29, 64 + b * 29, k === 1 ? 17 : 12, 0, 7); x.fill(); }); }) })); this.dmats = { sade: mat }; const m = this.dm = new T.Mesh(g, mat); m.castShadow = true; m.scale.setScalar(KD); m.userData.keep = 1;
       this.dq = { 1: [0, 1, 0], 6: [0, -1, 0], 2: [1, 0, 0], 5: [-1, 0, 0], 3: [0, 0, 1], 4: [0, 0, -1] }; this.dw = {}; for (const k in this.dq) this.dw[k] = new T.Quaternion().setFromUnitVectors(new T.Vector3(...this.dq[k]), new T.Vector3(0, 1, 0)); m.position.set(0, KD / 2, 0); this.tq = new T.Quaternion(); this.ty = new T.Vector3(0, 1, 0);
     }
     if (this.dm.parent !== M.sc) M.sc.add(this.dm);
+  },
+  dieSk: () => (mySk() !== 'sade' ? mySk() : SKIN.cur('kboard')), // zar evin skinine uyar, ev sadeyse tahtaya
+  dieMat(M) { const id = this.dieSk(); return this.dmats[id] || (this.dmats[id] = [2, 5, 1, 6, 3, 4].map(n => new M.T.MeshStandardMaterial({ roughness: 0.32, map: M.canvasTex(256, 256, x => x.drawImage(SKIN.dieFace(id, n), 0, 0)) }))); },
+  dieSkin() { // masadaki zar, 3D ve 2D
+    const id = this.dieSk(); if (this.dm) this.dm.material = this.dieMat(MS); if (this.dk === id) return; this.dk = id; const R = document.documentElement; R.classList.toggle('kdsk', id !== 'sade'); if (id !== 'sade') for (let n = 1; n < 7; n++) R.style.setProperty('--kf' + n, `url(${SKIN.dieFace(id, n).toDataURL()})`);
   },
   dieAt(v, yaw = 0.35) { return this.tq.setFromAxisAngle(this.ty, yaw).multiply(this.dw[v || 1]).clone(); },
   tick3(M, now) { // zar ve oynanabilir piyonlar
@@ -2259,7 +2307,7 @@ const GAME = {
     const g = v.g, G = MS.geo(), my = !v.wait && this.myTurn(v, me), items = [], labs = [], spots = [], mv = v.ev.find(e => e.type === 'move'), can = my && g.phase === 'move' ? g.mv : [], T = G.tall;
     this.ok = can.map(m => `p${g.turn}_${m[0]}`); this.canRoll = my && g.phase === 'roll';
     g.pos.forEach((ps, i) => ps.forEach((pr, k) => {
-      const [x, z] = this.at(kcell(g.col[i], pr, k)), key = `p${i}_${k}`, o = { k: key, pawn: g.col[i], x, z, s: 1, zi: Math.round((z + 5) * 8), html: this.pawnSVG(g.col[i]), cls: 'pawn', ok: this.ok.includes(key) };
+      const [x, z] = this.at(kcell(g.col[i], pr, k)), key = `p${i}_${k}`, sk = this.baseOf(i), o = { k: key, id: sk + g.col[i], sk, pawn: g.col[i], x, z, s: 1, zi: Math.round((z + 5) * 8), html: this.pawnHTML(g.col[i], sk), cls: 'pawn', ok: this.ok.includes(key) };
       if (mv && mv.pid === i && mv.k === k && !calm()) { const st = mv.from < 0 ? [mv.from, 0] : Array.from({ length: mv.to - mv.from + 1 }, (_, j) => mv.from + j); o.path = st.map(q => this.at(kcell(g.col[i], q, k))); if (this.dropAt) o.path[0] = this.dropAt; o.step = KSTEP; o.zi += 60; for (let j = 1; j < st.length; j++) setTimeout(() => SFX.hop(), j * KSTEP * SPEED); }
       if (mv && mv.hit && mv.hit[0] === i && mv.hit[1] === k) { o.lag = (mv.from < 0 ? 1 : mv.to - mv.from) * KSTEP; o.lift = 3; o.tum = 1; o.ms = 620; o.zi += 90; setTimeout(() => { SFX.bad(); const p = MS.proj(...[mv.xy ? mv.xy[0] : x, 0.4, mv.xy ? mv.xy[1] : z]), r = $('play').getBoundingClientRect(); bigText({ getBoundingClientRect: () => ({ left: p[0] + r.left, top: p[1] + r.top, width: 0, height: 0 }) }, 'KIZMA!', 2); }, o.lag * SPEED); }
       items.push(o);
@@ -2281,7 +2329,7 @@ const GAME = {
   build() { this.hov = -1; this.held = null; },
   waiting3(v) { v.wait = true; v.g = { col: kcols(v.p), pos: v.p.map(() => Array(v.opt.pcs).fill(-1)), phase: 'wait', turn: -1, mv: [] }; this.render(v); },
   render(v, prev) {
-    const g = v.g, k = this.boardKey(); if (k !== this.bk) { this.bk = k; MS.tkey = MS.tkey2 = ''; } this.again = prev && prev.g && prev.g.turn === g.turn;
+    const g = v.g, k = this.boardKey(); if (k !== this.bk) { this.bk = k; MS.tkey = MS.tkey2 = ''; } this.dieSkin(); this.again = prev && prev.g && prev.g.turn === g.turn;
     const mv = v.ev.find(e => e.type === 'move'), roll = v.ev.find(e => e.type === 'roll'); if (mv && mv.hit) mv.xy = this.at(kcell(g.col[mv.pid], mv.to, mv.k));
     MS.render(v, this.scene(v));
     if (roll) { SFX.dice(); this.throwDie(roll.v, g.turn); } else if (!v.wait && !this.roll) { if (!MS.on) { if (!v.ev.length || !this.flatN) this.flat(g.die, false); } else if (this.dm && !this.canRoll && g.die && !this.held) { this.dm.quaternion.copy(this.dieAt(g.die)); this.dm.position.set(0, KD / 2, 0); } }
@@ -2328,7 +2376,8 @@ $('play').addEventListener('pointerdown', e => {
 }, true);
 $('play').addEventListener('pointermove', e => { if (GAME.held || e.pointerType !== 'mouse' || e.buttons) return; const h = khit(e), n = h && h.k !== 'die' ? h.n : -1; $('play').style.cursor = ''; const c = $('u3cv'); if (c) c.style.cursor = h ? 'grab' : ''; const f = $('mbox'); if (f) f.style.cursor = h ? 'grab' : ''; if (n !== GAME.hov) { GAME.hov = n; kspots(); } });
 $('play').addEventListener('click', e => { const b = e.target.closest('[data-kc]'); if (b && !b.disabled) send('kc', +b.dataset.kc); });
-setTimeout(() => { document.querySelector('.lobby-title').innerHTML = `<span class="kttl">${[0, 3, 2, 1].map((q, i) => `<i style="--i:${i}">${GAME.pawnSVG(q)}</i>`).join('')}</span><span>Kızma Birader</span>`; }, 0);
+let klob = ''; const klobby = () => { const sk = mySk(), key = sk + GAME.dieSk(); if (key === klob) return; klob = key; document.querySelector('.lobby-title').innerHTML = `<span class="kttl">${[0, 3, 2, 1].map((q, i) => `<i style="--i:${i}">${GAME.pawnHTML(q, sk)}</i>`).join('')}</span><span>Kızma Birader</span>`; KMENU.skin.call(M3); };
+setTimeout(() => { klobby(); addEventListener('skin', klobby); }, 0);
 // ==================== ORTAK MASA (2D + 3D) ====================
 // Oyun, masadaki her şeyi tek listede verir (GAME.scene); aynı liste ister düz ister 3D çizilir.
 // Birim: kart eni 0.9, boyu 1.28. x sağa, z bana doğru. r: masadaki dönüş (pozitif = sağdaki koltuğa bakar)
@@ -2835,9 +2884,11 @@ const WAIT = () => (window.FX && FX.WAIT) || 30000;
 const waited = pid => { const p = S.p[pid]; return !!p && !!p.away && !p.bot && Date.now() < (p.until || 0); }; // ayrıldı ama hâlâ bekleniyor
 const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || (S.p[pid].away && !waited(pid)));
 function expect(pid) { // süre dolunca yerine bilgisayar geçer; oyun bitene kadar yine dönebilir
-  const p = S.p[pid], gid = S.gid; p.away = true; p.until = Date.now() + WAIT();
-  setTimeout(() => { if (!host || !S || S.gid !== gid || S.p[pid] !== p || !p.away || !S.started || S.over) return; p.until = 0; say(`${p.n} dönmedi${GAME.awayNote || ', yerine bilgisayar oynuyor'}.`, 'bad'); if (GAME.onAway) GAME.onAway(S, pid); commit(); }, WAIT() + 50);
+  const p = S.p[pid], gid = S.gid; p.away = true; const u = p.until = Date.now() + WAIT();
+  setTimeout(() => { if (!host || !S || S.gid !== gid || S.p[pid] !== p || !p.away || p.until !== u || !S.started || S.over) return; p.until = 0; say(`${p.n} dönmedi${GAME.awayNote || ', yerine bilgisayar oynuyor'}.`, 'bad'); if (GAME.onAway) GAME.onAway(S, pid); commit(); goOn(); }, WAIT() + 50);
 }
+// Tur arasında herkes hazırsa ve yalnız ayrılan bekleniyorduysa oyun sürer
+function goOn() { const r = S && !S.over && S.g && S.g.rdy, L = r ? Object.keys(r) : []; if (L.length && S.p.every((p, i) => isAuto(i) || r[i])) doAct(+L[0], 'next'); }
 const firstName = pid => { const p = (S || V).p[pid]; return p ? (p.bot ? p.n.split(' ')[0] : p.n) : ''; };
 const nextPid = (pid, dir = 1, n = S.p.length) => (pid + dir + n) % n;
 
@@ -2886,10 +2937,12 @@ function keepGame() {
 }
 function resumeGame() {
   const a = FXO() && FXO().active.get(); if (!a) return;
-  if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code); }
-  const d = FXO().active.load(); if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
+  const d = FXO().active.load();
+  if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code, d && d.raw && d.code === a.code ? () => { // odada kimse kalmadıysa eldeki yedekten sürer
+    const b = JSON.parse(d.raw), i = b.S.p.findIndex(p => p.cid === cid); if (i < 0) { reset(); showLobby(); return lobbyMsg(PEER_ERR['peer-unavailable']); } reopen({ S: b.S, chat: b.chat, me: i, mode: 'online', code: a.code, gen: (d.gen || 0) + 1 });
+  } : null); } if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
   if (d.cid) { cid = d.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} }
-  if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), (d.gen || 0) + 1); // sen yokken biri sürdürüyorsa ona katıl
+  if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), Math.max(0, (d.gen || 0) - 1)); // sen yokken biri sürdürüyorsa ona katıl
   reopen(d);
 }
 function reopen(d) {
@@ -2905,6 +2958,7 @@ function takeOver() { // S yerinde; kurucu işlerini üstlen
 let gen = 0, backup = null, netSeq = 0;
 function lostHost(gone) {
   if (!V || host) return; const seq = ++netSeq, o = peer; peer = null; conn = null; if (o) try { o.destroy(); } catch (e) {}
+  if (V.over) { V.fin = true; if ($('overModal').classList.contains('open')) overBtns(); return; } // oyun bitti, sonuç ekranda kalır
   const out = msg => { reset(); showLobby(); lobbyMsg(msg); };
   if (!FXO() || (gone && !V.started) || (V.over && gone)) return out('Oda sahibi odadan çıktı.');
   const hp = V.hp || 0, L = V.p.map((p, i) => i).filter(i => i !== hp && !V.p[i].bot && !V.p[i].away), k = L.indexOf(me);
@@ -2922,7 +2976,7 @@ let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'onli
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
-    gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
+    gid: S.gid, fin: !!S.fin, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
     p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
@@ -2978,9 +3032,14 @@ const nextBtn = (label, v = V) => `<button type="button" class="btn btn-primary"
 // Devralan oda sahibi yeni oyunda ilk koltuğa geçer
 function toFront() { if (mode !== 'online' || !me) return; const k = me; S.p.unshift(S.p.splice(k, 1)[0]); conns.forEach(x => { if (x.pid !== undefined && x.pid < k) x.pid++; }); me = 0; }
 function finish(over) { // {title, sub, win:[pid], rows:[{pid,n,t}]}
-  S.over = over;
-  commit();
+  S.over = over; S.fin = mode === 'online' && !!code && S.p.some((p, i) => i !== me && !p.bot);
+  commit(); if (S.fin) shutRoom();
   if (over.win && over.win.length) botsReact(S.p[over.win[0]].bot ? 'bittiben' : 'bitti', over.win[0], true);
+}
+// Başka oyuncuların da olduğu oyun bitince oda kapanır, "Dön" artık çıkmaz. Sonuç ekranı herkeste kalır.
+function shutRoom() {
+  const p = peer; if (FXO()) FXO().room.end(code);
+  setTimeout(() => { if (!p || p !== peer || !S || !S.fin) return; peer = null; toAll({ bye: 'Oyun bitti, oda kapandı.' }); conns = []; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); }, 3000);
 }
 function startGame() {
   clearLaters();
@@ -3069,6 +3128,7 @@ function openPeer(name, tries, again) { // again: geri dönen oda sahibi aynı k
 }
 function hostHears(c, d) {
   if (!S || d.ping) return;
+  if (d.bye) { dropConn(c); try { c.close(); } catch (e) {} return; }
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
@@ -3085,6 +3145,7 @@ function hostHears(c, d) {
   if (typeof d.a === 'string') doAct(c.pid, d.a, d.d);
 }
 function seatGuest(c, d) {
+  if (S.fin) return post(c, { no: 'Oyun bitti, oda kapandı.', fin: 1 });
   const id = String(d.cid || '').slice(0, 60);
   let pid = id ? S.p.findIndex(p => p.cid === id) : -1;
   const back = pid >= 0;
@@ -3149,10 +3210,11 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   c.on('data', d => {
     if (p !== peer || !d) return;
     lastHeard = Date.now();
-    if (d.bye && d.mv && V && V.started && !V.over) return lost(true);
+    if (d.bye && V && V.started && (V.over || d.mv)) return lost(true);
+    if (d.fin && FXO()) FXO().active.drop();
     if (d.no || d.bye) { left = true; reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
     if (d.hist) { chatLog = d.hist; lobbyMsg(''); drawChat(); return; }
-    if (typeof d.bk === 'string') { backup = d.bk; return; }
+    if (typeof d.bk === 'string') { backup = d.bk; if (FXO()) FXO().active.keep({ raw: backup, code, gen }); return; }
     if (d.pk) { if (FXO()) FXO().prank(d.pk, code); return; }
     if (d.v) return receive(d.v, d.me);
     if (d.chat) return receiveChat(d.chat);
@@ -3175,7 +3237,7 @@ function leaveGame() {
   reset(); showLobby(); lobbyMsg('');
 }
 const sayBye = () => { const mv = !!(S && S.started && !S.over); conns.forEach(c => post(c, { bye: 'Oda sahibi odadan çıktı.', mv })); };
-window.addEventListener('pagehide', () => { if (host && mode === 'online') sayBye(); });
+window.addEventListener('pagehide', () => { if (mode !== 'online') return; if (host) sayBye(); else if (conn) { post(conn, { bye: 1 }); try { conn.close(); } catch (e) {} } });
 
 // ---------- ekran ----------
 let shownOver = null, wasTurn = false, enterT = -1e9;
@@ -3307,13 +3369,15 @@ function copyLink() {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(() => showToast('Link kopyalandı, arkadaşına gönder.'), manual);
   else manual();
 }
+// Oda kapandıysa yalnız menüye dönülür
+function overBtns() { const b = $('overBtns'); if (b) b.innerHTML = V.fin ? '<button type="button" class="btn btn-primary" style="grid-column:1/-1" data-over="leave">Menüye Dön</button>' : `${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}`; }
 function showOver() {
   const o = V.over;
   const won = mode !== 'local' && (o.win || []).includes(me);
   $('overBox').innerHTML = `<div style="font-size:2.4rem;text-align:center;">${won || mode === 'local' ? '👑' : '🏁'}</div><h2>${esc(o.title)}</h2>${o.sub ? `<p class="rules" style="text-align:center;">${esc(o.sub)}</p>` : ''}
     <div style="display:flex;flex-direction:column;gap:5px;">${(o.rows || []).map((r, i) => `<div class="rank-row ${r.pid === me && mode !== 'local' ? 'on' : ''}"><b>${i + 1}.</b><span class="nm">${esc(r.n)}</span><b>${esc(r.t)}</b></div>`).join('')}</div>
-    ${GAME.overHTML ? GAME.overHTML(o) : ''}<div class="two">${host ? '<button type="button" class="btn btn-primary" data-over="again">Yeniden Oyna</button>' : '<button type="button" class="btn" data-over="wait" disabled>Oda sahibi bekleniyor</button>'}${host && GAME.roomOnly && mode === 'online' ? '<button type="button" class="btn" data-over="room">Odaya Dön</button>' : '<button type="button" class="btn" data-over="leave">Menüye Dön</button>'}</div>`;
-  openModal('overModal');
+    ${GAME.overHTML ? GAME.overHTML(o) : ''}<div class="two" id="overBtns"></div>`;
+  overBtns(); openModal('overModal');
   if (won || mode === 'local') { SFX.win(); confetti(); } else SFX.good();
 }
 $('overBox').onclick = e => {
