@@ -67,6 +67,7 @@ class Game {
     this.btnOnline = document.getElementById('btn-online');
     this.btnVoiceQuick = document.getElementById('btn-voice-quick');
     this.onlineModal = document.getElementById('online-modal');
+    this.netOverlay = document.getElementById('net-overlay');
     this.onlineStatusText = document.getElementById('online-status-text');
     this.btnOnlineConnect = document.getElementById('btn-online-connect');
     this.btnOnlineDisconnect = document.getElementById('btn-online-disconnect');
@@ -344,7 +345,7 @@ class Game {
     this.auth.serverReady.then((server) => {
       note.textContent = server
         ? 'Herkes aynı dünyada. Hesabın ve yaptıkların sunucuda saklanır.'
-        : 'Şu an tek kişilik: hesabın ve dünyaların bu tarayıcıda saklanır.';
+        : 'Sunucuya ulaşılamıyor.';
     });
     this.auth.onWaiting = (on) => {
       if (this.isAuthenticated) return;
@@ -448,10 +449,9 @@ class Game {
     const username = res.user.username;
     this.isAuthenticated = true;
 
-    // Online hesap sunucudaki kayıttan, tek kişilik hesap tarayıcıdan yüklenir
-    this.online = res.mode === 'server';
-    this.isMod = !this.online || res.user.isModerator;
-    const chosenState = this.online ? res.serverState || null : StorageManager.loadPlayerState(username);
+    this.online = true; // giriş yapmanın tek yolu sunucu
+    this.isMod = res.user.isModerator;
+    const chosenState = res.serverState || null;
     this.visited = (this.online && chosenState && Array.isArray(chosenState.visited)) ? chosenState.visited : [];
     this.btnMod.classList.toggle('hidden', !this.isMod);
 
@@ -525,7 +525,7 @@ class Game {
 
   syncInputLock() {
     const anyModal = this.blockingModals.some((el) => el && !el.classList.contains('hidden'));
-    const locked = anyModal || Boolean(this._draggingInvDrawer);
+    const locked = anyModal || Boolean(this._draggingInvDrawer) || !this.netOverlay.classList.contains('hidden');
     this.input.modalBlocked = locked;
     if (locked) {
       this.input.clearAll();
@@ -1109,6 +1109,8 @@ class Game {
     const peerCount = this.net ? this.net.remotePlayers.size : 0;
 
     this.btnOnline.classList.toggle('is-online', connected);
+    this.netOverlay.classList.toggle('hidden', connected || !this.isAuthenticated);
+    this.syncInputLock();
     this.btnOnline.dataset.tip = connected
       ? `Online (${peerCount + 1} Oyuncu)`
       : connecting
@@ -1119,14 +1121,14 @@ class Game {
       ? `Bağlı (${peerCount + 1} oyuncu bu dünyada)`
       : connecting
         ? 'Sunucuya bağlanılıyor…'
-        : 'Tek kişilik';
+        : 'Bağlı değil';
     this.onlineStatusText.style.color = connected ? '#4ade80' : '#fef08a';
 
     this.btnOnlineConnect.classList.toggle('hidden', connected || !this.online);
     this.btnOnlineDisconnect.classList.add('hidden');
 
     if (!connected) {
-      this.onlinePeersList.textContent = this.online ? 'Bağlantı bekleniyor…' : 'Tek kişilik oynuyorsun.';
+      this.onlinePeersList.textContent = 'Bağlantı bekleniyor…';
     } else if (peerCount === 0) {
       this.onlinePeersList.textContent = `Sadece sen (${this.player.displayName}) varsın. Arkadaşların ${this.world.name} dünyasına girince burada görünür.`;
     } else {
@@ -3089,6 +3091,7 @@ class Game {
 
     this.renderer.render({
       world: this.world,
+      remotePlayers: this.net.remotePlayers,
       player: this.player,
       npcs: this.npcs,
       camera: this.camera,

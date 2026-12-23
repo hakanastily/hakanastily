@@ -1,3 +1,3 @@
 // Render'daki sunucunun adresi. Örnek: 'https://flixtopia.onrender.com'
-// Boş bırakılırsa oyun tek kişilik, tarayıcıya kaydederek çalışır.
+// Boş bırakılırsa oyuna girilemez.
 window.FLIXTOPIA_SUNUCU = 'https://flixtopia.onrender.com';

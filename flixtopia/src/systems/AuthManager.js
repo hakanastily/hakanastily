@@ -1,33 +1,10 @@
-const KEY_LOCAL_ACCOUNTS = 'flixtopia_accounts_v1';
 const KEY_REMEMBERED_SESSION = 'flixtopia_session_v1';
-
-/**
- * Saf JS deterministik özet (crypto.subtle yalnızca HTTPS/localhost'ta olduğu için
- * LAN IP üzerinden HTTP'de de sorunsuz çalışması için hafif tuzlu hash).
- */
-function localHash(password, salt) {
-  const str = `${salt}::flixtopia::${password}`;
-  let h1 = 0xdeadbeef ^ str.length;
-  let h2 = 0x41c6ce57 ^ str.length;
-  for (let i = 0; i < str.length; i++) {
-    const ch = str.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
-}
-
-function makeSalt() {
-  return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-}
 
 export class AuthManager {
   constructor() {
-    this.currentUser = null; // { username, isModerator, mode: 'server'|'local' }
+    this.currentUser = null; // { username, isModerator, mode: 'server' }
     this.sessionToken = null;
-    this.mode = 'local'; // 'server' | 'local'
+    this.mode = 'server';
     this.onWaiting = null; // sunucu uyanırken bilgi vermek için
     this._saveTimer = 0;
     this._nextState = null;
@@ -50,28 +27,10 @@ export class AuthManager {
         return this.server;
       }
     } catch {
-      // sunucu yok: tek kişilik
+      // sunucu yok: giriş yapılamaz
     }
     this.server = '';
     return '';
-  }
-
-  _loadLocalAccounts() {
-    try {
-      const raw = localStorage.getItem(KEY_LOCAL_ACCOUNTS);
-      const obj = raw ? JSON.parse(raw) : {};
-      return obj && typeof obj === 'object' ? obj : {};
-    } catch {
-      return {};
-    }
-  }
-
-  _saveLocalAccounts(map) {
-    try {
-      localStorage.setItem(KEY_LOCAL_ACCOUNTS, JSON.stringify(map));
-    } catch {
-      // ignore quota
-    }
   }
 
   validateCredentials(username, password, confirmPassword = null) {
@@ -90,7 +49,7 @@ export class AuthManager {
 
   async _postApi(endpoint, payload, once = false) {
     const server = await this.serverReady;
-    if (!server) return { networkFallback: true };
+    if (!server) return { status: 0, data: { ok: false, error: 'Sunucuya ulaşılamadı. Biraz sonra tekrar dene.' } };
     const body = JSON.stringify(payload);
     const until = Date.now() + 100000;
     const slow = setTimeout(() => this.onWaiting && this.onWaiting(true), 2500);
@@ -105,10 +64,10 @@ export class AuthManager {
             keepalive: once && body.length < 60000,
           });
           const data = await res.json();
-          return { networkFallback: false, status: res.status, data };
+          return { status: res.status, data };
         } catch {
           if (once || Date.now() > until) {
-            return { networkFallback: false, status: 0, data: { ok: false, error: 'Sunucuya ulaşılamadı. Biraz sonra tekrar dene.' } };
+            return { status: 0, data: { ok: false, error: 'Sunucuya ulaşılamadı. Biraz sonra tekrar dene.' } };
           }
           await new Promise((r) => setTimeout(r, 2500));
         }
@@ -123,74 +82,31 @@ export class AuthManager {
     const check = this.validateCredentials(username, password, confirmPassword);
     if (!check.ok) return check;
     const cleanName = check.username;
-    const key = cleanName.toLowerCase();
 
-    // 1. Önce Online Flixtopia sunucusunu dene (Render / Node.js)
     const apiRes = await this._postApi('/api/register', { username: cleanName, password });
-    if (!apiRes.networkFallback) {
-      if (!apiRes.data || !apiRes.data.ok) {
-        return { ok: false, error: apiRes.data?.error || 'Kayıt oluşturulamadı.' };
-      }
-      this.mode = 'server';
-      this.sessionToken = apiRes.data.token;
-      this.currentUser = { username: apiRes.data.user.username, isModerator: Boolean(apiRes.data.user.isModerator), mode: 'server' };
-      this._persistRemembered(remember);
-      return { ok: true, user: this.currentUser, serverState: apiRes.data.user.state || null, mode: 'server' };
+    if (!apiRes.data || !apiRes.data.ok) {
+      return { ok: false, error: apiRes.data?.error || 'Kayıt oluşturulamadı.' };
     }
+    return this._accept(apiRes.data, remember);
+  }
 
-    // 2. Yerel / Çevrimdışı Python sunucu modu
-    const localMap = this._loadLocalAccounts();
-    if (localMap[key]) {
-      return { ok: false, error: 'Bu kullanıcı adı bu tarayıcıda zaten kayıtlı!' };
-    }
-    const salt = makeSalt();
-    localMap[key] = {
-      username: cleanName,
-      salt,
-      hash: localHash(password, salt),
-      createdAt: Date.now(),
-      isModerator: true,
-    };
-    this._saveLocalAccounts(localMap);
-
-    this.mode = 'local';
-    this.sessionToken = `local_${key}`;
-    this.currentUser = { username: cleanName, isModerator: true, mode: 'local' };
+  _accept(data, remember) {
+    this.sessionToken = data.token;
+    this.currentUser = { username: data.user.username, isModerator: Boolean(data.user.isModerator), mode: 'server' };
     this._persistRemembered(remember);
-    return { ok: true, user: this.currentUser, serverState: null, mode: 'local' };
+    return { ok: true, user: this.currentUser, serverState: data.user.state || null, mode: 'server' };
   }
 
   async login(username, password, remember = false) {
     const check = this.validateCredentials(username, password);
     if (!check.ok) return check;
     const cleanName = check.username;
-    const key = cleanName.toLowerCase();
 
-    // 1. Önce Online Flixtopia sunucusunu dene
     const apiRes = await this._postApi('/api/login', { username: cleanName, password });
-    if (!apiRes.networkFallback) {
-      if (apiRes.data && apiRes.data.ok) {
-        this.mode = 'server';
-        this.sessionToken = apiRes.data.token;
-        this.currentUser = { username: apiRes.data.user.username, isModerator: Boolean(apiRes.data.user.isModerator), mode: 'server' };
-        this._persistRemembered(remember);
-        return { ok: true, user: this.currentUser, serverState: apiRes.data.user.state || null, mode: 'server' };
-      }
+    if (!apiRes.data || !apiRes.data.ok) {
       return { ok: false, error: apiRes.data?.error || 'Kullanıcı adı veya şifre hatalı!' };
     }
-
-    // 2. Yerel / Çevrimdışı mod
-    const localMap = this._loadLocalAccounts();
-    const acc = localMap[key];
-    if (!acc || localHash(password, acc.salt) !== acc.hash) {
-      return { ok: false, error: 'Kullanıcı adı veya şifre hatalı!' };
-    }
-
-    this.mode = 'local';
-    this.sessionToken = `local_${key}`;
-    this.currentUser = { username: acc.username, isModerator: Boolean(acc.isModerator), mode: 'local' };
-    this._persistRemembered(remember);
-    return { ok: true, user: this.currentUser, serverState: null, mode: 'local' };
+    return this._accept(apiRes.data, remember);
   }
 
   async tryResumeRememberedSession() {
@@ -202,8 +118,7 @@ export class AuthManager {
 
       if (saved.mode === 'server' && saved.token) {
         const res = await this._postApi('/api/me', { token: saved.token });
-        if (!res.networkFallback && res.data && res.data.ok) {
-          this.mode = 'server';
+        if (res.data && res.data.ok) {
           this.sessionToken = saved.token;
           this.currentUser = { username: res.data.user.username, isModerator: Boolean(res.data.user.isModerator), mode: 'server' };
           return { ok: true, user: this.currentUser, serverState: res.data.user.state || null, mode: 'server' };
@@ -211,16 +126,6 @@ export class AuthManager {
         return null;
       }
 
-      if (saved.mode === 'local') {
-        const map = this._loadLocalAccounts();
-        const acc = map[saved.username.toLowerCase()];
-        if (acc) {
-          this.mode = 'local';
-          this.sessionToken = `local_${saved.username.toLowerCase()}`;
-          this.currentUser = { username: acc.username, isModerator: Boolean(acc.isModerator), mode: 'local' };
-          return { ok: true, user: this.currentUser, serverState: null, mode: 'local' };
-        }
-      }
     } catch {
       // ignore
     }
@@ -229,7 +134,7 @@ export class AuthManager {
 
   /** Sık çağrılır; en çok 3 saniyede bir gönderir. now: sayfa kapanıyor ya da çıkılıyor. */
   syncStateToServer(state, now = false) {
-    if (this.mode !== 'server' || !this.sessionToken) return;
+    if (!this.sessionToken) return;
     this._nextState = state;
     if (now) {
       this._sendState();
