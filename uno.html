@@ -1059,7 +1059,6 @@
     body.drawer #chatBtn { display: inline-flex !important; } body.drawer #chatBtn[hidden] { display: none !important; }
     body.drawer #side { position: fixed; right: 12px; top: 68px; bottom: 12px; z-index: 55; background: rgba(var(--bg-rgb), 0.93); transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s; }
     body.drawer #side.open { transform: none; visibility: visible; }
-    body.drawer #gameView:has(#side.open) { padding-right: 334px; }
   }
   @media (min-width: 901px) { body:not(.drawer) #chatBtn { display: none; } body.noside #side { display: none; } }
   @media (max-width: 480px) {
@@ -1093,6 +1092,8 @@
     .room-card { padding: 14px; gap: 9px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+  @media (min-width: 1340px) { body:not(.drawer):not(.noside):not(.cfree) #gameView { padding-left: 330px; } }
   /* ==================== KARTLAR ==================== */
   #play { --cw: clamp(50px, min(9vw, 13vh), 92px); }
   .card { position: relative; width: var(--cw); aspect-ratio: 100 / 142; flex-shrink: 0; padding: 0; border: 0; border-radius: calc(var(--cw) * 0.09); background: linear-gradient(160deg, #ffffff, #f1ecf7); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 0, 0, 0.25), 0 5px 12px rgba(0, 0, 0, 0.42); display: block; font-family: inherit; }
@@ -2178,7 +2179,6 @@ const GAME = {
   newRound(s) {
     const g = s.g, d = shuffle(this.deckOf(s.opt));
     const hands = s.p.map(() => d.splice(0, 7));
-    hands.forEach((h, i) => { if (!luckOf(i) || h.some(c => UCARDS[c].c === 4)) return; const k = d.findIndex(c => UCARDS[c].c === 4); if (k >= 0) [h[0], d[k]] = [d[k], h[0]]; }); // 🍀 şanslıya bir renk kartı
     const k = d.findIndex(id => UCARDS[id].v >= '0' && UCARDS[id].v <= '9'), top = d.splice(k, 1)[0];
     Object.assign(g, { round: g.round + 1, phase: 'play', hands, draw: d, disc: [top], col: UCARDS[top].c, dir: 1, turn: g.first % s.p.length, pend: 0, ptype: '', pfrom: -1, drawn: -1, vuln: -1, said: {}, lastBy: -1, win: -1, n: 0 });
     fx('deal'); say(`Kartlar dağıtıldı, açılan kart ${uName(top)}.`);
@@ -3142,7 +3142,7 @@ let me = 0, host = false, code = '';
 let peer = null, conn = null, conns = [];
 let chatLog = [], unread = 0, feed = 'chat';
 let SPEED = 1;         // testlerde hızlandırmak için
-const cid = (() => {
+let cid = (() => {
   const mk = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
   try { let c = sessionStorage.getItem('flix_cid'); if (!c) { c = mk(); sessionStorage.setItem('flix_cid', c); } return c; } catch (e) { return mk(); }
 })();
@@ -3190,10 +3190,29 @@ function commit() {
   conns.forEach(c => { if (c.pid !== undefined) post(c, { v: viewFor(c.pid), me: c.pid }); });
   const v = viewFor(mode === 'local' && S.started ? GAME.localPid(S) : 0);
   S.ev = [];
+  keepGame();
   receive(JSON.parse(JSON.stringify(v)), mode === 'local' && S.started ? GAME.localPid(S) : 0);
   scheduleBots();
 }
-const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, luckOf = i => !!FXO() && FXO().lucky(vfOf(i)), faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
+// Yarım kalan oyun bu tarayıcıda saklanır; yalnız sıra birindeyken, yani sakin anda kaydedilir
+let keptAt = 0;
+const actNames = p => { const L = p.filter((_, i) => i !== (host ? 0 : me)).map(x => x.n); return L.length ? L.slice(0, 2).join(', ') + (L.length > 2 ? ` ve ${L.length - 2} kişi` : '') : 'Tek başına'; };
+function keepGame() {
+  if (!FXO() || !host || !S || !S.started) return;
+  if (S.over) return FXO().active.drop();
+  if (GAME.safe ? !GAME.safe(S) : S.g.busy || GAME.turnKey(S) === null) return;
+  if (FXO().active.keep({ S, mode, code, cid, chat: chatLog.slice(-40) })) FXO().active.save({ role: 'host', code, who: actNames(S.p) });
+}
+function resumeGame() {
+  const a = FXO() && FXO().active.get(); if (!a) return;
+  if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code); }
+  const d = FXO().active.load(); if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
+  reset(); mode = d.mode; host = true; me = 0; code = d.code || ''; netNote = ''; roomTab = 'room'; S = d.S; chatLog = d.chat || []; if (d.cid) cid = d.cid;
+  Object.assign(S, { turnKey: undefined, deadline: 0, ev: [], over: null }); if (mode === 'online') S.p.forEach((p, i) => { if (i && !p.bot) p.away = true; });
+  if (GAME.onResume) GAME.onResume(S); commit(); drawChat(); if (mode === 'online' && code && window.Peer) openPeer(S.p[0].n, 0, code); showToast('Kaldığın yerden devam.');
+}
+addEventListener('flixresume', resumeGame);
+const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
@@ -3295,7 +3314,7 @@ function needPeer() {
   lobbyMsg('Çevrimiçi bağlantı yüklenemedi. İnternetini kontrol edip sayfayı yenile.');
   return false;
 }
-const PEER_ERR = { 'peer-unavailable': 'Böyle bir oda yok ya da kapanmış.', network: 'Sunucuya ulaşılamadı. İnternetini kontrol et.', 'browser-incompatible': 'Tarayıcın çevrimiçi oyunu desteklemiyor.', 'unavailable-id': 'Kod dolu çıktı, tekrar dene.' };
+const PEER_ERR = { 'peer-unavailable': 'Böyle bir oda yok ya da oda sahibi şu an dışarıda.', network: 'Sunucuya ulaşılamadı. İnternetini kontrol et.', 'browser-incompatible': 'Tarayıcın çevrimiçi oyunu desteklemiyor.', 'unavailable-id': 'Kod dolu çıktı, tekrar dene.' };
 let netNote = '';
 function createRoom() {
   roomTab = 'room';
@@ -3311,12 +3330,13 @@ function createRoom() {
   } else lobbyMsg('Oda kuruluyor...', true);
   openPeer(name, 0);
 }
-function openPeer(name, tries) {
-  const want = Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
+function openPeer(name, tries, again) { // again: geri dönen oda sahibi aynı kodu yeniden alır
+  const want = again || Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
   if (!GAME.roomOnly) code = want;
   const p = peer = new Peer(PEER_PREFIX + want, peerOpts());
   p.on('error', e => {
     if (p !== peer) return;
+    if (again) { if (e.type === 'unavailable-id' && tries < 30) setTimeout(() => { if (p === peer && S && code === again) { peer = null; try { p.destroy(); } catch (er) {} openPeer(name, tries + 1, again); } }, 4000); return; }
     if (GAME.roomOnly) {
       if (code) return;
       if (e.type === 'unavailable-id' && tries < 3) { peer = null; try { p.destroy(); } catch (er) {} return openPeer(name, tries + 1); }
@@ -3447,10 +3467,10 @@ setInterval(() => {
 }, 5000);
 function leaveGame() {
   closeModal('leaveModal'); closeModal('overModal'); closeModal('setModal');
-  if (host && mode === 'online') { conns.forEach(c => post(c, { bye: 'Oda sahibi odayı kapattı.' })); const p = peer; peer = null; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); conns = []; }
+  if (host && mode === 'online') { conns.forEach(c => post(c, { bye: 'Oda sahibi çıktı. Dönerse sağ alttaki listeden devam edebilirsin.' })); const p = peer; peer = null; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); conns = []; }
   reset(); showLobby(); lobbyMsg('');
 }
-window.addEventListener('beforeunload', () => { if (host && mode === 'online') conns.forEach(c => post(c, { bye: 'Oda sahibi odayı kapattı.' })); });
+window.addEventListener('beforeunload', () => { if (host && mode === 'online') conns.forEach(c => post(c, { bye: 'Oda sahibi çıktı. Dönerse sağ alttaki listeden devam edebilirsin.' })); });
 
 // ---------- ekran ----------
 let shownOver = null, wasTurn = false, enterT = -1e9;
@@ -3468,6 +3488,7 @@ function showLobby() {
 function receive(v, pid) {
   const prev = V && V.gid === v.gid ? V : null;
   V = v; me = pid;
+  if (!host && FXO() && V.started) { if (V.over) FXO().active.drop(); else if (Date.now() - keptAt > 4000) { keptAt = Date.now(); FXO().active.save({ role: 'guest', code, cid, who: actNames(V.p) }); } }
   V.due = V.left ? Date.now() + V.left : 0;
   if ($('gameView').hidden) {
     ghost($('lobbyView'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px) scale(1.07)' }], { duration: 260, z: 3 }); enterT = performance.now();
@@ -3715,6 +3736,7 @@ function sysChat(t, tone = '', only) {
 }
 function userChat(pid, text, to) {
   if (!text) return;
+  if (FXO() && FXO().muted(vfOf(pid))) return sysChat('Susturuldun, şu an yazamazsın.', 'bad', pid);
   if (GAME.onChat && S.started && !S.over && GAME.onChat(S, pid, text, to)) return;
   postChat(pid, text, to);
   botsHear(pid, text, to);
@@ -3826,7 +3848,6 @@ $('createBtn').onclick = createRoom;
 $('joinBtn').onclick = () => joinRoom($('codeInput').value);
 $('codeInput').onkeydown = e => { if (e.key === 'Enter') joinRoom($('codeInput').value); };
 $('rulesBtn').onclick = () => openModal('rulesModal');
-$('leaveYes').onclick = leaveGame;
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-close]');
   if (c) closeModal(c.dataset.close);
@@ -3839,10 +3860,7 @@ $('navBack').onclick = e => {
     e.preventDefault(); document.body.classList.add('bye'); setTimeout(() => { location.href = $('navBack').href; }, 170); return;
   }
   e.preventDefault();
-  if (V && V.started && !V.over) {
-    $('leaveNote').textContent = mode === 'online' ? (host ? 'Odayı sen kurdun, çıkarsan oyun herkes için biter.' : 'Yerine bilgisayar oynar, aynı sekmeden geri dönebilirsin.') : 'Bu oyun kaydedilmez.';
-    openModal('leaveModal');
-  } else leaveGame();
+  leaveGame();
 };
 const setFeed = f => { feed = f; $('tabChat').classList.toggle('active', f === 'chat'); $('tabLog').classList.toggle('active', f === 'log'); $('chatPane').hidden = f !== 'chat'; $('logPane').hidden = f !== 'log'; if (f === 'chat') { unread = 0; paintUnread(); drawChat(); } };
 $('tabChat').onclick = () => setFeed('chat');

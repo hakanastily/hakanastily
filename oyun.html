@@ -2182,8 +2182,9 @@
   .v3d #board .sq{display:none!important}
   .v3d #fxLayer{position:fixed!important;inset:0!important}
   .v3d .p-token,.v3d .dice-stage,.v3d .mid-mark{display:none!important}
-  .v3d #mid{position:fixed!important;grid-area:auto!important;left:calc(50% - 170px)!important;top:auto!important;bottom:14px!important;transform:translateX(-50%)!important;width:min(94vw,440px)!important;height:auto!important}
-  .v3d #mid .mid-actions,.v3d #mid .timer-box,.v3d #mid .turn-pill,.v3d #eventCard{pointer-events:auto}
+  .v3d #mid{position:fixed!important;grid-area:auto!important;left:50%!important;top:auto!important;bottom:14px!important;transform:translateX(-50%)!important;width:min(94vw,440px)!important;height:auto!important}
+  .v3d #mid .mid-actions,.v3d #mid .timer-box,.v3d #mid .turn-pill{pointer-events:auto}
+  #eventCard:not(.show),#eventCard:not(.show) *{pointer-events:none!important}
   .v3d #side{position:fixed;right:14px;top:70px;height:calc(100vh - 84px);max-height:none;width:325px}
   @media (max-width:900px){.v3d #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:38vh}.v3d #mid{left:50%!important;bottom:calc(38vh + 16px)!important}}
   .cam-bar{position:fixed;top:70px;left:14px;display:none;gap:6px;z-index:12}
@@ -2217,8 +2218,9 @@
   body:not(.in-game) #panelToggle{display:none}
   #panelToggle.icon-btn{font-size:1rem}
   body.panel-hidden #side{display:none}
+  /* tahta ekranın tam ortasında dursun, panel yana sığsın */
+  @media (min-width:1540px),(min-width:1440px) and (max-height:870px){body:not(.v3d):not(.panel-hidden) #gameView{padding-left:338px}}
   .v3d #side{width:320px;top:66px;height:auto;max-height:calc(100vh - 118px);background:rgba(14,10,24,.9)}
-  .v3d #mid{left:calc(50% - 168px)!important}
   .v3d.panel-hidden #mid{left:50%!important}
   .v3d .liquid-glass,.v3d .topnav{backdrop-filter:none;-webkit-backdrop-filter:none}
   .v3d .modal-bg{backdrop-filter:none}
@@ -3711,7 +3713,6 @@ async function act(id, a, i) {
   if (a === 'start') {
     if (id === 0 && S.p.length > 1 && !S.started) {
       S.started = true;
-      if (window.FX && mode !== 'local') S.p.forEach((x, i) => { if (!x.bot && FX.lucky(x.vf || (i === getViewerIndex() ? FX.vf() : ''))) { x.m += 300; say(`🍀 ${x.n} şanslı başladı: +₺300`, 'good'); } });
       say('Oyun başladı! İyi şanslar 🎲', 'good');
       SFX.chime();
       sync();
@@ -4083,6 +4084,24 @@ async function playClientRollAnim(anim) {
     playClientRollAnim(nextA);
   }
 }
+
+// ---- Yarım kalan oyun: bu tarayıcıda saklanır, sağ alttaki listeden geri dönülür ----
+let CID = (() => { const mk = () => Math.random().toString(36).slice(2) + Date.now().toString(36); try { let c = sessionStorage.getItem('flix_cid'); if (!c) { c = mk(); sessionStorage.setItem('flix_cid', c); } return c; } catch (e) { return mk(); } })();
+function keepNow() {
+  if (!window.FX || !S || !S.started) return; if (S.winner) { if (FX.active.get()) FX.active.drop(); return; }
+  const my = getViewerIndex(), L = S.p.filter((x, i) => i !== my && !x.out).map(x => x.n), who = L.slice(0, 2).join(', ') + (L.length > 2 ? ` ve ${L.length - 2} kişi` : '');
+  if (S.p[my] && S.p[my].out) return FX.active.get() && FX.active.drop();
+  if (mode === 'online' && !host) FX.active.save({ role: 'guest', code, cid: CID, who }); else if (!isAnimating && FX.active.keep({ S, mode, code, cid: CID })) FX.active.save({ role: 'host', code: mode === 'online' ? code : '', who });
+}
+setInterval(keepNow, 1500);
+addEventListener('flixresume', () => {
+  const a = window.FX && FX.active.get(); if (!a) return; if (a.cid) CID = a.cid;
+  if (a.role === 'guest') { try { sessionStorage.setItem('flix_cid', CID); } catch (e) {} $('codeInput').value = a.code; $('joinRow').style.display = 'flex'; return joinOnlineRoom(); }
+  const d = FX.active.load(); if (!d || !d.S) { FX.active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
+  if (d.mode === 'online') { d.S.p.forEach((x, i) => { if (i && !x.bot && !x.out) goneBot(x); }); createOnlineRoom(d); } else { resetGameRuntime(); mode = d.mode; host = true; me = 0; S = d.S; }
+  if (S.turnSec > 0 && S.turnDeadline) S.turnDeadline = Date.now() + S.turnSec * 1000; sync(); showToast('Kaldığın yerden devam.');
+});
+const goneBot = x => { x.bot = true; x.gone = true; if (!x.per) x.per = makeBot(0).per; }; // ayrılanın yerine dönene kadar bilgisayar oynar
 
 function sync() {
   if (S && S.started && !S.winner) {
@@ -5230,26 +5249,29 @@ function startLocalGame() {
   sync();
 }
 
-function createOnlineRoom() {
+function createOnlineRoom(back) {
   resetGameRuntime();
   mode = 'online';
   host = true;
   me = 0;
   conns = [];
-  code = Math.random().toString(36).slice(2, 7);
+  if (back && !back.S) back = null;
+  code = back ? back.code : Math.random().toString(36).slice(2, 7);
+  if (back) S = back.S;
   $('msg').textContent = 'Oda kuruluyor...';
   $('createBtn').disabled = true;
   $('joinBtn').disabled = true;
 
-  try {
+  const open = () => {
     peer = new Peer('mulkkrali-' + code);
     peer.on('error', err => {
+      if (back) { if (err.type === 'unavailable-id') { const q = peer; setTimeout(() => { if (peer === q && S && host && code === back.code) { try { q.destroy(); } catch (e) {} open(); } }, 4000); } return; }
       $('msg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
       $('createBtn').disabled = false;
       $('joinBtn').disabled = false;
     });
     peer.on('open', () => {
-      $('msg').textContent = '';
+      $('msg').textContent = ''; if (back) return;
       S = createInitialState([newPlayer($('playerName').value, selectedPawn, false, selectedColor)], false);
       draw();
       showToast('Oda kuruldu: ' + code);
@@ -5258,9 +5280,11 @@ function createOnlineRoom() {
       c.on('data', d => {
         if (!d || !S) return;
         if (d.join !== undefined && c.pid === undefined) {
+          const old = d.cid ? S.p.findIndex(x => x.cid === d.cid && x.gone && !x.out) : -1;
+          if (S.started && old >= 0) { const x = S.p[old]; x.bot = false; delete x.gone; conns.push(c); c.pid = old; say(`${x.n} geri döndü!`, 'good'); SFX.chime(); return sync(); }
           if (S.started || S.p.length >= 8) return c.close();
           conns.push(c);
-          c.pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1;
+          c.pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1; S.p[c.pid].cid = String(d.cid || '').slice(0, 60);
           fixColors(S.p);
           say(`${S.p[c.pid].n} odaya katıldı!`, 'good');
           SFX.chime();
@@ -5271,7 +5295,7 @@ function createOnlineRoom() {
           setPlayerColor(c.pid, d.i);
         } else if (c.pid !== undefined && d.chat !== undefined) {
           const text = String(d.chat || '').trim().slice(0, 160);
-          if (text) {
+          if (text && !(window.FX && FX.muted(S.p[c.pid] && S.p[c.pid].vf))) {
             postChat(c.pid, text, Number.isInteger(d.to) ? d.to : undefined);
           }
         } else if (c.pid !== undefined && d.a && d.a !== 'start') {
@@ -5290,11 +5314,14 @@ function createOnlineRoom() {
           return;
         }
         if (c.pid !== undefined && S && S.p[c.pid] && !S.p[c.pid].out && !S.winner) {
-          removePlayer(c.pid);
+          conns = conns.filter(x => x !== c);
+          if (S.p[c.pid].cid) { goneBot(S.p[c.pid]); say(`${S.p[c.pid].n} ayrıldı, dönene kadar yerine bilgisayar oynuyor.`, 'bad'); } else removePlayer(c.pid);
           sync();
         }
       });
     });
+  };
+  try { open();
   } catch (e) {
     $('msg').textContent = 'PeerJS başlatılamadı.';
     $('createBtn').disabled = false;
@@ -5327,7 +5354,7 @@ function joinOnlineRoom() {
       conn = peer.connect('mulkkrali-' + code, { reliable: true });
       conn.on('open', () => {
         $('msg').textContent = '';
-        conn.send({ join: $('playerName').value, pawn: selectedPawn });
+        conn.send({ join: $('playerName').value, pawn: selectedPawn, cid: CID });
         if (window.FX) FX.proof(code).then(pf => pf && conn && conn.open && conn.send({ pf }));
       });
       conn.on('data', d => {
@@ -5845,7 +5872,7 @@ function bindEvents() {
     if (card) applyPickedPawn({ type: 'svg', id: card.dataset.svgid });
   };
   // Lobby start buttons
-  $('createBtn').onclick = createOnlineRoom;
+  $('createBtn').onclick = () => createOnlineRoom();
   $('joinBtn').onclick = joinOnlineRoom;
   $('codeInput').onkeydown = e => { if (e.key === 'Enter') joinOnlineRoom(); };
   $('showJoinBtn').onclick = () => {
@@ -6980,7 +7007,7 @@ function resize3D() {
   camera.aspect = w / h;
   const inGame = !$('gameView').hidden;
   const hidden = document.body.classList.contains('panel-hidden');
-  camera.setViewOffset(w, h, inGame && !hidden && w > 900 ? 140 : 0, inGame && !hidden && w <= 900 ? h * 0.18 : 0, w, h);
+  camera.setViewOffset(w, h, 0, inGame && !hidden && w <= 900 ? h * 0.18 : 0, w, h);
   camera.updateProjectionMatrix();
 }
 
@@ -7020,7 +7047,7 @@ window.onload = function () {
   $('navBack').onclick = e => {
     if ($('gameView').hidden) return;
     e.preventDefault();
-    if (S && !S.winner && !confirm('Oyundan çıkıp FlixPoly menüsüne dönülsün mü?')) return;
+    keepNow();
     if (history.state && history.state.fx) history.back(); else returnToLobby();
   };
   addEventListener('popstate', () => { if (!$('gameView').hidden) returnToLobby(); });
