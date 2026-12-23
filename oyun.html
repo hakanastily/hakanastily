@@ -13,8 +13,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     --bg: #000000;
@@ -2596,6 +2594,8 @@
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 // ==================== 1. SHARED THEME ENGINE (hakanastily_theme_v1) ====================
 const THEME_KEY = 'hakanastily_theme_v1';
@@ -3594,7 +3594,7 @@ async function handleTurnTimeout() {
   if (!p || p.out) return;
 
   say(`⏱ ${p.n} için süre doldu`, 'bad');
-  if (S.pending) {
+  for (let k = 0; k < 12 && S && !S.winner && S.turn === pid && S.pending; k++) { // açılan her pencere sırayla çözülür, tur kilitlenmez
     if (S.pending.type === 'luck' && !S.pending.revealed) {
       await act(pid, 'luckOpen');
     } else if (S.pending.type === 'tax') {
@@ -3948,6 +3948,8 @@ async function act(id, a, i) {
       await hopToken(id, from, Math.min(steps, 12));
       if (target < from) {
         p.laps = (p.laps || 0) + 1;
+        p.m += 200;
+        say(`${p.n} Başlangıç'tan geçti (+₺200)`, 'good');
       }
       p.pos = target;
       positionTokens();
@@ -4091,17 +4093,40 @@ function keepNow() {
   if (!window.FX || !S || !S.started) return; if (S.winner) { if (FX.active.get()) FX.active.drop(); return; }
   const my = getViewerIndex(), L = S.p.filter((x, i) => i !== my && !x.out).map(x => x.n), who = L.slice(0, 2).join(', ') + (L.length > 2 ? ` ve ${L.length - 2} kişi` : '');
   if (S.p[my] && S.p[my].out) return FX.active.get() && FX.active.drop();
-  if (mode === 'online' && !host) FX.active.save({ role: 'guest', code, cid: CID, who }); else if (!isAnimating && FX.active.keep({ S, mode, code, cid: CID })) FX.active.save({ role: 'host', code: mode === 'online' ? code : '', who });
+  if (mode === 'online' && !host) FX.active.save({ role: 'guest', code, cid: CID, who }); else if (!isAnimating && FX.active.keep({ S, me, gen, mode, code, cid: CID })) FX.active.save({ role: 'host', code: mode === 'online' ? code : '', who });
 }
 setInterval(keepNow, 1500);
 addEventListener('flixresume', () => {
   const a = window.FX && FX.active.get(); if (!a) return; if (a.cid) CID = a.cid;
-  if (a.role === 'guest') { try { sessionStorage.setItem('flix_cid', CID); } catch (e) {} $('codeInput').value = a.code; $('joinRow').style.display = 'flex'; return joinOnlineRoom(); }
+  try { sessionStorage.setItem('flix_cid', CID); } catch (e) {}
+  if (a.role === 'guest') { $('codeInput').value = a.code; $('joinRow').style.display = 'flex'; return joinOnlineRoom(); }
   const d = FX.active.load(); if (!d || !d.S) { FX.active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
-  if (d.mode === 'online') { d.S.p.forEach((x, i) => { if (i && !x.bot && !x.out) goneBot(x); }); createOnlineRoom(d); } else { resetGameRuntime(); mode = d.mode; host = true; me = 0; S = d.S; }
-  if (S.turnSec > 0 && S.turnDeadline) S.turnDeadline = Date.now() + S.turnSec * 1000; sync(); showToast('Kaldığın yerden devam.');
+  if (d.mode === 'online' && d.S.p.some((x, i) => i !== (d.me || 0) && !x.out && (!x.bot || x.gone))) { $('codeInput').value = d.code; return joinOnlineRoom(() => reopen(d), (d.gen || 0) + 1); } // sen yokken biri sürdürüyorsa ona katıl
+  reopen(d);
 });
-const goneBot = x => { x.bot = true; x.gone = true; if (!x.per) x.per = makeBot(0).per; }; // ayrılanın yerine dönene kadar bilgisayar oynar
+function reopen(d) {
+  if (d.mode === 'online') takeOver(d); else { resetGameRuntime(); mode = d.mode; host = true; me = d.me || 0; S = d.S; }
+  if (S.turnSec > 0 && S.turnDeadline) S.turnDeadline = Date.now() + S.turnSec * 1000; sync(); showToast('Kaldığın yerden devam.');
+}
+function takeOver(d) { createOnlineRoom(d); S.p.forEach((x, i) => { if (i === me) { x.bot = false; delete x.gone; x.cid = CID; } else if (!x.bot && !x.out) expect(x); }); }
+// Ayrılan oyuncu bir süre beklenir, gelmezse yerine bilgisayar oynar. Oyun bitene kadar geri dönebilir.
+const goneBot = x => { x.bot = true; x.gone = true; if (!x.per) x.per = makeBot(0).per; };
+function expect(x) { x.gone = true; const g = S, w = window.FX ? FX.WAIT : 30000; if (S.turnSec > 0 && S.p[S.turn] === x) S.turnDeadline = Date.now() + Math.max(w + 1500, S.turnSec * 1000); setTimeout(() => { if (S !== g || !host || !x.gone || x.bot || x.out || S.winner) return; goneBot(x); say(`${x.n} dönmedi, yerine bilgisayar oynuyor.`, 'bad'); sync(); }, w); }
+// Oda sahibi gitti ya da bağlantı koptu: önce geri bağlanmayı dener, sahip yoksa sıradaki oyuncu sahip olur
+let gen = 0, netSeq = 0, lastHeard = 0;
+function lostHost(gone) {
+  if (!S || host) return; const seq = ++netSeq, o = peer; peer = null; conn = null; if (o) try { o.destroy(); } catch (e) {}
+  const out = msg => { returnToLobby(); showToast(msg); }; if (!window.FX || (gone && !S.started) || (gone && S.winner)) return out('Oda sahibi odadan çıktı.');
+  const hp = S.hp || 0, L = S.p.map((x, i) => i).filter(i => i !== hp && !S.p[i].bot && !S.p[i].gone && !S.p[i].out), k = L.indexOf(me); showToast(gone ? 'Oda sahibi çıktı, oyun başka oyuncuyla sürüyor...' : 'Bağlantı koptu, yeniden bağlanılıyor...');
+  FX.net.relink({ pre: 'mulkkrali-', code, gen, gone, rank: !S.started || S.winner ? -1 : k < 0 ? L.length : k, can: true, live: () => seq === netSeq && !!S && !host, join: r => { gen = r.gen; bindHost(r); }, fail: () => out('Oda bağlantısı kesildi.'),
+    host: g => { const s = JSON.parse(JSON.stringify(S)), my = me; if (s.p[hp] && !s.p[hp].out) { s.p[hp].bot = false; } takeOver({ S: s, code, gen: g, me: my }); if (S.turnSec > 0 && S.turnDeadline && !S.p[S.turn].gone) S.turnDeadline = Date.now() + S.turnSec * 1000; say('Oda sahibi çıktı, oyun sürüyor.', 'bad'); sync(); showToast('Oyun sürüyor, artık oda sahibi sensin.'); } });
+}
+const sayBye = () => { if (host && mode === 'online') { const mv = !!(S && S.started && !S.winner); conns.forEach(c => { try { if (c.open) c.send({ bye: 1, mv }); } catch (e) {} }); } };
+addEventListener('pagehide', sayBye);
+setInterval(() => { if (mode !== 'online' || !peer || !S) return; const n = Date.now(); if (host) conns.forEach(c => { if (c.open) c.send({ ping: 1 }); if (n - (c.seen || n) > 25000) { c.seen = n; try { c.close(); } catch (e) {} } }); else if (conn) { if (conn.open) conn.send({ ping: 1 }); if (n - lastHeard > 20000) { lastHeard = n; lostHost(false); } } }, 5000);
+// Yönetici menüsü odadakileri buradan görür
+window.flixRoom = { code: () => code, people: () => (S && mode === 'online' ? S.p.map((x, i) => ({ id: i, n: x.n, vf: x.vf || (i === me && window.FX ? FX.vf() : ''), bot: x.bot || x.gone, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c && c.open) c.send({ pk: m }); } else if (conn && conn.open) conn.send({ adm: { to: id, m } }); } };
+const freeName = (n, skip) => { const b = String(n || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu'; let q = b; for (let k = 2; S.p.some((x, i) => i !== skip && x.n === q); k++) q = b.slice(0, 12) + ' ' + k; return q; }; // aynı ad iki kişide olmasın
 
 function sync() {
   if (S && S.started && !S.winner) {
@@ -4110,6 +4135,7 @@ function sync() {
     else if (S.paused) { S.paused = false; if (S.turnSec > 0) S.turnDeadline = Date.now() + S.turnSec * 1000; }
   }
   if (mode === 'online' && host) {
+    S.hp = me; if (S.p[me]) S.p[me].cid = CID;
     if (window.FX && S.p[getViewerIndex()]) S.p[getViewerIndex()].vf = FX.vf();
     const fxPayload = turnFx.slice();
     turnFx = [];
@@ -4129,7 +4155,7 @@ function sendAction(a, i) {
       S.p.push(makeBot(n));
       fixColors(S.p);
       say(`${S.p[S.p.length - 1].n} odaya katıldı!`, 'good');
-    } else if (a === 'delBot' && S.p[S.p.length - 1].bot) S.p.pop();
+    } else if (a === 'delBot') { const k = S.p.map(x => !!x.bot).lastIndexOf(true); if (k > 0) { S.p.splice(k, 1); conns.forEach(c => { if (c.pid > k) c.pid--; }); } }
     sync();
     return;
   }
@@ -4305,7 +4331,7 @@ function draw() {
   if (midAct) {
     if (!S.started) {
       if (host || mode !== 'online') {
-        midAct.innerHTML = `<button class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>Oyunu Başlat</button>` + (mode === 'online' ? `<button class="btn" data-a="addBot" ${S.p.length < 8 ? '' : 'disabled'}>🤖 Bot Ekle</button><button class="btn" data-a="delBot" ${S.p[S.p.length - 1].bot ? '' : 'disabled'}>Bot Çıkar</button>` : '');
+        midAct.innerHTML = `<button class="btn btn-primary btn-aura" data-a="start" ${S.p.length > 1 ? '' : 'disabled'}>Oyunu Başlat</button>` + (mode === 'online' ? `<button class="btn" data-a="addBot" ${S.p.length < 8 ? '' : 'disabled'}>🤖 Bot Ekle</button><button class="btn" data-a="delBot" ${S.p.some(x => x.bot) ? '' : 'disabled'}>Bot Çıkar</button>` : '');
       } else {
         midAct.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Oda kurucusu bekleniyor...</span>`;
       }
@@ -4353,7 +4379,7 @@ function draw() {
       <div class="p-left">
         <span class="p-badge-icon" style="color:${col};">${renderPawnInner(x.pawn)}</span>
         <div style="min-width:0;">
-          <div class="p-name">${window.FX && mode !== 'local' && !x.bot && FX.face(x.vf || (isMe ? FX.vf() : ''), '') ? `<span class="fx-phs">${FX.face(x.vf || FX.vf(), '')}</span> ` : ''}${esc(x.n)}${window.FX && mode !== 'local' && !x.bot ? FX.tick(x.vf || (isMe ? FX.vf() : '')) : ''}${x.bot ? ' <span class="bot-tag">bot</span>' : ''}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
+          <div class="p-name">${window.FX && mode !== 'local' && !x.bot && FX.face(x.vf || (isMe ? FX.vf() : ''), '') ? `<span class="fx-phs">${FX.face(x.vf || (isMe ? FX.vf() : ''), '')}</span> ` : ''}${esc(x.n)}${window.FX && mode !== 'local' && !x.bot ? FX.tick(x.vf || (isMe ? FX.vf() : '')) : ''}${x.gone ? ` <span class="bot-tag">${x.bot ? 'bot oynuyor' : '⏳ bekleniyor'}</span>` : x.bot ? ' <span class="bot-tag">bot</span>' : ''}${isMe && mode !== 'local' ? ' <span style="color:var(--accent2);font-size:0.7rem;">(sen)</span>' : ''}${jailTag}${lapTag}</div>
         </div>
         ${active ? '<span class="p-turn-tag">SIRA</span>' : ''}
       </div>
@@ -4848,7 +4874,7 @@ const BOT_INTENTS = [
   ['hizli', /\bseri\b|hizli|hadi|cabuk|cok yavas|bekletme|uyudun mu|oynasana|at artik/],
   ['iddia', /yenecegim|yenicem|yenerim|kazanacagim|kazanicam|bu el benim|hepinizi|sampiyon/],
   ['kotuel', /kotu zar|zar.{0,12}(kotu|berbat|tutm)|battim|param bitti|iflas|sansim yok|sanssiz|hep kira/],
-  ['kotuel', /sansli|sansa bak/],
+  ['ovgu', /sansli|sansa bak/],
   ['ovgu', /helal|aferin|bravo|guzel oyna|iyi oyna|eline saglik|tebrik|ustasin/],
   ['tesekkur', /tesekkur|sagol|sag ol|\btsk|eyvallah/],
   ['ozur', /ozur|pardon|kusura bakma/],
@@ -5091,6 +5117,10 @@ function launchConfetti() {
 }
 
 function copyTextFallback(str) {
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(str).then(() => showToast('Davet linki kopyalandı!'), () => copyOld(str)); return; }
+  copyOld(str);
+}
+function copyOld(str) {
   try {
     const ta = document.createElement('textarea');
     ta.value = str;
@@ -5189,8 +5219,7 @@ function resetGameRuntime() {
 function returnToLobby() {
   resetGameRuntime();
   if (peer) {
-    try { peer.destroy(); } catch (e) {}
-    peer = null;
+    const o = peer; peer = null; netSeq++; setTimeout(() => { try { o.destroy(); } catch (e) {} }, host ? 350 : 0); // veda iletisi yetişsin
   }
   conn = null;
   conns = [];
@@ -5257,13 +5286,14 @@ function createOnlineRoom(back) {
   conns = [];
   if (back && !back.S) back = null;
   code = back ? back.code : Math.random().toString(36).slice(2, 7);
-  if (back) S = back.S;
+  gen = back ? back.gen || 0 : 0; netSeq++; if (peer) { const o = peer; peer = null; try { o.destroy(); } catch (e) {} } conn = null;
+  if (back) { S = back.S; me = back.me || 0; }
   $('msg').textContent = 'Oda kuruluyor...';
   $('createBtn').disabled = true;
   $('joinBtn').disabled = true;
 
   const open = () => {
-    peer = new Peer('mulkkrali-' + code);
+    peer = new Peer('mulkkrali-' + code + (gen ? '-' + gen : ''), window.PEER_OPTS || {}); const P0 = peer; P0.on('disconnected', () => setTimeout(() => { if (P0 === peer && !P0.destroyed) try { P0.reconnect(); } catch (e) {} }, 1500));
     peer.on('error', err => {
       if (back) { if (err.type === 'unavailable-id') { const q = peer; setTimeout(() => { if (peer === q && S && host && code === back.code) { try { q.destroy(); } catch (e) {} open(); } }, 4000); } return; }
       $('msg').textContent = 'Bağlantı hatası (' + err.type + '). Tekrar dene.';
@@ -5278,24 +5308,25 @@ function createOnlineRoom(back) {
     });
     peer.on('connection', c => {
       c.on('data', d => {
-        if (!d || !S) return;
+        c.seen = Date.now(); if (!d || !S || d.ping) return;
+        if (d.adm && d.adm.m) { const m = { k: String(d.adm.m.k), s: +d.adm.m.s, pf: String(d.adm.m.pf) }; if (d.adm.to === me) { if (window.FX) FX.prank(m, code); } else { const t = conns.find(x => x.pid === d.adm.to); if (t && t.open) t.send({ pk: m }); } return; }
         if (d.join !== undefined && c.pid === undefined) {
           const old = d.cid ? S.p.findIndex(x => x.cid === d.cid && x.gone && !x.out) : -1;
-          if (S.started && old >= 0) { const x = S.p[old]; x.bot = false; delete x.gone; conns.push(c); c.pid = old; say(`${x.n} geri döndü!`, 'good'); SFX.chime(); return sync(); }
+          if (S.started && old >= 0) { const x = S.p[old]; x.bot = false; delete x.gone; conns = conns.filter(q => q.pid !== old); conns.push(c); c.pid = old; say(`${x.n} geri döndü!`, 'good'); SFX.chime(); return sync(); }
           if (S.started || S.p.length >= 8) return c.close();
           conns.push(c);
-          c.pid = S.p.push(newPlayer(d.join, d.pawn, false)) - 1; S.p[c.pid].cid = String(d.cid || '').slice(0, 60);
+          c.pid = S.p.push(newPlayer(freeName(d.join, -1), d.pawn, false)) - 1; S.p[c.pid].cid = String(d.cid || '').slice(0, 60);
           fixColors(S.p);
           say(`${S.p[c.pid].n} odaya katıldı!`, 'good');
           SFX.chime();
           sync();
         } else if (c.pid !== undefined && typeof d.pf === 'string') {
-          if (window.FX) { FX.check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; if (!S.winner) p.n = r.name; sync(); }); }
+          if (window.FX) { FX.check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; if (!S.winner) p.n = freeName(r.name, c.pid); sync(); }); }
         } else if (c.pid !== undefined && d.a === 'color') {
           setPlayerColor(c.pid, d.i);
         } else if (c.pid !== undefined && d.chat !== undefined) {
           const text = String(d.chat || '').trim().slice(0, 160);
-          if (text && !(window.FX && FX.muted(S.p[c.pid] && S.p[c.pid].vf))) {
+          if (text && !(window.FX && FX.net.slow(c)) && !(window.FX && FX.muted(S.p[c.pid] && S.p[c.pid].vf))) {
             postChat(c.pid, text, Number.isInteger(d.to) ? d.to : undefined);
           }
         } else if (c.pid !== undefined && d.a && d.a !== 'start') {
@@ -5313,9 +5344,9 @@ function createOnlineRoom(back) {
           sync();
           return;
         }
-        if (c.pid !== undefined && S && S.p[c.pid] && !S.p[c.pid].out && !S.winner) {
+        if (c.pid !== undefined && conns.includes(c) && S && S.p[c.pid] && !S.p[c.pid].out && !S.winner) {
           conns = conns.filter(x => x !== c);
-          if (S.p[c.pid].cid) { goneBot(S.p[c.pid]); say(`${S.p[c.pid].n} ayrıldı, dönene kadar yerine bilgisayar oynuyor.`, 'bad'); } else removePlayer(c.pid);
+          if (S.p[c.pid].gone) return; if (S.p[c.pid].cid) { expect(S.p[c.pid]); say(`${S.p[c.pid].n} ayrıldı, ${Math.round((window.FX ? FX.WAIT : 30000) / 1000)} saniye bekleniyor.`, 'bad'); } else removePlayer(c.pid);
           sync();
         }
       });
@@ -5329,71 +5360,60 @@ function createOnlineRoom(back) {
   }
 }
 
-function joinOnlineRoom() {
+async function joinOnlineRoom(orElse, from = 0) { // orElse: oda bulunamazsa (yarım oyunu kendin sürdürmek için)
   const targetCode = $('codeInput').value.trim().toLowerCase();
   if (!targetCode) {
     $('msg').textContent = 'Lütfen oda kodunu gir.';
     return;
   }
+  if (!window.FX) return;
   resetGameRuntime();
   mode = 'online';
   host = false;
   code = targetCode;
-  $('msg').textContent = 'Odaya bağlanılıyor...';
-  $('createBtn').disabled = true;
-  $('joinBtn').disabled = true;
-
-  try {
-    peer = new Peer();
-    peer.on('error', err => {
-      $('msg').textContent = 'Bağlanılamadı (' + err.type + '). Kodu kontrol et.';
-      $('createBtn').disabled = false;
-      $('joinBtn').disabled = false;
-    });
-    peer.on('open', () => {
-      conn = peer.connect('mulkkrali-' + code, { reliable: true });
-      conn.on('open', () => {
-        $('msg').textContent = '';
-        conn.send({ join: $('playerName').value, pawn: selectedPawn, cid: CID });
-        if (window.FX) FX.proof(code).then(pf => pf && conn && conn.open && conn.send({ pf }));
-      });
-      conn.on('data', d => {
-        if (!d) return;
-        if (d.rollAnim) {
-          if (isAnimating) pendingRollAnim = d.rollAnim;
-          else playClientRollAnim(d.rollAnim);
-          return;
-        }
-        if (d.chat) {
-          receiveChat(d.chat);
-          return;
-        }
-        if (d.s) {
-          if (isAnimating) {
-            pendingSync = { s: d.s, me: d.me };
-            if (Array.isArray(d.fx) && d.fx.length) pendingFxQueue.push(...d.fx);
-          } else {
-            S = d.s;
-            me = d.me;
-            draw();
-            applyRemoteFx(d.fx);
-          }
-        }
-      });
-      conn.on('close', () => {
-        showToast('Oda bağlantısı kesildi.');
-        returnToLobby();
-      });
-    });
-  } catch (e) {
-    $('msg').textContent = 'Bağlantı kurulamadı.';
-    $('createBtn').disabled = false;
-    $('joinBtn').disabled = false;
-  }
+  const seq = ++netSeq, lock = f => { $('createBtn').disabled = $('joinBtn').disabled = f; };
+  $('msg').textContent = 'Odaya bağlanılıyor...'; lock(true);
+  const r = await FX.net.scan('mulkkrali-', code, from);
+  if (seq !== netSeq) { if (r.peer) r.peer.destroy(); return; }
+  lock(false); $('msg').textContent = '';
+  if (!r.conn) { if (typeof orElse === 'function' && r.why !== 'err') return orElse(); $('msg').textContent = r.why === 'err' ? 'Sunucuya ulaşılamadı. İnternetini kontrol et.' : r.why === 'slow' ? 'Odaya bağlanılamadı. Biraz sonra tekrar dene.' : 'Böyle bir oda yok ya da kapanmış.'; return; }
+  gen = r.gen; bindHost(r);
+}
+function bindHost(r) {
+  const p = peer = r.peer; conn = r.conn; host = false; lastHeard = Date.now(); const c = conn; let left = false;
+  const lost = g => { if (left || p !== peer) return; left = true; if (S && S.started) lostHost(g); else { returnToLobby(); showToast('Oda bağlantısı kesildi.'); } };
+  p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500));
+  c.on('data', d => {
+    if (!d || p !== peer) return;
+    lastHeard = Date.now(); if (d.ping) return;
+    if (d.bye) return lost(true);
+    if (d.pk) { if (window.FX) FX.prank(d.pk, code); return; }
+    if (d.rollAnim) {
+      if (isAnimating) pendingRollAnim = d.rollAnim;
+      else playClientRollAnim(d.rollAnim);
+      return;
+    }
+    if (d.chat) {
+      receiveChat(d.chat);
+      return;
+    }
+    if (d.s) {
+      if (isAnimating) {
+        pendingSync = { s: d.s, me: d.me };
+        if (Array.isArray(d.fx) && d.fx.length) pendingFxQueue.push(...d.fx);
+      } else {
+        S = d.s;
+        me = d.me;
+        draw();
+        applyRemoteFx(d.fx);
+      }
+    }
+  });
+  c.on('close', () => lost(false));
+  c.send({ join: $('playerName').value, pawn: selectedPawn, cid: CID });
+  if (window.FX) FX.proof(code).then(pf => pf && c === conn && c.open && c.send({ pf }));
 }
 
-const RAIN_KEY = 'hakanastily_rain_v1';
-const WEATHER_KEY = 'hakanastily_weather_v1';
 // Renk seçici ve kaydırıcılar saniyede onlarca olay yollar: kare başına bir kez uygula, en son hâlini kaydet
 function perFrame(fn) {
   let queued = false;
@@ -5873,7 +5893,7 @@ function bindEvents() {
   };
   // Lobby start buttons
   $('createBtn').onclick = () => createOnlineRoom();
-  $('joinBtn').onclick = joinOnlineRoom;
+  $('joinBtn').onclick = () => joinOnlineRoom();
   $('codeInput').onkeydown = e => { if (e.key === 'Enter') joinOnlineRoom(); };
   $('showJoinBtn').onclick = () => {
     const open = $('joinRow').style.display === 'none';
@@ -6082,11 +6102,6 @@ function makeTileTexture(q, idx) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  if (icon) {
-    ctx.font = '60px Inter, sans-serif';
-    
-  }
-
   // City / Tile Name
   ctx.fillStyle = '#f8fafc';
   const fontSize = q.n.length > 10 ? 30 : 35;
@@ -6224,6 +6239,7 @@ function initThreeScene() {
   // Glowing perimeter rim
   const rimGeo = new THREE.BoxGeometry(boardSpan + 0.18, 0.12, boardSpan + 0.18);
   boardRimMat = new THREE.MeshStandardMaterial({ color: '#9333ea', emissive: '#9333ea', emissiveIntensity: 0.65, roughness: 0.25 });
+  window.onFlixTheme();
   const rimMesh = new THREE.Mesh(rimGeo, boardRimMat);
   rimMesh.position.y = -0.54;
   scene.add(rimMesh);
@@ -6694,6 +6710,7 @@ function animate() {
 }
 
 let lastFrame = 0, tmpVec = null;
+window.onFlixTheme = () => { const c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9333ea'; if (accentLight) accentLight.color.set(c); if (boardRimMat) { boardRimMat.color.set(c); boardRimMat.emissive.set(c); } }; // çerçeve ve ışık temayı izler
 let accentLight = null, boardRimMat = null, v3d = false, pawnSig = '';
 const bubbles3D = [];
 const W3 = () => $('sceneCanvas').clientWidth || innerWidth;
@@ -7047,10 +7064,10 @@ window.onload = function () {
   $('navBack').onclick = e => {
     if ($('gameView').hidden) return;
     e.preventDefault();
-    keepNow();
+    keepNow(); sayBye();
     if (history.state && history.state.fx) history.back(); else returnToLobby();
   };
-  addEventListener('popstate', () => { if (!$('gameView').hidden) returnToLobby(); });
+  addEventListener('popstate', () => { if (!$('gameView').hidden) { sayBye(); returnToLobby(); } });
   $('viewToggle').onclick = () => setView(!v3d);
   try { if (localStorage.getItem('flixpoly_view') === '3d') setView(true); } catch (e) {}
 };

@@ -2259,11 +2259,11 @@ const GAME = {
     v.ev.forEach(e => {
       if (e.type === 'hit' || e.type === 'hint') {
         const P = []; g.word.filter(x => x !== ' ').forEach((x, i) => { if (x === e.l) P.push(i); }); P.slice(0, 7).forEach((i, n) => this.fly(e.l, org(e), () => MS.tileAt(i), e.type === 'hint' ? '#fde047' : '#fff', n * 45));
-        setTimeout(() => { if (!$('mbox')) return; e.type === 'hint' ? SFX.chip() : SFX.good(); if (e.k) floaty(seat(e.pid) || '#atop .apt', '+' + e.k * 10, '#6ee7b7'); }, fly);
+        const gid = V.gid; setTimeout(() => { if (!$('mbox') || !V || V.gid !== gid) return; e.type === 'hint' ? SFX.chip() : SFX.good(); if (e.k) floaty(seat(e.pid) || '#atop .apt', '+' + e.k * 10, '#6ee7b7'); }, fly);
       }
       if (e.type === 'nope') { const o = org(e); const m = MS.manAt(); floaty({ getBoundingClientRect: () => ({ left: m[0], top: m[1] - 30, width: 0, height: 0 }) }, `“${e.w}” değil`, '#fda4af'); }
       if (e.type === 'pop' && e.l) this.fly(e.l, org(e), () => MS.balAt(left), '#fda4af', 0);
-      if (e.type === 'solved') { setTimeout(() => { if (!$('mbox')) return; (e.pid === me || mode === 'local' ? SFX.win : SFX.good).call(SFX); if (e.pid === me || mode === 'local') bigText({ getBoundingClientRect: () => { const b = $('mbox').getBoundingClientRect(), I = MS.I; return { left: b.left + I.l, top: b.top + I.t, width: MS.rw, height: MS.rh * 1.15 }; } }, 'BİLDİN!', 1); if (e.bonus) floaty(seat(e.pid) || '#atop .apt', '+' + e.bonus, '#fcd34d'); }, hit ? fly : 60); }
+      if (e.type === 'solved') { const gid = V.gid; setTimeout(() => { if (!$('mbox') || !V || V.gid !== gid) return; (e.pid === me || mode === 'local' ? SFX.win : SFX.good).call(SFX); if (e.pid === me || mode === 'local') bigText({ getBoundingClientRect: () => { const b = $('mbox').getBoundingClientRect(), I = MS.I; return { left: b.left + I.l, top: b.top + I.t, width: MS.rw, height: MS.rh * 1.15 }; } }, 'BİLDİN!', 1); if (e.bonus) floaty(seat(e.pid) || '#atop .apt', '+' + e.bonus, '#fcd34d'); }, hit ? fly : 60); }
     });
     if (v.ev.length) this.org = null;
   },
@@ -3122,7 +3122,13 @@ let myAv = LS.get('flix_avatar', null);
 if (!AVATARS.includes(myAv)) myAv = pickOf(AVATARS);
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Oyuncu';
 const newPlayer = (name, av, bot = false) => ({ n: cleanName(name), av: AVATARS.includes(av) || bot ? av : '🙂', bot });
-const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || S.p[pid].away);
+const WAIT = () => (window.FX && FX.WAIT) || 30000;
+const waited = pid => { const p = S.p[pid]; return !!p && !!p.away && !p.bot && Date.now() < (p.until || 0); }; // ayrıldı ama hâlâ bekleniyor
+const isAuto = pid => S && S.p[pid] && (S.p[pid].bot || (S.p[pid].away && !waited(pid)));
+function expect(pid) { // süre dolunca yerine bilgisayar geçer; oyun bitene kadar yine dönebilir
+  const p = S.p[pid], gid = S.gid; p.away = true; p.until = Date.now() + WAIT();
+  setTimeout(() => { if (!host || !S || S.gid !== gid || S.p[pid] !== p || !p.away || !S.started || S.over) return; p.until = 0; say(`${p.n} dönmedi${GAME.awayNote || ', yerine bilgisayar oynuyor'}.`, 'bad'); if (GAME.onAway) GAME.onAway(S, pid); commit(); }, WAIT() + 50);
+}
 const firstName = pid => { const p = (S || V).p[pid]; return p ? (p.bot ? p.n.split(' ')[0] : p.n) : ''; };
 const nextPid = (pid, dir = 1, n = S.p.length) => (pid + dir + n) % n;
 
@@ -3151,39 +3157,63 @@ function commit() {
     S.deadline = S.sec ? Date.now() + S.sec * 1000 * SPEED : 0;
   }
   conns.forEach(c => { if (c.pid !== undefined) post(c, { v: viewFor(c.pid), me: c.pid }); });
-  const v = viewFor(mode === 'local' && S.started ? GAME.localPid(S) : 0);
+  const my = mode === 'local' && S.started ? GAME.localPid(S) : mode === 'local' ? 0 : me, v = viewFor(my);
   S.ev = [];
   keepGame();
-  receive(JSON.parse(JSON.stringify(v)), mode === 'local' && S.started ? GAME.localPid(S) : 0);
+  receive(JSON.parse(JSON.stringify(v)), my);
   scheduleBots();
 }
 // Yarım kalan oyun bu tarayıcıda saklanır; yalnız sıra birindeyken, yani sakin anda kaydedilir
 let keptAt = 0;
-const actNames = p => { const L = p.filter((_, i) => i !== (host ? 0 : me)).map(x => x.n); return L.length ? L.slice(0, 2).join(', ') + (L.length > 2 ? ` ve ${L.length - 2} kişi` : '') : 'Tek başına'; };
+const actNames = p => { const L = p.filter((_, i) => i !== me).map(x => x.n); return L.length ? L.slice(0, 2).join(', ') + (L.length > 2 ? ` ve ${L.length - 2} kişi` : '') : 'Tek başına'; };
 function keepGame() {
   if (!FXO() || !host || !S || !S.started) return;
   if (S.over) return FXO().active.drop();
   if (GAME.safe ? !GAME.safe(S) : S.g.busy || GAME.turnKey(S) === null) return;
-  if (FXO().active.keep({ S, mode, code, cid, chat: chatLog.slice(-40) })) FXO().active.save({ role: 'host', code, who: actNames(S.p) });
+  if (mode === 'online') { // oda sahibi çıkarsa oyunu sürdürebilsin diye sıradaki iki kişiye yedek gider
+    S.p[me].cid = cid; const L = conns.filter(c => c.pid !== undefined).sort((a, b) => a.pid - b.pid).slice(0, 2); if (L.length) { const bk = JSON.stringify({ S, chat: chatLog.slice(-40) }); L.forEach(c => post(c, { bk })); }
+  }
+  if (FXO().active.keep({ S, me, mode, code, gen, cid, chat: chatLog.slice(-40) })) FXO().active.save({ role: 'host', code, who: actNames(S.p) });
 }
 function resumeGame() {
   const a = FXO() && FXO().active.get(); if (!a) return;
   if (a.role === 'guest') { if (a.cid) { cid = a.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} } $('codeInput').value = a.code; return joinRoom(a.code); }
   const d = FXO().active.load(); if (!d || !d.S || !d.S.g) { FXO().active.drop(); return showToast('Bu oyun artık açılamıyor.'); }
-  reset(); mode = d.mode; host = true; me = 0; code = d.code || ''; netNote = ''; roomTab = 'room'; S = d.S; chatLog = d.chat || []; if (d.cid) cid = d.cid;
-  Object.assign(S, { turnKey: undefined, deadline: 0, ev: [], over: null }); if (mode === 'online') S.p.forEach((p, i) => { if (i && !p.bot) p.away = true; });
-  if (GAME.onResume) GAME.onResume(S); commit(); drawChat(); if (mode === 'online' && code && window.Peer) openPeer(S.p[0].n, 0, code); showToast('Kaldığın yerden devam.');
+  if (d.cid) { cid = d.cid; try { sessionStorage.setItem('flix_cid', cid); } catch (e) {} }
+  if (d.mode === 'online' && d.code && d.S.p.some((p, i) => i !== (d.me || 0) && !p.bot)) return joinRoom(d.code, () => reopen(d), (d.gen || 0) + 1); // sen yokken biri sürdürüyorsa ona katıl
+  reopen(d);
+}
+function reopen(d) {
+  reset(); mode = d.mode; host = true; me = d.me || 0; code = d.code || ''; gen = d.gen || 0; netNote = ''; roomTab = 'room'; S = d.S; chatLog = d.chat || [];
+  takeOver(); showToast('Kaldığın yerden devam.');
+}
+function takeOver() { // S yerinde; kurucu işlerini üstlen
+  Object.assign(S, { turnKey: undefined, deadline: 0, ev: [], over: null });
+  if (mode === 'online') S.p.forEach((p, i) => { if (i === me) { p.away = false; p.until = 0; } else if (!p.bot) { if (!p.away || waited(i)) expect(i); } });
+  if (GAME.onResume) GAME.onResume(S); commit(); drawChat(); if (mode === 'online' && code && window.Peer) openPeer(S.p[me].n, 0, code);
+}
+// Oda sahibi gitti ya da bağlantı koptu: önce geri bağlanmayı dener, sahip yoksa sıradaki oyuncu sahip olur
+let gen = 0, backup = null, netSeq = 0;
+function lostHost(gone) {
+  if (!V || host) return; const seq = ++netSeq, o = peer; peer = null; conn = null; if (o) try { o.destroy(); } catch (e) {}
+  const out = msg => { reset(); showLobby(); lobbyMsg(msg); };
+  if (!FXO() || (gone && !V.started) || (V.over && gone)) return out('Oda sahibi odadan çıktı.');
+  const hp = V.hp || 0, L = V.p.map((p, i) => i).filter(i => i !== hp && !V.p[i].bot && !V.p[i].away), k = L.indexOf(me);
+  showToast(gone ? 'Oda sahibi çıktı, oyun başka oyuncuyla sürüyor...' : 'Bağlantı koptu, yeniden bağlanılıyor...');
+  FXO().net.relink({ pre: PEER_PREFIX, code, gen, gone, rank: !V.started || V.over ? -1 : k < 0 ? L.length : k, can: !!backup, live: () => seq === netSeq && !!V && !host,
+    join: r => { gen = r.gen; bindHost(r); }, fail: () => out('Oda bağlantısı kesildi.'),
+    host: g => { const d = JSON.parse(backup), i = d.S.p.findIndex(p => p.cid === cid); if (i < 0) return out('Oda bağlantısı kesildi.'); clearLaters(); gen = g; host = true; me = i; conns = []; S = d.S; if (d.chat && d.chat.length > chatLog.length) chatLog = d.chat; takeOver(); sysChat('Oda sahibi çıktı, oyun sürüyor.', 'warn'); showToast('Oyun sürüyor, artık oda sahibi sensin.'); } });
 }
 addEventListener('flixresume', resumeGame);
-const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === 0 ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
+const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
-    gid: S.gid, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
+    gid: S.gid, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -3191,7 +3221,7 @@ const post = (c, m) => { try { if (c.open) c.send(m); } catch (e) {} };
 const toAll = m => conns.forEach(c => { if (c.pid !== undefined) post(c, m); });
 function send(a, d) {
   if (!V) return;
-  if (host) doAct(mode === 'local' ? GAME.localPid(S) : 0, a, d);
+  if (host) doAct(mode === 'local' ? GAME.localPid(S) : me, a, d);
   else if (conn) post(conn, { a, d });
 }
 function doAct(pid, a, d) {
@@ -3218,8 +3248,9 @@ function scheduleBots() {
 setInterval(() => {
   if (host && S && S.started && !S.over && S.deadline && Date.now() > S.deadline + 350) {
     S.deadline = 0;
-    const w = GAME.waiting(S);
-    if (w.length) w.forEach(pid => { if (S && !S.over) GAME.timeout(S, pid); });
+    const w = GAME.waiting(S), hold = w.filter(waited);
+    if (hold.length) S.deadline = Math.max(...hold.map(i => S.p[i].until)) + 300; // beklenen biri varsa süre uzar
+    else if (w.length) w.forEach(pid => { if (S && !S.over) GAME.timeout(S, pid); });
     else if (GAME.onTime) GAME.onTime(S);
   }
 }, 250);
@@ -3232,6 +3263,8 @@ function allReady(s, pid) {
   return true;
 }
 const nextBtn = (label, v = V) => `<button type="button" class="btn btn-primary" data-act="next" ${v.rdy ? 'disabled' : ''}>${v.rdy ? 'Diğerleri bekleniyor...' : label}</button>`;
+// Devralan oda sahibi yeni oyunda ilk koltuğa geçer
+function toFront() { if (mode !== 'online' || !me) return; const k = me; S.p.unshift(S.p.splice(k, 1)[0]); conns.forEach(x => { if (x.pid !== undefined && x.pid < k) x.pid++; }); me = 0; }
 function finish(over) { // {title, sub, win:[pid], rows:[{pid,n,t}]}
   S.over = over;
   commit();
@@ -3246,7 +3279,7 @@ function startGame() {
 // ---------- modlar ----------
 function reset() {
   clearLaters();
-  S = V = null;
+  S = V = null; netSeq++; gen = 0; backup = null;
   chatLog = []; unread = 0; chatTo = null; chatToKey = '';
   conns.forEach(c => { try { c.close(); } catch (e) {} });
   conns = [];
@@ -3296,7 +3329,7 @@ function createRoom() {
 function openPeer(name, tries, again) { // again: geri dönen oda sahibi aynı kodu yeniden alır
   const want = again || Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
   if (!GAME.roomOnly) code = want;
-  const p = peer = new Peer(PEER_PREFIX + want, peerOpts());
+  const p = peer = new Peer(PEER_PREFIX + want + (again && gen ? '-' + gen : ''), peerOpts());
   p.on('error', e => {
     if (p !== peer) return;
     if (again) { if (e.type === 'unavailable-id' && tries < 30) setTimeout(() => { if (p === peer && S && code === again) { peer = null; try { p.destroy(); } catch (er) {} openPeer(name, tries + 1, again); } }, 4000); return; }
@@ -3334,6 +3367,7 @@ function hostHears(c, d) {
     c.rate.push(now);
     return userChat(c.pid, String(d.chat).trim().slice(0, 160), Number.isInteger(d.to) ? d.to : undefined);
   }
+  if (d.adm && d.adm.m) { const m = { k: String(d.adm.m.k), s: +d.adm.m.s, pf: String(d.adm.m.pf) }; if (d.adm.to === me) { if (FXO()) FXO().prank(m, code); } else { const t = conns.find(x => x.pid === d.adm.to); if (t) post(t, { pk: m }); } return; }
   if (d.x !== undefined) { if (GAME.onStream) GAME.onStream(S, c.pid, d.x); return; }
   if (typeof d.a === 'string') doAct(c.pid, d.a, d.d);
 }
@@ -3343,7 +3377,7 @@ function seatGuest(c, d) {
   const back = pid >= 0;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
-    S.p[pid].away = false;
+    S.p[pid].away = false; S.p[pid].until = 0;
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
@@ -3361,6 +3395,7 @@ function seatGuest(c, d) {
   }
   c.pid = pid;
   conns = conns.filter(x => x.pid !== undefined && x !== c); conns.push(c);
+  if (backup) backup = null;
   post(c, { hist: chatLog.filter(m => m.to === undefined && !m.ch).slice(-40), code });
   if (GAME.syncStream) { const x = GAME.syncStream(S, pid); if (x) post(c, { x }); }
   sysChat(`${S.p[pid].n} ${back ? 'geri döndü' : 'katıldı'}`, 'good');
@@ -3378,62 +3413,56 @@ function dropConn(c) {
   if (!S.started) {
     S.p.splice(pid, 1);
     conns.forEach(x => { if (x.pid > pid) x.pid--; });
-  } else {
-    S.p[pid].away = true;
-    say(`${n} ayrıldı${GAME.awayNote || ', dönene kadar yerine bilgisayar oynuyor'}.`, 'bad');
-    if (GAME.onAway) GAME.onAway(S, pid);
-  }
+  } else { expect(pid); say(`${n} ayrıldı, ${Math.round(WAIT() / 1000)} saniye bekleniyor.`, 'bad'); }
   commit();
 }
-let hello = null, retries = 0, lastHeard = 0;
-function joinRoom(target, retry = false) {
+let lastHeard = 0;
+async function joinRoom(target, orElse, from = 0) { // orElse: oda bulunamazsa (yarım oyunu kendin sürdürmek için)
   roomTab = 'room';
   target = String(target || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!target) return lobbyMsg('Önce oda kodunu yaz.');
-  if (!needPeer()) return;
-  const name = myName();
-  if (!retry) { reset(); retries = 0; }
-  else { const o = peer; peer = null; if (o) try { o.destroy(); } catch (e) {} }
-  mode = 'online'; host = false; code = target;
+  if (!needPeer() || !FXO()) return;
+  reset(); mode = 'online'; host = false; code = target; const seq = ++netSeq;
   lobbyMsg('Odaya bağlanılıyor...', true);
-  const p = peer = new Peer(peerOpts());
-  const fail = msg => {
-    if (p !== peer) return;
-    clearTimeout(hello);
-    if (V && retries < 6) { retries++; showToast('Bağlantı koptu, yeniden bağlanılıyor...'); peer = null; try { p.destroy(); } catch (e) {} setTimeout(() => { if (!peer && V && !host) joinRoom(code, true); }, 1800); return; }
-    const had = !!V;
-    reset(); showLobby();
-    lobbyMsg(had ? 'Oda bağlantısı kesildi.' : msg);
-  };
-  hello = setTimeout(() => fail('Odaya bağlanılamadı. Kodu kontrol edip tekrar dene.'), 15000);
-  p.on('error', e => fail(PEER_ERR[e.type] || 'Bağlanılamadı (' + e.type + ').'));
-  p.on('open', () => {
-    if (p !== peer) return;
-    const c = conn = p.connect(PEER_PREFIX + code, { reliable: true });
-    c.on('open', () => { post(c, { join: name, av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf })); });
-    c.on('data', d => {
-      if (p !== peer || !d) return;
-      lastHeard = Date.now();
-      if (d.no || d.bye) { clearTimeout(hello); reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
-      if (d.hist) { clearTimeout(hello); chatLog = d.hist; lobbyMsg(''); retries = 0; drawChat(); return; }
-      if (d.v) return receive(d.v, d.me);
-      if (d.chat) return receiveChat(d.chat);
-      if (d.x !== undefined && GAME.stream) GAME.stream(d.x);
-    });
-    c.on('close', () => fail('Oda kapandı.'));
-  });
+  const r = await FXO().net.scan(PEER_PREFIX, code, from);
+  if (seq !== netSeq) { if (r.peer) r.peer.destroy(); return; }
+  lobbyMsg('');
+  if (!r.conn) { if (typeof orElse === 'function' && r.why !== 'err') return orElse(); reset(); showLobby(); return lobbyMsg(r.why === 'err' ? 'Sunucuya ulaşılamadı. İnternetini kontrol et.' : r.why === 'slow' ? 'Odaya bağlanılamadı. Biraz sonra tekrar dene.' : PEER_ERR['peer-unavailable']); }
+  gen = r.gen; bindHost(r);
 }
+function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
+  const p = peer = r.peer, c = conn = r.conn; host = false; lastHeard = Date.now(); let left = false;
+  const lost = gone => { if (left || p !== peer) return; left = true; if (V) lostHost(gone); else { reset(); showLobby(); lobbyMsg('Oda kapandı.'); } };
+  c.on('data', d => {
+    if (p !== peer || !d) return;
+    lastHeard = Date.now();
+    if (d.bye && d.mv && V && V.started && !V.over) return lost(true);
+    if (d.no || d.bye) { left = true; reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
+    if (d.hist) { chatLog = d.hist; lobbyMsg(''); drawChat(); return; }
+    if (typeof d.bk === 'string') { backup = d.bk; return; }
+    if (d.pk) { if (FXO()) FXO().prank(d.pk, code); return; }
+    if (d.v) return receive(d.v, d.me);
+    if (d.chat) return receiveChat(d.chat);
+    if (d.x !== undefined && GAME.stream) GAME.stream(d.x);
+  });
+  c.on('close', () => lost(false));
+  p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
+  post(c, { join: myName(), av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+}
+// Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
+window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
 setInterval(() => {
   if (mode !== 'online' || !peer) return;
   if (host) { toAll({ ping: 1 }); conns.filter(c => c.pid !== undefined && Date.now() - c.seen > 25000).forEach(c => { try { c.close(); } catch (e) {} dropConn(c); }); }
-  else if (conn && V) { post(conn, { ping: 1 }); if (Date.now() - lastHeard > 25000) { lastHeard = Date.now(); try { conn.close(); } catch (e) {} } }
+  else if (conn && V) { post(conn, { ping: 1 }); if (Date.now() - lastHeard > 20000) { lastHeard = Date.now(); try { conn.close(); } catch (e) {} } }
 }, 5000);
 function leaveGame() {
   closeModal('leaveModal'); closeModal('overModal'); closeModal('setModal');
-  if (host && mode === 'online') { conns.forEach(c => post(c, { bye: 'Oda sahibi çıktı. Dönerse sağ alttaki listeden devam edebilirsin.' })); const p = peer; peer = null; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); conns = []; }
+  if (host && mode === 'online') { sayBye(); const p = peer; peer = null; setTimeout(() => { try { p.destroy(); } catch (e) {} }, 400); conns = []; }
   reset(); showLobby(); lobbyMsg('');
 }
-window.addEventListener('beforeunload', () => { if (host && mode === 'online') conns.forEach(c => post(c, { bye: 'Oda sahibi çıktı. Dönerse sağ alttaki listeden devam edebilirsin.' })); });
+const sayBye = () => { const mv = !!(S && S.started && !S.over); conns.forEach(c => post(c, { bye: 'Oda sahibi odadan çıktı.', mv })); };
+window.addEventListener('pagehide', () => { if (host && mode === 'online') sayBye(); });
 
 // ---------- ekran ----------
 let shownOver = null, wasTurn = false, enterT = -1e9;
@@ -3578,6 +3607,7 @@ $('overBox').onclick = e => {
   const b = e.target.closest('[data-over]');
   if (!b) return;
   if (['again', 'room'].includes(b.dataset.over) && host) {
+    toFront();
     if (mode === 'online') { // ayrılanlar yer tutmasın
       for (let i = S.p.length - 1; i > 0; i--) if (S.p[i].away) { S.p.splice(i, 1); conns.forEach(x => { if (x.pid > i) x.pid--; }); }
       if (S.p.length < GAME.min || b.dataset.over === 'room') { clearLaters(); S.started = false; S.over = null; closeModal('overModal'); return commit(); }
@@ -3590,7 +3620,7 @@ function seatHTML(pid, { sub = '', badge = '', on = false, cls = '' } = {}) {
   const p = V.p[pid];
   return `<div class="seat ${on ? 'on' : ''} ${p.away ? 'away' : ''} ${cls}" data-seat="${pid}">
     <div class="face">${faceOf(p)}${on && V.sec ? '<svg class="ring" viewBox="0 0 44 44"><circle data-ring cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100 100"/></svg>' : ''}${badge !== '' ? `<span class="badge">${badge}</span>` : ''}</div>
-    <div class="who"><span>${esc(p.n)}</span>${FXO() ? FXO().tick(p.vf) : ''}${p.bot ? '<span class="bot-tag">bot</span>' : ''}</div>${sub !== '' ? `<div class="sub">${sub}</div>` : ''}</div>`;
+    <div class="who"><span>${esc(p.n)}</span>${FXO() ? FXO().tick(p.vf) : ''}${p.bot ? '<span class="bot-tag">bot</span>' : p.wt ? '<span class="bot-tag">⏳ bekleniyor</span>' : p.away ? '<span class="bot-tag">bot oynuyor</span>' : ''}</div>${sub !== '' ? `<div class="sub">${sub}</div>` : ''}</div>`;
 }
 let lastTick = -1;
 function paintTimers() {
@@ -3687,14 +3717,14 @@ function postChat(pid, text, to) { // yalnız kuran kişide; to verilirse özel 
     if (!S.p[to] || to === pid) return;
     m.to = to; m.toN = S.p[to].n;
     conns.filter(c => c.pid === pid || c.pid === to).forEach(c => post(c, { chat: m }));
-    if (pid === 0 || to === 0) receiveChat(m);
+    if (pid === me || to === me) receiveChat(m);
     return;
   }
   toAll({ chat: m }); receiveChat(m);
 }
 function sysChat(t, tone = '', only) {
   const m = { sys: 1, t, tone, at: Date.now() };
-  if (only !== undefined) { const c = conns.find(x => x.pid === only); if (c) post(c, { chat: m }); else if (only === 0) receiveChat(m); return; }
+  if (only !== undefined) { const c = conns.find(x => x.pid === only); if (c) post(c, { chat: m }); else if (only === me) receiveChat(m); return; }
   toAll({ chat: m }); receiveChat(m);
 }
 function userChat(pid, text, to) {
@@ -3718,7 +3748,7 @@ const PCOL = ['#c4b5fd', '#7dd3fc', '#fcd34d', '#f9a8d4', '#86efac', '#fdba74', 
 function drawChat(pop) {
   const l = $('chatList');
   if (!chatLog.length) { l.innerHTML = '<div class="chat-empty">Masadakilerle buradan konuşabilirsin 👋</div>'; return; }
-  l.innerHTML = chatLog.map((m, i) => m.sys ? `<div class="chat-sys ${m.tone}">${esc(m.t)}</div>`
+  l.innerHTML = chatLog.map((m, i) => m.sys ? `<div class="chat-sys ${esc(m.tone)}">${esc(m.t)}</div>`
     : `<div class="chat-msg${m.pid === me && mode !== 'local' ? ' mine' : ''}${m.to !== undefined || m.ch ? ' priv' : ''}${pop && i === chatLog.length - 1 ? ' pop' : ''}"><div class="chat-meta"><span class="chat-author" style="color:${PCOL[m.pid % PCOL.length]}">${FXO() && FXO().face(m.vf, '') ? `<span class="fx-phs">${FXO().face(m.vf, '')}</span> ` : ''}${esc(m.n)}${FXO() ? FXO().tick(m.vf) : ''}${m.to !== undefined ? `<i class="dm">🔒 ${m.to === me ? 'sana özel' : esc(m.toN) + ' için özel'}</i>` : m.ch ? `<i class="dm">${esc(m.ch)}</i>` : ''}</span><span class="chat-time">${new Date(m.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="chat-text">${esc(m.t)}</div></div>`).join('');
   l.scrollTop = l.scrollHeight;
 }
@@ -3726,7 +3756,7 @@ function sendChat(text) {
   text = String(text || '').trim().slice(0, 160);
   if (!text || !V) return;
   const to = mode !== 'local' && chatTo !== null && V.p[chatTo] && chatTo !== me ? chatTo : undefined;
-  if (host) userChat(mode === 'local' && S.started ? GAME.localPid(S) : 0, text, to); else if (conn) post(conn, { chat: text, to });
+  if (host) userChat(mode === 'local' && S.started ? GAME.localPid(S) : me, text, to); else if (conn) post(conn, { chat: text, to });
 }
 // Kime yazılacağı: herkes ya da tek kişi
 let chatTo = null, chatToKey = '';
@@ -3804,7 +3834,7 @@ $('avGrid').innerHTML = AVATARS.map(a => `<button type="button" data-av="${a}">$
 const paintAv = () => { $('avBtn').textContent = myAv; $('avGrid').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.av === myAv)); };
 const avOpen = f => smoothH(document.querySelector('.lobby-card'), () => $('avGrid').classList.toggle('hidden', f));
 $('avBtn').onclick = () => avOpen();
-$('avGrid').onclick = e => { const b = e.target.closest('[data-av]'); if (b) { myAv = b.dataset.av; LS.set('flix_avatar', myAv); paintAv(); avOpen(true); anim($('avBtn'), [{ transform: 'scale(0.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 600, easing: MV.pop }); } };
+$('avGrid').onclick = e => { const b = e.target.closest('[data-av]'); if (b) { myAv = b.dataset.av; LS.set('flix_avatar', myAv); if (FXO()) FXO().save(); paintAv(); avOpen(true); anim($('avBtn'), [{ transform: 'scale(0.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 600, easing: MV.pop }); } };
 $('startBotBtn').onclick = startBots;
 $('startLocalBtn').onclick = startLocal;
 $('createBtn').onclick = createRoom;
