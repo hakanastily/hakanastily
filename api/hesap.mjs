@@ -4,15 +4,14 @@
 const SITES = ['https://hakanastily.com', 'https://www.hakanastily.com'];
 const ADMINS = ['Hakan', 'hakanastily', 'hakanflix', 'admin', 'owner'];
 const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu'];
-// Fiyatlar skin.js ile aynı olmalı
-const ITEMS = {
-  'uno:graffiti': 1200, 'uno:piksel': 1200, 'uno:bulut': 1200, 'uno:yaris': 1200, 'uno:sehir': 1200, 'uno:ates': 1800, 'uno:fiyonk': 1800, 'uno:rgb': 2800, 'uno:ejder': 2800, 'uno:sihir': 2800,
-  'pisti:zincir': 1200, 'pisti:sokak': 1200, 'pisti:takim': 1200, 'pisti:minik': 1200, 'pisti:mecha': 1800, 'pisti:fiyonk': 1800, 'pisti:orman': 1800, 'pisti:kitsune': 2800, 'pisti:samuray': 2800, 'pisti:sihir': 2800,
-  'kboard:yaris': 1900, 'kboard:krallik': 1900, 'kboard:mecha': 3000, 'kboard:oni': 3000, 'kboard:rgb': 3000,
-  'kbase:yaris': 1200, 'kbase:krallik': 1200, 'kbase:mecha': 1800, 'kbase:oni': 1800, 'kbase:rgb': 1800,
-  'rack:tel': 750, 'rack:sedef': 900, 'rack:telkari': 1000, 'rack:ebru': 1100, 'rack:mermer': 1200, 'rack:iznik': 1400, 'rack:bogaz': 1600, 'rack:kapadokya': 1800, 'rack:duvar': 1800, 'rack:sehir': 1800, 'rack:fiyonk': 1800, 'rack:sihir': 2800, 'rack:oni': 2800, 'rack:ejder': 2800,
-  'table:konak': 750, 'table:mehtap': 850, 'table:deko': 950, 'table:ebru': 1050, 'table:hali': 1300, 'table:duvar': 1800, 'table:sehir': 1800, 'table:fiyonk': 1800, 'table:sihir': 2800, 'table:oni': 2800, 'table:ejder': 2800
+// Tier listesi: aynı tierdeki her şey aynı fiyattır. skin.js içindeki TIERS ile aynı kalmalı
+const TIERS = {
+  S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri' },
+  A: { price: 2000, uno: 'superkahraman yesimtasi neondevre altindeko pistbeyi', pisti: 'tilkimaske ahtapot gecekahramani kuzeybuz aykanat', rack: 'neonsehir kahramanlar garaj buharli', table: 'neonsehir kahramanlar garaj buharli', kboard: 'celikmecha neonarena cizgiroman', kbase: 'celikmecha neonarena cizgiroman' },
+  B: { price: 1300, uno: 'fiyonklukedi spreyduvar dalgali gunbatimi', pisti: 'gunestarot pirincsaat ormandostu pembekedi geceyarisi zumrutdeko', rack: 'spreyduvar kedifiyonk mordamar altincatlak kapadokya bogaz', table: 'spreyduvar kedifiyonk mordamar altincatlak hali', kboard: 'pistgaraj pembekedi ormanyolu', kbase: 'pistgaraj pembekedi ormanyolu' },
+  C: { price: 800, uno: 'pikselmacera retrohalka geometri pamukbulut', pisti: 'bordokanat safirsarma sokakzinciri', rack: 'tel sedef telkari ebru mermer iznik', table: 'konak mehtap deko ebru', kboard: 'pikselkale sokakduvar', kbase: 'pikselkale sokakduvar' }
 };
+const ITEMS = {}; for (const { price, ...kinds } of Object.values(TIERS)) for (const k in kinds) kinds[k].split(' ').forEach(id => { ITEMS[k + ':' + id] = price; });
 // Satıştan kalkan eşyalar: alan varsa ilk girişinde parası geri verilir
 const GONE = {
   'uno:vintage': 750, 'uno:retro': 750, 'uno:bauhaus': 750, 'uno:isvicre': 750, 'uno:duvar': 750, 'uno:gecemoru': 1200, 'uno:pop': 1200, 'uno:manga': 1200, 'uno:dalga': 1200, 'uno:joystick': 1200, 'uno:vapor': 1800, 'uno:mermer': 1800, 'uno:neon': 1800, 'uno:sakura': 1800, 'uno:deko': 1800, 'uno:malakit': 1800, 'uno:cyber': 2800, 'uno:aurora': 2800, 'uno:nova': 2800,
@@ -20,7 +19,13 @@ const GONE = {
   'kboard:fiyonk': 1900, 'kboard:minik': 1900, 'kboard:orman': 1900, 'kboard:sokak': 1900, 'kboard:kale': 1900, 'kboard:sihir': 3000,
   'kbase:fiyonk': 1200, 'kbase:minik': 1200, 'kbase:orman': 1200, 'kbase:sokak': 1200, 'kbase:kale': 1200, 'kbase:sihir': 1800,
   'rack:boya': 1800, 'rack:abanoz': 2200, 'rack:tezhip': 2200, 'rack:simsek': 2200,
-  'table:abanoz': 1800, 'table:simsek': 1800, 'table:boya': 1800, 'table:tezhip': 2200
+  'table:abanoz': 1800, 'table:simsek': 1800, 'table:boya': 1800, 'table:tezhip': 2200,
+  'uno:graffiti': 1200, 'uno:piksel': 1200, 'uno:bulut': 1200, 'uno:yaris': 1200, 'uno:sehir': 1200, 'uno:ates': 1800, 'uno:fiyonk': 1800, 'uno:rgb': 2800, 'uno:ejder': 2800, 'uno:sihir': 2800,
+  'pisti:zincir': 1200, 'pisti:sokak': 1200, 'pisti:takim': 1200, 'pisti:minik': 1200, 'pisti:mecha': 1800, 'pisti:fiyonk': 1800, 'pisti:orman': 1800, 'pisti:kitsune': 2800, 'pisti:samuray': 2800, 'pisti:sihir': 2800,
+  'kboard:yaris': 1900, 'kboard:krallik': 1900, 'kboard:mecha': 3000, 'kboard:oni': 3000, 'kboard:rgb': 3000,
+  'kbase:yaris': 1200, 'kbase:krallik': 1200, 'kbase:mecha': 1800, 'kbase:oni': 1800, 'kbase:rgb': 1800,
+  'rack:duvar': 1800, 'rack:sehir': 1800, 'rack:fiyonk': 1800, 'rack:sihir': 2800, 'rack:oni': 2800, 'rack:ejder': 2800,
+  'table:duvar': 1800, 'table:sehir': 1800, 'table:fiyonk': 1800, 'table:sihir': 2800, 'table:oni': 2800, 'table:ejder': 2800
 };
 const START = 100, DAILY = 25, DAY_CAP = 300, IMPORT_CAP = 500, GAP = 40, SESSION_DAYS = 90;
 
