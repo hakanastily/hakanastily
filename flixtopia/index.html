@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flixtopia — 2D Online Sandbox</title>
+  <script>
+    // Adres sonda / olmadan açılırsa dosya yolları bozulmasın
+    if (!/(\/|\.html)$/.test(location.pathname)) {
+      const b = document.createElement('base');
+      b.href = location.pathname + '/';
+      document.head.appendChild(b);
+    }
+  </script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas"></canvas>
+
+
+    <!-- ==================== ZORUNLU GİRİŞ / HESAP OLUŞTURMA EKRANI (FLIXTOPIA) ==================== -->
+    <div id="auth-screen">
+      <div class="gt-glass auth-card">
+        <div class="auth-logo">FLIX<span class="auth-logo-accent">TOPIA</span></div>
+        <div class="auth-subtitle">Oynamaya başlamak için hesabına giriş yap veya yeni hesap oluştur.</div>
+
+        <div class="auth-tabs" id="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-mode="login">Giriş Yap</button>
+          <button type="button" class="auth-tab" data-auth-mode="register">Hesap Oluştur</button>
+        </div>
+
+        <form id="auth-form" class="auth-form" autocomplete="on">
+          <div class="auth-field">
+            <label for="auth-username">Kullanıcı Adı</label>
+            <input id="auth-username" type="text" maxlength="16" class="gt-input full-w" placeholder="örn: hakanflix (3–16 karakter)" autocomplete="username" required />
+          </div>
+
+          <div class="auth-field">
+            <label for="auth-password">Şifre</label>
+            <input id="auth-password" type="password" maxlength="64" class="gt-input full-w" placeholder="En az 6 karakter" autocomplete="current-password" required />
+          </div>
+
+          <div id="auth-confirm-wrap" class="auth-field hidden">
+            <label for="auth-password-confirm">Şifre Tekrar</label>
+            <input id="auth-password-confirm" type="password" maxlength="64" class="gt-input full-w" placeholder="Şifreni tekrar yaz" autocomplete="new-password" />
+          </div>
+
+          <label class="auth-remember">
+            <input id="auth-remember" type="checkbox" />
+            <span>Oturumu bu tarayıcıda hatırla</span>
+          </label>
+
+          <div id="auth-error" class="auth-error hidden"></div>
+
+          <button id="btn-auth-submit" type="submit" class="gt-btn gt-btn-mod full-w auth-submit-btn">Giriş Yap &amp; Oyna</button>
+        </form>
+
+        <div id="auth-mode-note" class="auth-note"></div>
+        <a class="auth-note" href="../games.html" style="display:block;color:#5ed2ff;text-decoration:none;">← Oyunlara dön</a>
+      </div>
+    </div>
+
+    <!-- Super Broadcast (SB) / Red Ban Duyuru Bandı -->
+    <div id="sb-banner" class="hidden">
+      <span id="sb-tag" class="sb-tag">SB</span>
+      <span id="sb-text"></span>
+    </div>
+
+    <!-- Parkur Kronometresi (Sadece aktif parkurda görünür) -->
+    <div id="parkour-hud" class="gt-glass hidden">
+      <span class="pk-label">PARKOUR</span>
+      <span id="pk-timer" class="pk-timer">00:00.000</span>
+      <span id="pk-best" class="pk-best">En İyi: --</span>
+    </div>
+
+    <!-- ==================== ÜST HUD (SADE & TEMİZ) ==================== -->
+    <div id="hud-top">
+      <!-- SOL ÜST: Tek Kompakt Durum Kapsülü + Şeffaf Chat Log -->
+      <div class="hud-left-col">
+        <div class="gt-glass status-capsule">
+          <!-- Dünya Bilgisi -->
+          <div class="cap-group cap-world" title="Bulunduğun dünya (ESC → Exit World)">
+            <span id="hud-world-name" class="cap-world-name">START</span>
+            <span id="hud-world-owner" class="cap-micro-badge badge-gold hidden">🔒</span>
+            <span id="hud-jammer-badge" class="cap-micro-badge badge-red hidden">JAM</span>
+            <span id="hud-fps" class="cap-fps">60 FPS</span>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- İnce Level & XP Barı (Tıklayınca Profil & Gardırop) -->
+          <div id="hud-xp-box" class="cap-group cap-xp" title="Profil &amp; Gardırop (Kendine Wrench ile de açılır)">
+            <span id="hud-level-badge" class="cap-lv">LV 1</span>
+            <div class="xp-track">
+              <div id="hud-xp-fill" class="xp-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- Gem & Growtoken Sayacı (Tıklayınca Store) -->
+          <div id="hud-gem-box" class="cap-group cap-gems" title="Gem &amp; Growtoken • Store için tıkla">
+            <canvas id="hud-gem-icon" width="16" height="16"></canvas>
+            <span id="hud-gems" class="cap-gem-val">0</span>
+            <canvas id="hud-token-icon" width="16" height="16"></canvas>
+            <span id="hud-tokens" class="cap-tok-val">0</span>
+          </div>
+
+          <span class="cap-sep"></span>
+
+          <!-- WL / DL Ekonomi Özeti -->
+          <div id="hud-lock-summary" class="cap-group cap-locks" title="Envanterindeki Diamond Lock &amp; World Lock özeti">
+            <span id="hud-dl-val" class="lock-dl">0 DL</span>
+            <span class="cap-dot">•</span>
+            <span id="hud-wl-val" class="lock-wl">0 WL</span>
+          </div>
+        </div>
+
+        <!-- Sol Üst Süreli Aktif Buff Rozetleri -->
+        <div id="active-buff-bar" class="active-buff-bar hidden"></div>
+
+        <!-- Şeffaf Chat Log + Tam Altına Yapışık Temiz Chat Yazma Çubuğu -->
+        <div class="chat-area">
+          <div class="chat-stack">
+            <div id="chat-log-panel" class="chat-log compact">
+              <div id="chat-messages"></div>
+            </div>
+            <div id="chat-input-bar" class="gt-glass chat-input-inline hidden">
+              <span id="chat-input-prefix" class="chat-prefix">@Mod:</span>
+              <input id="chat-input" type="text" maxlength="120" placeholder="Mesaj veya /komut yaz (Enter: Gönder)..." autocomplete="off" />
+              <button id="btn-chat-send" class="gt-btn gt-btn-sm">↵</button>
+            </div>
+          </div>
+          <div class="chat-mini-controls">
+            <button id="btn-chat-expand" class="icon-chip-btn" title="Sohbet Geçmişini Genişlet / Daralt">▾</button>
+            <button id="btn-chat-write" class="icon-chip-btn" title="Mesaj Yaz (Enter)">💬</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAĞ ÜST: Minimal 6 İkon Çubuğu + Aktif Mod Rozetleri -->
+      <div class="hud-right-col">
+        <div class="gt-glass icon-dock">
+          <button id="btn-online" class="dock-btn dock-online" data-tip="Online &amp; Sesli Sohbet">🌐</button>
+          <button id="btn-voice-quick" class="dock-btn dock-voice" data-tip="Mikrofon Aç / Sustur">🎤</button>
+          <button id="btn-store" class="dock-btn dock-gold" data-tip="Store (Mağaza)">🛒</button>
+          <button id="btn-growpedia" class="dock-btn" data-tip="Codex (Oyun İçi Wiki)">📖</button>
+          <button id="btn-quests" class="dock-btn" data-tip="Günlük Görevler">📋</button>
+          <button id="btn-event" class="dock-btn dock-event" data-tip="Aktif Etkinlik">🎉</button>
+          <button id="btn-mod" class="dock-btn dock-mod" data-tip="Moderatör Menüsü (F2)">⚡</button>
+          <button id="btn-menu" class="dock-btn" data-tip="Oyun Menüsü (ESC)">☰</button>
+        </div>
+        <div id="active-mod-bar" class="active-mod-bar hidden"></div>
+      </div>
+    </div>
+
+    <!-- SAĞ ALT: Minimal Zoom Göstergesi (Sadece zoom değişince 1.5s görünür) -->
+    <div id="zoom-indicator" class="gt-glass zoom-pill hidden">1.4x</div>
+
+
+
+    <!-- ==================== ALT ORTA: GROWTOPIA TARZI SÜRGÜLÜ LIQUID GLASS ENVANTER ==================== -->
+    <div id="hud-bottom">
+      <div id="inventory-sheet" class="gt-glass inv-sheet">
+        <!-- Growtopia Tarzı Sürgü Tutamacı (Tut ve Yukarı / Aşağı Çek) -->
+        <div id="inv-drag-handle" class="inv-drag-handle" title="Tut ve yukarı / aşağı çek">
+          <span id="selected-item-label" class="inv-held-pill">Fist (Yumruk)</span>
+          <div class="inv-grab-center">
+            <span class="inv-grab-pill"></span>
+          </div>
+          <div class="inv-handle-right">
+            <button id="btn-inv-undo-clear" class="inv-mini-btn inv-undo-btn hidden" title="Silinen envanteri geri al">↩ Geri Al</button>
+            <button id="btn-inv-clear-all" class="inv-mini-btn inv-clear-btn" title="Envanterdeki tüm eşyaları tek tıkla sil">🗑️ Temizle</button>
+          </div>
+        </div>
+
+        <!-- Her Zaman Görünür Sade Hızlı Erişim Şeridi (Hotbar) -->
+        <div id="hotbar-strip" class="hotbar-strip">
+          <div id="hotbar-grid" class="hotbar-grid"></div>
+        </div>
+
+        <!-- Sürgüyle Yukarı Açılan Sade & Anlaşılır Çanta İçeriği -->
+        <div id="inventory-drawer-panel" class="inv-drawer-content">
+          <!-- Sade Kategori Sekmeleri + Arama -->
+          <div class="inv-toolbar">
+            <div id="inv-cat-tabs" class="pill-tabs">
+              <button class="pill-tab active" data-inv-cat="all">Tümü <span class="inv-tab-cnt" data-cnt="all">0</span></button>
+              <button class="pill-tab" data-inv-cat="lock">Kilit <span class="inv-tab-cnt" data-cnt="lock">0</span></button>
+              <button class="pill-tab" data-inv-cat="block">Blok <span class="inv-tab-cnt" data-cnt="block">0</span></button>
+              <button class="pill-tab" data-inv-cat="seed">Tohum <span class="inv-tab-cnt" data-cnt="seed">0</span></button>
+              <button class="pill-tab" data-inv-cat="wearable">Kıyafet <span class="inv-tab-cnt" data-cnt="wearable">0</span></button>
+              <button class="pill-tab" data-inv-cat="profession">Diğer <span class="inv-tab-cnt" data-cnt="profession">0</span></button>
+            </div>
+            <input id="inv-search" type="text" class="gt-input gt-input-sm inv-search-input" placeholder="Ara..." autocomplete="off" />
+          </div>
+
+          <!-- Ferah 32×32 İkon Grid'i -->
+          <div id="inventory-grid" class="inv-full-grid"></div>
+
+          <!-- Alt Sade Seçili Eşya Aksiyon Şeridi -->
+          <div id="inv-action-bar" class="inv-action-bar">
+            <div class="inv-sel-info">
+              <canvas id="inv-detail-icon" width="32" height="32"></canvas>
+              <div class="inv-sel-texts">
+                <div class="inv-sel-title-row">
+                  <span id="inv-detail-name" class="inv-detail-name">Fist (Yumruk)</span>
+                  <span id="inv-detail-meta" class="inv-detail-meta">ARAÇ</span>
+                </div>
+                <div id="inv-detail-desc" class="inv-detail-desc">Blok kırar ve ağaçları hasat eder.</div>
+              </div>
+            </div>
+            <div id="inv-detail-actions" class="inv-action-btns">
+              <button id="btn-inv-equip" class="gt-btn gt-btn-sm gt-btn-gold hidden">Giy</button>
+              <button id="btn-inv-use" class="gt-btn gt-btn-sm gt-btn-green hidden">Kullan</button>
+              <button id="btn-inv-convert" class="gt-btn gt-btn-sm gt-btn-cyan hidden">Dönüştür</button>
+              <button id="btn-inv-convert-down" class="gt-btn gt-btn-sm hidden">Parçala</button>
+              <button id="btn-inv-drop" class="gt-btn gt-btn-sm hidden">Drop</button>
+              <button id="btn-inv-trash" class="gt-btn gt-btn-sm gt-btn-danger hidden">Sil</button>
+              <button id="btn-inv-info" class="gt-btn gt-btn-sm">Wiki</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== AKILLI HOVER TOOLTIP (UI + DÜNYA BLOĞU/NPC/AĞAÇ) ==================== -->
+    <div id="gt-tooltip" class="gt-glass hidden">
+      <div class="tt-top">
+        <canvas id="tt-icon" width="32" height="32"></canvas>
+        <div class="tt-head">
+          <div id="tt-name" class="tt-name">Item Name</div>
+          <div class="tt-badges">
+            <span id="tt-type" class="tt-type-badge">ÖN BLOK</span>
+            <span id="tt-rarity" class="tt-meta-pill">Rarity 1</span>
+            <span id="tt-value" class="tt-meta-pill">~1 WL</span>
+          </div>
+        </div>
+      </div>
+      <div id="tt-desc" class="tt-desc"></div>
+      <div id="tt-hint" class="tt-hint hidden"></div>
+    </div>
+
+    <!-- ==================== SADE & PREMIUM SIDEBAR @MOD MENÜ (F2) ==================== -->
+    <div id="mod-menu" class="gt-glass mod-window hidden">
+      <div id="mod-menu-header" class="mod-titlebar">
+        <div class="mod-title-left">
+          <span class="mod-pill-tag">@MOD</span>
+          <span>Kontrol Paneli</span>
+        </div>
+        <div class="mod-title-actions">
+          <button id="btn-mod-min" class="win-ctrl-btn" title="Küçült / Büyüt">—</button>
+          <button id="btn-mod-close" class="win-ctrl-btn win-close" title="Kapat (F2)">✕</button>
+        </div>
+      </div>
+
+      <div id="mod-body-wrap" class="mod-layout">
+        <!-- Sol Kenar Sidebar (5 Temiz İkonlu Sekme) -->
+        <div id="mod-sidebar" class="mod-sidebar">
+          <button class="side-tab active" data-mod-tab="spawner"><span class="st-ico">📦</span><span>Spawner</span></button>
+          <button class="side-tab" data-mod-tab="powers"><span class="st-ico">⚡</span><span>Güçler</span></button>
+          <button class="side-tab" data-mod-tab="economy"><span class="st-ico">💎</span><span>Ekonomi</span></button>
+          <button class="side-tab" data-mod-tab="world"><span class="st-ico">🌍</span><span>Dünya</span></button>
+          <button class="side-tab" data-mod-tab="bots"><span class="st-ico">🤖</span><span>Bot/Event</span></button>
+        </div>
+
+        <!-- Sağ İçerik Alanı -->
+        <div class="mod-content">
+          <!-- 1. SPAWNER -->
+          <div class="mod-pane" data-pane="spawner">
+            <div class="mod-spawner-head">
+              <span class="mod-sec-lbl" style="margin:0;">Eşya Spawner</span>
+              <span id="mod-spawner-count" class="spawner-count-badge">Toplam 0 Eşya</span>
+            </div>
+            <input id="mod-search" type="text" class="gt-input full-w" placeholder="Eşya, blok, tohum, kanat, weather ara..." autocomplete="off" />
+            <div id="mod-cat-pills" class="pill-tabs wrap-pills">
+              <button class="pill-tab active" data-sp-cat="all">Tümü</button>
+              <button class="pill-tab" data-sp-cat="block">Blok</button>
+              <button class="pill-tab" data-sp-cat="bg">Duvar</button>
+              <button class="pill-tab" data-sp-cat="seed">Tohum</button>
+              <button class="pill-tab" data-sp-cat="lock">Kilit</button>
+              <button class="pill-tab" data-sp-cat="machine">Makine</button>
+              <button class="pill-tab" data-sp-cat="wearable">Kozmetik</button>
+              <button class="pill-tab" data-sp-cat="pet">Pet</button>
+              <button class="pill-tab" data-sp-cat="weather">Weather</button>
+              <button class="pill-tab" data-sp-cat="profession">Meslek</button>
+              <button class="pill-tab" data-sp-cat="tool">Araç</button>
+            </div>
+            <div id="mod-item-list" class="mod-item-grid"></div>
+            <div class="mod-spawner-bar">
+              <div class="mod-sel-line">Seçili: <b id="mod-selected-name">—</b></div>
+              <div class="mod-row">
+                <div class="qty-seg">
+                  <button class="seg-btn mod-qty-btn active" data-qty="1">x1</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="10">x10</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="50">x50</button>
+                  <button class="seg-btn mod-qty-btn" data-qty="200">x200</button>
+                </div>
+                <button id="btn-mod-give" class="gt-btn gt-btn-sm gt-btn-gold">Ekle</button>
+                <button id="btn-mod-drop" class="gt-btn gt-btn-sm">Drop</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. GÜÇLER (Modern Toggle Switch'ler & Slider'lar) -->
+          <div class="mod-pane hidden" data-pane="powers">
+            <div class="switch-list">
+              <label class="switch-row">
+                <div class="sw-info"><b>Creative Mod</b><small>Sınırsız blok ve tohum koyma</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-creative" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>One-Hit Break</b><small>Tek yumrukta tüm blokları kırma</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-onehit" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Fly / NoClip</b><small>Yerçekimsiz serbest uçuş ve duvar geçişi</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-fly" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>God Mode</b><small>Lav ve diken hasarsızlığı</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-god" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Sınırsız Menzil</b><small>Ekranın herhangi bir karesine erişim</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-range" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Görünmezlik (Invis)</b><small>Karakteri yarı saydam hayalet yap</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-invis" /><span class="slider"></span></span>
+              </label>
+              <label class="switch-row">
+                <div class="sw-info"><b>Mega Mıknatıs</b><small>Eşya ve gemleri 4 kat uzaktan çeker</small></div>
+                <span class="ios-switch"><input type="checkbox" id="chk-mod-magnet" /><span class="slider"></span></span>
+              </label>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-item">
+                <div class="sl-head"><span>Hız Çarpanı</span><b id="val-mod-speed">1.0x</b></div>
+                <input id="rng-mod-speed" type="range" min="0.5" max="3.0" step="0.1" value="1.0" />
+              </div>
+              <div class="slider-item">
+                <div class="sl-head"><span>Zıplama Çarpanı</span><b id="val-mod-jump">1.0x</b></div>
+                <input id="rng-mod-jump" type="range" min="0.5" max="2.5" step="0.1" value="1.0" />
+              </div>
+              <div class="slider-item">
+                <div class="sl-head"><span>Yerçekimi</span><b id="val-mod-grav">1.0x</b></div>
+                <input id="rng-mod-grav" type="range" min="0.3" max="2.0" step="0.1" value="1.0" />
+              </div>
+            </div>
+
+            <button id="btn-mod-reset-powers" class="gt-btn gt-btn-sm gt-btn-danger full-w">Tüm Güçleri Sıfırla</button>
+          </div>
+
+          <!-- 3. EKONOMİ & SETLER -->
+          <div class="mod-pane hidden" data-pane="economy">
+            <div class="stat-strip">
+              <span>Gems: <b id="mod-gem-current">0</b></span>
+              <span>Growtoken: <b id="mod-tok-current">0</b></span>
+            </div>
+            <div class="mod-sec-lbl">Hızlı Gem &amp; Token</div>
+            <div class="btn-grid-3">
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="1000">+1K Gem</button>
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="10000">+10K Gem</button>
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-add-gems="100000">+100K</button>
+            </div>
+            <div class="mod-row">
+              <input id="mod-custom-gems" type="number" class="gt-input gt-input-sm flex-1" placeholder="Özel Gem..." />
+              <button id="btn-mod-add-custom-gems" class="gt-btn gt-btn-sm">Ekle</button>
+              <button id="btn-mod-reset-gems" class="gt-btn gt-btn-sm gt-btn-danger">0</button>
+            </div>
+            <div class="mod-row">
+              <button id="btn-mod-tokens" class="gt-btn gt-btn-sm gt-btn-gold flex-1">+100 Growtoken</button>
+              <button id="btn-mod-unlockrecipes" class="gt-btn gt-btn-sm flex-1">Tarifleri Aç</button>
+            </div>
+
+            <div class="mod-sec-lbl">Hızlı Kilitler (RL / SL+ / AL)</div>
+            <div class="btn-grid-3">
+              <button class="gt-btn gt-btn-sm gt-btn-gold" data-give-lock="63" data-give-qty="100">+100 RL</button>
+              <button class="gt-btn gt-btn-sm gt-btn-cyan" data-give-lock="64" data-give-qty="10">+10 SL+</button>
+              <button class="gt-btn gt-btn-sm gt-btn-mod" data-give-lock="65" data-give-qty="1">+1 AL</button>
+            </div>
+
+            <div class="mod-sec-lbl">İsim, Rozet &amp; Seviye</div>
+            <div class="mod-row">
+              <input id="mod-name-input" type="text" maxlength="16" class="gt-input gt-input-sm flex-1" placeholder="İsim (örn: Mod)" />
+              <button id="btn-mod-apply-name" class="gt-btn gt-btn-sm">Uygula</button>
+            </div>
+            <div class="mod-row">
+              <label class="mini-chk"><input type="checkbox" id="chk-mod-at" checked /> @ Rozeti</label>
+              <label class="mini-chk"><input type="checkbox" id="chk-mod-dr" /> Dr. Unvanı</label>
+              <input id="mod-level-input" type="number" min="1" max="125" class="gt-input gt-input-sm" style="width:74px;" placeholder="LV" />
+              <button id="btn-mod-setlevel" class="gt-btn gt-btn-sm gt-btn-gold">Ayarla</button>
+            </div>
+
+            <div class="mod-sec-lbl">Tek Tık Hazır Setler</div>
+            <div class="btn-grid-3">
+              <button id="btn-mod-set-pro" class="gt-btn gt-btn-sm gt-btn-mod">Mod Pro</button>
+              <button id="btn-mod-set-doc" class="gt-btn gt-btn-sm gt-btn-cyan">Doktor</button>
+              <button id="btn-mod-set-ninja" class="gt-btn gt-btn-sm gt-btn-danger">Ninja</button>
+            </div>
+            <div class="mod-row">
+              <button id="btn-mod-set-dragon" class="gt-btn gt-btn-sm gt-btn-gold flex-1">🐉 Ejderha Seti</button>
+              <button id="btn-mod-give-dragons" class="gt-btn gt-btn-sm gt-btn-danger flex-1">🔥 Tüm Ejderhaları Ver</button>
+            </div>
+            <button id="btn-mod-give-cosmetics" class="gt-btn gt-btn-sm gt-btn-gold full-w">🎁 Tüm Kanat, Saç &amp; Petleri Ver</button>
+          </div>
+
+          <!-- 4. DÜNYA -->
+          <div class="mod-pane hidden" data-pane="world">
+            <div class="mod-sec-lbl">Anında Işınlan (Warp)</div>
+            <div class="mod-row">
+              <input id="mod-warp-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="DÜNYA ADI" maxlength="24" />
+              <button id="btn-mod-warp" class="gt-btn gt-btn-sm gt-btn-gold">Warp</button>
+            </div>
+
+            <div class="mod-sec-lbl">Dünya Araçları</div>
+            <div class="btn-grid-3">
+              <button id="btn-mod-growall" class="gt-btn gt-btn-sm gt-btn-green">Grow All</button>
+              <button id="btn-mod-cleardrops" class="gt-btn gt-btn-sm">Clear Drops</button>
+              <button id="btn-mod-clearworld" class="gt-btn gt-btn-sm gt-btn-danger">Clear World</button>
+            </div>
+
+            <div class="mod-sec-lbl">Weather (Hava Durumu)</div>
+            <div class="weather-cards weather-cards-scroll">
+              <button class="weather-card" data-set-weather="sunny">☀️<span>Sunny</span></button>
+              <button class="weather-card" data-set-weather="night">🌙<span>Night</span></button>
+              <button class="weather-card" data-set-weather="rainy">🌧️<span>Rainy</span></button>
+              <button class="weather-card" data-set-weather="spooky">🎃<span>Spooky</span></button>
+              <button class="weather-card" data-set-weather="snowy">❄️<span>Snowy</span></button>
+              <button class="weather-card" data-set-weather="sunset">🌇<span>Sunset</span></button>
+              <button class="weather-card" data-set-weather="galaxy">🌌<span>Galaxy</span></button>
+              <button class="weather-card" data-set-weather="warp">🚀<span>Warp</span></button>
+              <button class="weather-card" data-set-weather="midnight_purple">🟣<span>Midnight</span></button>
+              <button class="weather-card" data-set-weather="autumn">🍂<span>Autumn</span></button>
+              <button class="weather-card" data-set-weather="harvest_moon">🌕<span>Harvest</span></button>
+              <button class="weather-card" data-set-weather="valentine">💖<span>Heart</span></button>
+              <button class="weather-card" data-set-weather="st_patrick">🍀<span>Clover</span></button>
+              <button class="weather-card" data-set-weather="beach">🏖️<span>Beach</span></button>
+              <button class="weather-card" data-set-weather="city">🏙️<span>City</span></button>
+              <button class="weather-card" data-set-weather="underwater">🫧<span>Ocean</span></button>
+              <button class="weather-card" data-set-weather="matrix">💻<span>Matrix</span></button>
+              <button class="weather-card" data-set-weather="ghost">👻<span>Ghost</span></button>
+              <button class="weather-card" data-set-weather="party">🪩<span>Party</span></button>
+              <button class="weather-card" data-set-weather="volcanic">🌋<span>Volcano</span></button>
+            </div>
+
+            <div class="mod-sec-lbl">Super Broadcast (SB)</div>
+            <div class="mod-row">
+              <input id="mod-sb-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="Altın duyuru mesajı..." maxlength="100" />
+              <button id="btn-mod-sb" class="gt-btn gt-btn-sm gt-btn-gold">Gönder</button>
+            </div>
+
+            <div class="mod-sec-lbl">Dünya Yedekleme (JSON)</div>
+            <div class="mod-row">
+              <button id="btn-mod-export" class="gt-btn gt-btn-sm flex-1">📤 JSON Dışa Aktar</button>
+              <button id="btn-mod-import" class="gt-btn gt-btn-sm gt-btn-cyan flex-1">📥 JSON İçe Aktar</button>
+              <input id="mod-import-file" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+
+          <!-- 5. BOT & ETKİNLİK -->
+          <div class="mod-pane hidden" data-pane="bots">
+            <div class="mod-sec-lbl">NPC Bot Kontrolü</div>
+            <div class="mod-row">
+              <button id="btn-mod-spawnbot" class="gt-btn gt-btn-sm flex-1">+ Bot Spawn</button>
+              <button id="btn-mod-clearbots" class="gt-btn gt-btn-sm gt-btn-danger flex-1">Botları Temizle</button>
+            </div>
+            <div class="mod-row">
+              <input id="mod-botsay-input" type="text" class="gt-input gt-input-sm flex-1" placeholder="Botlara söylet..." maxlength="80" />
+              <button id="btn-mod-botsay" class="gt-btn gt-btn-sm">Söylet</button>
+            </div>
+            <button id="btn-mod-banwand" class="gt-btn gt-btn-sm gt-btn-mod full-w">⚡ Ban Wand Al &amp; Seç</button>
+
+            <div class="mod-sec-lbl">Aktif Etkinlik Seçici</div>
+            <div id="mod-event-grid" class="btn-grid-2">
+              <button class="gt-btn gt-btn-sm event-pick-btn active" data-event="normal">Normal</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="gems">💎 Double Gem (2x)</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="harvest">🌾 Harvest Fest</button>
+              <button class="gt-btn gt-btn-sm event-pick-btn" data-event="carnival">🎪 Carnival Day</button>
+            </div>
+
+            <div class="mod-sec-lbl">Tıklanabilir Chat Komutları</div>
+            <div id="mod-cmd-chips" class="cmd-chips">
+              <button class="cmd-chip" data-cmd="/set pro">/set pro</button>
+              <button class="cmd-chip" data-cmd="/pet dragon">/pet dragon</button>
+              <button class="cmd-chip" data-cmd="/gems 10000">/gems 10000</button>
+              <button class="cmd-chip" data-cmd="/give wl 100">/give wl 100</button>
+              <button class="cmd-chip" data-cmd="/warp PARKOUR">/warp PARKOUR</button>
+              <button class="cmd-chip" data-cmd="/growall">/growall</button>
+              <button class="cmd-chip" data-cmd="/fly">/fly</button>
+              <button class="cmd-chip" data-cmd="/dragon legend">/dragon legend</button>
+              <button class="cmd-chip" data-cmd="/dragon frost">/dragon frost</button>
+              <button class="cmd-chip" data-cmd="/dance">/dance</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODALLAR (AKICI 150ms GEÇİŞLİ) ==================== -->
+
+    <!-- 0. Online Multiplayer & Sesli Sohbet Modalı -->
+    <div id="online-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>🌐 ONLINE &amp; 🎤 SESLİ SOHBET</span>
+          <button class="icon-close-btn" data-close="online-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div class="info-box online-status-box">
+            <div>Bağlantı: <b id="online-status-text">Çevrimdışı (Tek Oyunculu)</b></div>
+
+          </div>
+
+          <div class="mod-row">
+
+            <button id="btn-online-connect" class="gt-btn gt-btn-sm gt-btn-green">Bağlan</button>
+            <button id="btn-online-disconnect" class="gt-btn gt-btn-sm gt-btn-danger hidden">Ayrıl</button>
+          </div>
+
+          <div id="online-peers-box" class="info-box">
+            <div style="font-size:11px;color:#5ed2ff;font-weight:800;margin-bottom:4px;">BU DÜNYADAKİ ONLINE OYUNCULAR</div>
+            <div id="online-peers-list" style="font-size:12px;color:#cbd5e1;">Henüz bağlı değil.</div>
+          </div>
+
+          <div class="mod-sec-lbl" style="margin-top:4px;">🎤 Sesli Sohbet (WebRTC Voice Chat)</div>
+          <div class="mod-row">
+            <button id="btn-voice-enable" class="gt-btn gt-btn-sm gt-btn-cyan flex-1">🎤 Sesli Sohbeti Aç</button>
+            <button id="btn-voice-mute" class="gt-btn gt-btn-sm flex-1 hidden">🔊 Mikrofon: Açık</button>
+          </div>
+
+          <div class="voice-meter-wrap">
+            <span style="font-size:11px;color:#94a3b8;font-weight:700;">Mikrofon Seviyesi</span>
+            <div class="voice-meter-track">
+              <div id="voice-meter-fill" class="voice-meter-fill" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <div class="sw-info"><b>Bas-Konuş (Push-to-Talk: V)</b><small>Kapalıysa açık mikrofon; açıksa V tuşuna basılı tut</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-ptt" /><span class="slider"></span></span>
+            </label>
+            <label class="switch-row">
+              <div class="sw-info"><b>Yakınlık Sesi (Proximity Voice)</b><small>Yakındaki oyuncular yüksek, uzaktakiler kısık duyulur</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-prox" checked /><span class="slider"></span></span>
+            </label>
+            <label class="switch-row">
+              <div class="sw-info"><b>Mikrofon Testi (Kendini Duy)</b><small>Tek başına sesini test etmek için yerel geri besleme</small></div>
+              <span class="ios-switch"><input type="checkbox" id="chk-voice-test" /><span class="slider"></span></span>
+            </label>
+          </div>
+
+          <div class="slider-item">
+            <div class="sl-head"><span>Hoparlör Ses Seviyesi</span><b id="val-voice-vol">85%</b></div>
+            <input id="rng-voice-vol" type="range" min="0" max="100" step="5" value="85" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Oyun Menüsü (ESC) -->
+    <div id="pause-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span>OYUN MENÜSÜ</span>
+          <button class="icon-close-btn" data-close="pause-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div class="menu-subinfo">Dünya: <b id="menu-world-name">START</b> &bull; <span id="menu-coords">X: 50 Y: 23</span></div>
+          <button id="btn-menu-resume" class="gt-btn">▶ Oyuna Devam Et</button>
+          <button id="btn-menu-profile" class="gt-btn">👤 Profil &amp; Gardırop</button>
+          <button id="btn-menu-respawn" class="gt-btn">🚪 Respawn (White Door)</button>
+          <div class="mod-row">
+            <button id="btn-menu-mute" class="gt-btn flex-1">🔊 Ses: Açık</button>
+            <button id="btn-menu-zoom-reset" class="gt-btn flex-1">🔍 Zoom: 1.0x</button>
+          </div>
+          <button id="btn-menu-guide" class="gt-btn gt-btn-cyan">? Kontroller &amp; Rehber</button>
+          <div class="menu-subinfo" style="font-size:11.5px;color:#94a3b8;">Hesap: <b id="menu-account-name" style="color:#c084fc;">—</b></div>
+          <button id="btn-menu-exit" class="gt-btn gt-btn-danger">Exit World (Dünyadan Çık)</button>
+          <button id="btn-menu-logout" class="gt-btn gt-btn-sm">🚪 Hesaptan Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Aktif Etkinlik Modalı -->
+    <div id="event-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span>🎉 CANLI ETKİNLİK DURUMU</span>
+          <button class="icon-close-btn" data-close="event-modal">✕</button>
+        </div>
+        <div id="event-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
+
+    <!-- 3. Rehber Modalı -->
+    <div id="guide-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span>? KONTROLLER &amp; REHBER</span>
+          <button class="icon-close-btn" data-close="guide-modal">✕</button>
+        </div>
+        <div class="modal-body guide-grid">
+          <div class="info-box">
+            <div class="guide-h">🎮 Kontroller &amp; Kamera</div>
+            <ul>
+              <li><b>A / D</b>: Yürü &bull; <b>W / Space</b>: Zıpla (Kanatla Double Jump)</li>
+              <li><b>S</b>: Platformdan aşağı in</li>
+              <li><b>Fare Tekerleği (Canvas)</b>: Akıcı Zoom (`0.55x` – `2.6x`)</li>
+              <li><b>Orta Tık / 0 Tuşu</b>: Zoom'u `1.0x` sıfırla</li>
+              <li><b>Tab / I</b>: Envanter Çekmecesini Aç/Kapat</li>
+              <li><b>Enter</b>: Sohbet &bull; <b>ESC</b>: Pencere Kapat / Menü &bull; <b>F2</b>: @MOD</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <div class="guide-h">🔧 Wrench &amp; Etkileşim</div>
+            <ul>
+              <li><b>Kendi Karakterine Wrench:</b> Profil, 6 Ten Rengi &amp; 9 Slot Gardırop</li>
+              <li><b>NPC Botlara Wrench:</b> 2 Aşamalı <b>Trade</b> veya Mod Ban</li>
+              <li><b>Vending / Magplant / Gaia / UT:</b> Stokla, Remote al, gelir çek</li>
+              <li><b>WL / DL / BGL Çift Tık:</b> 100 WL ↔ 1 DL ↔ 100 DL ↔ 1 BGL</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Dünya Seçim Ekranı -->
+    <div id="world-select-screen" class="hidden">
+      <div class="gt-glass world-select-card">
+        <div class="ws-title">FLIX<span class="ws-accent">TOPIA</span> — WORLD SELECT</div>
+        <div class="ws-subtitle">Bir dünya adı yazıp girin; kayıtlı dünyalar kaldığı yerden yüklenir, yeni isimler sıfırdan üretilir.</div>
+        <form id="ws-form" class="ws-form">
+          <input id="ws-input" type="text" maxlength="24" placeholder="WORLD NAME (START, FARM, BUYWL, PARKOUR...)" autocomplete="off" />
+          <button type="submit" class="gt-btn gt-btn-gold ws-enter-btn">Enter World</button>
+        </form>
+        <div class="ws-section-label">HAZIR &amp; SON GİRİLEN DÜNYALAR</div>
+        <div id="ws-cards" class="ws-cards"></div>
+      </div>
+    </div>
+
+    <!-- 5. Store -->
+    <div id="store-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span>🛒 FLIXTOPIA STORE</span>
+          <div class="modal-header-right">
+            <span class="store-gem-badge">Gems: <b id="store-gem-count">0</b></span>
+            <span class="store-token-badge">Token: <b id="store-token-count">0</b></span>
+            <button class="icon-close-btn" data-close="store-modal">✕</button>
+          </div>
+        </div>
+        <div class="modal-tabs" id="store-tabs">
+          <button class="tab-btn active" data-store-tab="locks">Kilitler</button>
+          <button class="tab-btn" data-store-tab="machines">Otomasyon</button>
+          <button class="tab-btn" data-store-tab="packs">Paketler</button>
+          <button class="tab-btn" data-store-tab="wearables">Kozmetik</button>
+          <button class="tab-btn" data-store-tab="pets">Petler</button>
+          <button class="tab-btn" data-store-tab="tokens">Growtoken</button>
+          <button class="tab-btn" data-store-tab="weather">Weather</button>
+        </div>
+        <div id="store-grid" class="modal-body store-grid"></div>
+      </div>
+    </div>
+
+    <!-- 6. Drop / Trash Adet Modalı -->
+    <div id="qty-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-sm">
+        <div class="modal-header">
+          <span id="qty-modal-title">Eşya At</span>
+          <button class="icon-close-btn" data-close="qty-modal">✕</button>
+        </div>
+        <div class="modal-body menu-stack">
+          <div id="qty-modal-desc" class="menu-subinfo"></div>
+          <input id="qty-modal-input" type="number" min="1" max="200" value="1" class="gt-input" />
+          <div class="mod-row">
+            <button id="btn-qty-confirm" class="gt-btn gt-btn-gold flex-1">Onayla</button>
+            <button class="gt-btn flex-1" data-close="qty-modal">İptal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Wrench Modalı -->
+    <div id="wrench-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span id="wrench-modal-title">Wrench Düzenle</span>
+          <button class="icon-close-btn" data-close="wrench-modal">✕</button>
+        </div>
+        <div id="wrench-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
+
+    <!-- 8. Trade Modalı -->
+    <div id="trade-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-lg">
+        <div class="modal-header">
+          <span id="trade-modal-title">TRADE</span>
+          <button class="icon-close-btn" data-close="trade-modal">✕</button>
+        </div>
+        <div id="trade-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 9. Profil & Gardırop -->
+    <div id="profile-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>👤 PROFİL &amp; GARDIROP</span>
+          <button class="icon-close-btn" data-close="profile-modal">✕</button>
+        </div>
+        <div id="profile-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 10. Oyun İçi Wiki (CODEX) -->
+    <div id="growpedia-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-xl">
+        <div class="modal-header">
+          <span>📖 FLIXTOPIA CODEX — OYUN İÇİ WIKI</span>
+          <div class="modal-header-right">
+            <span id="growpedia-progress" class="store-gem-badge">0 / 47</span>
+            <button class="icon-close-btn" data-close="growpedia-modal">✕</button>
+          </div>
+        </div>
+        <div id="growpedia-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 11. Günlük Görevler -->
+    <div id="quest-modal" class="modal-backdrop hidden">
+      <div class="gt-glass modal-card modal-md">
+        <div class="modal-header">
+          <span>📋 GÜNLÜK GÖREVLER</span>
+          <button class="icon-close-btn" data-close="quest-modal">✕</button>
+        </div>
+        <div id="quest-modal-body" class="modal-body menu-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./ayar.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
