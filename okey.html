@@ -7229,7 +7229,7 @@ function renderAll() {
       ${row('Destede', `${deckLen} taş`)}
       ${row('Açılış', `${reqSum} puan / ${reqPairs} çift`)}
       ${paired && S.started ? row('Takım A', S.p[0].score + S.p[2].score) + row('Takım B', S.p[1].score + S.p[3].score) : ''}
-      ${mode === 'online' ? row('Oda', `${esc(roomCode)} <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button>`) : ''}
+      ${mode === 'online' ? row('Oda', `${esc(roomCode)} <button type="button" class="btn btn-sm" id="copyCodeBtn" style="padding:2px 6px;font-size:0.64rem;">Kopyala</button>`) + (host && S.pw ? row('Şifre', esc(S.pw)) : '') : ''}
     </div>
     ${paired && S.ruleMode === 'katlamali' ? '<div>Eşine katlama uygulanmaz.</div>' : ''}`;
   const cpBtn = $('copyCodeBtn');
@@ -8112,8 +8112,10 @@ const sayBye = () => { if (host && mode === 'online') { keepBk(); const mv = !!(
 addEventListener('pagehide', () => { sayBye(); if (!host && conn) try { conn.send({ bye: 1 }); conn.close(); } catch (e) {} });
 setInterval(() => { if (mode !== 'online' || !peer || !S) return; const n = Date.now(); if (host) conns.forEach(e => { if (e.c.open) e.c.send({ ping: 1 }); if (n - (e.seen || n) > 25000) { e.seen = n; try { e.c.close(); } catch (x) {} } }); else if (conn) { if (conn.open) conn.send({ ping: 1 }); if (n - lastHeard > 20000) { lastHeard = n; lostHost(false); } } }, 5000);
 // Yönetici menüsü odadakileri buradan görür
+window.flixLobi = { info: () => { if (!host || mode !== 'online' || !peer || !roomCode || !S || S.fin || matchDone()) return null; const n = S.p.filter(p => !p.empty).length, k = S.p.find((p, i) => i === mySeat); return { c: roomCode, ad: k ? k.n : cleanName($('playerName').value), n, m: 4, kl: S.pw ? 1 : 0, bs: S.started ? 1 : 0, ac: !S.started && n < 4 ? 1 : 0 }; }, join: c => { $('codeInput').value = c; joinOnlineRoom(); }, stop: () => returnToLobby() };
 window.flixRoom = { code: () => roomCode, people: () => (S && mode === 'online' ? S.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf || (i === mySeat && window.FX ? FX.vf() : ''), bot: p.bot || p.empty || !!p.gone, me: i === mySeat })) : []), send: (id, m) => { if (host) { const e = conns.find(x => x.pid === id); if (e && e.c.open) e.c.send({ pk: m }); } else if (conn && conn.open) conn.send({ adm: { to: id, m } }); } };
 function createOnlineRoom(back) {
+  if (!(back && back.S) && window.FX && !FX.lobi.take()) return;
   cleanupSession();
   mode = 'online';
   host = true;
@@ -8137,7 +8139,7 @@ function createOnlineRoom(back) {
     });
     peer.on('open', () => {
       $('lobbyMsg').textContent = ''; if (back) return;
-      S = createGameState([0, 1, 2, 3].map(emptySeat), false);
+      S = createGameState([0, 1, 2, 3].map(emptySeat), false); S.pw = window.FX ? FX.lobi.pw : '';
       applyCamPreset('table');
       renderAll();
       renderChat();
@@ -8158,6 +8160,7 @@ function createOnlineRoom(back) {
             const k = entry.cid ? S.p.findIndex(p => p.cid === entry.cid && (p.gone || !p.bot)) : -1; if (k < 0 || k === mySeat) return c.close();
             const p = S.p[k]; joined = true; entry.pid = k; entry.name = p.n = p.gone || p.n; p.bot = false; delete p.gone; entry.skin = p.skin = validSkin(d.skin); conns.filter(q => q.pid === k).forEach(q => { q.pid = -1; try { q.c.close(); } catch (e) {} }); conns = conns.filter(q => q.pid >= 0 || !S.started); conns.push(entry); return broadcast({ toast: `${p.n} geri döndü!` });
           }
+          if (window.FX && !FX.lobi.gate(S, entry, d, m => { if (c.open) c.send(m); })) return;
           joined = true;
           entry.name = cleanName(d.join);
           entry.skin = validSkin(d.skin);
@@ -8221,7 +8224,7 @@ function bindHost(r) {
   p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500));
   c.on('data', d => {
     if (!d || p !== peer) return;
-    lastHeard = Date.now(); if (d.ping) return;
+    lastHeard = Date.now(); if (d.ping) return; if (window.FX && FX.lobi.hear(d)) return;
     if (d.fin) { left = true; if (window.FX) FX.active.drop(); returnToLobby(); return showToast('Oyun bitti, oda kapandı.'); }
     if (d.bye) return lost(true);
     if (typeof d.bk === 'string') { backup = d.bk; if (window.FX) FX.active.keep({ raw: backup, code: roomCode, gen }); return; }
@@ -8244,7 +8247,7 @@ function bindHost(r) {
     }
   });
   c.on('close', () => lost(false));
-  c.send({ join: $('playerName').value || 'Oyuncu', skin: wallet.skin, cid: CID });
+  const join = { join: $('playerName').value || 'Oyuncu', skin: wallet.skin, cid: CID }; c.send(window.FX ? FX.lobi.mark(roomCode, join, m => { if (c === conn && c.open) c.send(m); }) : join);
   if (window.FX) FX.proof(roomCode).then(pf => pf && c === conn && c.open && c.send({ pf }));
 }
 

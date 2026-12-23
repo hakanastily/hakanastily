@@ -4190,6 +4190,7 @@ const sayBye = () => { if (host && mode === 'online') { const mv = !!(S && S.sta
 addEventListener('pagehide', () => { sayBye(); if (!host && conn) try { conn.send({ bye: 1 }); conn.close(); } catch (e) {} });
 setInterval(() => { if (mode !== 'online' || !peer || !S) return; const n = Date.now(); if (host) conns.forEach(c => { if (c.open) c.send({ ping: 1 }); if (n - (c.seen || n) > 25000) { c.seen = n; try { c.close(); } catch (e) {} } }); else if (conn) { if (conn.open) conn.send({ ping: 1 }); if (n - lastHeard > 20000) { lastHeard = n; lostHost(false); } } }, 5000);
 // Yönetici menüsü odadakileri buradan görür
+window.flixLobi = { info: () => (!host || mode !== 'online' || !peer || !code || !S || S.fin || S.winner ? null : { c: code, ad: S.p[me].n, n: S.p.length, m: 8, kl: S.pw ? 1 : 0, bs: S.started ? 1 : 0, ac: !S.started && S.p.length < 8 ? 1 : 0 }), join: c => { $('codeInput').value = c; joinOnlineRoom(); }, stop: () => returnToLobby() };
 window.flixRoom = { code: () => code, people: () => (S && mode === 'online' ? S.p.map((x, i) => ({ id: i, n: x.n, vf: x.vf || (i === me && window.FX ? FX.vf() : ''), bot: x.bot || x.gone, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c && c.open) c.send({ pk: m }); } else if (conn && conn.open) conn.send({ adm: { to: id, m } }); } };
 const freeName = (n, skip) => { const b = String(n || 'Oyuncu').trim().slice(0, 14) || 'Oyuncu'; let q = b; for (let k = 2; S.p.some((x, i) => i !== skip && x.n === q); k++) q = b.slice(0, 12) + ' ' + k; return q; }; // aynı ad iki kişide olmasın
 
@@ -4423,7 +4424,7 @@ function draw() {
   let sideHtml = '';
   if (mode === 'online') {
     sideHtml += `<div class="room-bar">
-      <span>Oda: <b>${esc(code)}</b>${S.turnSec ? ` · ${S.turnSec}sn` : ''}</span>
+      <span>Oda: <b>${esc(code)}</b>${host && S.pw ? ` · 🔒 <b>${esc(S.pw)}</b>` : ''}${S.turnSec ? ` · ${S.turnSec}sn` : ''}</span>
       <button class="btn btn-sm" data-a="copyLink">Linki Kopyala</button>
     </div>`;
   } else {
@@ -5361,6 +5362,7 @@ function startLocalGame() {
 }
 
 function createOnlineRoom(back) {
+  if (!(back && back.S) && window.FX && !FX.lobi.take()) return;
   resetGameRuntime();
   mode = 'online';
   host = true;
@@ -5384,7 +5386,7 @@ function createOnlineRoom(back) {
     });
     peer.on('open', () => {
       $('msg').textContent = ''; if (back) return;
-      S = createInitialState([newPlayer($('playerName').value, selectedPawn, false, selectedColor)], false);
+      S = createInitialState([newPlayer($('playerName').value, selectedPawn, false, selectedColor)], false); S.pw = window.FX ? FX.lobi.pw : '';
       draw();
       showToast('Oda kuruldu: ' + code);
     });
@@ -5398,6 +5400,7 @@ function createOnlineRoom(back) {
           const old = d.cid ? S.p.findIndex((x, i) => x.cid === d.cid && i !== me && (x.gone || !x.bot) && !x.out) : -1;
           if (S.started && old >= 0) { const x = S.p[old]; x.bot = false; delete x.gone; const was = conns.filter(q => q.pid === old); conns = conns.filter(q => q.pid !== old); was.forEach(q => { q.pid = undefined; try { q.close(); } catch (e) {} }); conns.push(c); c.pid = old; say(`${x.n} geri döndü!`, 'good'); SFX.chime(); return sync(); }
           if (S.started || S.p.length >= 8) return c.close();
+          if (window.FX && !FX.lobi.gate(S, c, d, m => { if (c.open) c.send(m); })) return;
           conns.push(c);
           c.pid = S.p.push(newPlayer(freeName(d.join, -1), cleanPawn(d.pawn), false)) - 1; S.p[c.pid].cid = String(d.cid || '').slice(0, 60);
           fixColors(S.p);
@@ -5472,7 +5475,7 @@ function bindHost(r) {
   p.on('disconnected', () => setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500));
   c.on('data', d => {
     if (!d || p !== peer) return;
-    lastHeard = Date.now(); if (d.ping) return;
+    lastHeard = Date.now(); if (d.ping) return; if (window.FX && FX.lobi.hear(d)) return;
     if (d.fin) { left = true; if (window.FX) FX.active.drop(); returnToLobby(); return showToast('Oyun bitti, oda kapandı.'); }
     if (d.bye) return lost(true);
     if (d.pk) { if (window.FX) FX.prank(d.pk, code); return; }
@@ -5498,7 +5501,7 @@ function bindHost(r) {
     }
   });
   c.on('close', () => lost(false));
-  c.send({ join: $('playerName').value, pawn: selectedPawn, cid: CID });
+  const join = { join: $('playerName').value, pawn: selectedPawn, cid: CID }; c.send(window.FX ? FX.lobi.mark(code, join, m => { if (c === conn && c.open) c.send(m); }) : join);
   if (window.FX) FX.proof(code).then(pf => pf && c === conn && c.open && c.send({ pf }));
 }
 

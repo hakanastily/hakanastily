@@ -2867,7 +2867,7 @@ function seatBox(v, i, o) {
 }
 function waitBox(v) {
   const ok = v.p.length >= GAME.min, t = (GAME.roomTabs || [])[0];
-  return `<div class="u-wait"><small>${v.code ? 'Oda kodu' : esc(host && netNote ? netNote : 'Oda kodu hazırlanıyor...')}</small>${v.code ? `<b class="code">${esc(v.code)}</b><button type="button" class="btn btn-sm" data-room="copy">Linki Kopyala</button>` : ''}
+  return `<div class="u-wait"><small>${v.code ? 'Oda kodu' : esc(host && netNote ? netNote : 'Oda kodu hazırlanıyor...')}</small>${v.code ? `<b class="code">${esc(v.code)}</b><button type="button" class="btn btn-sm" data-room="copy">Linki Kopyala</button>` : ''}${host && S && S.pw && v.code ? `<small>Şifre: <b style="color:#fff">${esc(S.pw)}</b></small>` : ''}
     ${host ? `<button type="button" class="btn btn-primary ${ok ? 'btn-aura' : ''}" data-room="start" ${ok ? '' : 'disabled'}>${ok ? 'Oyunu Başlat' : 'Rakip bekleniyor'}</button>` : '<p>Oda sahibi başlatınca oyun açılır</p>'}
     ${t ? `<button type="button" class="btn btn-sm" data-room="tab" data-t="${t.k}">${t.label}</button>` : ''}</div>`;
 }
@@ -3058,7 +3058,7 @@ function later(ms, fn) {
 }
 function clearLaters() { laters.forEach(clearTimeout); laters.clear(); Object.keys(botT).forEach(k => { clearTimeout(botT[k]); delete botT[k]; }); }
 function freshState(players) {
-  return { gid: Math.random().toString(36).slice(2, 8), started: false, over: null, p: players, opt: { ...lobbyOpts }, g: null, log: [], ev: [], step: 0, turnKey: null, deadline: 0 };
+  return { gid: Math.random().toString(36).slice(2, 8), started: false, over: null, p: players, opt: { ...lobbyOpts }, pw: FXO() ? FXO().lobi.pw : '', g: null, log: [], ev: [], step: 0, turnKey: null, deadline: 0 };
 }
 function say(t, tone = '') { S.log.unshift({ t, tone }); if (S.log.length > 60) S.log.length = 60; }
 function fx(type, d) { S.ev.push({ type, ...d }); }
@@ -3249,7 +3249,7 @@ let netNote = '';
 function createRoom() {
   roomTab = 'room';
   if (GAME.direct && GAME.direct()) { const n = myName(); reset(); mode = 'bot'; host = true; me = 0; S = freshState([newPlayer(n, myAv)]); return startGame(); } // oda gerekmeyen tür
-  if (!GAME.roomOnly && !needPeer()) return;
+  if (!GAME.roomOnly && !needPeer()) return; if (FXO() && !FXO().lobi.take()) return;
   const name = myName();
   reset(); mode = 'online'; host = true; me = 0; netNote = '';
   if (GAME.roomOnly) { // oda hemen açılır, bağlantı arkadan kurulur; internet yoksa botlarla oynanır
@@ -3310,7 +3310,7 @@ function seatGuest(c, d) {
   if (S.fin) return post(c, { no: 'Oyun bitti, oda kapandı.', fin: 1 });
   const id = String(d.cid || '').slice(0, 60);
   let pid = id ? S.p.findIndex(p => p.cid === id) : -1;
-  const back = pid >= 0;
+  const back = pid >= 0; if (!back && FXO() && !FXO().lobi.gate(S, c, d, m => post(c, m))) return;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
     S.p[pid].away = false; S.p[pid].until = 0;
@@ -3373,6 +3373,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
     if (p !== peer || !d) return;
     lastHeard = Date.now();
     if (d.bye && V && V.started && (V.over || d.mv)) return lost(true);
+    if (FXO() && FXO().lobi.hear(d)) return;
     if (d.fin && FXO()) FXO().active.drop();
     if (d.no || d.bye) { left = true; reset(); showLobby(); return lobbyMsg(d.no || d.bye); }
     if (d.hist) { chatLog = d.hist; lobbyMsg(''); drawChat(); return; }
@@ -3384,9 +3385,10 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   });
   c.on('close', () => lost(false));
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
-  post(c, { join: myName(), av: myAv, cid }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+  const join = { join: myName(), av: myAv, cid }; post(c, FXO() ? FXO().lobi.mark(code, join, m => p === peer && post(c, m)) : join); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
+window.flixLobi = { info: () => { if (!host || mode !== 'online' || !peer || !code || !S || S.fin) return null; const n = S.p.filter(p => !p.gone).length, m = GAME.max; return { c: code, ad: (S.g && S.g.title) || S.p[me].n, n, m, kl: S.pw ? 1 : 0, bs: S.started ? 1 : 0, ac: !S.over && (S.started ? (GAME.lateJoin && n < m) || S.p.some(p => p.bot) : n < m) ? 1 : 0 }; }, join: c => joinRoom(c), stop: () => { reset(); showLobby(); lobbyMsg(''); } };
 window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
 setInterval(() => {
   if (mode !== 'online' || !peer) return;
