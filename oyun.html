@@ -6190,6 +6190,49 @@ function kit(g) {
   return k;
 }
 
+// Bir modelin sabit parçalarını malzemesine göre tek çizimde toplar (renk köşelere yazılır). Kıpırdayan parçalar
+// tick denenerek bulunur ve kendi içinde toplanır; saydam ve resimli parçalar olduğu gibi kalır. Görünüm değişmez.
+// Rengi ya da ışığı sonradan değişen ortak malzemeye userData.live = true yazılmalı.
+function fuse(root) {
+  const nodes = [], mats = new Set(), tick = root.userData.tick, moves = new Set(), live = new Set();
+  root.traverse(o => { nodes.push(o); if (o.isMesh) [].concat(o.material).forEach(m => mats.add(m)); });
+  if (tick) {
+    const pose = o => [o.visible, ...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].join(), look = m => [m.visible, m.opacity, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity].join();
+    tick(0.6); const P = nodes.map(pose), L = [...mats].map(look);
+    for (let i = 1; i <= 40; i++) { tick(0.6 + i * 0.83 + i * i * 0.017); nodes.forEach((o, j) => { if (pose(o) !== P[j]) moves.add(o); }); [...mats].forEach((m, j) => { if (look(m) !== L[j]) live.add(m); }); }
+    tick(0.6);
+  }
+  root.updateMatrixWorld(true);
+  const bins = new Map(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), I = new THREE.Matrix4(), v = new THREE.Vector3();
+  nodes.forEach(o => {
+    const m = o.material; if (!o.isMesh || Array.isArray(m) || m.transparent || m.map || m.vertexColors || o.children.length || !o.visible) return;
+    let to = o; while (to !== root && !moves.has(to)) to = to.parent;
+    if (to === o) return;
+    const own = live.has(m) || m.userData.live, key = [to.id, o.castShadow, o.receiveShadow, o.renderOrder, own ? m.uuid : [m.type, m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness, m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.flatShading, m.side, m.depthWrite].join('/')].join('|');
+    if (!bins.has(key)) bins.set(key, { to, m, own, L: [] }); bins.get(key).L.push(o);
+  });
+  bins.forEach(({ to, m, own, L }) => {
+    if (L.length < 2 && !L[0].isInstancedMesh) return;
+    const pos = [], nor = [], col = [], base = I.copy(to.matrixWorld).invert().clone();
+    L.forEach(o => {
+      const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, ix = g.index, C = own ? null : o.material.color;
+      for (let c = 0; c < (o.isInstancedMesh ? o.count : 1); c++) {
+        M.multiplyMatrices(base, o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(c, I); M.multiply(I); }
+        N.getNormalMatrix(M); const flip = M.determinant() < 0, len = ix ? ix.count : p.count;
+        for (let i = 0; i < len; i++) { const j = flip ? i - i % 3 + [0, 2, 1][i % 3] : i, q = ix ? ix.getX(j) : j; v.fromBufferAttribute(p, q).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, q).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); if (C) col.push(C.r, C.g, C.b); }
+      }
+    });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    let mat = m; if (!own) { geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); mat = m.clone(); mat.color.set('#ffffff'); mat.vertexColors = true; }
+    const one = new THREE.Mesh(geo, mat); one.castShadow = L[0].castShadow; one.receiveShadow = L[0].receiveShadow; one.renderOrder = L[0].renderOrder; to.add(one);
+    L.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
+  });
+  for (let i = nodes.length - 1; i > 0; i--) { const o = nodes[i]; if (o.type === 'Group' && !o.children.length && o.parent) o.parent.remove(o); }
+  return root;
+}
+// Kutunun yalnız istenen yüzleri: 0 +x, 1 -x, 2 üst, 3 alt, 4 +z, 5 -z
+function boxFaces(geo, keep) { const g = geo.clone(), a = geo.index.array; g.setIndex(geo.groups.filter(q => keep.includes(q.materialIndex)).flatMap(q => Array.from(a.slice(q.start, q.start + q.count)))); g.clearGroups(); return g; }
+
 // Yumuşak stüdyo ışığı: parlak yüzeylere yansır
 function studio(r) {
   const s = new THREE.Scene(), B = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), box = (w, h, d, c, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), B(c)); o.position.set(x, y, z); s.add(o); };
@@ -6409,15 +6452,16 @@ function initThreeScene() {
   centerMesh.receiveShadow = true;
   scene.add(centerMesh);
 
-  const town = makeTown();
-  scene.add(town);
+  // Tahtanın bütün sabit süsleri bir grupta toplanır, sonunda fuse ile birkaç çizime iner
+  const decor = new THREE.Group(), town = makeTown();
+  decor.add(town);
   tileModels.push(town);
 
   // 36 Perimeter 3D Tiles
   tileMeshes = [];
   tileOwnerRings = [];
   const sideMat = new THREE.MeshPhysicalMaterial({ color: '#3a2c55', roughness: 0.35, clearcoat: 1 });
-  const tileGeo = roundBox(TILE_SIZE, TILE_H, TILE_SIZE, 0.06, 3);
+  const tileGeo = roundBox(TILE_SIZE, TILE_H, TILE_SIZE, 0.06, 3), topGeo = boxFaces(tileGeo, [2]), sideGeo = boxFaces(tileGeo, [0, 1, 3, 4, 5]);
 
   SQ.forEach((q, idx) => {
     const pos = getTileWorldPos(idx);
@@ -6425,21 +6469,21 @@ function initThreeScene() {
       map: makeTileTexture(q, idx),
       roughness: 0.5
     });
-    const mats = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
-    const mesh = new THREE.Mesh(tileGeo, mats);
-    mesh.position.set(pos.x, TILE_H / 2, pos.z);
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
+    const mesh = new THREE.Mesh(tileGeo, sideMat), top = new THREE.Mesh(topGeo, topMat), side = new THREE.Mesh(sideGeo, sideMat);
+    [mesh, top, side].forEach(o => o.position.set(pos.x, TILE_H / 2, pos.z));
+    top.receiveShadow = side.receiveShadow = side.castShadow = true;
+    mesh.visible = false; // yalnız dokunmayı yakalar
     mesh.userData = { tileIdx: idx };
-    scene.add(mesh);
+    scene.add(mesh, top);
+    decor.add(side);
     tileMeshes.push(mesh);
     const sd = tileSide(idx), bw = TILE_SIZE * BAND;
     if (sd >= 0) { // renk şeridi, evler bunun üstüne kurulur
       const along = sd === 0 || sd === 2, off = TILE_SIZE / 2 - bw / 2 - 0.02, band = new THREE.Mesh(roundBox(along ? TILE_SIZE - 0.04 : bw, 0.09, along ? bw : TILE_SIZE - 0.04, 0.03, 2), new THREE.MeshPhysicalMaterial({ color: TCOL(q), roughness: 0.5, emissive: TCOL(q), emissiveIntensity: 0.08 }));
-      band.position.set(pos.x + (sd === 1 ? off : sd === 3 ? -off : 0), TILE_H + 0.03, pos.z + (sd === 0 ? -off : sd === 2 ? off : 0)); band.receiveShadow = true; scene.add(band);
+      band.position.set(pos.x + (sd === 1 ? off : sd === 3 ? -off : 0), TILE_H + 0.03, pos.z + (sd === 0 ? -off : sd === 2 ? off : 0)); band.receiveShadow = true; decor.add(band);
     }
     const mdl = makeTileModel(q.t, q.n);
-    if (mdl) { mdl.position.set(pos.x + (sd === 1 ? -0.12 : sd === 3 ? 0.12 : 0), TILE_H, pos.z + (sd === 2 ? 0.1 : sd === 0 ? -0.08 : -0.22)); if (sd >= 0) mdl.scale.setScalar(0.92); scene.add(mdl); tileModels.push(mdl); }
+    if (mdl) { mdl.position.set(pos.x + (sd === 1 ? -0.12 : sd === 3 ? 0.12 : 0), TILE_H, pos.z + (sd === 2 ? 0.1 : sd === 0 ? -0.08 : -0.22)); if (sd >= 0) mdl.scale.setScalar(0.92); decor.add(mdl); tileModels.push(mdl); }
 
     // Ownership neon outline
     const ringGeo = new THREE.RingGeometry(TILE_SIZE * 0.63, TILE_SIZE * 0.68, 4);
@@ -6452,6 +6496,9 @@ function initThreeScene() {
     scene.add(ring);
     tileOwnerRings.push(ring);
   });
+
+  decor.userData.tick = t => tileModels.forEach(m => m.userData.tick && m.userData.tick(t));
+  scene.add(fuse(decor));
 
   // Two 3D Dice on center deck
   diceMeshes = [createDieMesh(), createDieMesh()];
@@ -6695,7 +6742,7 @@ function sync3DBoardOwnershipAndBuildings() {
           }
         }
         g.scale.set(1, 0.01, 1);
-        scene.add(g);
+        scene.add(fuse(g));
         buildingGroups[idx] = { group: g, level: h, col, anim: existing && existing.level === h ? 0.99 : 0 };
       }
     }
@@ -7186,7 +7233,7 @@ function rebuild3DPawns() {
   S.p.forEach((p, idx) => {
     const pw = p.pawn || {};
     const m = create3DPawn(pw.type === 'svg' ? pw.id : 'pawn', pcol(idx));
-    scene.add(m);
+    scene.add(fuse(m));
     pawnMeshes.push(m);
   });
 }
@@ -7285,8 +7332,7 @@ function setView(is3d) {
 window.onload = function () {
   loadTheme();
   loadSoundSettings();
-  updateMainPawnPreview();
-  renderLocalInputs();
+  requestAnimationFrame(() => setTimeout(() => { updateMainPawnPreview(); renderLocalInputs(); })); // piyon resimleri ağır, önce sayfa açılıp tıklanır olsun
   bindEvents();
   bindWeather();
   const roomFromUrl = new URLSearchParams(location.search).get('oda');

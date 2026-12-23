@@ -2882,6 +2882,7 @@ const M3 = {
   frame(t) {
     this.raf = null; if (!this.on) return;
     this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
+    if (!this.drag && t - (this.last || 0) < 31 && !this.cards.some(c => c.free > 0 || c.v.lengthSq() > 0.25 || c.w.lengthSq() > 0.25)) return; // kartlar yalnız süzülüyorsa yarı hızda çiz
     const dt = Math.min(0.04, (t - (this.last || t)) / 1000), T = U3.T, now = t / 1000, still = calm(); this.last = t; this.size();
     if (t - (this.chk || 0) > 900) { this.chk = t; if (U3.themeKey !== U3.key()) { U3.table(); this.cards.forEach(c => { c.m.children[0].material = U3.back1; }); } }
     this.cam.position.x = this.cam.position.y = 0; this.cam.lookAt(0, 0, 0);

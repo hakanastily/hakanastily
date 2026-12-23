@@ -5170,9 +5170,23 @@ function getWorldAnchorForFx(tag) {
   return new THREE.Vector3(0, 1, 0);
 }
 
+// Masada bir şey kıpırdıyor mu? Kıpırdamıyorsa saniyede 30 kare yeter (yanan halkalar, buhar)
+let lastDraw = 0, lastTouch = 0, wasBusy = false;
+['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'resize'].forEach(k => addEventListener(k, () => { lastTouch = performance.now(); }, { passive: true, capture: true }));
+function tableBusy(now) {
+  if (now < shadowUntil || now - lastTouch < 600 || dealAnim || drag3DMesh || flying3D.length || carryingDeckTile || held || view.moving) return true;
+  if (!$('lobbyOverlay').classList.contains('hidden') || fovNow !== (flatView ? FLAT_FOV : FOV)) return true;
+  if (Math.abs(camState.targetTheta - camState.theta) + Math.abs(camState.targetPhi - camState.phi) > 0.0005 || Math.abs(camState.targetRadius - camState.radius) > 0.004 || camState.lookAt.distanceToSquared(camState.targetLookAt) > 0.00001) return true;
+  for (const t of playerRackTilePool.values()) if (t.pos.distanceToSquared(t.targetPos) > 0.000004 || Math.abs(t.flip - t.mesh.rotation.z) > 0.004) return true;
+  if (rackMode === 'screen') { if (rack2D.ghost) return true; for (const t of rack2D.pool.values()) if (!t.rest) return true; }
+  return sehpas.some(q => q.cup && (q.drop > 0 || q.cup.swirl || q.cup.ripple > 0));
+}
 function animate() {
   requestAnimationFrame(animate);
   if (!renderer || !scene || !camera) return;
+  const now = performance.now(), busy = tableBusy(now);
+  if (!busy && now - lastDraw < 31) return;
+  lastDraw = now;
   const dt = Math.min(0.05, clock ? clock.getDelta() : 0.016);
   const el = clock ? clock.getElapsedTime() : 0;
 
@@ -5262,7 +5276,8 @@ function animate() {
 
   if (dealAnim || drag3DMesh || flying3D.length || carryingDeckTile || isFailedOpenPlaying) touchShadows(200);
   renderer.shadowMap.needsUpdate = performance.now() < shadowUntil;
-  tunePixelRatio(dt);
+  if (busy && wasBusy) tunePixelRatio(dt); // bilerek yavaşlatılan kareler sayılmaz
+  wasBusy = busy;
   renderer.render(scene, camera);
 }
 

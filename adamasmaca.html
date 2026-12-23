@@ -2601,6 +2601,7 @@ const AMENU = {
   },
   frame(t) {
     this.raf = null; if (!this.on) return; this.raf = requestAnimationFrame(x => this.frame(x)); if (document.hidden) { this.last = t; return; }
+    if (t - (this.last || 0) < 31 && !(this.poke > 0) && !this.bits.L.length && !this.fl.some(f => f.st !== 1) && !this.slots.some(s => s.g.visible && (s.wait || s.hop || s.vy || s.dy > 0 || Math.abs(s.to - s.rot) > 0.01))) return; // balonlar yalnız süzülüyorsa yarı hızda çiz
     const dt = Math.min(0.04, (t - (this.last || t)) / 1000), now = performance.now(), sec = now / 1000, still = calm(); this.last = t; this.size(); if (!this.word) return;
     this.fl.forEach((f, i) => {
       const on = !this.tall || i < 8; f.g.visible = on; if (!on) return;
