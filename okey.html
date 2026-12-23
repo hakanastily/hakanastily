@@ -3232,7 +3232,7 @@ const RACK_SKINS = {
   } }
 };
 // Yeni desenler skin.js'ten gelir; adlar ve fiyatlar da orada
-const NEW_RACKS = { ejder: 'Torii kapıları arasında alev kusan ejderha.', sehir: 'Mor gecede ışıklı şehir ve kasetler.', duvar: 'Balon harfli duvar yazıları.', fiyonk: 'Dantel, fiyonk ve çilekler.', sihir: 'Kanatlı kalp ve yıldızlar.', abanoz: 'Siyah ahşapta sedef çiçekler.', tezhip: 'Koyu ebruda altın damarlar.', boya: 'Tuğla duvarda dev graffiti.', oni: 'Oni maskesi, katanalar ve ejderhalar.', simsek: 'Siyah taşta mor şimşekler.' };
+const NEW_RACKS = { ejder: 'Torii kapıları arasında kızıl ve mavi ejderha.', sehir: 'Mor gecede ışıklı şehir ve kasetler.', duvar: 'Boya lekeleri üstünde duvar yazıları.', fiyonk: 'Dantel, fiyonk ve çilekler.', sihir: 'Kanatlı kalp, hilaller ve yıldızlar.', oni: 'Oni maskesi, katanalar ve ejderhalar.' };
 for (const id in NEW_RACKS) RACK_SKINS[id] = { ...SKIN.rack[id], note: NEW_RACKS[id], art: (c, W, H) => SKIN.on(c, () => SKIN.rack[id].art(W, H)) };
 for (const id in RACK_SKINS) { const it = SKIN.items['rack:' + id]; RACK_SKINS[id].price = it ? it[1] : 0; if (it) RACK_SKINS[id].name = it[0]; }
 const validSkin = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(RACK_SKINS, id) ? id : 'kayin';
@@ -6191,7 +6191,7 @@ const TABLE_THEMES = {
   ebru: { name: 'Mürdüm ebru', note: 'Mor ve toprak tonlarında mermer kâğıdı.', felt: '#3b2233', wood: '#4a2f2b', pattern: 'ebru', accent: '#7f4a62', accent2: '#e0b896', bg: '#0a0508' },
   hali: { name: 'Saray halısı', note: 'Bordo zemin, lacivert göbekli Uşak halısı.', felt: '#33181c', wood: '#4b2e1d', pattern: 'hali', accent: '#8a3a32', accent2: '#dcc7a0', bg: '#090505' }
 };
-const NEW_TABLES = { ejder: 'Mavi ve kızıl ejderhalar, sakura yaprakları.', sehir: 'Yıldızlı gecede şehir silüeti.', duvar: 'Siyah zeminde boya ve duvar yazıları.', fiyonk: 'Dantel örtü, fiyonk ve çilekler.', sihir: 'Lavanta zeminde ay, yıldız ve asalar.', abanoz: 'Siyah zeminde gümüş çerçeve.', tezhip: 'Mavi ebruda altın damarlar.', boya: 'Tuğla duvarda graffiti.', oni: 'Kızıl zeminde katanalar ve bulutlar.', simsek: 'Mor kadifede gümüş kıvrımlar.' };
+const NEW_TABLES = { ejder: 'Mavi ve kızıl ejderhalar, sakura çiçekleri.', sehir: 'Yıldızlı gecede şehir silüeti.', duvar: 'Siyah zeminde boya ve duvar yazıları.', fiyonk: 'Dantel örtü, fiyonk ve çilekler.', sihir: 'Lila zeminde hilal, yıldız ve asalar.', oni: 'Kızıl zeminde katanalar ve bulutlar.' };
 for (const id in NEW_TABLES) { const { art, ...t } = SKIN.table[id]; TABLE_THEMES[id] = { ...t, note: NEW_TABLES[id], pattern: 's' + id }; }
 for (const id in TABLE_THEMES) { const it = SKIN.items['table:' + id]; TABLE_THEMES[id].price = it ? it[1] : 0; if (it) TABLE_THEMES[id].name = it[0]; }
 const RETIRED_ITEMS = { 'rack:ceviz': 40, 'rack:maun': 60, 'rack:abanoz': 80, 'rack:mermer': 0, 'rack:karbon': 140, 'rack:cini': 180, 'rack:buz': 200, 'rack:altin': 260, 'rack:galaksi': 320, 'table:bogaz': 80, 'table:kilim': 100, 'table:selcuk': 120, 'table:uzay': 150 };
