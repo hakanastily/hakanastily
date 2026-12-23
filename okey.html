@@ -3232,9 +3232,13 @@ const RACK_SKINS = {
   } }
 };
 // Yeni desenler skin.js'ten gelir; adlar ve fiyatlar da orada
-const NEW_RACKS = { ejder: 'Torii kapıları arasında kızıl ve mavi ejderha.', sehir: 'Mor gecede ışıklı şehir ve kasetler.', duvar: 'Boya lekeleri üstünde duvar yazıları.', fiyonk: 'Dantel, fiyonk ve çilekler.', sihir: 'Kanatlı kalp, hilaller ve yıldızlar.', oni: 'Oni maskesi, katanalar ve ejderhalar.' };
+const NEW_RACKS = {
+  ejdernar: 'Torii kapıları arasında kızıl ejderha.', karaoni: 'Oni miğferi, katanalar ve gümüş ejderhalar.', ayisigi: 'Kanatlı kız, hilaller ve yıldızlar.', neonsehir: 'Mor gecede şehir, arabalar ve kasetler.',
+  kahramanlar: 'Maskeli kahramanlar, çizgi roman kareleri.', garaj: 'Yarış arabaları, jantlar ve damalı bayrak.', buharli: 'Pirinç çarklar ve saat.', spreyduvar: 'Tuğla duvarda boya ve kurukafa.',
+  kedifiyonk: 'Yavru kediler, fiyonklar ve dantel.', mordamar: 'Mor şimşek damarları, gümüş süsler.', altincatlak: 'Koyu taşta altın çatlaklar, beyaz çiçekler.'
+};
 for (const id in NEW_RACKS) RACK_SKINS[id] = { ...SKIN.rack[id], note: NEW_RACKS[id], art: (c, W, H) => SKIN.on(c, () => SKIN.rack[id].art(W, H)) };
-for (const id in RACK_SKINS) { const it = SKIN.items['rack:' + id]; RACK_SKINS[id].price = it ? it[1] : 0; if (it) RACK_SKINS[id].name = it[0]; }
+for (const id in RACK_SKINS) { const it = SKIN.items['rack:' + id]; RACK_SKINS[id].price = it ? it[1] : 0; if (it) { RACK_SKINS[id].name = it[0]; RACK_SKINS[id].tier = it[2]; } }
 const validSkin = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(RACK_SKINS, id) ? id : 'kayin';
 
 function getSkinMats(id) {
@@ -6191,9 +6195,13 @@ const TABLE_THEMES = {
   ebru: { name: 'Mürdüm ebru', note: 'Mor ve toprak tonlarında mermer kâğıdı.', felt: '#3b2233', wood: '#4a2f2b', pattern: 'ebru', accent: '#7f4a62', accent2: '#e0b896', bg: '#0a0508' },
   hali: { name: 'Saray halısı', note: 'Bordo zemin, lacivert göbekli Uşak halısı.', felt: '#33181c', wood: '#4b2e1d', pattern: 'hali', accent: '#8a3a32', accent2: '#dcc7a0', bg: '#090505' }
 };
-const NEW_TABLES = { ejder: 'Mavi ve kızıl ejderhalar, sakura çiçekleri.', sehir: 'Yıldızlı gecede şehir silüeti.', duvar: 'Siyah zeminde boya ve duvar yazıları.', fiyonk: 'Dantel örtü, fiyonk ve çilekler.', sihir: 'Lila zeminde hilal, yıldız ve asalar.', oni: 'Kızıl zeminde katanalar ve bulutlar.' };
+const NEW_TABLES = {
+  ejdernar: 'Mavi ve kızıl ejderha, sakura çiçekleri.', karaoni: 'Kızıl zeminde oni ve katanalar.', ayisigi: 'Lila zeminde hilaller ve asalar.', neonsehir: 'Yıldızlı gecede şehir silüeti.',
+  kahramanlar: 'Çizgi roman zemininde kahramanlar.', garaj: 'Asfaltta arabalar ve damalı bayrak.', buharli: 'Ahşap zeminde pirinç çarklar.', spreyduvar: 'Tuğla duvarda boya lekeleri.',
+  kedifiyonk: 'Dantel örtü, kediler ve fiyonklar.', mordamar: 'Mor zeminde gümüş işlemeler.', altincatlak: 'Koyu taşta altın çatlaklar, beyaz çiçekler.'
+};
 for (const id in NEW_TABLES) { const { art, ...t } = SKIN.table[id]; TABLE_THEMES[id] = { ...t, note: NEW_TABLES[id], pattern: 's' + id }; }
-for (const id in TABLE_THEMES) { const it = SKIN.items['table:' + id]; TABLE_THEMES[id].price = it ? it[1] : 0; if (it) TABLE_THEMES[id].name = it[0]; }
+for (const id in TABLE_THEMES) { const it = SKIN.items['table:' + id]; TABLE_THEMES[id].price = it ? it[1] : 0; if (it) { TABLE_THEMES[id].name = it[0]; TABLE_THEMES[id].tier = it[2]; } }
 const RETIRED_ITEMS = { 'rack:ceviz': 40, 'rack:maun': 60, 'rack:abanoz': 80, 'rack:mermer': 0, 'rack:karbon': 140, 'rack:cini': 180, 'rack:buz': 200, 'rack:altin': 260, 'rack:galaksi': 320, 'table:bogaz': 80, 'table:kilim': 100, 'table:selcuk': 120, 'table:uzay': 150 };
 let wallet = { cash: 150, cashKey: '', tokens: 0, owned: [], skin: 'kayin', claimed: [] };
 function loadWallet() {
@@ -6332,7 +6340,7 @@ function renderMarket() {
     const label = on ? 'Kullanılıyor' : own ? 'Kullan' : short > 0 ? `${short} coin eksik` : 'Satın al';
     return `<div class="mk-item${on ? ' on' : ''}">
       <canvas width="${marketTab === 'rack' ? 520 : 440}" height="${marketTab === 'rack' ? 300 : 360}" data-thumb="${id}" role="img" aria-label="${it.name} görünümü"></canvas>
-      <div class="mk-row"><b>${it.name}</b>${own ? '' : `<span class="tok"><i></i>${it.price}</span>`}</div>
+      <div class="mk-row"><b>${SKIN.badge(it.tier)}${it.name}</b>${own ? '' : `<span class="tok"><i></i>${it.price}</span>`}</div>
       <p class="mk-desc">${it.note || ''}</p>
       <div class="mk-acts">${on || !S ? '' : `<button type="button" class="btn btn-sm" data-try="${id}">Masada dene</button>`}<button type="button" class="btn btn-sm${!own && short <= 0 ? ' btn-primary' : ''}" data-buy="${id}" ${on || (!own && short > 0) ? 'disabled' : ''}>${label}</button></div>
     </div>`;

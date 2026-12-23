@@ -3018,19 +3018,22 @@ function court(r, s) {
   return `<rect x="21" y="13" width="58" height="116" rx="5" fill="${red ? '#fff3ee' : '#eef2fa'}" stroke="${gold}" stroke-width="1"/><g>${half}</g><g transform="rotate(180 50 71)">${half}</g>`;
 }
 const faceCache = {};
-function faceSVG(c) {
-  c %= 52;
-  if (faceCache[c]) return faceCache[c];
-  const r = rk(c), s = st(c), col = s === 1 || s === 2 ? '#d0213c' : '#1c2333';
+function faceSVG(c, sk = mySk()) {
+  c %= 52; const key = sk + c;
+  if (faceCache[key]) return faceCache[key];
+  const r = rk(c), s = st(c), red = s === 1 || s === 2, L = SKIN.look(SK, sk), col = L ? L.ink[red ? 0 : 1] : red ? '#d0213c' : '#1c2333'; // skinde as ve resimliler skin.js'ten gelir
   const corner = `<text x="10.500" y="21" font-size="${r === 9 ? 17 : 20}" font-weight="800" text-anchor="middle" ${r === 9 ? 'letter-spacing="-2"' : ''}>${RANKS[r]}</text>${suitSVG(s, 10.5, 32, 13)}`;
-  const mid = r >= 10 ? court(r, s) + `<g>${suitSVG(s, 29, 22, 11)}${suitSVG(s, 71, 120, 11, 1)}</g>` : r === 0 ? suitSVG(s, 50, 71, 46) : PIPS[r + 1].map(([x, y]) => suitSVG(s, x, y, 19, y > 71)).join('');
-  return faceCache[c] = `<svg viewBox="0 0 100 142" aria-hidden="true"><g fill="${col}" font-family="Inter,system-ui,sans-serif">${mid}${corner}<g transform="rotate(180 50 71)">${corner}</g></g></svg>`;
+  const mid = L && (r >= 10 || !r) ? '' : r >= 10 ? court(r, s) + `<g>${suitSVG(s, 29, 22, 11)}${suitSVG(s, 71, 120, 11, 1)}</g>` : r === 0 ? suitSVG(s, 50, 71, 46) : PIPS[r + 1].map(([x, y]) => suitSVG(s, x, y, 19, y > 71)).join('');
+  return faceCache[key] = `<svg viewBox="0 0 100 142" aria-hidden="true"><g fill="${col}" font-family="Inter,system-ui,sans-serif">${mid}${corner}<g transform="rotate(180 50 71)">${corner}</g></g></svg>`;
 }
+const faceKey = c => { c %= 52; const r = rk(c); return r === 0 ? 'a' + st(c) : r >= 10 ? 'jqk'[r - 10] + st(c) : 'p'; };
+const faceBg = c => (SKIN.look(SK, mySk()) ? `;background:#fff url(${SKIN.face(SK, mySk(), faceKey(c))}) center/100% 100%` : ''); // skinli kartın önü
+SKIN.demo = sk => [51, 0, 19].map(c => [faceKey(c), faceSVG(c, sk)]); // marketteki ön yüz örnekleri
 const backOf = id => { const k = id === undefined ? mySk() : SKIN.clean(SK, id); return k === 'sade' ? '' : `;--bk:url(${SKIN.url(SK, k)})`; }; // kapalı kartın deseni; id yoksa benimki
 // opt: k, from, d, act, data, cls, tag, style, why, dis
 function cardHTML(c, o = {}) {
   const t = o.act ? 'button type="button"' : 'div', back = c === null || c === undefined || c < 0;
-  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', o.style || back ? `style="${o.style || ''}${back ? backOf(o.sk) : ''}"` : '', back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
+  const at = [o.k !== undefined ? `data-k="${o.k}"` : '', o.from ? `data-from="${esc(o.from)}"` : '', o.d ? `data-w="${o.d}"` : '', o.act ? `data-act="${o.act}"` : '', o.data !== undefined ? `data-d="${esc(JSON.stringify(o.data))}"` : '', o.dis ? 'aria-disabled="true"' : '', o.why ? `data-why="${esc(o.why)}"` : '', `style="${o.style || ''}${back ? backOf(o.sk) : faceBg(c)}"`, back ? 'aria-label="Kapalı kart"' : `aria-label="${cardName(c)}"`].join(' ');
   const bk = back ? backOf(o.sk) : '';
   return `<${t} class="card ${back ? 'back' : ''} ${bk ? 'sk' : ''} ${o.cls || ''}" ${at}>${back ? '' : faceSVG(c)}</${o.act ? 'button' : 'div'}>`;
 }

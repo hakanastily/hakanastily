@@ -2162,7 +2162,7 @@ const GAME = {
   tableRoom: true,
   roomTabs: [{ k: 'cards', label: '🃏 Kart Ayarları', note: v => `Destede ${GAME.deckOf(v.opt).length} kart`, html(v, host) {
     const o = v.opt.cards, ex = k => UCARDS.findIndex(c => c.v === k && (c.c === 4 || c.c === { S: 0, R: 1, D: 2, A: 3, E: 1 }[k])), f = GAME.focus; let q = 0;
-    const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}" style="--i:${q++}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id)}</span>`}<b>${name}</b></button>`;
+    const tile = (k, name, id) => `<button type="button" class="ctile ${o[k] ? 'on' : ''}" ${host ? 'data-room="card"' : 'data-room="cardinfo"'} data-k="${k}" aria-pressed="${!!o[k]}" style="--i:${q++}">${id === null ? '<span class="crule">⇈</span>' : `<span class="cpic">${GAME.svg(id, 'klasik')}</span>`}<b>${name}</b></button>`;
     const info = f && (UKIND[f] || URULE[f]);
     return `<div class="cinfo">${info ? `<b>${info[0]}:</b> ${info[1]}` : host ? 'Dokunduğun kart açılır ya da kapanır. Parlak olanlar destede.' : 'Kartları oda sahibi seçiyor. Ne işe yaradığını görmek için dokun.'}</div>
       ${host ? `<div class="cset"><button type="button" class="btn btn-sm" data-room="preset" data-k="classic">Klasik</button><button type="button" class="btn btn-sm" data-room="preset" data-k="all">Hepsini Aç</button></div>` : ''}
@@ -2418,10 +2418,10 @@ const GAME = {
     const x = Math.max(R + 46, Math.min(r.width - R - 46, c.x - r.left)), y = Math.max(R * (who ? 1.02 : 0.62) + 66, c.y - r.top);
     return `<div id="uPick" class="u-holo" role="group" aria-label="${who ? 'Kişi seç' : 'Renk seç'}"><div class="hx" style="left:${x}px;top:${y}px"><i class="hbase"></i>${it.map((q, k) => `<button type="button" class="hp" data-hp="${q.i}" ${who ? '' : `data-ucol="${q.i}"`} aria-label="${esc(q.t)}" style="--h:${q.h};--x:${pos[k][0] * R}px;--y:${pos[k][1] * R}px;--tilt:${pos[k][0] * -16}deg;--dl:${k * 55}ms"><b>${q.b}</b><span>${esc(q.t)}</span>${q.s ? `<small>${q.s}</small>` : ''}</button>`).join('')}<button type="button" class="hno" style="top:${R * 0.72 + 66}px" data-hp="-1" data-ucol="-1">${who ? (v === 'G' ? 'Kime veriyorsun? · ' : 'Kiminle değişiyorsun? · ') : ''}Vazgeç</button></div></div>`;
   },
-  svg(id) { const k = UCARDS[id].c + UCARDS[id].v; return this.svgs[k] || (this.svgs[k] = this.drawCard(id)); }, // her kart bir kez çizilir
+  svg(id, sk = mySk()) { const k = sk + UCARDS[id].c + UCARDS[id].v; return this.svgs[k] || (this.svgs[k] = this.drawCard(id, SKIN.look(SK, sk))); }, // her kart bir kez çizilir
   svgs: {},
-  drawCard(id) {
-    const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', ink = bg, dk = '#17131f', wild = c === 4;
+  drawCard(id, L) { // L: skinin yazı renkleri; zemin ve oval o zaman skin.js'ten resim olarak gelir
+    const { c, v } = UCARDS[id], bg = c < 4 ? UHEX[c] : '#17131f', ink = L && c < 4 ? (L.num || L.pal)[c] : bg, dk = L ? L.dk : '#17131f', lt = L ? L.lt : '#fff', wild = c === 4;
     const sect = (rx, ry) => UHEX.map((h, i) => { const q = [[-rx, 0, 0, -ry], [0, -ry, rx, 0], [0, ry, -rx, 0], [rx, 0, 0, ry]][i]; return `<path d="M0 0L${q[0]} ${q[1]}A${rx} ${ry} 0 0 1 ${q[2]} ${q[3]}Z" fill="${h}"/>`; }).join('');
     const sh = 'M50 47 70 54v17q0 17-20 25-20-8-20-25V54Z', ln = `fill="none" stroke="${wild ? '#fff' : dk}" stroke-linecap="round" stroke-linejoin="round"`;
     const txt = (t, x, y, sz, fill, w = 2.4) => `<g transform="translate(${x} ${y}) skewX(-8)" font-size="${sz}" text-anchor="middle"><text x="${-w * 0.7}" y="${w * 0.7}" fill="${dk}" stroke="${dk}" stroke-width="${w}" stroke-linejoin="round">${t}</text><text fill="${fill}" stroke="${dk}" stroke-width="${w * 0.75}" stroke-linejoin="round" paint-order="stroke">${t}</text></g>`; // koyu gölgeli kalın yazı
@@ -2444,14 +2444,15 @@ const GAME = {
     }[v];
     // Klasik kart: renkli zemin, eğik büyük oval, ortada koyu gölgeli işaret, iki köşede küçüğü
     const big = icon ? icon() : txt(v, 50, 94, 66, ink, 3.6) + ('69'.includes(v) ? `<path d="M37 101H62" stroke="${dk}" stroke-width="5.500" stroke-linecap="round"/><path d="M37 101H62" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/>` : '');
-    const oval = v === 'W' || 'FXY'.includes(v) ? `${sect(37, 60)}<ellipse rx="37" ry="60" fill="none" stroke="#fff" stroke-width="3"/>` : wild ? `<ellipse rx="37" ry="60" fill="#2a2338"/>${UHEX.map((h, i) => `<ellipse rx="37" ry="60" fill="none" stroke="${h}" stroke-width="3.500" pathLength="100" stroke-dasharray="25 75" stroke-dashoffset="${-25 * i}"/>`).join('')}` : '<ellipse rx="37" ry="60" fill="#fff"/>';
-    const cn = { D: '+2', F: '+4', X: '+6', Y: '+10' }[v] || (icon ? '' : v), small = `<g transform="translate(16 20) scale(${v === 'S' || v === 'R' ? 0.36 : 0.34}) translate(-50 -71)">${v === 'S' ? ban(13, dk) + ban(8, '#fff') : v === 'R' ? arrows.replace(`fill="${ink}"`, 'fill="#fff"') : v === 'W' ? `<g transform="translate(50 71) rotate(24)">${sect(26, 38)}<ellipse rx="26" ry="38" fill="none" stroke="#fff" stroke-width="4"/></g>` : big}</g>`;
-    const cor = `${cn !== '' ? txt(cn, cn.length > 2 ? 24 : cn.length > 1 ? 21 : 16, 27, cn.length > 2 ? 15 : cn.length > 1 ? 18 : 22, '#fff', 1.8) : small}${c < 4 ? `<text x="${cn.length > 1 ? 11 : 10}" y="40" font-size="10" fill="#fff" opacity=".9">${USYM[c]}</text>` : ''}`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 142" aria-hidden="true"><rect x="5" y="5" width="90" height="132" rx="8" fill="${bg}"/><g font-family="Inter,system-ui,sans-serif" font-weight="900"><g transform="translate(50 71) rotate(24)">${oval}</g>${big}${cor}<g transform="rotate(180 50 71)">${cor}</g></g></svg>`;
+    const oval = v === 'W' || 'FXY'.includes(v) ? `${sect(37, 60)}<ellipse rx="37" ry="60" fill="none" stroke="#fff" stroke-width="3"/>` : wild ? `<ellipse rx="37" ry="60" fill="#2a2338"/>${UHEX.map((h, i) => `<ellipse rx="37" ry="60" fill="none" stroke="${h}" stroke-width="3.500" pathLength="100" stroke-dasharray="25 75" stroke-dashoffset="${-25 * i}"/>`).join('')}` : L ? '' : '<ellipse rx="37" ry="60" fill="#fff"/>';
+    const cn = { D: '+2', F: '+4', X: '+6', Y: '+10' }[v] || (icon ? '' : v), small = `<g transform="translate(16 20) scale(${v === 'S' || v === 'R' ? 0.36 : 0.34}) translate(-50 -71)">${v === 'S' ? ban(13, dk) + ban(8, lt) : v === 'R' ? arrows.replace(`fill="${ink}"`, `fill="${lt}"`) : v === 'W' ? `<g transform="translate(50 71) rotate(24)">${sect(26, 38)}<ellipse rx="26" ry="38" fill="none" stroke="#fff" stroke-width="4"/></g>` : big}</g>`;
+    const cor = `${cn !== '' ? txt(cn, cn.length > 2 ? 24 : cn.length > 1 ? 21 : 16, 27, cn.length > 2 ? 15 : cn.length > 1 ? 18 : 22, lt, 1.8) : small}${c < 4 ? `<text x="${cn.length > 1 ? 11 : 10}" y="40" font-size="10" fill="${lt}" opacity=".9">${USYM[c]}</text>` : ''}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 142" aria-hidden="true">${L ? '' : `<rect x="5" y="5" width="90" height="132" rx="8" fill="${bg}"/>`}<g font-family="Inter,system-ui,sans-serif" font-weight="900"><g transform="translate(50 71) rotate(24)${L ? ' scale(.9)' : ''}">${oval}</g>${big}${cor}<g transform="rotate(180 50 71)">${cor}</g></g></svg>`;
   },
+  faceBg: c => (SKIN.look(SK, mySk()) ? `;background:#17131f url(${SKIN.face(SK, mySk(), c)}) center/100% 100%` : ''), // skinli kartın önü
   card(id, o) {
     const c = UCARDS[id].c, svg = this.svg(id), tag = o.hand ? 'button' : 'div';
-    return `<${tag} ${o.hand ? 'type="button"' : ''} class="card ucard ${o.hand && o.my && !o.why ? 'ok' : ''} ${o.hand && o.my && o.why ? 'no' : ''}" ${o.soft ? '' : `data-k="${o.k}" ${o.fly ? 'data-fly' : ''} data-from='${o.from}'`} ${o.d ? `data-w="${o.d}"` : ''} ${o.hand ? `data-uc="${id}"` : ''} aria-label="${uName(id)}" style="${o.style || ''}${o.col !== undefined && c === 4 ? `;box-shadow:0 0 0 4px ${UHEX[o.col]},0 6px 14px rgba(0,0,0,.5)` : ''}">${svg}</${tag}>`;
+    return `<${tag} ${o.hand ? 'type="button"' : ''} class="card ucard ${o.hand && o.my && !o.why ? 'ok' : ''} ${o.hand && o.my && o.why ? 'no' : ''}" ${o.soft ? '' : `data-k="${o.k}" ${o.fly ? 'data-fly' : ''} data-from='${o.from}'`} ${o.d ? `data-w="${o.d}"` : ''} ${o.hand ? `data-uc="${id}"` : ''} aria-label="${uName(id)}" style="${o.style || ''}${this.faceBg(c)}${o.col !== undefined && c === 4 ? `;box-shadow:0 0 0 4px ${UHEX[o.col]},0 6px 14px rgba(0,0,0,.5)` : ''}">${svg}</${tag}>`;
   },
   intents: [['kartim', /kac kart|kartin var|elinde (ne|kac)|\btek mi\b/], ['renk', /hangi renk|renk ne|(kirmizi|mavi|yesil|sari) (at|yap|var)/]],
   keepLines: ['kotuel', 'laf'],
@@ -2720,6 +2721,9 @@ const U3 = {
     sh.moveTo(-w + q, -h); sh.lineTo(w - q, -h); sh.quadraticCurveTo(w, -h, w, -h + q); sh.lineTo(w, h - q); sh.quadraticCurveTo(w, h, w - q, h); sh.lineTo(-w + q, h); sh.quadraticCurveTo(-w, h, -w, h - q); sh.lineTo(-w, -h + q); sh.quadraticCurveTo(-w, -h, -w + q, -h);
     const geo = this.geo = new T.ShapeGeometry(sh, 6), p = geo.attributes.position, uv = geo.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w) / (2 * w), (p.getY(i) + h) / (2 * h));
+    // sırtlar yüzeyin arkasından görünür: yazı ters okunmasın diye geoB aynalı, destenin üstündeki geoD bir de baş aşağı
+    const turn = f => { const g = geo.clone(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, ...f(u.getX(i), u.getY(i))); return g; };
+    this.geoB = turn((x, y) => [1 - x, y]); this.geoD = turn((x, y) => [x, 1 - y]);
     this.table();
     this.bind();
     this.ready = true;
@@ -2774,6 +2778,10 @@ const U3 = {
     this.back1 = new T.MeshLambertMaterial({ side: T.BackSide, map: this.backMat.map }); // açık kartın arkası: önden boşuna boyanmasın
     this.ents.forEach(e => { if (!e.m.userData.back) e.m.children[0].material = this.back1; else if (e.sk === undefined) e.m.material = this.backMat; });
     if (this.deckG) this.deckG.children[1].material = this.backMat;
+    if (this.faceSk !== mySk()) { // desen değişti: açık kartların önü de yenilenir
+      const old = this.tex; this.tex = {}; this.faceSk = mySk(); const paint = (m, id) => { m.material.map = this.faceTex(id); m.material.needsUpdate = true; };
+      this.ents.forEach(e => { if (!e.m.userData.back) paint(e.m, e.id); }); M3.cards.forEach(c => paint(c.m, c.id)); Object.values(old).forEach(t => t.dispose());
+    }
     this.stir = 1;
   },
   backs: {},
@@ -2781,20 +2789,20 @@ const U3 = {
     const k = SKIN.clean('uno', id), T = this.T; return this.backs[k] || (this.backs[k] = new T.MeshLambertMaterial({ side: T.DoubleSide, map: this.canvasTex(320, 454, c => { c.scale(320 / 500, 454 / 710); SKIN.paint(c, 'uno', k); }) }));
   },
   faceTex(id) {
-    const { c, v } = UCARDS[id], key = c + v;
+    const { c, v } = UCARDS[id], key = c + v, sk = mySk();
     if (this.tex[key]) return this.tex[key];
     const cv = document.createElement('canvas'), W = 300, H = 426, x = cv.getContext('2d');
-    cv.width = W; cv.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    cv.width = W; cv.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); if (SKIN.look(SK, sk)) x.drawImage(SKIN.faceCanvas(SK, sk, c), 0, 0);
     const t = this.tex[key] = new this.T.CanvasTexture(cv); t.encoding = this.T.sRGBEncoding; t.anisotropy = 8;
     const im = new Image();
     im.onload = () => { x.drawImage(im, 0, 0, W, H); t.needsUpdate = true; };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(GAME.svg(id).replace('<svg ', `<svg width="${W}" height="${H}" `));
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(GAME.svg(id, sk).replace('<svg ', `<svg width="${W}" height="${H}" `));
     return t;
   },
   makeCard(id) {
     const T = this.T;
-    if (id === undefined) { const m = new T.Mesh(this.geo, this.backMat); m.castShadow = true; m.userData.back = 1; return m; } // kapalı kart: tek yüz, tek çizim
-    const m = new T.Mesh(this.geo, new T.MeshLambertMaterial({ map: this.faceTex(id) })), b = new T.Mesh(this.geo, this.back1);
+    if (id === undefined) { const m = new T.Mesh(this.geoB, this.backMat); m.castShadow = true; m.userData.back = 1; return m; } // kapalı kart: tek yüz, tek çizim
+    const m = new T.Mesh(this.geo, new T.MeshLambertMaterial({ map: this.faceTex(id) })), b = new T.Mesh(this.geoB, this.back1);
     b.position.z = -0.012; m.add(b); m.castShadow = m.receiveShadow = true;
     return m;
   },
@@ -2856,7 +2864,7 @@ const U3 = {
     // deste
     if (!this.deckG) {
       const T = this.T, G = this.deckG = new T.Group(), side = new T.MeshLambertMaterial({ map: this.canvasTex(8, 128, c => { c.fillStyle = '#f4f2f7'; c.fillRect(0, 0, 8, 128); c.fillStyle = 'rgba(40,30,60,.3)'; for (let y = 2; y < 128; y += 5) c.fillRect(0, y, 8, 1.4); }) });
-      const box = new T.Mesh(new T.BoxGeometry(0.75, 1, 1.07), side), top = this.makeCard(); box.castShadow = true; top.castShadow = false; top.scale.setScalar(0.85); top.rotation.x = Math.PI / 2; G.add(box, top); G.position.set(-0.64, 0, 0); this.sc.add(G);
+      const box = new T.Mesh(new T.BoxGeometry(0.75, 1, 1.07), side), top = this.makeCard(); top.geometry = this.geoD; box.castShadow = true; top.castShadow = false; top.scale.setScalar(0.85); top.rotation.x = Math.PI / 2; G.add(box, top); G.position.set(-0.64, 0, 0); this.sc.add(G);
     }
     this.deckG.visible = !v.wait && g.draw > 0; this.ring.visible = !v.wait;
     this.deckTop = 0.03 + Math.min(100, g.draw) * 0.006; this.deckG.children[0].scale.y = this.deckTop; this.deckG.children[0].position.y = this.deckTop / 2; this.deckG.children[1].position.y = this.deckTop + 0.006;
@@ -3032,9 +3040,9 @@ const M3 = {
     sc.add(new T.HemisphereLight(0xffffff, 0x8877aa, 0.85)); const l = new T.DirectionalLight(0xffffff, 0.45); l.position.set(3, 5, 8); sc.add(l);
     const names = ['0:7', '1:2', '4:F', '3:R', '2:S', '1:A', '4:K', '0:D', '4:B', '2:9', '3:E', '4:W', '1:5', '4:C', '2:4', '4:G'];
     this.cards = names.map((s, i) => {
-      const [c, v] = s.split(':'), m = U3.makeCard(UCARDS.findIndex(x => x.c === +c && x.v === v)); m.scale.setScalar(1.75); m.castShadow = false; sc.add(m);
+      const [c, v] = s.split(':'), id = UCARDS.findIndex(x => x.c === +c && x.v === v), m = U3.makeCard(id); m.scale.setScalar(1.75); m.castShadow = false; sc.add(m);
       const a = Math.random() * 6; m.position.set(Math.cos(a) * 14, Math.sin(a) * 9, -4);
-      return { m, v: new T.Vector3(), w: new T.Vector3(), base: new T.Euler(), home: new T.Vector3(), ph: Math.random() * 6, flip: 0 };
+      return { m, id, v: new T.Vector3(), w: new T.Vector3(), base: new T.Euler(), home: new T.Vector3(), ph: Math.random() * 6, flip: 0 };
     });
     const el = $('menu3'), ndc = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
     this.ray = new T.Raycaster(); this.q = new T.Quaternion(); this.q2 = new T.Quaternion(); this.e = new T.Euler();
@@ -3254,6 +3262,7 @@ const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot 
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
 // Seçili skin: masadakiler benimkini görür, botlarda sade durur
 const SK = 'uno', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? mySk() : p.sk || ''; };
+SKIN.demo = sk => [[0, '7'], [1, 'R'], [4, 'F']].map(([c, v]) => [c, GAME.svg(UCARDS.findIndex(x => x.c === c && x.v === v), sk)]); // marketteki ön yüz örnekleri
 let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
