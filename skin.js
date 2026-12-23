@@ -651,8 +651,8 @@ window.SKIN = (() => {
   const KIND = {
     uno: { title: 'Kartlar', free: ['klasik', 'Klasik'], w: 500, h: 710, draw: id => (UNO[id] || UNO.klasik)(), look: id => YUZ[id], face: (id, key) => unoYuz(id, +String(key)[0], String(key)[1]) },
     pisti: { title: 'Kartlar', free: ['sade', 'Sade'], w: 500, h: 710, draw: id => (PISTI[id] || plainBack)(), look: id => PYUZ[id], face: pistiYuz },
-    kboard: { title: 'Tahtalar', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: boardThumb, note: 'Tahtayı yalnızca sen görürsün.' },
-    kbase: { title: 'Evler', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: id => { (BASE[id] || plainBase)('#3b82f6', BHOLE, 147); if (PAWN[id]) drawPawn(id, '#3b82f6', 735, 830, 440); }, note: 'Ev, piyonu ve zarıyla gelir. Evini ve piyonunu masadaki herkes görür, rengi senin rengin olur.' },
+    kboard: { title: 'Tahtalar', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: boardThumb, note: 'Tahtanın senin köşen bu desenle görünür, masadaki herkes görür.' },
+    kbase: { title: 'Evler', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: id => { (BASE[id] || plainBase)('#3b82f6', BHOLE, 147); if (PAWN[id]) drawPawn(id, '#3b82f6', 735, 830, 440); }, note: 'Ev, piyonu ve zarıyla gelir, tahta seçmediysen köşen de onun temasını alır. Masadaki herkes görür.' },
     fpawn: { title: 'Piyonlar', free: ['sade', 'Ücretsiz piyon'], w: 1000, h: 1000, draw: id => { const t = (ITEMS['fpawn:' + id] || [])[2], cv = W.pawnArt && W.pawnArt(id); box(0, 0, 1000, 1000, rad(500, 460, 40, 720, [{ S: '#8a6420', A: '#5c3a86', B: '#2c5a86', C: '#4a4660' }[t] || '#3a3354', '#120d1f'])); if (cv) c.drawImage(cv, 40, 40, 920, 920); }, note: 'Piyonunu masadaki herkes görür, altındaki halka senin rengin olur.' }
   };
 

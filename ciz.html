@@ -1296,6 +1296,18 @@
   }
   @media (max-width: 900px) { #gameView { padding: 6px; } .cfree #stage { height: 100%; } .cseat .u-empty { width: 58px; height: 58px; } .cseat { min-width: 64px; padding: 4px 6px; } .csum { gap: 8px; padding: 7px 10px; } .csum > div:first-child b { font-size: 1rem; } .cgain { display: none; } .c3d .ctools { width: calc(100% - 8px); } #stage:has(.ctools:not(.off)) .u3tools { display: none; } .cframe { padding: 8px; } #stage .u3tools { top: 50px; left: 4px; flex-direction: row; z-index: 7; } #u3cam:not([hidden]) { flex-direction: row; } #stage .u3tools #uTbl { top: calc(100% + 6px); left: 0; } body:not(.c3d) #mbox { padding-top: 26px; } .cmask i { min-width: 12px; font-size: 0.86rem; height: 21px; } .cmask { gap: 3px; } .cmask s { width: 7px; } #galBody { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 12px; } .cmask small { display: none; } #cover .u-wait { padding: 9px; } }
   @media (max-height: 500px) and (min-width: 560px) { .cseats { grid-column: 1; grid-row: 2; width: 150px; align-content: start; gap: 6px; overflow-y: auto; max-height: 100%; } .c3d .cseats { left: 4px; top: 42px; bottom: 40px; transform: none; width: 150px; max-height: none; } .cseat { min-width: 62px; padding: 3px 5px; } .cseat .u-empty { width: 48px; height: 48px; font-size: 0.55rem; } .cseat .face { width: 28px; height: 28px; font-size: 1rem; } .cseat .who { max-width: 60px; font-size: 0.64rem; } .cseat .bot-tag { display: none; } .c3d .ctools { width: 86px; left: 4px; transform: none; bottom: 4px; } #stage .u3tools #uTblBtn, #stage #u3cam { display: none; } #stage .u3tools { top: auto; bottom: 4px; } body:not(.c3d) #mbox { padding-top: 0; } #cover .u-wait { padding: 8px 12px; } .cframe { padding: 6px; } #stage:has(.ctools:not(.off)) .u3tools { display: none; } }
+  /* kâğıt bütün alanı kaplar */
+  #side { box-shadow: none !important; }
+  #gameView { padding: 8px !important; }
+  .ctop { max-width: none; } .c3d .ctop { width: 100%; } .cwrap { gap: 6px; }
+  .cframe { position: absolute; inset: 0; padding: 0; display: grid; place-items: center; overflow: hidden; border: 4px solid var(--rim); border-radius: 12px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); } .cframe #ccv { box-shadow: none; } #u3cv { border-radius: 14px; }
+  @media (min-width: 901px) and (min-height: 501px) {
+    .cdraw #stage .u3tools { top: 10px; left: 10px; flex-direction: row; } .cdraw #stage #u3cam:not([hidden]) { flex-direction: row; gap: 6px; } .cdraw #uTblBtn, .cdraw #uTbl { display: none !important; }
+    .cdraw .ctop { padding-left: 122px; } .cdraw.c3d .ctop { padding-left: 336px; }
+  }
+  @media (min-width: 901px) and (max-width: 1150px) and (min-height: 501px) { .cdraw #stage #u3cam { display: none; } .cdraw.c3d .ctop { padding-left: 122px; } }
+  @media (max-width: 900px) { #gameView { padding: 5px !important; } .cframe { border-width: 3px; } body:not(.c3d) #mbox { padding-top: 0; } body:not(.c3d) #stage:has(.ctools.off) .cframe { padding-top: 34px; } }
+  @media (max-height: 500px) and (min-width: 560px) { body:not(.c3d) #stage:has(.ctools.off) .cframe { padding-top: 0; } }
 </style>
 </head>
 <body>
@@ -2101,9 +2113,23 @@ const DW = ('köpek,at,inek,koyun,tavuk,ördek,kurbağa,fil,zürafa,aslan,timsah
   'gömlek,pantolon,elbise,çorap,ayakkabı,çizme,eldiven,atkı,kravat,kemer,taç,yüzük,kolye,küpe,gözyaşı,' +
   'futbol,basketbol,yüzmek,uyumak,koşmak,dans,ağlamak,gülmek,balık tutmak,satranç,bowling,halter,kupa,madalya,hazine sandığı,bayrak,hediye,doğum günü,düğün,sihirli değnek,örümcek ağı,ayak izi,labirent,yapboz,uzay gemisi').split(',').filter(w => w !== 'balon joje');
 const PENC = ['#111827', '#6b7280', '#ffffff', '#ef4444', '#f97316', '#facc15', '#a16207', '#16a34a', '#86efac', '#0891b2', '#3b82f6', '#1e3a8a', '#9333ea', '#f472b6', '#fdba74', '#7c2d12'], PENW = [4, 9, 18, 34];
-const DR = { ops: [], dirty: 1, cv: null, cx: null, col: '#111827', w: 9, tool: 'pen', live: null, buf: [], timer: null };
+const DR = { ops: [], dirty: 1, cv: null, cx: null, col: '#111827', w: 9, tool: 'pen', live: null, buf: [], timer: null, W: 800, H: 600, box: null, bg: '#ffffff' };
 // ---------- kâğıt ----------
-const paper = (c = DR.cx) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 800, 600); DR.dirty = 1; };
+// Kâğıt çizenin ekranı kadardır (DR.W x DR.H). Koordinatlar ortadaki 800x600'e göredir, kenarlar eksiye ve 800'ün üstüne taşar.
+// Çizenin kâğıt boyu ilk fırça darbesiyle (v) gider; başka boydaki ekranda resim kesilmeden sığar, artan yer kâğıdın rengini alır.
+const INKQ = 1.5, inkX = () => (DR.W - 800) / 2, inkY = () => (DR.H - 600) / 2;
+const paper = (c = DR.cx) => { const m = c === DR.cx; c.fillStyle = '#ffffff'; c.fillRect(m ? -inkX() : 0, m ? -inkY() : 0, m ? DR.W : 800, m ? DR.H : 600); DR.dirty = 1; };
+function refit() { // kâğıdın boyunu seçer, değiştiyse true döner
+  if (!DR.cx) return false; const L = DR.ops; let i = L.length - 1; while (i >= 0 && L[i].o !== 'c') i--; const f = L[i + 1]; let W = DR.W, H = DR.H;
+  if (f && f.v) [W, H] = f.v; else if (DR.box) { const a = Math.max(0.5, Math.min(3, DR.box[0] / DR.box[1])); W = Math.round(Math.max(800, 600 * a) / 4) * 4; H = Math.round(Math.max(600, 800 / a) / 4) * 4; }
+  if (W === DR.W && H === DR.H && DR.cv.width === W * INKQ) return false;
+  DR.W = W; DR.H = H; DR.cv.width = W * INKQ; DR.cv.height = H * INKQ; DR.cx.setTransform(INKQ, 0, 0, INKQ, inkX() * INKQ, inkY() * INKQ); SNAP.length = 0; paper(); if (MS.ptex) MS.ptex.dispose(); if (!MS.on) MS.lay(); return true;
+}
+function edge() { // kâğıdın kenarında en çok görünen renk, artan yere yayılır
+  const w = DR.cv.width - 1, h = DR.cv.height - 1, n = {}; let best = '#ffffff'; for (let i = 0; i < 16; i++) { const t = (i % 4 + 0.5) / 4, k = i >> 2, d = DR.cx.getImageData(k < 2 ? t * w | 0 : k === 2 ? 0 : w, k > 1 ? t * h | 0 : k ? h : 0, 1, 1).data, c = '#' + [d[0], d[1], d[2]].map(x => x.toString(16).padStart(2, '0')).join(''); n[c] = (n[c] || 0) + 1; if (n[c] >= 8) best = c; }
+  DR.bg = best; DR.dirty = 1; const e = document.querySelector('.cframe'); if (e) e.style.backgroundColor = best;
+}
+const bare = (c, fn) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); fn(); c.restore(); };
 function segment(o, from, c = DR.cx, end) {
   const p = o.p; if (c === DR.cx) { const n = p.length; DR.dirty = 1; DR.px = p[n - 2]; DR.py = p[n - 1]; DR.bc = o.c; DR.at = performance.now(); DR.down = 1; }
   if (!c) return;
@@ -2114,7 +2140,7 @@ function segment(o, from, c = DR.cx, end) {
   for (let j = Math.max(2, from); j < (end || p.length); j += 2) line(p[j - 2], p[j - 1], p[j], p[j + 1]);
 }
 function flood(o, c = DR.cx) {
-  const W = 800, H = 600, x = o.p[0] | 0, y = o.p[1] | 0; DR.dirty = 1; if (c === DR.cx) { DR.px = x; DR.py = y; DR.bc = o.c; DR.at = performance.now(); DR.down = 1; }
+  const M = c && c === DR.cx, W = M ? DR.cv.width : 800, H = M ? DR.cv.height : 600, x = (M ? (o.p[0] + inkX()) * INKQ : o.p[0]) | 0, y = (M ? (o.p[1] + inkY()) * INKQ : o.p[1]) | 0; DR.dirty = 1; if (c === DR.cx) { DR.px = o.p[0]; DR.py = o.p[1]; DR.bc = o.c; DR.at = performance.now(); DR.down = 1; }
   if (!c || x < 0 || y < 0 || x >= W || y >= H) return;
   const im = c.getImageData(0, 0, W, H), D = new Uint32Array(im.data.buffer), n = parseInt(o.c.slice(1), 16);
   const f = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0, s = D[y * W + x], m = new Uint8Array(W * H), q = [y * W + x];
@@ -2129,23 +2155,24 @@ function flood(o, c = DR.cx) {
 const drawOp = o => (o.o === 's' ? segment(o, 0) : o.o === 'f' ? flood(o) : paper());
 // Kova boyası pahalıdır: her kovadan sonra resmin kopyası saklanır, geri alınca baştan boyanmaz
 const SNAP = [];
-const keepSnap = () => { if (!DR.cx) return; const n = DR.ops.length, op = DR.ops[n - 1]; if (SNAP.some(s => s.op === op)) return; const c = SNAP.length > 5 ? SNAP.shift().c : document.createElement('canvas'); c.width = 800; c.height = 600; c.getContext('2d').drawImage(DR.cv, 0, 0); SNAP.push({ n, op, c }); };
+const keepSnap = () => { if (!DR.cx) return; const n = DR.ops.length, op = DR.ops[n - 1]; if (SNAP.some(s => s.op === op)) return; const c = SNAP.length > 5 ? SNAP.shift().c : document.createElement('canvas'); c.width = DR.cv.width; c.height = DR.cv.height; c.getContext('2d').drawImage(DR.cv, 0, 0); SNAP.push({ n, op, c }); };
 function repaint() {
-  if (!DR.cx) return; paper(); let i = DR.ops.length - 1; while (i >= 0 && DR.ops[i].o !== 'c') i--; i++;
+  if (!DR.cx) return; refit(); paper(); let i = DR.ops.length - 1; while (i >= 0 && DR.ops[i].o !== 'c') i--; i++;
   for (let k = SNAP.length - 1; k >= 0; k--) { const s = SNAP[k]; if (s.n > DR.ops.length || DR.ops[s.n - 1] !== s.op) SNAP.splice(k, 1); }
-  const s = SNAP.filter(x => x.n > i).pop(); if (s) { DR.cx.drawImage(s.c, 0, 0); DR.dirty = 1; i = s.n; } DR.ops.slice(i).forEach(drawOp);
+  const s = SNAP.filter(x => x.n > i).pop(); if (s) { bare(DR.cx, () => DR.cx.drawImage(s.c, 0, 0)); DR.dirty = 1; i = s.n; } DR.ops.slice(i).forEach(drawOp); edge();
 }
 const hangIt = () => { const g = V && V.g; if (g && (g.phase === 'sum' || g.phase === 'end') && g.mask.length && DR.ops.length && DR.cv) GAL.add(DR.cv, g.turnNo, g.mask.join(''), V.p[g.drawer] ? V.p[g.drawer].n : ''); }; // biten resim duvara
 function ink(x) { // tek bir çizim komutunu uygular
   const L = DR.ops, last = L[L.length - 1];
   if (x.o === 'full') { DR.ops = x.ops; repaint(); }
-  else if (x.o === 'r') { hangIt(); DR.ops = []; DR.live = null; DR.buf = []; if (DR.cx) paper(); }
+  else if (x.o === 'r') { hangIt(); DR.ops = []; DR.live = null; DR.buf = []; repaint(); }
   else if (x.o === 'm') { if (last && last.o === 's') { const n = last.p.length; last.p.push(...x.p); segment(last, n); } }
   else if (x.o === 'u') { L.pop(); repaint(); }
-  else { const o = { o: x.o, c: x.c, w: x.w, p: x.p ? [...x.p] : undefined }; L.push(o); drawOp(o); if (o.o === 'f') keepSnap(); }
+  else { const o = { o: x.o, c: x.c, w: x.w, p: x.p ? [...x.p] : undefined }; if (x.v) o.v = x.v; L.push(o); refit(); drawOp(o); if (o.o !== 's') edge(); if (o.o === 'f') keepSnap(); }
 }
-const hexOK = c => /^#[0-9a-f]{6}$/i.test(c), ptsOK = p => Array.isArray(p) && p.length <= 400 && p.length % 2 === 0 && p.every(n => Number.isFinite(n) && n > -200 && n < 1100);
-const inkOK = x => x && (x.o === 'u' || x.o === 'c' || (x.o === 'm' && ptsOK(x.p)) || (x.o === 's' && hexOK(x.c) && x.w >= 1 && x.w <= 60 && ptsOK(x.p) && x.p.length) || (x.o === 'f' && hexOK(x.c) && ptsOK(x.p) && x.p.length === 2));
+const hexOK = c => /^#[0-9a-f]{6}$/i.test(c), ptsOK = p => Array.isArray(p) && p.length <= 400 && p.length % 2 === 0 && p.every(n => Number.isFinite(n) && n > -800 && n < 1600);
+const boxOK = v => v === undefined || (Array.isArray(v) && v.length === 2 && v.every((n, i) => Number.isInteger(n) && n % 4 === 0 && n >= [800, 600][i] && n <= 1840));
+const inkOK = x => x && boxOK(x.v) && (x.o === 'u' || x.o === 'c' || (x.o === 'm' && ptsOK(x.p)) || (x.o === 's' && hexOK(x.c) && x.w >= 1 && x.w <= 60 && ptsOK(x.p) && x.p.length) || (x.o === 'f' && hexOK(x.c) && ptsOK(x.p) && x.p.length === 2));
 const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1])); return d[a.length][b.length]; };
 
 const CKIND = [['oda', '🎨', 'Çiz ve Bil', 'Biri çizer, herkes tahmin eder'], ['free', '🖌️', 'Serbest Çizim', 'Tek başına, süresiz']];
@@ -2301,30 +2328,31 @@ const GAME = {
     $('ctools').onclick = e => this.toolClick(e); $('galBtn').onclick = () => { SFX.tap(); GAL.open(); };
     MS.mount(); this.tools();
   },
-  onLeave() { DR.ops = []; DR.live = null; DR.buf = []; if (DR.cx) paper(); GAL.list = []; GAL.gid = ''; GAL.last = 0; MS.hang && MS.hang(); },
+  onLeave() { DR.ops = []; DR.live = null; DR.buf = []; repaint(); GAL.list = []; GAL.gid = ''; GAL.last = 0; MS.hang && MS.hang(); },
   can: () => V && V.started && !V.over && (V.g.phase === 'free' || (V.g.phase === 'draw' && V.g.drawer === me)),
   out(x) { if (host) this.toast(x, me); else if (conn) post(conn, { x }); },
   flushInk() { if (DR.buf.length) { this.out({ o: 'm', p: DR.buf }); DR.buf = []; } },
+  sized(x) { const L = DR.ops; if (!L.length || L[L.length - 1].o === 'c') x.v = [DR.W, DR.H]; return x; }, // ilk darbe kâğıdın boyunu da taşır
   penDown(e, p, el) {
     if (!this.can() || (e.button && e.pointerType === 'mouse')) return;
     e.preventDefault();
-    if (DR.tool === 'fill') { const x = { o: 'f', c: DR.col, p }; ink(x); SFX.pop(); return this.out(x); }
+    if (DR.tool === 'fill') { const x = this.sized({ o: 'f', c: DR.col, p }); ink(x); SFX.pop(); return this.out(x); }
     try { el.setPointerCapture(e.pointerId); } catch (er) {}
-    const x = { o: 's', c: DR.tool === 'erase' ? '#ffffff' : DR.col, w: DR.tool === 'erase' ? Math.max(18, DR.w * 1.6) : DR.w, p };
+    const x = this.sized({ o: 's', c: DR.tool === 'erase' ? '#ffffff' : DR.col, w: DR.tool === 'erase' ? Math.max(18, DR.w * 1.6) : DR.w, p });
     DR.live = e.pointerId; ink(x); this.out(x);
   },
   penMove(e, pt) {
     if (DR.live !== e.pointerId || !this.can()) return;
     const evs = e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e], p = [], op = DR.ops[DR.ops.length - 1]; if (!op || !op.p) return;
     const last = op.p; let lx = last[last.length - 2], ly = last[last.length - 1];
-    evs.forEach(v => { const [x, y] = pt(v).map((n, i) => Math.max(-150, Math.min(1050, n))); if (Math.abs(x - lx) + Math.abs(y - ly) >= 2) { p.push(x, y); lx = x; ly = y; } });
+    evs.forEach(v => { const [x, y] = pt(v).map((n, i) => { const m = (i ? inkY() : inkX()) + 60; return Math.max(-m, Math.min((i ? 600 : 800) + m, n)); }); if (Math.abs(x - lx) + Math.abs(y - ly) >= 2) { p.push(x, y); lx = x; ly = y; } });
     if (!p.length) return;
     ink({ o: 'm', p }); DR.buf.push(...p);
     if (!DR.timer) DR.timer = setTimeout(() => { DR.timer = null; this.flushInk(); }, 45);
   },
   penUp() { DR.live = null; DR.down = 0; this.flushInk(); },
   bind() { // 2D kâğıt
-    const cv = DR.cv, pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 800), Math.round((e.clientY - r.top) / r.height * 600)]; };
+    const cv = DR.cv, pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * DR.W - inkX()), Math.round((e.clientY - r.top) / r.height * DR.H - inkY())]; };
     cv.onpointerdown = e => this.penDown(e, pt(e), cv); cv.onpointermove = e => { this.penMove(e, pt); }; cv.onpointerup = cv.onpointercancel = e => { if (DR.live === e.pointerId) this.penUp(); };
   },
   undo() { if (this.can() && DR.ops.length) { this.flushInk(); DR.live = null; DR.buf = []; DR.down = 0; ink({ o: 'u' }); this.out({ o: 'u' }); } },
@@ -2349,7 +2377,7 @@ const GAME = {
   render(v, prev) {
     if (!$('play').querySelector('.cwrap')) this.build();
     const g = v.g, mine = g.drawer === me, ph = g.phase, free = ph === 'free';
-    $('ctools').classList.toggle('off', !this.can());
+    $('ctools').classList.toggle('off', !this.can()); document.body.classList.toggle('cdraw', ph === 'draw' || free);
     $('cround').textContent = v.wait ? 'Bekleme' : free ? 'Serbest çizim' : `Tur ${g.round}/${v.opt.rounds}`;
     $('cclock').hidden = v.wait || free || !v.sec; $('galN').textContent = GAL.list.length;
     morph($('cmask'), v.wait ? `<span>Stüdyoda ${v.p.length} kişi</span>` : free ? '<button type="button" class="btn btn-sm" data-free="hang">🖼️ Duvara As</button><button type="button" class="btn btn-sm" data-free="save">⬇ İndir</button>' : g.mask.length ? g.mask.map(c => (c === ' ' ? '<s></s>' : `<i class="${c === '_' ? '' : 'v'}">${c === '_' ? '' : c.toLocaleUpperCase('tr')}</i>`)).join('') + `<small>${g.mask.filter(c => c !== ' ').length} harf</small>` : `<span>${ph === 'pick' ? (mine ? 'Kelimeni seç' : esc(v.p[g.drawer].n) + ' seçiyor') : ''}</span>`);
@@ -2461,13 +2489,13 @@ const ART = {
 const GAL = { list: [], gid: '', last: 0,
   add(cv, t, word, by) { // biten resmi sakla
     if (!word || this.last === t) return; this.last = t;
-    const c = document.createElement('canvas'); c.width = 800; c.height = 600; c.getContext('2d').drawImage(cv, 0, 0); this.list.push({ t, word, by, cv: c }); if (this.list.length > 60) this.list.shift(); MS.hang && MS.hang();
+    const c = document.createElement('canvas'); c.width = DR.W; c.height = DR.H; c.getContext('2d').drawImage(cv, 0, 0, DR.W, DR.H); this.list.push({ t, word, by, cv: c }); if (this.list.length > 60) this.list.shift(); MS.hang && MS.hang();
   },
   likes(t) { const h = V && V.g && (V.g.hist || []).find(x => x[0] === t); return h ? h[1] : 0; },
   best() { return this.list.map(p => [this.likes(p.t), p]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1])[0]; },
   open() {
     const b = this.best(); $('galBody').innerHTML = this.list.length ? this.list.map((p, i) => `<figure class="gp ${p === b ? 'top' : ''}" style="--i:${Math.min(i, 14)}"><div class="gframe"></div><figcaption><b>${esc(p.word.toLocaleUpperCase('tr'))}</b><small>${esc(p.by)}${this.likes(p.t) ? ` · ❤️ ${this.likes(p.t)}` : ''}</small></figcaption><button type="button" class="icon-btn" data-save="${i}" title="Resmi indir" aria-label="${esc(p.word)} resmini indir">⬇</button></figure>`).join('') : '<p class="opt-sum">Duvar henüz boş. Biten her çizim buraya asılır.</p>';
-    $('galBody').querySelectorAll('.gframe').forEach((e, i) => { const c = document.createElement('canvas'), q = this.list[i].cv; c.width = 800; c.height = 600; c.getContext('2d').drawImage(q, 0, 0); e.append(c); }); $('galNote').textContent = this.list.length ? `${this.list.length} tablo` : ''; openModal('galModal');
+    $('galBody').querySelectorAll('.gframe').forEach((e, i) => { const c = document.createElement('canvas'), q = this.list[i].cv; c.width = q.width; c.height = q.height; c.getContext('2d').drawImage(q, 0, 0); e.append(c); }); $('galNote').textContent = this.list.length ? `${this.list.length} tablo` : ''; openModal('galModal');
   },
   save(cv, name) { cv.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = plainTr(name).replace(/[^a-z0-9]+/g, '-') + '.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }); }
 };
@@ -2493,17 +2521,26 @@ const STUDIO = {
     // şövale
     const box = (w, h, d, x, y, z, rx = 0, rz = 0, p = tb) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), wood); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
     box(0.17, 4.9, 0.13, -1.12, 2.36, -0.2, TILT, -0.1); box(0.17, 4.9, 0.13, 1.12, 2.36, -0.2, TILT, 0.1); box(0.15, 4.7, 0.13, 0, 2.2, -1.02, 0.3); box(2.3, 0.14, 0.1, 0, 0.62, -0.1);
-    const B = this.B = new T.Group(); B.position.set(0, BY, 0); B.rotation.x = TILT; tb.add(B); B.add(makeFrame(this, 4, 3, 0.15, 0.2, wood)); const bk = new T.Mesh(new T.PlaneGeometry(4.2, 3.2), wood); bk.position.z = -0.04; bk.rotation.y = Math.PI; B.add(bk);
-    const pg = this.paper = new T.Mesh(new T.PlaneGeometry(4, 3), new T.MeshBasicMaterial({ map: this.ptex })); pg.position.z = 0.02; B.add(pg);
-    const tray = new T.Mesh(new T.BoxGeometry(4.5, 0.1, 0.5), wood); tray.position.set(0, -1.72, 0.22); tray.castShadow = tray.receiveShadow = true; B.add(tray);
-    const cl = new T.Mesh(new T.BoxGeometry(0.7, 0.24, 0.26), wood); cl.position.set(0, 1.76, 0); cl.castShadow = true; B.add(cl);
-    // tepside boya kavanozları: çizerken dokununca o rengi seçer
-    this.pots = [3, 4, 5, 7, 9, 10, 12, 13, 0].map((q, i) => { const g = new T.Group(), jar = new T.Mesh(new T.CylinderGeometry(0.12, 0.11, 0.2, 20), new T.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 })), pa = new T.Mesh(new T.CylinderGeometry(0.105, 0.105, 0.03, 20), new T.MeshLambertMaterial({ color: this.col(PENC[q]) })); jar.position.y = 0.1; pa.position.y = 0.2; const lb = new T.Mesh(new T.CylinderGeometry(0.123, 0.116, 0.09, 20, 1, true), pa.material); lb.position.y = 0.1; g.add(jar, pa, lb); g.children.forEach(o => { o.castShadow = true; o.userData.pot = PENC[q]; }); g.position.set(-1.9 + i * 0.33, -1.67, 0.26); B.add(g); return g; });
-    if (!this.br) { this.br = makeBrush(this, 0.95); this.bp = { x: 1.7, y: -1.45, z: 0.3 }; this.br.traverse(o => { o.userData.keep = 1; }); } B.add(this.br);
+    const B = this.B = new T.Group(); B.position.set(0, BY, 0); B.rotation.x = TILT; tb.add(B); this.bd = null; this.board();
+    if (!this.br) { this.br = makeBrush(this, 0.95); this.bp = { x: this.bw / 2 - 0.3, y: 0.05 - this.bh / 2, z: 0.3 }; this.br.traverse(o => { o.userData.keep = 1; }); } B.add(this.br);
     sc.add(tb); this.camKey = ''; this.stir = 1; this.shadow = 1;
   },
+  lay() { if (!DR.box) return; const k = Math.min(DR.box[0] / DR.W, DR.box[1] / DR.H); DR.cv.style.width = DR.W * k + 'px'; DR.cv.style.height = DR.H * k + 'px'; }, // 2D kâğıdın ekrandaki boyu
+  dims() { const [w, h] = DR.box || [800, 600], a = Math.max(0.4, Math.min(3, w / h)); return [Math.max(DR.W, DR.H * a), Math.max(DR.H, DR.W / a)]; }, // tuval ekranın biçimindedir, resim içine sığar
+  board() { // tuval, çerçeve ve tepsi
+    const T = this.T, wood = this.wood, [w, h] = this.dims(), U = this.U = Math.min(1 / 200, 3.2 / h), bw = this.bw = w * U, bh = this.bh = h * U, was = this.bd; this.bk = [w, h, DR.W, DR.H].join();
+    if (was) { this.B.remove(was); was.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== wood) o.material.dispose(); }); }
+    const B = this.bd = new T.Group(); this.B.add(B); B.add(makeFrame(this, bw, bh, 0.15, 0.2, wood)); const bk = new T.Mesh(new T.PlaneGeometry(bw + 0.2, bh + 0.2), wood); bk.position.z = -0.04; bk.rotation.y = Math.PI; B.add(bk);
+    this.rest = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshBasicMaterial({ color: this.col(DR.bg) })); this.rest.position.z = 0.012; B.add(this.rest);
+    const pg = this.paper = new T.Mesh(new T.PlaneGeometry(DR.W * U, DR.H * U), new T.MeshBasicMaterial({ map: this.ptex })); pg.position.z = 0.02; B.add(pg);
+    const tray = new T.Mesh(new T.BoxGeometry(bw + 0.5, 0.1, 0.5), wood); tray.position.set(0, -bh / 2 - 0.22, 0.22); tray.castShadow = tray.receiveShadow = true; B.add(tray);
+    const cl = new T.Mesh(new T.BoxGeometry(0.7, 0.24, 0.26), wood); cl.position.set(0, bh / 2 + 0.26, 0); cl.castShadow = true; B.add(cl);
+    // tepside boya kavanozları: çizerken dokununca o rengi seçer
+    this.pots = [3, 4, 5, 7, 9, 10, 12, 13, 0].map((q, i) => { const g = new T.Group(), jar = new T.Mesh(new T.CylinderGeometry(0.12, 0.11, 0.2, 20), new T.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 })), pa = new T.Mesh(new T.CylinderGeometry(0.105, 0.105, 0.03, 20), new T.MeshLambertMaterial({ color: this.col(PENC[q]) })); jar.position.y = 0.1; pa.position.y = 0.2; const lb = new T.Mesh(new T.CylinderGeometry(0.123, 0.116, 0.09, 20, 1, true), pa.material); lb.position.y = 0.1; g.add(jar, pa, lb); g.children.forEach(o => { o.castShadow = true; o.userData.pot = PENC[q]; }); g.position.set(-1.9 + i * 0.33, -this.bh / 2 - 0.17, 0.26); B.add(g); return g; });
+    this.camKey = ''; this.stir = 1; this.shadow = 1; if (this.pics && this.pics.length) this.hang();
+  },
   mount() { // GAME.build iskeleti kurdu; tuvali yerine tak
-    const b = $('mbox'); b.replaceChildren(); if (this.on) b.append(this.r.domElement); else { b.innerHTML = '<div class="cframe"><i class="cl"></i><div class="cbr" id="cbr"><i></i></div></div>'; b.firstChild.prepend(DR.cv); }
+    const b = $('mbox'); b.replaceChildren(); if (this.on) b.append(this.r.domElement); else { b.innerHTML = '<div class="cframe"></div>'; b.firstChild.style.backgroundColor = DR.bg; b.firstChild.prepend(DR.cv); }
     document.body.classList.toggle('c3d', this.on); this.w = this.h = 0; this.camKey = ''; DR.dirty = 1;
     if (this.on) {
       if (!this.ptex || this.ptex.image !== DR.cv) { this.ptex = new this.T.CanvasTexture(DR.cv); this.ptex.encoding = this.T.sRGBEncoding; this.ptex.anisotropy = 8; this.ptex.generateMipmaps = false; this.ptex.minFilter = this.T.LinearFilter; if (this.paper) { this.paper.material.map = this.ptex; this.paper.material.needsUpdate = true; } }
@@ -2513,31 +2550,34 @@ const STUDIO = {
   },
   draw(v) {
     this.v = v; this.stir = 1; this.size();
-    const g = v.g, mine = GAME.can(), k = g.phase + (g.turnNo || 0) + mine; if (k !== this.vk) { const was = this.vk; this.vk = k; if (was === undefined || !this.held || mine) { this.held = 0; this.view(mine || g.phase === 'free' ? 'near' : 'seat', !was); } }
+    const g = v.g, mine = GAME.can(), k = g.phase + (g.turnNo || 0) + mine; if (k !== this.vk) { const was = this.vk; this.vk = k; if (was === undefined || !this.held || mine) { this.held = 0; this.view(mine || g.phase === 'free' || g.phase === 'draw' ? 'near' : 'seat', !was); } }
   },
   size() {
     const b = $('mbox'), w = b.clientWidth, h = b.clientHeight; if (!w || !h) return;
-    if (!this.on) { const k = (w > 700 ? Math.min((w - 260) / 4, (h - 50) / 3) : Math.min((w - 30) / 4, (h - 76) / 3)), W = Math.max(120, Math.floor(k * 4)), H = Math.floor(W * 0.75); DR.cv.style.width = W + 'px'; DR.cv.style.height = H + 'px'; return; }
-    const top = $('ctop').offsetHeight + (w < 700 && h > 430 ? 40 : 10), tl = $('ctools'), bot = h < 430 ? 10 : Math.max(12, tl.classList.contains('off') ? ($('cseats').offsetHeight || 0) + 12 : tl.offsetHeight + 12), k = [w, h, top, bot].join(); if (k === this.sk && w === this.w) return; this.sk = k; this.w = w; this.h = h; this.top = top; this.bot = bot;
-    this.r.setPixelRatio(Math.min(this.pr, Math.max(1, Math.sqrt(3.2e6 / (w * h))))); this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); this.camKey = '';
+    const tl = $('ctools'), off = tl.classList.contains('off'), fit = (W, H) => { DR.box = [Math.max(1, W), Math.max(1, H)]; if (refit()) repaint(); };
+    if (!this.on) { const f = b.querySelector('.cframe'), W = f.clientWidth, H = f.clientHeight - (parseFloat(getComputedStyle(f).paddingTop) || 0); if (W < 1 || H < 1) return; fit(W, H); return this.lay(); }
+    const top = $('ctop').offsetHeight + (innerWidth <= 900 && h > 430 && off ? 40 : 6), left = h < 430 && !off ? tl.offsetWidth + 8 : 0, bot = h < 430 ? 4 : off ? ($('cseats').offsetHeight || 0) + 6 : tl.offsetHeight + 10; fit(w - left, h - top - bot); if (this.B && this.bk !== [...this.dims(), DR.W, DR.H].join()) this.board();
+    const k = [w, h, top, bot, left].join(); if (k === this.sk && w === this.w) return; this.sk = k; this.w = w; this.h = h; this.top = top; this.bot = bot; this.left = left;
+    this.r.setPixelRatio(Math.min(this.pr, Math.max(1, Math.sqrt(3.2e6 / (w * h))))); this.r.setSize(w, h); this.cam.aspect = w / h; this.cam.setViewOffset(w, h, -left / 2, (bot - top) / 2, w, h); this.camKey = '';
   },
-  view(k, now) { this.goal = k === 'near' ? { az: 0, el: 0, zoom: 1 } : k === 'top' ? { az: 0, el: 0.1, zoom: 2.05 } : { az: 0.16, el: 0.09, zoom: 1.2 }; if (now) { Object.assign(this, this.goal); this.goal = null; } this.stir = 1; },
+  view(k, now) { this.goal = k === 'near' ? { az: 0, el: 0, zoom: 1 } : k === 'top' ? { az: 0, el: 0.1, zoom: 2.3 } : { az: 0.16, el: 0.09, zoom: 1.42 }; if (now) { Object.assign(this, this.goal); this.goal = null; } this.stir = 1; },
   camera() {
     const f = Math.tan(this.cam.fov * Math.PI / 360), uh = Math.max(0.3, (this.h - this.top - this.bot) / this.h), asp = this.w / this.h, F = this.far || 0;
-    const d = Math.max(3.62 / (2 * f * uh), 4.5 / (2 * f * asp)) * this.zoom * (1 + F * 0.7), az = this.az + F * 0.9, el = this.el + F * 0.35, c = this.cam;
+    const d = Math.max(this.bh / (2 * f * uh), this.bw / (2 * f * asp * (this.w - this.left) / this.w)) * this.zoom * (1 + F * 0.7), az = this.az + F * 0.9, el = this.el + F * 0.35, c = this.cam;
     c.position.set(Math.sin(az) * Math.cos(el) * d, BY + 0.02 + Math.sin(el - TILT * (this.zoom < 1.05 ? 1 : 0.4)) * d, Math.cos(az) * Math.cos(el) * d); c.lookAt(0, BY - 0.02, 0); c.updateMatrixWorld();
   },
   ray(e) { const T = this.T, r = this.r.domElement.getBoundingClientRect(), R = this.rc || (this.rc = new T.Raycaster()); R.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.cam); return R; },
   point(e) { // ekrandan kâğıda
-    const T = this.T, R = this.ray(e); this.B.updateMatrixWorld(true); const im = new T.Matrix4().copy(this.paper.matrixWorld).invert(), o = R.ray.origin.clone().applyMatrix4(im), d = R.ray.direction.clone().transformDirection(im), t = -o.z / d.z; return [Math.round((o.x + d.x * t) * 200 + 400), Math.round(300 - (o.y + d.y * t) * 200)];
+    const T = this.T, R = this.ray(e); this.B.updateMatrixWorld(true); const im = new T.Matrix4().copy(this.paper.matrixWorld).invert(), o = R.ray.origin.clone().applyMatrix4(im), d = R.ray.direction.clone().transformDirection(im), t = -o.z / d.z; return [Math.round((o.x + d.x * t) / this.U + 400), Math.round(300 - (o.y + d.y * t) / this.U)];
   },
-  proj(x, y) { this.tb.updateMatrixWorld(true); const v = new this.T.Vector3((x - 400) / 200, (300 - y) / 200, 0); this.paper.localToWorld(v); v.project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; },
+  over(p, m) { return p[0] >= -inkX() - m && p[0] <= 800 + inkX() + m && p[1] >= -inkY() - m && p[1] <= 600 + inkY() + m; },
+  proj(x, y) { this.tb.updateMatrixWorld(true); const v = new this.T.Vector3((x - 400) * this.U, (300 - y) * this.U, 0); this.paper.localToWorld(v); v.project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; },
   hang() { // duvardaki son tablolar; yenisi şövaleden uçarak gider
     if (!this.on || !this.sc || !this.pics) return; const T = this.T, want = GAL.list.slice(-10);
     this.pics = this.pics.filter(p => { if (want.includes(p.src)) return true; this.sc.remove(p.g); p.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); p.tx.dispose(); return false; });
     want.forEach((src, i) => {
-      let p = this.pics.find(q => q.src === src); const s = i % 2 ? 1 : -1, row = (i >> 1) % 2, col = i >> 2, to = { x: s * (3.4 + col * 1.6), y: 3.45 - row * 1.5, z: -1.3 + col * 0.35, ry: -s * (0.3 + col * 0.16), s: 1 };
-      if (!p) { const g = new T.Group(), tx = new T.CanvasTexture(src.cv); tx.encoding = T.sRGBEncoding; g.add(makeFrame(this, 1.32, 0.99, 0.07, 0.09, this.wood)); const q = new T.Mesh(new T.PlaneGeometry(1.32, 0.99), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); q.position.z = 0.01; g.add(q); this.sc.add(g); const fly = this.v && src === GAL.list[GAL.list.length - 1] && src.t === GAL.last && !src.hung; src.hung = 1; p = { src, g, tx, at: fly ? { x: 0, y: BY, z: 0.12, ry: 0, s: 3.03 } : { ...to, s: 0.01 } }; this.pics.push(p); }
+      let p = this.pics.find(q => q.src === src); const s = i % 2 ? 1 : -1, row = (i >> 1) % 2, col = i >> 2, to = { x: s * (1.4 + (this.bw || 4) / 2 + col * 1.6), y: 3.45 - row * 1.5, z: -1.3 + col * 0.35, ry: -s * (0.3 + col * 0.16), s: 1 };
+      if (!p) { const g = new T.Group(), tx = new T.CanvasTexture(src.cv); tx.encoding = T.sRGBEncoding; const kk = Math.min(1.32 / src.cv.width, 0.99 / src.cv.height), pw = src.cv.width * kk, ph = src.cv.height * kk; g.add(makeFrame(this, pw, ph, 0.07, 0.09, this.wood)); const q = new T.Mesh(new T.PlaneGeometry(pw, ph), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); q.position.z = 0.01; g.add(q); this.sc.add(g); const fly = this.v && src === GAL.list[GAL.list.length - 1] && src.t === GAL.last && !src.hung; src.hung = 1; p = { src, g, tx, at: fly ? { x: 0, y: BY, z: 0.12, ry: 0, s: src.cv.width * (this.U || 0.005) / pw } : { ...to, s: 0.01 } }; this.pics.push(p); }
       p.fr = { ...p.at }; p.to = to; p.t0 = performance.now(); p.d = calm() ? 1 : 1100;
     }); this.stir = 1;
   },
@@ -2547,39 +2587,39 @@ const STUDIO = {
   frame(t) {
     this.raf = null; if (!this.on || !$('mbox')) return; this.raf = requestAnimationFrame(x => this.frame(x));
     if (document.hidden || !this.v || !this.w || M3.on) { this.last = t; return; }
-    const iv = Math.min(100, t - (this.tick || t)); this.tick = t; this.slow = (this.slow || 16) * 0.96 + iv * 0.04;
+    if (this.bk !== [...this.dims(), DR.W, DR.H].join()) this.board(); const iv = Math.min(100, t - (this.tick || t)); this.tick = t; this.slow = (this.slow || 16) * 0.96 + iv * 0.04;
     if (this.slow > 34 && t - (this.cut || 0) > 2500 && (this.pr > 1 || this.sun.castShadow)) { this.cut = t; if (this.pr > 1) { this.pr = Math.max(1, this.pr - 0.5); this.sk = ''; this.size(); } else this.sun.castShadow = false; }
     if (this.intro) { const k = Math.min(1, (performance.now() - this.intro) / 1300); this.far = Math.pow(1 - k, 4); if (k >= 1) this.intro = this.far = 0; }
     if (this.goal) { const G = this.goal, k = calm() ? 1 : 1 - Math.pow(0.915, iv / 16); this.az += (G.az - this.az) * k; this.el += (G.el - this.el) * k; this.zoom += (G.zoom - this.zoom) * k; if (Math.abs(G.az - this.az) + Math.abs(G.el - this.el) + Math.abs(G.zoom - this.zoom) < 0.003) this.goal = null; }
     const cam = [this.az, this.el, this.zoom, this.far || 0].map(x => x.toFixed(4)).join() + this.sk, turned = cam !== this.camKey, busy = this.stir || turned || DR.dirty || this.dp.length || this.pics.some(p => p.to) || this.moving;
     if (busy) this.awake = t + 400; this.stir = 0; if (t > (this.awake || 0) && t - (this.last || 0) < 31) return;
     const dt = Math.min(0.034, (t - (this.last || t)) / 1000); this.last = t; if (t - (this.chk || 0) > 600) { this.chk = t; if (this.tkey !== this.key()) { paintFelt(); this.table(); this.pics.forEach(p => p.g.children[0].children.forEach(m => { m.material = this.wood; })); } }
-    if (DR.dirty) { DR.dirty = 0; this.ptex.needsUpdate = true; } if (turned) { this.camKey = cam; this.camera(); this.placeCover(); }
+    if (DR.dirty) { DR.dirty = 0; this.ptex.needsUpdate = true; this.rest.material.color.copy(this.col(DR.bg)); } if (turned) { this.camKey = cam; this.camera(); this.placeCover(); this.pots.forEach(p => { p.visible = this.zoom > 1.15; }); }
     // fırça son noktanın peşinden gider, çizim durunca tepsiye döner
-    const act = performance.now() - (DR.at || -9e9) < 1300, P = act ? { x: (DR.px - 400) / 200, y: (300 - DR.py) / 200, z: DR.down ? 0.04 : 0.2 } : { x: 1.72, y: -1.42, z: 0.34 }, k = 1 - Math.exp(-dt * (act ? 26 : 7)), q = this.bp; q.x += (P.x - q.x) * k; q.y += (P.y - q.y) * k; q.z += (P.z - q.z) * k; this.br.position.set(q.x, q.y, q.z); this.moving = Math.abs(P.x - q.x) + Math.abs(P.y - q.y) + Math.abs(P.z - q.z) > 0.004; this.br.rotation.z = -0.55 - (act ? Math.max(-0.35, Math.min(0.35, (P.x - q.x) * 1.4)) : 0); if (this.bc !== DR.bc) { this.bc = DR.bc; this.br.tip.color.copy(this.col(DR.bc || '#222222')); }
+    const act = performance.now() - (DR.at || -9e9) < 1300, P = act ? { x: (DR.px - 400) * this.U, y: (300 - DR.py) * this.U, z: DR.down ? 0.04 : 0.2 } : { x: this.bw / 2 - 0.28, y: 0.08 - this.bh / 2, z: 0.34 }, k = 1 - Math.exp(-dt * (act ? 26 : 7)), q = this.bp; q.x += (P.x - q.x) * k; q.y += (P.y - q.y) * k; q.z += (P.z - q.z) * k; this.br.position.set(q.x, q.y, q.z); this.moving = Math.abs(P.x - q.x) + Math.abs(P.y - q.y) + Math.abs(P.z - q.z) > 0.004; this.br.rotation.z = -0.55 - (act ? Math.max(-0.35, Math.min(0.35, (P.x - q.x) * 1.4)) : 0); if (this.bc !== DR.bc) { this.bc = DR.bc; this.br.tip.color.copy(this.col(DR.bc || '#222222')); }
     let sh = this.shadow || this.moving; this.shadow = 0;
     this.pics.forEach(p => { if (p.to) { const e = Math.min(1, (performance.now() - p.t0) / p.d), s = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2; for (const a in p.to) p.at[a] = p.fr[a] + (p.to[a] - p.fr[a]) * s; p.at.z += Math.sin(s * Math.PI) * 1.1 * (Math.abs(p.fr.x - p.to.x) > 0.5 ? 1 : 0); if (e >= 1) p.to = null; sh = 1; } p.g.position.set(p.at.x, p.at.y, p.at.z); p.g.rotation.set(0, p.at.ry, calm() ? 0 : Math.sin(t / 1600 + p.at.x) * 0.012); p.g.scale.setScalar(Math.max(0.01, p.at.s)); });
     this.drops.count = this.dp.length; this.dp.forEach((p, i) => { p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.05) { p.y = 0.05; p.vx = p.vy = p.vz = 0; p.s -= dt * 1.6; } this.dm.makeScale(p.s, p.y <= 0.05 ? p.s * 0.25 : p.s, p.s).setPosition(p.x, p.y, p.z); this.drops.setMatrixAt(i, this.dm); }); this.drops.instanceMatrix.needsUpdate = true; this.dp = this.dp.filter(p => p.s > 0.05);
     this.r.shadowMap.needsUpdate = !!sh || t - (this.shT || 0) > 1500; if (this.r.shadowMap.needsUpdate) this.shT = t; this.r.render(this.sc, this.cam);
   },
   placeCover() { // kâğıdın üstündeki yazılar kâğıtla birlikte durur
-    const c = $('cover'); if (!c) return; const a = this.proj(0, 0), b = this.proj(800, 600), l = this.proj(0, 600), r = this.proj(800, 0), x0 = Math.max(4, Math.min(a[0], l[0])), x1 = Math.min(this.w - 4, Math.max(b[0], r[0])), y0 = Math.max(this.top, Math.min(a[1], r[1])), y1 = Math.min(this.h - 6, Math.max(b[1], l[1])); Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px', right: 'auto', bottom: 'auto' });
+    const c = $('cover'); if (!c) return; const [W, H] = this.dims(), L = 400 - W / 2, R = 400 + W / 2, t = 300 - H / 2, d = 300 + H / 2, a = this.proj(L, t), b = this.proj(R, d), l = this.proj(L, d), r = this.proj(R, t), x0 = Math.max(4, Math.min(a[0], l[0])), x1 = Math.min(this.w - 4, Math.max(b[0], r[0])), y0 = Math.max(this.top, Math.min(a[1], r[1])), y1 = Math.min(this.h - 6, Math.max(b[1], l[1])); Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px', right: 'auto', bottom: 'auto' });
   },
   bind() {
     const c = this.r.domElement, pts = new Map(); let moved = 0, pinch = 0; c.style.touchAction = 'none';
     c.addEventListener('pointerdown', e => {
-      if (M3.on || !this.v) return; if (GAME.can() && !pts.size) { const R = this.ray(e), h = R.intersectObjects(this.pots, true)[0]; if (h) { DR.col = h.object.userData.pot; if (DR.tool === 'erase') DR.tool = 'pen'; SFX.pop(); GAME.tools(); return; } const p = this.point(e); if (p[0] >= -8 && p[0] <= 808 && p[1] >= -8 && p[1] <= 608) return GAME.penDown(e, p, c); }
+      if (M3.on || !this.v) return; if (GAME.can() && !pts.size) { const R = this.ray(e), h = R.intersectObjects(this.pots.filter(p => p.visible), true)[0]; if (h) { DR.col = h.object.userData.pot; if (DR.tool === 'erase') DR.tool = 'pen'; SFX.pop(); GAME.tools(); return; } const p = this.point(e); if (this.over(p, 8)) return GAME.penDown(e, p, c); }
       const R = this.ray(e), h = this.pics.length && R.intersectObjects(this.pics.map(p => p.g), true)[0]; if (h) return GAL.open();
       pts.set(e.pointerId, [e.clientX, e.clientY]); moved = pinch = 0; try { c.setPointerCapture(e.pointerId); } catch (er) {}
     });
     c.addEventListener('pointermove', e => {
       if (M3.on || !this.v) return; if (DR.live === e.pointerId) return GAME.penMove(e, v => this.point(v)); const o = pts.get(e.pointerId);
-      if (!o) { if (e.pointerType === 'mouse') { const p = GAME.can() && this.point(e), on = p && p[0] >= 0 && p[0] <= 800 && p[1] >= 0 && p[1] <= 600; c.style.cursor = on ? (DR.tool === 'fill' ? 'cell' : 'crosshair') : this.ray(e).intersectObjects([...this.pics.map(q => q.g), ...(GAME.can() ? this.pots : [])], true).length ? 'pointer' : 'grab'; if (on) { DR.px = p[0]; DR.py = p[1]; DR.at = performance.now(); DR.down = 0; DR.bc = DR.tool === 'erase' ? '#ffffff' : DR.col; this.stir = 1; } } return; }
-      const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoom = Math.max(0.9, Math.min(2.4, this.zoom * pinch / d)); pinch = d; moved += 9; this.held = 1; return; }
+      if (!o) { if (e.pointerType === 'mouse') { const p = GAME.can() && this.point(e), on = p && this.over(p, 0); c.style.cursor = on ? (DR.tool === 'fill' ? 'cell' : 'crosshair') : this.ray(e).intersectObjects([...this.pics.map(q => q.g), ...(GAME.can() ? this.pots.filter(p => p.visible) : [])], true).length ? 'pointer' : 'grab'; if (on) { DR.px = p[0]; DR.py = p[1]; DR.at = performance.now(); DR.down = 0; DR.bc = DR.tool === 'erase' ? '#ffffff' : DR.col; this.stir = 1; } } return; }
+      const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoom = Math.max(0.9, Math.min(2.7, this.zoom * pinch / d)); pinch = d; moved += 9; this.held = 1; return; }
       if (moved > 6) { this.goal = null; this.held = 1; this.az = Math.max(-1.05, Math.min(1.05, this.az - dx * 0.005)); this.el = Math.max(-0.1, Math.min(0.75, this.el + dy * 0.004)); c.style.cursor = 'grabbing'; }
     });
     const up = e => { if (DR.live === e.pointerId) GAME.penUp(); pts.delete(e.pointerId); c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('wheel', e => { if (M3.on || !this.v) return; e.preventDefault(); this.goal = null; this.held = 1; this.zoom = Math.max(0.9, Math.min(2.4, this.zoom * (1 + Math.sign(e.deltaY) * 0.06))); }, { passive: false });
+    c.addEventListener('wheel', e => { if (M3.on || !this.v) return; e.preventDefault(); this.goal = null; this.held = 1; this.zoom = Math.max(0.9, Math.min(2.7, this.zoom * (1 + Math.sign(e.deltaY) * 0.06))); }, { passive: false });
   },
   clear() { this.v = null; this.vk = undefined; this.held = 0; if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; } },
   enter(go, q) {

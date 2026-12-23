@@ -2080,9 +2080,97 @@ function kskinGeo(M, id, k) {
     tail(f) { this.tube([[0.1, 0.14, -0.18], [0.27, 0.16, -0.17], [0.34, 0.3, -0.14], [0.27, 0.42, -0.12]], 0.035, f); },
     dot(a, e, r) { const c = Math.cos(e), R = 0.335; this.ball(r, '#fffaf0', Math.sin(a) * c * R, 0.595 + Math.sin(e) * 0.36, Math.cos(a) * c * R, { r: [-e, a, 0], s: [1, 1, 0.35] }); }
   }; const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString(); // dot: şapkadaki benek
-  KP3[id](P, k); const n = L.flat().reduce((a, [g]) => a + g.attributes.position.count, 0), g = new T.BufferGeometry(), A = [0, 1, 2].map(() => new Float32Array(n * 3)); let i = 0;
-  L.forEach((q, m) => { const s = i; q.forEach(([p, c]) => { A[0].set(p.attributes.position.array, i * 3); A[1].set(p.attributes.normal.array, i * 3); for (let j = 0; j < p.attributes.position.count; j++) A[2].set([c.r, c.g, c.b], (i + j) * 3); i += p.attributes.position.count; p.dispose(); }); if (i > s) g.addGroup(s, i - s, m); });
+  KP3[id](P, k); return kmerge(T, L);
+}
+function kmerge(T, L) { // [mat, parlak, ışıklı] parçalarını renkleriyle tek gövde yapar
+  const n = L.flat().reduce((a, [g]) => a + g.attributes.position.count, 0), g = new T.BufferGeometry(), A = [0, 1, 2].map(() => new Float32Array(n * 3)); let i = 0;
+  L.forEach((q, m) => { const s = i; q.forEach(([p, c, own]) => { A[0].set(p.attributes.position.array, i * 3); A[1].set(p.attributes.normal.array, i * 3); if (own) A[2].set(own, i * 3); else for (let j = 0; j < p.attributes.position.count; j++) A[2].set([c.r, c.g, c.b], (i + j) * 3); i += p.attributes.position.count; p.dispose(); }); if (i > s) g.addGroup(s, i - s, m); });
   ['position', 'normal', 'color'].forEach((a, j) => g.setAttribute(a, new T.BufferAttribute(A[j], 3))); return g;
+}
+// Masa kenarları: her tema bir kez tarif edilir, hem 3D gövdesi hem 2D üstten görünüşü bu tariften çıkar.
+// s: kenar boyunca yer, d: dışa doğru, y: yükseklik. paint(i, j): i. dilimin rengi, j 0-8 kenarın sırtı (içten dışa), 10-13 yan yüz
+const KR = (n, k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, KDG = Math.PI / 180;
+const KRIM = {
+  pembekedi: { paint: (i, j) => (j < 6 ? '#f1dde3' : ['#a5623a', '#96552f', '#96552f', '#96552f', '#a5623a', '#ff7fa6', '#a5623a', '#96552f'][j - 6]), put(p) { // pasta: kenarlardan krema akar
+    p.each(0.2, s => p.ball(s, -0.235, 0.05, 0.105, '#f1dde3')); p.each(0.36, (s, i) => p.drip(s, 0.05 + KR(i, 1) ** 1.6 * 0.42, 0.09 + KR(i, 2) * 0.045, '#f1dde3'));
+    p.each(0.31, (s, i) => p.box(s, (KR(i, 3) - 0.5) * 0.26, 0.222, 0.075, 0.02, 0.024, ['#ff6f9c', '#7fd6e8', '#ffcf4a', '#b48cff'][i % 4], { a: KR(i, 4) * 3 }));
+    p.each(1.22, (s, i) => { if (i % 2) { p.ball(s, 0, 0.23, 0.15, '#ffd3e0', { flat: 0.6 }); p.ball(s, 0, 0.32, 0.105, '#ffe3eb', { flat: 0.7 }); p.ball(s, 0, 0.4, 0.055, '#fff4f7'); } else { p.ball(s, 0, 0.22, 0.17, '#fffafb', { flat: 0.45 }); p.cone(s, 0, 0.38, 0.115, 0.24, '#ee3f58'); p.star(s, 0, 0.275, 0.13, '#5fae4a'); } }); } },
+  karaoni: { paint: (i, j) => (j > 9 ? (i % 6 < 3 ? '#8f1a20' : '#6a1217') : i % 12 < 1 ? '#c99a45' : '#2b1215'), put(p) { p.tube(-0.2, 0.14, 0.026, '#e3b45f'); p.tube(0.2, 0.14, 0.026, '#e3b45f'); p.each(0.4, s => p.ball(s, 0.262, 0.0, 0.04, '#e3b45f', { m: 1 }));
+    p.each(1.6, (s, i) => { p.cyl(s, 0, 0.22, 0.15, 0.07, '#a31c22'); p.cyl(s, 0, 0.26, 0.09, 0.05, '#e3b45f'); for (const q of [-1, 1]) { p.cone(s + q * 0.2, 0, 0.3, 0.06, 0.26, '#fff0cf', { t: -q * 0.5 }); } p.box(s, 0.24, -0.2, 0.17, 0.3, 0.03, '#f2dfb0'); p.box(s, 0.26, -0.2, 0.07, 0.2, 0.03, '#b3261f'); }); } },
+  aysihri: { paint: (i, j) => (j > 9 ? ['#7a5bcb', '#8a6ad6', '#9c7de0', '#b196ea'][j - 10] : i % 8 < 4 ? '#b497ee' : '#c4aaf4'), put(p) { p.tube(-0.2, 0.14, 0.024, '#f2c45c'); p.each(0.24, s => p.ball(s, 0.235, 0.09, 0.045, '#fff6fb', { m: 1 }));
+    p.each(1.3, (s, i) => { if (i % 2) { p.star(s, 0, 0.25, 0.2, '#ffd766', { m: 1 }); p.star(s, 0, 0.29, 0.09, '#ff8fc4'); } else for (const [a, d, q] of [[-0.17, 0.02, 0.11], [0, -0.03, 0.15], [0.17, 0.02, 0.11], [0.03, 0.12, 0.1]]) p.ball(s + a, d, 0.25, q, '#ffffff', { flat: 0.75 }); }); p.each(0.65, (s, i) => { p.box(s, 0.215, -0.13, 0.012, 0.16, 0.012, '#f2c45c'); p.ball(s, 0.22, -0.24, 0.04, i % 2 ? '#ffd766' : '#ff9ccf'); }); } },
+  celikmecha: { paint: (i, j) => (j > 9 ? (i % 10 < 5 ? '#4b5563' : '#3b434f') : i % 10 === 0 ? '#3b434f' : i % 20 < 10 ? '#aeb9c6' : '#8d99a8'), put(p) { p.tube(0.262, 0, 0.022, '#5ff0ff', 2); p.each(0.8, s => { for (const d of [-0.15, 0.15]) p.cyl(s, d, 0.19, 0.035, 0.03, '#39414c'); });
+    p.each(1.6, (s, i) => { if (i % 2) { p.box(s, 0, 0.23, 0.5, 0.05, 0.26, '#2b313a'); for (let k = 0; k < 4; k++) p.box(s - 0.18 + k * 0.12, 0, 0.26, 0.055, 0.02, 0.2, k % 2 ? '#5ff0ff' : '#66717f', { m: k % 2 ? 2 : 0 }); } else { p.box(s, 0, 0.23, 0.56, 0.05, 0.26, '#ffcf24'); for (let k = 0; k < 4; k++) p.box(s - 0.21 + k * 0.14, 0, 0.245, 0.06, 0.035, 0.28, '#1c2128', { a: 0.35 }); } p.box(s, 0.21, -0.32, 0.4, 0.2, 0.06, '#8d99a8'); }); } },
+  neonarena: { paint: (i, j) => (j > 9 ? '#0e111d' : i % 14 === 0 ? '#2a3150' : '#161a2b'), put(p) { const f = s => { const L = ['#ff4fd8', '#8c5bff', '#28d7ff', '#48f07a', '#ffcf3f', '#ff4d6d']; return L[Math.floor(s / 0.55) % 6]; }; p.tube(-0.2, 0.15, 0.03, f, 2); p.tube(0.25, 0.03, 0.034, f, 2); p.tube(0.21, -0.4, 0.026, f, 2);
+    p.each(1.1, (s, i) => { const k = f(i * 0.55); p.cyl(s, 0, 0.21, 0.12, 0.05, '#2f3658'); p.cyl(s, 0, 0.25, 0.08, 0.06, k, { m: 2 }); }); } },
+  cizgiroman: { paint: (i, j) => (j > 9 ? (i % 6 < 3 ? '#ff8a1f' : '#e2343c') : (i + j) % 2 ? '#ffd93b' : '#ffcb1f'), put(p) { p.tube(-0.22, 0.11, 0.035, '#16131f'); p.tube(0.245, 0.06, 0.035, '#16131f'); p.each(0.33, s => p.cyl(s, 0, 0.215, 0.035, 0.012, '#ff8a1f'));
+    p.each(1.5, (s, i) => { p.star(s, 0, 0.23, 0.31, '#16131f', { n: 11, k: 0.7 }); p.star(s, 0, 0.26, 0.26, i % 2 ? '#38b6ff' : '#e2343c', { n: 11, k: 0.68 }); p.star(s, 0, 0.3, 0.13, '#fff', { n: i % 2 ? 5 : 8, k: 0.5 }); }); } },
+  pistgaraj: { paint: (i, j) => (j > 9 ? (j === 11 && i % 6 < 3 ? '#f2f3f5' : '#22252c') : i % 8 < 4 ? '#e0202c' : '#f2f3f5'), put(p) { p.tube(-0.23, 0.08, 0.028, '#22252c'); p.each(1.62, (s, i) => { if (i % 2) for (const y of [0.26, 0.39]) p.tyre(s, 0, y, 0.15, 0.065); else { p.box(s, 0, 0.23, 0.32, 0.04, 0.32, '#22252c'); p.cone(s, 0, 0.42, 0.13, 0.36, '#ff7a1f'); p.cyl(s, 0, 0.4, 0.085, 0.07, '#ffffff'); } }); } },
+  ormanyolu: { paint: (i, j) => (j > 9 ? ['#6b9a48', '#8a6238', '#7a5530', '#6b4a2a'][j - 10] : ['#6fae58', '#64a24e', '#7ab963'][Math.floor(KR(i, j) * 3)]), put(p) {
+    p.each(0.23, (s, i) => { const d = (KR(i, 1) - 0.5) * 0.4; p.cone(s, d, 0.24, 0.028, 0.13, i % 2 ? '#8ccf6a' : '#549443', { t: (KR(i, 2) - 0.5) * 0.7, dot: 1 }); p.drip(s, 0.06 + KR(i, 3) * 0.3, 0.05, i % 2 ? '#64a24e' : '#7ab963'); });
+    p.each(1.05, (s, i) => { if (i % 3 === 1) { p.cyl(s, 0, 0.27, 0.06, 0.17, '#f7ebd0'); p.ball(s, 0, 0.35, 0.165, '#e0483c', { flat: 0.7 }); for (const [a, d] of [[0, 0], [-0.09, 0.05], [0.09, 0.04], [0, -0.1]]) p.ball(s + a, d, a || d ? 0.42 : 0.46, 0.03, '#ffffff', { flat: 0.6 }); } else { const f = i % 3 ? '#ffffff' : '#ffa9c6'; for (let k = 0; k < 5; k++) p.ball(s + Math.cos(k * 1.257) * 0.075, Math.sin(k * 1.257) * 0.075, 0.25, 0.05, f, { flat: 0.5 }); p.ball(s, 0, 0.27, 0.04, '#ffcf3f'); } }); } },
+  pikselkale: { paint: (i, j) => (j > 9 ? ((i + (j % 2) * 2) % 4 ? '#8d97b3' : '#6c7694') : ['#a9b1c9', '#9da6c0', '#b6bed4'][Math.floor(KR(Math.floor(i / 2), Math.floor(j / 3)) * 3)]), put(p) { p.each(0.48, s => { p.box(s, 0.13, 0.29, 0.24, 0.2, 0.2, '#a9b1c9'); p.box(s, 0.13, 0.4, 0.26, 0.03, 0.22, '#c6cde0'); });
+    p.each(2.4, (s, i) => { p.box(s, -0.08, 0.42, 0.04, 0.5, 0.04, '#3a3f55'); p.box(s + 0.14, -0.08, 0.58, 0.24, 0.15, 0.03, i % 2 ? '#ffcf3f' : '#e2343c'); }); p.each(1.2, (s, i) => { if (i % 2) { p.box(s, -0.1, 0.235, 0.16, 0.03, 0.16, '#b07a12'); p.box(s, -0.1, 0.25, 0.1, 0.03, 0.1, '#ffcf3f'); } p.box(s, 0.21, -0.3, 0.14, 0.2, 0.03, '#2a3050'); }); } },
+  sokakduvar: { paint: (i, j) => (j > 9 ? ((i + (j % 2) * 2) % 5 ? (KR(Math.floor((i + (j % 2) * 2) / 5), j) > 0.5 ? '#8a4a38' : '#774031') : '#3a2a26') : i % 9 === 0 ? '#4a4a52' : '#6b6b75'), put(p) { const C = ['#ff3f8e', '#22c4dc', '#ffd21f', '#7be03a', '#ff8a1f']; p.each(0.27, (s, i) => { if (KR(i, 7) > 0.25) p.drip(s, 0.12 + KR(i, 1) * 0.36, 0.05 + KR(i, 2) * 0.03, C[Math.floor(i / 4) % 5]); });
+    p.each(1.08, (s, i) => { const f = C[Math.floor(i * 1.0) % 5]; p.ball(s, 0.05, 0.205, 0.19, f, { flat: 0.16 }); for (let k = 0; k < 5; k++) p.ball(s + Math.cos(k * 1.3 + i) * 0.23, Math.sin(k * 1.3 + i) * 0.15, 0.2, 0.05, f, { flat: 0.35 }); if (i % 3 === 1) { p.cyl(s, 0, 0.36, 0.09, 0.28, '#dfe5ee', { m: 1 }); p.cyl(s, 0, 0.36, 0.094, 0.13, f); p.cyl(s, 0, 0.54, 0.045, 0.07, '#26262b'); } }); } }
+};
+// Bir köşenin kenar yolu: iki eksen arasında, köşeyi dönerek. at(s) yer ve dış yön verir
+function krimPath(g, sx, sz, k) {
+  const c = 0.55 + k, e = g.rx + k, a = e - c, arc = c * Math.PI / 2, L = 2 * a + arc;
+  return { L, at(s) { let x, z, nx, nz; if (s < a) { x = s; z = e; nx = 0; nz = 1; } else if (s < a + arc) { const t = (s - a) / c; nx = Math.sin(t); nz = Math.cos(t); x = a + nx * c; z = a + nz * c; } else { x = e; z = a - (s - a - arc); nx = 1; nz = 0; } return [x * sx, z * sz, nx * sx, nz * sz]; } };
+}
+const kmix = (a, b, t) => { const q = v => [1, 3, 5].map(i => parseInt((v.length === 4 ? '#' + [...v.slice(1)].map(x => x + x).join('') : v).slice(i, i + 2), 16)), A = q(a), B = q(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const keach = L => (st, fn) => { const n = Math.max(1, Math.round(L / st)); for (let i = 0; i < n; i++) fn((i + 0.5) * L / n, i); };
+const KPROF = [[-0.262, -0.05], [-0.25, 0.07], [-0.2, 0.15], [-0.13, 0.2], [-0.045, 0.22], [0.045, 0.22], [0.13, 0.2], [0.2, 0.15], [0.25, 0.07], [0.262, -0.03], [0.2, -0.1], [0.2, -0.215], [0.2, -0.33], [0.2, -0.445], [0.2, -0.565]];
+function krimGeo(M, g, id, sx, sz) {
+  const T = M.T, th = KRIM[id], P = krimPath(g, sx, sz, 0.2), L = [[], [], []], up = new T.Vector3(0, 1, 0), flip = sx * sz < 0;
+  const sweep = (prof, N, f, m, shut) => { const pos = [], nor = [], col = [], n = prof.length, C = {}; const R = prof.map((q, j) => { const a = prof[shut ? (j + n - 1) % n : Math.max(0, j - 1)], b = prof[shut ? (j + 1) % n : Math.min(n - 1, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    const S = Array.from({ length: N + 1 }, (_, i) => P.at(i / N * P.L)), v = (i, j) => { const [x, z, nx, nz] = S[i], q = prof[j], w = R[j]; pos.push(x + nx * q[0], q[1], z + nz * q[0]); nor.push(nx * w[0], w[1], nz * w[0]); };
+    for (let i = 0; i < N; i++) for (let j = 0; j < (shut ? n : n - 1); j++) { const k = (j + 1) % n, h = f(i, j), c = C[h] || (C[h] = M.col(h)); (flip ? [[i, j], [i + 1, j], [i, k], [i + 1, j], [i + 1, k], [i, k]] : [[i, j], [i, k], [i + 1, j], [i + 1, j], [i, k], [i + 1, k]]).forEach(q => { v(...q); col.push(c.r, c.g, c.b); }); }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3)); L[m || 0].push([G, null, new Float32Array(col)]); };
+  const add = (G, f, s, d, y, o, a = 0, tilt = 0, sc = [1, 1, 1]) => { const [x, z, nx, nz] = P.at(s), yaw = Math.atan2(nx, nz), m = new T.Matrix4().compose(new T.Vector3(x + nx * d, y, z + nz * d), new T.Quaternion().setFromAxisAngle(up, yaw + a).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tilt)), new T.Vector3(...sc)); G.applyMatrix4(m); L[(o && o.m) || 0].push([G.index ? G.toNonIndexed() : G, M.col(f)]); };
+  sweep(KPROF, 60, th.paint, 0);
+  th.put({
+    each: keach(P.L),
+    ball(s, d, y, q, f, o = {}) { add(new T.SphereGeometry(q, q > 0.1 ? 14 : 8, q > 0.1 ? 9 : 6), f, s, d, y, o, 0, 0, [1, o.flat || 1, 1]); },
+    box(s, d, y, a, b, w, f, o = {}) { add(new T.BoxGeometry(a, b, w), f, s, d, y, o, o.a || 0); },
+    cyl(s, d, y, q, b, f, o) { add(new T.CylinderGeometry(q, q, b, q > 0.06 ? 14 : 8), f, s, d, y, o); },
+    cone(s, d, y, q, b, f, o = {}) { add(new T.ConeGeometry(q, b, q > 0.05 ? 10 : 4), f, s, d, y, o, 0, o.t || 0); },
+    star(s, d, y, q, f, o = {}) { const n = o.n || 5, sh = new T.Shape(); for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + i * Math.PI / n, e = i % 2 ? q * (o.k || 0.5) : q; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * e, Math.sin(a) * e); } const G = new T.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }); G.rotateX(-Math.PI / 2); add(G, f, s, d, y, o); },
+    tyre(s, d, y, q, w) { const G = new T.TorusGeometry(q, w, 7, 16); G.rotateX(Math.PI / 2); add(G, '#1b1d22', s, d, y); add(new T.CylinderGeometry(q * 0.66, q * 0.66, w, 14), '#dfe4ec', s, d, y); },
+    drip(s, l, w, f) { for (const [d, y, k] of [[0.13, 0.17, 1.4], [0.205, 0.1, 1.15]]) add(new T.SphereGeometry(w, 8, 5), f, s, d, y, 0, 0, 0, [k, 0.9, 1]); add(new T.CylinderGeometry(w * 0.8, w * 0.8, l, 8, 1, true), f, s, 0.225, 0.04 - l / 2, 0, 0, 0, [1, 1 + 0.08 / l, 1]); add(new T.SphereGeometry(w, 8, 6), f, s, 0.23, -l, 0, 0, 0, [1, 1.25, 1]); },
+    tube(d, y, q, f, m = 1) { sweep([0, 1, 2, 3, 4, 5].map(i => [d - Math.cos(i * 60 * KDG) * q, y + Math.sin(i * 60 * KDG) * q]), 54, typeof f === 'function' ? i => f(i / 54 * P.L) : () => f, m, true); }
+  });
+  return kmerge(T, L);
+}
+const krimSides = (th, r) => [0, 1, 2, 3].map(q => [...krot(KMID(q), r).map(v => (v < 5 ? -1 : 1)), th[q]]);
+const krimSeams = S => [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(([x, z]) => { const t = S.filter(q => (x ? q[0] === x : q[1] === z)).map(q => (KRIM[q[2]] ? q[2] : '')); return t[0] !== t[1]; }); // yalnız temalar değişince birleşim halkası
+function krim3(M, tb, g, S) {
+  const T = M.T, mat = GAME.vmat(M);
+  S.forEach(([x, z, id]) => { if (!KRIM[id]) return; const k = 'rim' + id + x + z, m = new T.Mesh(M.tex[k] || (M.tex[k] = krimGeo(M, g, id, x, z)), mat); m.receiveShadow = true; m.userData.keep = 1; tb.add(m); });
+  krimSeams(S).forEach(([x, z]) => { const P = [[-0.3, -0.05], [-0.27, 0.12], [-0.14, 0.25], [0.14, 0.25], [0.27, 0.12], [0.3, -0.05], [0.26, -0.58], [-0.1, -0.58]], s = new T.Shape(); P.forEach((q, i) => (i ? s.lineTo(...q) : s.moveTo(...q))); for (const [w, k, f] of [[0.2, 1, '#2a2433'], [0.07, 1.05, '#e3b45f']]) { const G = new T.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); G.translate(0, 0, -w / 2); G.scale(k, k, 1); const m = new T.Mesh(G, new T.MeshStandardMaterial({ color: M.col(f), roughness: 0.4 })), e = g.rx + 0.2; m.rotation.y = -Math.atan2(z, x); m.position.set(x * e, 0, z * e); m.castShadow = true; tb.add(m); } });
+}
+function krim2(c, g, S) { // üstten görünüş
+  const k0 = 0.18, W = 0.17, Q = 0.66, INK = 'rgba(26,18,38,.75)';
+  S.forEach(([sx, sz, id]) => {
+    const th = KRIM[id]; if (!th) return; const P = krimPath(g, sx, sz, k0), N = 60, pt = (s, d) => { const [x, z, nx, nz] = P.at(s); return [x + nx * d, z + nz * d]; }, T = [], put = (y, fn) => T.push([y, T.length, fn]);
+    const at = (s, d, a, fn) => { const [x, z] = pt(s, d * Q), [, , nx, nz] = P.at(s); c.save(); c.translate(x, z); c.rotate(Math.atan2(nz, nx) - Math.PI / 2 + a); fn(); c.restore(); }, ink = (f, w = 0.014) => { c.fillStyle = f; c.fill(); c.strokeStyle = INK; c.lineWidth = w; c.stroke(); }, disc = (q, f) => { c.beginPath(); c.arc(0, 0, q, 0, 7); ink(f); };
+    const strip = (a, b, f) => { for (let i = 0; i < N; i++) { c.beginPath(); [[i, a], [i + 1.06, a], [i + 1.06, b], [i, b]].forEach(([q, d]) => c.lineTo(...pt(Math.min(P.L, q / N * P.L), d))); c.fillStyle = f(i); c.fill(); } }, run = (d, w, f) => { for (let i = 0; i < N; i++) { c.beginPath(); c.moveTo(...pt(i / N * P.L, d)); c.lineTo(...pt((i + 1.04) / N * P.L, d)); c.strokeStyle = f(i / N * P.L); c.lineWidth = w; c.stroke(); } };
+    strip(-W, W, i => th.paint(i, 5)); strip(0.09, W, i => kmix(th.paint(i, 8), '#000000', 0.12)); strip(-W, -0.11, i => kmix(th.paint(i, 1), '#000000', 0.1)); run(-W, 0.03, () => INK); run(W, 0.03, () => INK);
+    th.put({
+      each: keach(P.L),
+      ball(s, d, y, q, f) { put(y, () => at(s, d, 0, () => { q *= 0.85; disc(q, f); c.beginPath(); c.arc(-q * 0.3, -q * 0.3, q * 0.25, 0, 7); c.fillStyle = 'rgba(255,255,255,.65)'; c.fill(); })); },
+      box(s, d, y, a, b, w, f, o = {}) { if (y > 0) put(y + b / 2, () => at(s, d, o.a || 0, () => { c.beginPath(); c.rect(-a / 2, -Math.max(w, 0.04) * Q / 2, a, Math.max(w, 0.04) * Q); ink(f, 0.012); })); },
+      cyl(s, d, y, q, b, f) { if (y > 0) put(y + b / 2, () => at(s, d, 0, () => disc(q * 0.85, f))); },
+      cone(s, d, y, q, b, f, o = {}) { put(y, () => at(s, d, 0, () => { if (o.t) { const x = -Math.sign(o.t) * b * 0.8; c.beginPath(); c.moveTo(0, -q); c.lineTo(x, 0); c.lineTo(0, q); c.closePath(); return ink(f); } disc(q, f); c.beginPath(); c.arc(0, 0, q * 0.35, 0, 7); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill(); })); },
+      star(s, d, y, q, f, o = {}) { put(y, () => at(s, d, 0, () => { const n = o.n || 5; q *= 0.85; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, e = i % 2 ? q * (o.k || 0.5) : q; c.lineTo(Math.cos(a) * e, Math.sin(a) * e); } c.closePath(); ink(f); })); },
+      tyre(s, d, y, q, w) { put(y, () => at(s, d, 0, () => { disc((q + w) * 0.85, '#1b1d22'); disc(q * 0.5, '#dfe4ec'); })); },
+      drip(s, l, w, f) { put(0, () => at(s, 0, 0, () => { const e = W - 0.03 + l * 0.5; c.beginPath(); c.moveTo(-w * 1.4, 0.07); c.quadraticCurveTo(-w * 0.8, 0.1, -w * 0.8, e); c.arc(0, e, w * 0.8, Math.PI, 0, true); c.quadraticCurveTo(w * 0.8, 0.1, w * 1.4, 0.07); ink(f); c.fillStyle = f; c.fillRect(-w * 1.4, 0.05, w * 2.8, 0.035); })); },
+      tube(d, y, q, f, m) { if (y > -0.1) put(y - 0.05, () => { const F = typeof f === 'function' ? f : () => f; if (m === 2) { c.save(); c.globalAlpha = 0.35; run(d * Q, 0.12, F); c.restore(); } run(d * Q, 0.045, F); }); }
+    });
+    T.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(q => q[2]());
+  });
+  krimSeams(S).forEach(([x, z]) => { c.save(); c.translate(x * (g.rx + k0), z * (g.rx + k0)); c.rotate(Math.atan2(z, x)); for (const [w, f] of [[0.2, '#2a2433'], [0.07, '#e3b45f']]) { c.beginPath(); c.rect(-0.21, -w / 2, 0.42, w); c.fillStyle = f; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.014; c.stroke(); } c.restore(); });
 }
 // ==================== ANA MENÜ SAHNESİ ====================
 // Panelin çevresinde bir yol: piyonlar sırayla zıplar, birbirine çarpan "Kızma!" diye uçar. Dokunulan piyon zar atıp yürür.
@@ -2244,30 +2332,40 @@ const GAME = {
   rot() { return mode === 'local' || !V || !V.g || !V.g.col ? 0 : (3 - V.g.col[me] + 4) % 4; }, // herkes kendi evini sol altta görür
   at(p, r = this.rot()) { const [x, y] = krot(p, r); return [(x - 5) * KU, (y - 5) * KU]; },
   baseOf: i => (i < 0 || !V.p[i] || V.p[i].bot || i === me ? mySk() : SKIN.clean('kbase', V.p[i].sk)), // boş ve bot yerlerinde bakanın kendi skini durur
-  feltDraw(c) {
-    const bd = SKIN.cur('kboard'), B = SKIN.kb, on = B.has(bd); if (on) { c.save(); const L = MS.outline(MS.geo(), 0.02); c.beginPath(); L.forEach(([x, z]) => c.lineTo(x, z)); c.clip(); B.bg(c, bd, 4.95); c.restore(); }
+  surfOf: i => { const t = i < 0 || !V.p[i] || V.p[i].bot || i === me ? myBd() : SKIN.clean('kboard', V.p[i].bd); return t !== 'sade' ? t : GAME.baseOf(i); }, // tahtanın o köşesi: oyuncunun tahta skini, yoksa evinin teması
+  yardOf: i => { const t = GAME.baseOf(i); return t !== 'sade' ? t : GAME.surfOf(i); },
+  feltDraw(c) { // tahta dörde bölünür, her köşe orada oturanın temasıdır; bitiş yolları ve orta hep aynı kalır
     const r = this.rot(), pcs = V.opt.pcs, col = V.g.col, disc = (p, R, f, s, w = 0.05) => { const [x, z] = this.at(p, r); c.beginPath(); c.arc(x, z, R, 0, 7); c.fillStyle = f; c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(); } };
-    if (!on) { c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.09; c.lineJoin = 'round'; c.beginPath(); KTRACK.forEach((p, i) => { const [x, z] = this.at(p, r); i ? c.lineTo(x, z) : c.moveTo(x, z); }); c.closePath(); c.stroke(); }
+    const B = SKIN.kb, th = [0, 1, 2, 3].map(q => this.surfOf(col.indexOf(q))), W = 6, E = KU * 4.5, H = KU / 2, quarter = q => { const [x, z] = this.at(KMID(q), r).map(Math.sign); [[0, W], [W, W], [W, 0], [E, 0], [E, H], [H, H], [H, E], [0, E]].forEach(([a, b], i) => (i ? c.lineTo(a * x, b * z) : c.moveTo(a * x, b * z))); c.closePath(); };
+    c.save(); c.beginPath(); MS.outline(MS.geo(), 0.02).forEach(([x, z]) => c.lineTo(x, z)); c.clip();
+    [...new Set(th)].forEach(t => { // aynı temadaki köşeler bir kerede çizilir
+      c.save(); c.beginPath(); th.forEach((s, q) => { if (s === t) quarter(q); }); c.clip(); if (B.has(t)) B.bg(c, t, 4.95); else { c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.09; c.lineJoin = 'round'; c.beginPath(); KTRACK.forEach((p, i) => { const [x, z] = this.at(p, r); i ? c.lineTo(x, z) : c.moveTo(x, z); }); c.closePath(); c.stroke(); } c.restore();
+    });
+    if (th.some(t => B.has(t))) { c.strokeStyle = 'rgba(10,6,18,.75)'; c.lineWidth = 0.06; c.lineJoin = 'round'; c.beginPath(); [0, 1, 2, 3].forEach(quarter); c.stroke(); } c.restore();
     for (let q = 0; q < 4; q++) {
-      const k = KCOL[q], dim = col.includes(q) ? 1 : 0.3, [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36, own = B.yard(c, this.baseOf(col.indexOf(q)), x, z, h, k, pcs); c.globalAlpha = dim; if (!own) { c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = on ? k + '66' : k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke(); }
-      if (!own) KHOME(q).slice(0, pcs).forEach(p => disc(p, 0.4, 'rgba(10,6,18,.6)', k, 0.07)); KGOAL(q).forEach(p => (on ? B.cell(c, bd, ...this.at(p, r), 0.34, k) : disc(p, 0.34, k + 'b0', '#ffffff66', 0.04))); c.globalAlpha = 1;
+      const k = KCOL[q], dim = col.includes(q) ? 1 : 0.3, [x, z] = this.at(KMID(q).map(v => v), r), h = 1.36, own = B.yard(c, this.yardOf(col.indexOf(q)), x, z, h, k, pcs); c.globalAlpha = dim; if (!own) { c.beginPath(); const R = 0.42; c.moveTo(x - h + R, z - h); c.arcTo(x + h, z - h, x + h, z + h, R); c.arcTo(x + h, z + h, x - h, z + h, R); c.arcTo(x - h, z + h, x - h, z - h, R); c.arcTo(x - h, z - h, x + h, z - h, R); c.closePath(); c.fillStyle = k + '40'; c.fill(); c.strokeStyle = k; c.lineWidth = 0.07; c.stroke(); }
+      if (!own) KHOME(q).slice(0, pcs).forEach(p => disc(p, 0.4, 'rgba(10,6,18,.6)', k, 0.07)); KGOAL(q).forEach(p => disc(p, 0.34, k + 'b0', '#ffffff66', 0.04)); c.globalAlpha = 1;
     }
-    KTRACK.forEach((p, i) => { const q = i / 10, st = i % 10 === 0 && col.includes(q); if (on) B.cell(c, bd, ...this.at(p, r), 0.36, st ? KCOL[q] : null, i); else disc(p, 0.36, st ? KCOL[q] : '#f5f0fb', st ? '#fff' : 'rgba(0,0,0,.4)'); if (st) { const [x, z] = this.at(p, r); c.save(); c.translate(x, z); c.fillStyle = '#fff'; if (V.opt.safe) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? 0.1 : 0.23; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); } else { c.rotate((q + r) * Math.PI / 2); c.beginPath(); c.moveTo(-0.1, -0.15); c.lineTo(0.16, 0); c.lineTo(-0.1, 0.15); c.fill(); } c.restore(); } });
-    if (on) B.mid(c, bd, 4.95); else { c.beginPath(); c.arc(0, 0, 0.4, 0, 7); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.stroke(); }
+    KTRACK.forEach((p, i) => { const q = i / 10, st = i % 10 === 0 && col.includes(q), bd = th[i % 10 === 9 ? (i + 1) / 10 % 4 : [0, 1, 2, 3].find(k => { const m = KMID(k); return (m[0] < 5) === (p[0] < 5) && (m[1] < 5) === (p[1] < 5); })]; if (B.has(bd)) B.cell(c, bd, ...this.at(p, r), 0.36, st ? KCOL[q] : null, i); else disc(p, 0.36, st ? KCOL[q] : '#f5f0fb', st ? '#fff' : 'rgba(0,0,0,.4)'); if (st) { const [x, z] = this.at(p, r); c.save(); c.translate(x, z); c.fillStyle = '#fff'; if (V.opt.safe) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, R = k % 2 ? 0.1 : 0.23; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); } else { c.rotate((q + r) * Math.PI / 2); c.beginPath(); c.moveTo(-0.1, -0.15); c.lineTo(0.16, 0); c.lineTo(-0.1, 0.15); c.fill(); } c.restore(); } });
+    c.beginPath(); c.arc(0, 0, 0.4, 0, 7); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.stroke();
   },
   feltSVG(g) { // 2D tahta aynı çizimin resmidir
-    const n = 1320, c = document.createElement('canvas'), x = c.getContext('2d'), w = 2 * g.rx; c.width = c.height = n; x.scale(n / w, n / w); x.translate(g.rx, g.rz); this.feltDraw(x); return `<image x="${-g.rx}" y="${-g.rz}" width="${w}" height="${w}" href="${c.toDataURL()}"/>`;
+    const n = 1320, c = document.createElement('canvas'), x = c.getContext('2d'), w = 2 * g.rx; c.width = c.height = n; x.scale(n / w, n / w); x.translate(g.rx, g.rz); this.feltDraw(x); return `<image x="${-g.rx}" y="${-g.rz}" width="${w}" height="${w}" href="${c.toDataURL()}"/>${this.rimSVG(g)}`;
   },
-  boardKey() { return [SKIN.cur('kboard'), V.p.map((p, i) => this.baseOf(i)).join(), this.rot(), V.g.col.join(''), V.opt.pcs, V.opt.safe].join(); },
+  rimSVG(g) { const S = this.rims(); if (!S.some(q => KRIM[q[2]])) return ''; const n = 1500, R = g.rx + 0.7, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.scale(n / R / 2, n / R / 2); x.translate(R, R); krim2(x, g, S); return `<image x="${-R}" y="${-R}" width="${R * 2}" height="${R * 2}" href="${c.toDataURL()}"/>`; },
+  boardKey() { return [[-1, ...V.p.keys()].map(i => this.surfOf(i) + '/' + this.yardOf(i)).join(), this.rot(), V.g.col.join(''), V.opt.pcs, V.opt.safe].join(); },
   make3(M, o) {
     if (o.pawn === undefined) return null; const T = M.T, sk = o.sk && KP3[o.sk] ? o.sk : '';
-    if (sk) { const key = 'pg' + sk + o.pawn, m = new T.Mesh(M.tex[key] || (M.tex[key] = kskinGeo(M, sk, KCOL[o.pawn])), this.pmat || (this.pmat = [new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.15 }), new T.MeshBasicMaterial({ vertexColors: true })])); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m; }
+    if (sk) { const key = 'pg' + sk + o.pawn, m = new T.Mesh(M.tex[key] || (M.tex[key] = kskinGeo(M, sk, KCOL[o.pawn])), this.vmat(M)); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m; }
     M.pgeo = M.pgeo || kpawnGeo(T); const m = new T.Mesh(M.pgeo, M.tex['pw' + o.pawn] || (M.tex['pw' + o.pawn] = new T.MeshStandardMaterial({ color: M.col(KCOL[o.pawn]), roughness: 0.32, metalness: 0.05 }))); m.castShadow = m.receiveShadow = true; m.userData.keep = 1; return m;
   },
+  vmat(M) { const T = M.T; return this.pmat || (this.pmat = [new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.15 }), new T.MeshBasicMaterial({ vertexColors: true })]); }, // mat, parlak, ışıklı
   pawnHTML(q, sk) { const u = SKIN.pawnURL(sk, KCOL[q]); return u ? `<img src="${u}" alt="" draggable="false">` : this.pawnSVG(q); },
   pawnSVG: q => `<svg viewBox="0 0 64 80" aria-hidden="true"><ellipse cx="32" cy="72" rx="23" ry="7" fill="#000" opacity=".4"/><path d="M32 30c10 0 11 17 19 33 3 6-1 11-7 11H20c-6 0-10-5-7-11 8-16 9-33 19-33Z" fill="${KCOL[q]}" stroke="#1a1226" stroke-width="3"/><circle cx="32" cy="20" r="14.5" fill="${KCOL[q]}" stroke="#1a1226" stroke-width="3"/><path d="M24 17q2-7 9-7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".75"/><path d="M22 62q4-9 6-20" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".45"/></svg>`,
   cube: () => { const P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }; return `<div class="kdice"><div class="kcube" id="kcube">${[1, 6, 2, 5, 3, 4].map(n => `<div class="kf f${n}">${Array.from({ length: 9 }, (_, j) => `<i class="${P[n].includes(j + 1) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div></div>`; },
-  props3(M, tb) {
+  rims() { return krimSides([0, 1, 2, 3].map(q => this.surfOf(V.g.col.indexOf(q))), this.rot()); },
+  props3(M, tb, g) {
+    if (g && V && V.g && V.g.col) krim3(M, tb, g, this.rims());
     const T = M.T; if (!this.dm) { // yuvarlak köşeli zar
       const g = new T.BoxGeometry(1, 1, 1, 8, 8, 8), p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3(), R = 0.16; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.copy(v).clampScalar(-0.5 + R, 0.5 - R); v.sub(c); if (v.lengthSq() > 1e-9) { v.normalize(); n.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(R); } v.add(c); p.setXYZ(i, v.x, v.y, v.z); }
       const D = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
@@ -2971,15 +3069,16 @@ addEventListener('flixresume', resumeGame);
 const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
 // Seçili skin: masadakiler benimkini görür, botlarda sade durur
-const SK = 'kbase', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? mySk() : p.sk || ''; };
-let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
+const myBd = () => SKIN.cur('kboard'), bdOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? (p.bd = myBd()) : p.bd || ''; };
+const SK = 'kbase', mySk = () => SKIN.cur(SK), skOf = i => { const p = S.p[i]; return !p || p.bot ? '' : i === me || mode === 'local' ? (p.sk = mySk()) : p.sk || ''; }; // oda sahibininki de saklanır, sahip değişince kaybolmaz
+let skT = 0; addEventListener('skin', () => { if (!V) return; if (mode === 'online' && !host) { clearTimeout(skT); skT = setTimeout(() => { if (conn) post(conn, { sk: mySk(), bd: myBd() }); }, 300); } else if (S) V.p.forEach((p, i) => { p.sk = skOf(i); p.bd = bdOf(i); }); if (host && mode === 'online' && S) commit(); else if (V.started || V.wait || !$('play').hidden) { V.ev = []; GAME.render(V, V); } });
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
   return {
     gid: S.gid, fin: !!S.fin, hp: me, step: S.step, started: S.started, over: S.over, opt: S.opt, log: S.log, ev: S.ev, code, sec: S.sec || 0,
     rdy: !!(S.g && S.g.rdy && S.g.rdy[pid]),
     left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
+    p: S.p.map((p, i) => ({ n: p.n, av: p.av, bot: p.bot, away: !!p.away, wt: waited(i), vf: vfOf(i), sk: skOf(i), bd: bdOf(i), ...(GAME.pub ? GAME.pub(p) : {}) })),
     g: S.started ? GAME.view(S, pid) : null
   };
 }
@@ -3132,7 +3231,7 @@ function hostHears(c, d) {
   if (d.join !== undefined && c.pid === undefined) return seatGuest(c, d);
   if (c.pid === undefined) return;
   if (typeof d.pf === 'string') { if (FXO()) { FXO().check(c, d.pf, code, r => { const p = r && S && S.p[c.pid]; if (!p || p.bot) return; p.vf = r.role; p.n = cleanName(r.name); commit(); }); } return; }
-  if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk); if (p && p.sk !== v && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; commit(); } return; }
+  if (d.sk !== undefined) { const p = S.p[c.pid], v = SKIN.clean(SK, d.sk), w = SKIN.clean('kboard', d.bd); if (p && (p.sk !== v || p.bd !== w) && Date.now() - (c.skt || 0) > 250) { c.skt = Date.now(); p.sk = v; p.bd = w; commit(); } return; }
   if (d.chat !== undefined) {
     const now = Date.now();
     c.rate = c.rate.filter(t => now - t < 5000);
@@ -3151,12 +3250,12 @@ function seatGuest(c, d) {
   const back = pid >= 0;
   if (back) {
     conns.filter(x => x.pid === pid).forEach(x => { x.pid = undefined; try { x.close(); } catch (e) {} });
-    S.p[pid].away = false; S.p[pid].until = 0; S.p[pid].sk = SKIN.clean(SK, d.sk);
+    S.p[pid].away = false; S.p[pid].until = 0; S.p[pid].sk = SKIN.clean(SK, d.sk); S.p[pid].bd = SKIN.clean('kboard', d.bd);
   } else {
     let n = cleanName(d.join);
     for (let k = 2; S.p.some(p => p.n === n); k++) n = cleanName(d.join).slice(0, 12) + ' ' + k;
     const used = S.p.map(p => p.av), free = AVATARS.filter(a => !used.includes(a));
-    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id, sk: SKIN.clean(SK, d.sk) };
+    const np = { ...newPlayer(n, used.includes(d.av) && free.length ? pickOf(free) : d.av), cid: id, sk: SKIN.clean(SK, d.sk), bd: SKIN.clean('kboard', d.bd) };
     if (!S.started || (GAME.lateJoin && S.p.length < GAME.max)) {
       if (S.p.length >= GAME.max) { post(c, { no: 'Oda dolu.' }); return; }
       pid = S.p.push(np) - 1;
@@ -3222,7 +3321,7 @@ function bindHost(r) { // kurulan bağlantıyı oda sahibi olarak kullan
   });
   c.on('close', () => lost(false));
   p.on('disconnected', () => { if (p === peer) setTimeout(() => { if (p === peer && !p.destroyed) try { p.reconnect(); } catch (e) {} }, 1500); });
-  post(c, { join: myName(), av: myAv, cid, sk: mySk() }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
+  post(c, { join: myName(), av: myAv, cid, sk: mySk(), bd: myBd() }); if (FXO()) FXO().proof(code).then(pf => pf && post(c, { pf }));
 }
 // Yönetici menüsü odadakileri buradan görür; iletiler oda sahibinin üstünden geçer
 window.flixRoom = { code: () => code, people: () => (V && mode === 'online' ? V.p.map((p, i) => ({ id: i, n: p.n, vf: p.vf, bot: p.bot || p.away, me: i === me })) : []), send: (id, m) => { if (host) { const c = conns.find(x => x.pid === id); if (c) post(c, { pk: m }); } else if (conn) post(conn, { adm: { to: id, m } }); } };
