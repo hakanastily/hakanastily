@@ -21,105 +21,7 @@ window.SKIN = (() => {
   const P = {}; const path = (d, f, s, w) => { const p = P[d] || (P[d] = new Path2D(d)); if (f) { c.fillStyle = f; c.fill(p); } if (s) { c.strokeStyle = s; c.lineWidth = w || 2; c.stroke(p); } };
   const glow = (col, b, fn) => { c.save(); c.shadowColor = col; c.shadowBlur = b; fn(); c.restore(); };
   const star = (x, y, r, n, k, rot, f, s, w) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (rot || 0) + i * PI / n - PI / 2, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); paint(f, s, w); };
-  const spark = (x, y, r, f) => { c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * PI / 2 - PI / 2, b = a + PI / 4; if (!i) c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); const e = a + PI / 2; c.quadraticCurveTo(x + Math.cos(b) * r * 0.12, y + Math.sin(b) * r * 0.12, x + Math.cos(e) * r, y + Math.sin(e) * r); } c.fillStyle = f; c.fill(); };
-  const curl = (x, y, r, dir, rot) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(1, dir); c.beginPath(); for (let t = 0; t <= 1; t += 0.03) { const a = t * 7.2, q = r * (1 - t * 0.86); c.lineTo(r - Math.cos(a) * q, -Math.sin(a) * q); } c.stroke(); c.restore(); };
-  const GOLD = ['#8f6420', '#f2d78f', '#b98a38', '#fbe9ae', '#a07428', '#e6c475'], SILVER = ['#8f98a3', '#f2f5f8', '#a5adb7', '#ffffff', '#97a0ab'], HOLO = ['#8ef0e0', '#a9b4ff', '#f0a8ff', '#ffc2dc', '#b7f7d2', '#9fd4ff'];
-  const metal = (w, h, L = GOLD) => lin(0, 0, w, h, L);
-  // yarım çizilip döndürülen (iskambil) ve dört köşeye aynalanan desenler
-  const both = (fn, w = 500, h = 710) => { fn(); c.save(); c.translate(w, h); c.rotate(PI); fn(); c.restore(); };
-  const quad = (fn, w = 500, h = 710) => { for (const a of [0, 1]) for (const b of [0, 1]) { c.save(); c.translate(a * w, b * h); c.scale(a ? -1 : 1, b ? -1 : 1); fn(a, b); c.restore(); } };
-  const grain = (w, h, n, a, r = seed(3)) => { for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; c.fillRect(r() * w, r() * h, 2, 2); } };
-  const bolt = (x, y, a, len, r, col, w) => { // damar / şimşek
-    let k = 0; c.strokeStyle = col; c.lineCap = 'round'; while (k < len) { const s = 12 + r() * 26, nx = x + Math.cos(a) * s, ny = y + Math.sin(a) * s; c.lineWidth = Math.max(0.6, w * (1 - k / len) * (0.5 + r())); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); if (w > 2 && r() < 0.17) bolt(nx, ny, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), (len - k) * 0.5, r, col, w * 0.5); x = nx; y = ny; a += (r() - 0.5) * 0.9; k += s; }
-  };
-  const veins = (w, h, n, sd, cols, wd = 5) => { const r = seed(sd); for (let i = 0; i < n; i++) { const e = r() < 0.5; bolt(e ? r() * w : 0, e ? 0 : r() * h, 0.2 + r() * 1.2, (w + h) * 0.75, r, cols[i % cols.length], wd * (0.5 + r() * 0.8)); } };
-  const fluid = (w, h, cols, sd, sc, bands = 2.4) => { // ebru gibi akan boya
-    const r = seed(sd), g = Array.from({ length: 4096 }, r), n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), q = (a, b) => g[(a & 63) + (b & 63) * 64]; return (q(xi, yi) * (1 - u) + q(xi + 1, yi) * u) * (1 - v) + (q(xi, yi + 1) * (1 - u) + q(xi + 1, yi + 1) * u) * v; };
-    const cv = D.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'), im = x.createImageData(w, h), C = cols.map(k => [1, 3, 5].map(i => parseInt(k.slice(i, i + 2), 16)));
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = i * sc, v = j * sc, a = n(u, v) + 0.5 * n(u * 2.1, v * 2.1), b = n(u + 9, v + 4) + 0.5 * n(u * 2 + 7, v * 2), t = (n(u + a * 3, v + b * 3) * 0.75 + n(u * 2.5 + b * 3, v * 2.5 + a * 3) * 0.25) * C.length * bands, q = Math.floor(t), f = t - q, A = C[q % C.length], B = C[(q + 1) % C.length], m = f > 0.75 ? (f - 0.75) * 4 : 0, k = (j * w + i) * 4; for (let z = 0; z < 3; z++) im.data[k + z] = A[z] + (B[z] - A[z]) * m; im.data[k + 3] = 255; }
-    x.putImageData(im, 0, 0); return cv;
-  };
-  const halftone = (x, y, w, h, st, col, k) => { c.fillStyle = col; for (let j = 0, n = 0; j < h; j += st, n++) for (let i = n % 2 ? st / 2 : 0; i < w; i += st) { const r = st * 0.42 * k(i / w, j / h); if (r > 0.4) { c.beginPath(); c.arc(x + i, y + j, r, 0, TAU); c.fill(); } } };
-  const rays = (x, y, n, R, f, off = 0, r0 = 0) => { c.fillStyle = f; for (let i = 0; i < n; i++) { const a = off + i / n * TAU, b = a + TAU / n / 2; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); c.lineTo(x + Math.cos(b) * R, y + Math.sin(b) * R); c.closePath(); c.fill(); } };
-  const hazard = (x, y, w, h, st = 22, a = '#f4c20d', b = '#141414') => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); box(x, y, w, h, a); c.fillStyle = b; const m = Math.max(w, h) + 60; for (let i = -m; i < m * 2; i += st * 2) { c.beginPath(); c.moveTo(x + i, y); c.lineTo(x + i + st, y); c.lineTo(x + i + st - h, y + h); c.lineTo(x + i - h, y + h); c.fill(); } c.restore(); };
-  const splat = (x, y, s, col, sd) => { const r = seed(sd), n = 13; c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * PI, q = s * (i % 2 ? 0.45 + r() * 0.15 : 0.6 + r() * 0.5); const b = (i - 0.5) / n * PI; c.quadraticCurveTo(x + Math.cos(b) * s * 0.45, y + Math.sin(b) * s * 0.45, x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); for (let i = 0; i < 12; i++) { const a = r() * TAU, q = s * (0.9 + r() * 0.9); dot(x + Math.cos(a) * q, y + Math.sin(a) * q, s * (0.03 + r() * 0.09), col); } for (let i = 0; i < 3; i++) { const q = x + (r() - 0.5) * s, l = s * (0.7 + r()); c.beginPath(); c.moveTo(q, y); c.lineTo(q, y + l); c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = s * 0.07; c.stroke(); dot(q, y + l, s * 0.055, col); } };
-  const FONT = '"Arial Black", Impact, Inter, system-ui, sans-serif';
-  const tag = (t, x, y, sz, rot, fill, edge = '#fff', deep = '#111') => at(x, y, 1, rot, () => { // balon harfli duvar yazısı
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `900 ${sz}px ${FONT}`; const L = [...t], ws = L.map(q => c.measureText(q).width * 0.86), tot = ws.reduce((a, b) => a + b, 0);
-    for (const [col, w, dy] of [[deep, sz * 0.42, sz * 0.06], [edge, sz * 0.27, 0], [deep, sz * 0.13, 0], [null, 0, 0]]) { let p = -tot / 2; L.forEach((q, i) => { c.save(); c.translate(p + ws[i] / 2, (i % 2 ? 1 : -1) * sz * 0.07 + dy); c.rotate((i % 2 ? 1 : -1) * 0.08); if (col) { c.strokeStyle = col; c.lineWidth = w; c.strokeText(q, 0, 0); } else { c.fillStyle = lin(0, -sz * 0.45, 0, sz * 0.45, fill); c.fillText(q, 0, 0); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-ws[i] * 0.2, -sz * 0.27, sz * 0.07, sz * 0.035, -0.5, 0, TAU); c.fill(); } c.restore(); p += ws[i]; }); }
-  });
-  const scrawl = (x, y, s, rot, col, sd) => at(x, y, s, rot, () => { const r = seed(sd); r(); c.strokeStyle = col; c.lineCap = c.lineJoin = 'round'; const L = [[-84, 14]]; for (let i = 0; i < 9; i++) L.push([-66 + i * 17 + r() * 10, i % 2 ? 16 + r() * 16 : -44 + r() * 26]); L.push([96, -34]); for (const [w, dx] of [[8, 0], [3.5, 5]]) { c.lineWidth = w; c.beginPath(); c.moveTo(...L[0]); for (let i = 1; i < L.length - 1; i++) c.quadraticCurveTo(L[i][0] + dx, L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2); c.lineTo(96, -34); c.stroke(); } c.lineWidth = 6; c.beginPath(); c.moveTo(-78, 42); c.quadraticCurveTo(10, 26, 100, 34); c.lineTo(84, 22); c.moveTo(100, 34); c.lineTo(86, 46); c.stroke(); });
 
-  // ---------- küçük süsler ----------
-  const HEART = 'M0 30C-46 -2 -34 -34 -14 -32C-5 -31 0 -24 0 -18C0 -24 5 -31 14 -32C34 -34 46 -2 0 30Z';
-  const heart = (x, y, s, r, f, e, hi = 1) => at(x, y, s, r, () => { path(HEART, f, e, 4); if (hi) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(-13, -16, 9, PI, PI * 1.55); c.stroke(); } });
-  const star5 = (x, y, r, rot, f, e, w = 4) => { c.lineJoin = 'round'; star(x, y, r, 5, 0.52, rot, f, e, w); };
-  const bow = (x, y, s, r, a = '#f0647f', b = '#c93d5d') => at(x, y, s, r, () => { c.lineJoin = 'round'; for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M4 8C10 28 20 40 34 62L38 46L54 50C42 34 26 18 12 4Z', a, b, 4); path('M2 0C14 -30 48 -42 60 -30C70 -18 70 18 60 27C48 38 14 24 2 0Z', a, b, 4); path('M8 0C22 -8 34 -12 46 -10M8 2C22 6 34 12 44 14', null, b, 4); path('M20 -18C32 -28 44 -31 52 -26', null, 'rgba(255,255,255,.6)', 5); c.restore(); } rr(-13, -13, 26, 27, 9); paint(a, b, 4); });
-  const berry = (x, y, s, r) => at(x, y, s, r, () => { path('M0 40C-34 22 -36 -14 -18 -20C-8 -22 8 -22 18 -20C36 -14 34 22 0 40Z', '#ee4e63', '#b92f48', 4); for (const [i, j] of [[-14, -4], [0, -8], [14, -4], [-8, 10], [8, 10], [0, 24]]) oval(i, j, 2, 4, 0, '#ffe08a'); path('M0 -20C-10 -34 -24 -30 -28 -20C-18 -22 -12 -14 -8 -10C-6 -16 -3 -18 0 -18C3 -18 6 -16 8 -10C12 -14 18 -22 28 -20C24 -30 10 -34 0 -20Z', '#7cc47f', '#4d9257', 3); });
-  const moon = (x, y, r, rot, f, e, w = 3) => at(x, y, 1, rot, () => { const t = 0.85, X = r * Math.cos(t), Y = r * Math.sin(t), cx = r * 0.3; c.beginPath(); c.arc(0, 0, r, t, TAU - t); c.arc(cx, 0, Math.hypot(X - cx, Y), Math.atan2(-Y, X - cx), Math.atan2(Y, X - cx), true); c.closePath(); c.lineJoin = 'round'; paint(f, e, w); });
-  const petal5 = (x, y, r, rot, f, e, mid = '#d9486e') => at(x, y, r / 30, rot, () => { for (let i = 0; i < 5; i++) { c.save(); c.rotate(i * TAU / 5); path('M0 0C-16 -8 -15 -26 -5 -30L0 -25L5 -30C15 -26 16 -8 0 0Z', f, e, 1.6); c.restore(); } for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - PI / 2; line([[0, 0], [Math.cos(a) * 10, Math.sin(a) * 10]], mid, 1.3); dot(Math.cos(a) * 11, Math.sin(a) * 11, 1.7, mid); } });
-  const petals = (n, w, h, sd, f, mn = 7, mx = 15) => { const r = seed(sd); for (let i = 0; i < n; i++) at(r() * w, r() * h, (mn + r() * (mx - mn)) / 14, r() * 6, () => path('M0 0C-13 -7 -11 -22 -3 -26L0 -22L4 -26C12 -21 12 -7 0 0Z', f)); };
-  const cloud = (x, y, s, f, e, fx = 1) => at(x, y, s, 0, () => { path('M-88 22C-104 20 -104 -8 -82 -10C-84 -36 -48 -46 -36 -28C-26 -58 26 -60 32 -26C50 -42 80 -28 74 -6C100 -8 104 20 86 22Z', f, e, 4); if (e) path('M-50 -4C-46 -16 -30 -18 -24 -8M8 -18C16 -28 32 -24 32 -12', null, e, 4); }, fx);
-  const jcloud = (x, y, s, f, e, fx = 1) => at(x, y, s, 0, () => { c.lineCap = 'round'; path('M-110 24C-124 24 -124 4 -106 4H-70C-80 -22 -46 -36 -34 -16C-28 -48 24 -46 24 -12C44 -30 74 -12 62 8H100C116 8 116 24 100 24Z', f, e, 5); path('M-50 8C-58 -8 -38 -16 -34 -4C-32 4 -42 6 -42 0M-6 6C-22 -10 4 -34 12 -12C14 0 -2 2 -2 -8M36 8C30 -6 48 -10 50 0', null, e, 4); }, fx);
-  const wing = (x, y, s, rot, fx, L, e) => at(x, y, s, rot, () => { // kanat kolu boyunca üç sıra tüy
-    const Q = (u, k) => 2 * (1 - u) * u * k[0] + u * u * k[1], arm = u => [Q(u, [34, 96]), Q(u, [-70, -52])]; c.lineJoin = c.lineCap = 'round';
-    [[8, 92, 25], [7, 62, 21], [6, 34, 17]].forEach(([n, len, w], k) => { for (let i = n - 1; i >= 0; i--) { const u = i / (n - 1), [ax, ay] = arm(u * 0.96 + 0.02), a = 1.45 - u * 1.5, l = len * (0.55 + 0.45 * Math.sin((0.12 + u * 0.7) * PI)) * (1 + u * 0.25); c.save(); c.translate(ax, ay); c.rotate(a); c.beginPath(); c.moveTo(0, -w * 0.4); c.bezierCurveTo(l * 0.5, -w * 0.62, l * 0.9, -w * 0.5, l, 0); c.bezierCurveTo(l * 0.8, w * 0.42, l * 0.4, w * 0.5, 0, w * 0.4); c.closePath(); paint(L[k % L.length], e, 3); c.restore(); } });
-    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(34, -70, 96, -52); c.strokeStyle = e; c.lineWidth = 17; c.stroke(); c.strokeStyle = L[0]; c.lineWidth = 11; c.stroke();
-  }, fx);
-  const leaf = (x, y, l, rot, f, e) => at(x, y, l / 40, rot, () => { path('M0 0C10 -16 28 -14 40 0C28 12 10 12 0 0Z', f, e, 2); if (e) line([[2, 0], [34, 0]], e, 1.4); });
-  const sprig = (x, y, len, rot, n, f, e, bend = 0.3) => at(x, y, 1, rot, () => { c.strokeStyle = e; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -len * bend, len, -len * bend * 0.4); c.stroke(); for (let i = 1; i <= n; i++) { const u = i / n, px = 2 * (1 - u) * u * len * 0.5 + u * u * len, py = -2 * (1 - u) * u * len * bend - u * u * len * bend * 0.4, a = -bend * (1 - u * 1.4); leaf(px, py, 26, a - 0.8, f, e); leaf(px, py, 26, a + 0.8, f, e); } });
-  const daisy = (x, y, r, f = '#fff', m = '#ffcf5a', e = 'rgba(0,0,0,.18)') => { for (let i = 0; i < 8; i++) { const a = i * PI / 4; oval(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58, r * 0.42, r * 0.25, a, f, e, r * 0.06); } dot(x, y, r * 0.3, m, e, r * 0.06); };
-  const rose = (x, y, r, f, e) => { for (let i = 0; i < 6; i++) { const a = i * TAU / 6; dot(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.48, f, e, r * 0.09); } dot(x, y, r * 0.55, f, e, r * 0.09); c.strokeStyle = e; c.lineWidth = r * 0.09; c.beginPath(); for (let t = 0; t < 9; t += 0.3) c.lineTo(x + Math.cos(t) * r * 0.05 * t, y + Math.sin(t) * r * 0.05 * t); c.stroke(); };
-  const mushroom = (x, y, s, rot = 0) => at(x, y, s, rot, () => { path('M-11 0C-8 14 -10 30 -16 38H16C10 30 8 14 11 0Z', '#f6ead2', '#9b7e58', 3); path('M-40 4C-38 -46 38 -46 40 4C22 12 -22 12 -40 4Z', '#e0574b', '#9b3a33', 3); dot(-16, -14, 6.5, '#fff6e4'); dot(9, -22, 7.5, '#fff6e4'); dot(22, -4, 5, '#fff6e4'); });
-  const wand = (x, y, s, r) => at(x, y, s, r, () => { rr(-5, 10, 10, 120, 5); paint(lin(-5, 0, 5, 0, ['#ffe9ac', '#e2ab45']), '#a8752c', 3); wing(12, 0, 0.42, -0.2, 1, ['#fff', '#e8e2ff', '#fff'], '#a08cc8'); wing(-12, 0, 0.42, 0.2, -1, ['#fff', '#e8e2ff', '#fff'], '#a08cc8'); dot(0, -6, 30, '#ffe08c', '#b27d30', 4); heart(0, -5, 0.62, 0, '#ff6f9f', '#b83968'); star5(0, -46, 13, 0, '#ffe690', '#b27d30', 3); });
-  const paw = (x, y, s, r, f, e) => at(x, y, s, r, () => { path('M0 -2C14 -2 28 14 24 26C18 36 8 28 0 28C-8 28 -18 36 -24 26C-28 14 -14 -2 0 -2Z', f, e, 3); for (const [i, j, k] of [[-27, -4, -0.4], [-11, -20, -0.12], [11, -20, 0.12], [27, -4, 0.4]]) oval(i, j, 8.5, 11.5, k, f, e, 3); });
-  const kitty = (x, y, s, f = '#fff', e = '#5b4660', cheek = '#ffb3c2', r = 0, bear = 0) => at(x, y, s, r, () => { c.lineJoin = 'round'; if (bear) { dot(-34, -30, 15, f, e, 4); dot(34, -30, 15, f, e, 4); dot(-34, -30, 7, cheek); dot(34, -30, 7, cheek); } else { path('M-46 -6L-42 -50L-12 -34ZM46 -6L42 -50L12 -34Z', f, e, 4); path('M-38 -22L-36 -38L-24 -31ZM38 -22L36 -38L24 -31Z', cheek); } oval(0, 0, 50, 41, 0, f, e, 4); for (const k of [-1, 1]) { oval(k * 20, -2, 5.5, 8, 0, e); dot(k * 20 + 2, -5, 2.4, '#fff'); oval(k * 32, 12, 9, 5.5, 0, cheek); if (!bear) { c.lineCap = 'round'; line([[k * 40, 2], [k * 60, -3]], e, 2.5); line([[k * 40, 9], [k * 60, 11]], e, 2.5); } } path('M-4 6H4L0 11ZM0 11C-3 18 -10 17 -11 13M0 11C3 18 10 17 11 13', e, e, 2.6); });
-  const bunny = (x, y, s, f, e, fx = 1) => at(x, y, s, 0, () => { path('M-14 -34C-26 -78 -8 -84 -3 -40M6 -40C6 -86 26 -80 16 -32', f, e, 4); path('M0 -42C24 -42 28 -14 20 -4C38 14 36 50 6 50H-8C-36 50 -36 14 -20 -4C-28 -16 -24 -42 0 -42Z', f, e, 4); oval(-8, -22, 3, 5, 0, e); oval(9, -22, 3, 5, 0, e); oval(0, -14, 3, 2, 0, '#e58c9d'); oval(-16, -13, 5, 3, 0, 'rgba(240,140,160,.5)'); oval(17, -13, 5, 3, 0, 'rgba(240,140,160,.5)'); }, fx);
-  const soot = (x, y, r) => { c.strokeStyle = '#2b2a2f'; c.lineWidth = 2; for (let i = 0; i < 38; i++) { const a = i / 38 * TAU, q = r * (1.18 + (i % 3) * 0.12); line([[x, y], [x + Math.cos(a) * q, y + Math.sin(a) * q]], '#2b2a2f', 2); } dot(x, y, r, '#2b2a2f'); for (const k of [-1, 1]) { dot(x + k * r * 0.36, y - r * 0.08, r * 0.3, '#fff'); dot(x + k * r * 0.3, y - r * 0.05, r * 0.13, '#17161a'); } };
-  const cassette = (x, y, s, r, a = '#a98cf0', b = '#3a2470') => at(x, y, s, r, () => { rr(-60, -40, 120, 80, 9); paint(a, b, 5); rr(-48, -30, 96, 44, 5); paint('#f6ecff', b, 3); box(-48, -30, 96, 11, '#ff7ab8'); rr(-30, -13, 60, 21, 10); paint(b); for (const k of [-1, 1]) { dot(k * 19, -2.5, 7.5, '#f6ecff'); dot(k * 19, -2.5, 3, b); } poly([[-30, 40], [-24, 23], [24, 23], [30, 40]], b); });
-  const pad = (x, y, s, r, f, e, hi = '#ff6f91') => at(x, y, s, r, () => { c.lineJoin = 'round'; path('M-40 -28C-20 -34 20 -34 40 -28C62 -22 72 20 64 36C56 50 40 40 30 20H-30C-40 40 -56 50 -64 36C-72 20 -62 -22 -40 -28Z', f, e, 5); c.fillStyle = e; c.fillRect(-46, -9, 26, 8); c.fillRect(-37, -18, 8, 26); [[33, -15], [43, -5], [23, -5], [33, 5]].forEach(([i, j], q) => dot(i, j, 4.8, [hi, '#5fd0ff', '#ffd45e', '#7ee29a'][q])); });
-  const skull = (x, y, s, f = '#e9e6df', e = '#141414') => at(x, y, s, 0, () => { path('M-44 -8C-46 -58 46 -58 44 -8C44 10 36 16 27 20V38H-27V20C-36 16 -44 10 -44 -8Z', f, e, 5); oval(-18, -4, 12, 13, 0.2, e); oval(18, -4, 12, 13, -0.2, e); poly([[0, 7], [-6, 19], [6, 19]], e); for (const k of [-14, -5, 5, 14]) line([[k, 25], [k, 38]], e, 3.5); });
-  const bones = (x, y, s, f = '#e9e6df', e = '#141414') => at(x, y, s, 0, () => { for (const k of [-1, 1]) { c.save(); c.rotate(k * 0.62); rr(-62, -7, 124, 14, 6); paint(f, e, 4); for (const m of [-1, 1]) { dot(m * 63, -8, 10, f, e, 4); dot(m * 63, 8, 10, f, e, 4); } rr(-60, -5, 120, 10, 5); paint(f); c.restore(); } });
-  const gear = (x, y, r, n, f, e, hub, rot = 0) => { c.beginPath(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU, d = TAU / n; for (const [k, q] of [[0, 0.8], [0.12, 1], [0.42, 1], [0.54, 0.8]]) c.lineTo(x + Math.cos(a + d * k) * r * q, y + Math.sin(a + d * k) * r * q); } c.closePath(); c.lineJoin = 'round'; paint(f, e, r * 0.05); dot(x, y, r * 0.55, null, e, r * 0.06); dot(x, y, r * 0.26, hub || e, e, r * 0.05); for (let i = 0; i < 6; i++) { const a = rot + i * PI / 3; dot(x + Math.cos(a) * r * 0.41, y + Math.sin(a) * r * 0.41, r * 0.06, e); } };
-  const wheel = (x, y, r, rim = '#c9ced6', ring) => { dot(x, y, r, '#141518', '#000', r * 0.04); c.lineWidth = r * 0.05; c.strokeStyle = '#2c2e33'; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86); c.lineTo(x + Math.cos(a + 0.08) * r * 0.99, y + Math.sin(a + 0.08) * r * 0.99); c.stroke(); } if (ring) dot(x, y, r * 0.8, null, ring, r * 0.05); dot(x, y, r * 0.7, '#25272c', rim, r * 0.09); for (let i = 0; i < 5; i++) at(x, y, r / 100, i * TAU / 5, () => path('M-13 -14L-7 -66H7L13 -14Z', rim, '#4b5058', 3)); dot(x, y, r * 0.17, rim, '#4b5058', r * 0.03); dot(x, y, r * 0.07, '#33363c'); };
-  const katana = (x, y, len, r, fx = 1, hilt = '#b3202c') => at(x, y, len / 300, r, () => { path('M-66 -5C40 -12 130 -10 196 6C130 8 40 8 -66 6Z', lin(0, -10, 0, 8, ['#ffffff', '#aeb7c2', '#e9eef3']), '#39404a', 2.5); path('M-60 1C40 -4 130 -2 184 5', null, '#7d8794', 1.6); rr(-74, -15, 11, 31, 5); paint('#e0b354', '#6d4d16', 2.5); rr(-150, -7, 78, 15, 6); paint(hilt, '#26090c', 3); for (let i = 0; i < 5; i++) poly([[-141 + i * 14, 0], [-135 + i * 14, -6], [-129 + i * 14, 0], [-135 + i * 14, 7]], '#e8c877'); dot(-152, 0, 7, '#e0b354', '#6d4d16', 2.5); }, fx);
-  const oni = (x, y, s, o = {}) => at(x, y, s, 0, () => { // oni maskesi
-    const R = o.red || ['#e2463c', '#8f1420'], e = o.edge || '#2a070b', H = o.horn || ['#fff0c4', '#c98d34'], hair = o.hair || '#1b1014'; c.lineJoin = c.lineCap = 'round';
-    for (const k of [1, -1]) { c.save(); c.scale(k, 1); if (!o.bare) path('M30 -58C80 -84 118 -50 122 -8C126 32 104 74 66 96C92 58 88 30 74 10Z', hair, null); path('M22 -56C34 -92 66 -96 70 -142C96 -104 86 -60 52 -38Z', lin(20, -140, 60, -40, H), e, 5); path('M44 -66C56 -66 64 -70 72 -78M36 -58C46 -54 56 -54 64 -60', null, 'rgba(120,70,20,.7)', 4); path('M74 -18C100 -40 116 -26 112 -8C106 10 90 14 78 12Z', R[0], e, 5); c.restore(); }
-    path('M0 -66C36 -72 70 -56 78 -22C84 6 74 26 64 46C54 78 28 100 0 104C-28 100 -54 78 -64 46C-74 26 -84 6 -78 -22C-70 -56 -36 -72 0 -66Z', lin(0, -70, 0, 104, R), e, 6);
-    for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M4 -26C18 -46 46 -52 70 -40C58 -30 40 -22 12 -12Z', o.brow || '#f3c65e', e, 4); path('M14 -8C28 -20 48 -20 62 -12C52 4 28 8 14 -8Z', '#fff3b8', e, 4); dot(35, -9, 7.5, '#120507'); dot(37, -12, 2.4, '#fff'); path('M6 14C14 6 26 10 24 22C18 28 8 26 4 24Z', R[1], e, 4); path('M66 2C70 20 62 32 54 40M58 -4C60 4 56 10 52 14M10 -56C22 -60 34 -58 44 -52', null, e, 4); path('M40 34C52 30 60 20 66 22', null, e, 4); c.restore(); }
-    path('M-50 44C-26 30 26 30 50 44C48 74 26 88 0 88C-26 88 -48 74 -50 44Z', '#22060a', e, 5);
-    path('M-38 42L-32 54L-24 40L-16 52L-8 38L0 50L8 38L16 52L24 40L32 54L38 42C20 34 -20 34 -38 42Z', '#fff6dc', e, 2.5); path('M-30 74L-22 64L-14 78L-6 66L0 80L6 66L14 78L22 64L30 74C16 86 -16 86 -30 74Z', '#fff6dc', e, 2.5);
-    for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M36 72C34 52 40 36 52 22C58 44 54 66 44 76Z', '#fff6dc', e, 4); c.restore(); } path('M-7 -48L0 -36L7 -48L0 -62Z', '#f3c65e', e, 3);
-  });
-  const fox = (x, y, s, o = {}) => at(x, y, s, 0, () => { const f = o.f || '#fff7ea', e = o.e || '#2b2038', r = o.r || '#d8383f'; c.lineJoin = c.lineCap = 'round'; for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M12 -52C28 -78 50 -104 66 -110C78 -80 76 -46 66 -20Z', f, e, 5); path('M34 -58C44 -74 54 -84 60 -88C66 -68 64 -50 58 -36Z', r); c.restore(); } path('M0 -62C40 -62 70 -36 70 -4C68 32 34 52 14 86C8 94 -8 94 -14 86C-34 52 -68 32 -70 -4C-70 -36 -40 -62 0 -62Z', f, e, 5); for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M14 2C28 -14 46 -14 58 -8C48 4 30 10 14 2Z', r, null); path('M18 1C30 -8 44 -9 52 -7C44 2 30 6 18 1Z', e); path('M16 -26C26 -36 40 -36 50 -28M66 14C52 16 42 22 36 30M58 28C48 28 40 34 36 40', null, r, 5); c.restore(); } path('M0 -52C-9 -40 -7 -28 0 -18C7 -28 9 -40 0 -52Z', r); path('M-8 72C-4 66 4 66 8 72C6 80 -6 80 -8 72Z', e); });
-  const torii = (x, y, s, f, e) => at(x, y, s, 0, () => { path('M-92 -62C-50 -48 50 -48 92 -62L86 -40C48 -30 -48 -30 -86 -40Z', f, e, 4); c.beginPath(); c.rect(-70, -18, 140, 13); c.rect(-8, -36, 16, 18); paint(f, e, 3); poly([[-56, -34], [-42, -34], [-46, 74], [-64, 74]], f, e, 3); poly([[56, -34], [42, -34], [46, 74], [64, 74]], f, e, 3); });
-  // eğri boyunca pullu ejderha gövdesi, ucunda baş
-  const dragon = (pts, wd, o) => {
-    const Q = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], d = pts[i + 1], e = pts[Math.min(pts.length - 1, i + 2)]; for (let t = 0; t < 1; t += 0.05) { const f = k => 0.5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t); Q.push([f(0), f(1)]); } }
-    const n = Q.length, N = Q.map((p, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), w = i => wd * Math.min(1, 0.06 + (i / n) * 2.1) * (i > n * 0.9 ? 0.86 : 1), S = (i, k) => [Q[i][0] + N[i][0] * w(i) * k, Q[i][1] + N[i][1] * w(i) * k], [mid, dark, belly, mane, edge] = o.col;
-    c.lineJoin = c.lineCap = 'round';
-    for (let i = 4; i < n - 5; i += 4) { const a = S(i, -0.9), b = S(i + 4, -0.9), t = S(i, -1.75); poly([a, t, b], mane, edge, wd * 0.07); }
-    c.beginPath(); for (let i = 0; i < n; i++) c.lineTo(...S(i, -1)); for (let i = n - 1; i >= 0; i--) c.lineTo(...S(i, 1)); c.closePath(); paint(mid, edge, wd * 0.16);
-    c.beginPath(); for (let i = 0; i < n; i++) c.lineTo(...S(i, 0.36)); for (let i = n - 1; i >= 0; i--) c.lineTo(...S(i, 0.95)); c.closePath(); paint(belly);
-    for (let i = 3; i < n - 2; i += 2) { line([S(i, 0.36), S(i, 0.95)], edge, wd * 0.06); for (const k of i % 4 === 3 ? [-0.7, -0.2] : [-0.45, 0.08]) { const p = S(i, k), a = Math.atan2(N[i][1], N[i][0]) - PI / 2; c.beginPath(); c.arc(p[0], p[1], w(i) * 0.3, a + PI * 0.6, a + PI * 1.4); c.strokeStyle = dark; c.lineWidth = wd * 0.09; c.stroke(); } }
-    (o.legs || [0.36, 0.72]).forEach((u, z) => { const i = Math.floor(n * u), a = Math.atan2(N[i][1], N[i][0]), k = z % 2 ? -1 : 1; at(...S(i, k * 0.7), wd / 26, a - PI / 2 + (k < 0 ? PI : 0), () => { path('M-9 0C-14 20 2 26 6 38C2 46 -6 50 -14 48M6 38C8 48 4 56 -2 60M6 38C16 44 18 52 14 60M8 0C12 14 14 22 6 38', mid, edge, 5); }, k); });
-    const t = Q[0], tn = Math.atan2(Q[0][1] - Q[3][1], Q[0][0] - Q[3][0]); for (const d of [-0.5, 0, 0.5]) at(t[0], t[1], wd / 26, tn + d, () => path('M0 -5C18 -14 32 -8 44 2C30 4 16 8 0 5Z', mane, edge, 3));
-    const h = Q[n - 1], a = Math.atan2(h[1] - Q[n - 4][1], h[0] - Q[n - 4][0]) + (o.turn || 0);
-    at(h[0], h[1], wd / 26, a, () => { if (Math.cos(a) < 0) c.scale(1, -1); // baş hep dik durur
-      path('M10 -26C-20 -40 -40 -34 -62 -48C-54 -26 -44 -18 -66 -12C-48 -4 -40 4 -58 20C-36 20 -28 26 -36 44C-12 36 0 30 10 24Z', mane, edge, 4); path('M10 -22C-6 -46 -26 -58 -50 -60C-32 -46 -20 -34 -8 -14Z', '#f3dfae', edge, 4); path('M20 -24C12 -46 0 -58 -16 -66C-6 -50 2 -34 6 -18Z', '#f3dfae', edge, 4);
-      path('M-10 -20C10 -34 36 -26 48 -18C62 -20 82 -14 84 -2C84 6 74 8 62 6L42 8C52 14 66 14 76 14C70 26 44 32 22 28C4 28 -14 18 -14 0Z', mid, edge, 4.5); path('M40 8L46 14L52 7L58 13L64 6M44 19L50 13M56 19L61 14', '#fff', edge, 2); path('M12 -14C22 -22 32 -20 38 -14C30 -8 20 -8 12 -14Z', '#fff3a8', edge, 3); dot(27, -14, 3.6, '#1a0d0d'); dot(74, -6, 2.6, edge); path('M72 0C92 10 96 28 84 44M66 6C80 18 78 34 66 42', null, mane, 3.6);
-    });
-  };
-  const flame = (x, y, s, r, L = ['#ffe27a', '#ff9d2e', '#e0361f'], fx = 1) => at(x, y, s, r, () => { path('M0 40C-44 36 -48 -8 -22 -36C-20 -20 -12 -14 -6 -20C-10 -50 10 -66 26 -82C22 -56 48 -34 46 -2C44 24 26 40 0 40Z', L[2]); path('M0 38C-28 34 -32 4 -14 -14C-10 -4 -4 -2 2 -8C2 -30 12 -40 20 -48C18 -30 36 -14 34 6C32 26 18 38 0 38Z', L[1]); path('M2 36C-14 32 -16 14 -6 2C-2 10 4 6 8 -8C20 4 26 14 20 24C16 32 10 36 2 36Z', L[0]); }, fx);
-  const skyline = (y, H, w, sd, f, win, top = 0.5) => { const r = seed(sd); let x = -10; while (x < w) { const bw = 26 + r() * 40, bh = H * (top + r() * (1 - top)); box(x, y - bh, bw, bh + 2, f); if (r() < 0.3) { box(x + bw / 2 - 2, y - bh - 20, 4, 22, f); } if (r() < 0.35) box(x + bw * 0.2, y - bh - 9, bw * 0.6, 10, f); if (win) for (let j = y - bh + 9; j < y - 8; j += 13) for (let i = x + 6; i < x + bw - 7; i += 10) if (r() < 0.45) box(i, j, 5, 7, win[(r() * win.length) | 0]); x += bw + r() * 5; } };
-  const stars = (n, w, h, sd, f = '#fff', mx = 2.4) => { const r = seed(sd); for (let i = 0; i < n; i++) { c.globalAlpha = 0.35 + r() * 0.65; dot(r() * w, r() * h, 0.6 + r() * r() * mx, f); } c.globalAlpha = 1; };
-  const circuit = (w, h, n, sd, cols, wd = 3) => { const r = seed(sd); c.lineJoin = 'round'; for (let i = 0; i < n; i++) { let x = r() * w, y = r() * h, a = Math.floor(r() * 8) * PI / 4; const L = [[x, y]], col = cols[i % cols.length]; for (let k = 0; k < 4; k++) { const l = 24 + r() * 74; x += Math.cos(a) * l; y += Math.sin(a) * l; L.push([x, y]); a += (r() < 0.5 ? 1 : -1) * PI / 4; } line(L, col, wd); dot(L[0][0], L[0][1], wd * 1.7, null, col, wd * 0.8); dot(x, y, wd * 1.6, col); } };
-  const lace = (x, y, w, h, r, f, e) => { const n = Math.round(w / (r * 1.7)), m = Math.round(h / (r * 1.7)); for (let i = 0; i <= n; i++) for (const q of [y, y + h]) { dot(x + w * i / n, q, r, f, e, r * 0.12); dot(x + w * i / n, q, r * 0.3, e); } for (let i = 1; i < m; i++) for (const q of [x, x + w]) { dot(q, y + h * i / m, r, f, e, r * 0.12); dot(q, y + h * i / m, r * 0.3, e); } box(x, y, w, h, f); };
-  const px = (rows, x, y, s, pal) => rows.forEach((row, j) => [...row].forEach((k, i) => { if (pal[k]) box(x + i * s, y + j * s, s + 0.4, s + 0.4, pal[k]); })); // piksel resim
-  const PXHEART = ['.kk...kk.', 'kwrk.krrk', 'kwrrkrrrk', 'krrrrrrrk', '.krrrrrk.', '..krrrk..', '...krk...', '....k....'], PXCOIN = ['..kkkk..', '.kyyyyk.', 'kywooyyk', 'kywoyyyk', 'kywoyyyk', 'kywooyyk', '.kyyyyk.', '..kkkk..'], PXSTAR = ['....k....', '...kyk...', 'kkkkywkkkk'.slice(0, 9), 'kyywwyyyk', '.kyyyyyk.', '..kyyyk..', '.kyykyyk.', '.kyk.kyk.', '.kk...kk.'];
-  const PXSWORD = ['.........kkk', '........kwbk', '.......kwbk.', '......kwbk..', '.....kwbk...', '.kk.kwbk....', '.kgkwbk.....', '..kgbk......', '..kkgk......', '.kokkgk.....', 'kok..kk.....', 'kk..........'], PXCROWN = ['k..k..k..k', 'kkkyk.kykk'.slice(0, 10), 'kykykkykyk', 'kyyyyyyyyk', 'kyryybyyrk', 'kyyyyyyyyk', 'kkkkkkkkkk'], PXSHIELD = ['kkkkkkkk', 'kbbwwrrk', 'kbbwwrrk', 'kbbwwrrk', 'krrwwbbk', '.krwwbk.', '..kwwk..', '...kk...'];
-  const PAL = { k: '#1a1c2c', r: '#e8364e', w: '#ffffff', y: '#ffcf3f', o: '#f08c1e', b: '#9cc7f5', g: '#c98f3a' };
   // FLIX yazısı: yazı tipine bağlı kalmasın diye harfler yol olarak çizilir
   const FLIX = [['M0 0H64V25H29V40H58V64H29V100H0Z', 0], ['M0 0H29V75H62V100H0Z', 72], ['M0 0H29V100H0Z', 142], ['M0 0H33L46 29L60 0H92L63 49L95 100H61L45 69L29 100H-4L29 49Z', 180]];
   const logo = (x, y, w, o = {}) => at(x, y, w / 276, o.rot ?? -0.3, () => {
@@ -129,183 +31,1343 @@ window.SKIN = (() => {
     each(d => { c.fillStyle = lin(0, 0, 0, 100, o.fill || ['#ffe45c', '#ffb81c']); c.fill(P[d] || new Path2D(d)); if (o.shine) { c.save(); c.clip(P[d]); c.fillStyle = o.shine; c.beginPath(); c.ellipse(40, 0, 90, 38, 0, 0, TAU); c.fill(); c.restore(); } });
   });
 
-  // ==================== KART SIRTLARI (500 x 710) ====================
+  // ==================== HAZIR ŞEKİLLER ====================
+  const K = (() => {
+    const rng = n => {
+      let s = (Math.abs(Math.floor(n)) % 2147483646) || 1;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    };
+
+    const rr = (c, x, y, w, h, r) => {
+      const k = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + k, y);
+      c.lineTo(x + w - k, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + k);
+      c.lineTo(x + w, y + h - k);
+      c.quadraticCurveTo(x + w, y + h, x + w - k, y + h);
+      c.lineTo(x + k, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - k);
+      c.lineTo(x, y + k);
+      c.quadraticCurveTo(x, y, x + k, y);
+      c.closePath();
+    };
+
+    const frame = (c, W, H, ins, lw, col, r = 0) => {
+      c.save();
+      c.strokeStyle = col;
+      c.lineWidth = lw;
+      r > 0 ? rr(c, ins, ins, W - ins * 2, H - ins * 2, r) : (c.beginPath(), c.rect(ins, ins, W - ins * 2, H - ins * 2));
+      c.stroke();
+      c.restore();
+    };
+
+    const sym = (c, W, H, draw) => {
+      draw(c);
+      c.save();
+      c.translate(W / 2, H / 2);
+      c.rotate(Math.PI);
+      c.translate(-W / 2, -H / 2);
+      draw(c);
+      c.restore();
+    };
+
+    const star = (c, x, y, r, n = 5, k = 0.45, rot = 0) => {
+      c.beginPath();
+      for (let i = 0; i < n * 2; i++) {
+        const a = rot + (i * Math.PI) / n - Math.PI / 2;
+        const q = i % 2 ? r * k : r;
+        i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+      c.closePath();
+    };
+
+    const sp4 = (c, x, y, r, fill = '#fff') => {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = fill;
+      c.beginPath();
+      c.moveTo(0, -r);
+      c.quadraticCurveTo(r * 0.14, -r * 0.14, r, 0);
+      c.quadraticCurveTo(r * 0.14, r * 0.14, 0, r);
+      c.quadraticCurveTo(-r * 0.14, r * 0.14, -r, 0);
+      c.quadraticCurveTo(-r * 0.14, -r * 0.14, 0, -r);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+
+    const heart = (c, x, y, s, fill, stroke, lw = 2) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.beginPath();
+      c.moveTo(0, 12);
+      c.bezierCurveTo(-18, 0, -19, -15, -8, -15);
+      c.bezierCurveTo(-3, -15, 0, -10, 0, -7);
+      c.bezierCurveTo(0, -10, 3, -15, 8, -15);
+      c.bezierCurveTo(19, -15, 18, 0, 0, 12);
+      c.closePath();
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+      c.restore();
+    };
+
+    const moon = (c, x, y, r, rot = 0, fill = '#fde68a', stroke = null, lw = 2) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.beginPath();
+      c.arc(0, 0, r, 0.88, Math.PI * 2 - 0.88, false);
+      c.quadraticCurveTo(-r * 0.52, 0, Math.cos(0.88) * r, Math.sin(0.88) * r);
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+      c.restore();
+    };
+
+    const carbon = (c, x, y, w, h, s = 8) => {
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      c.fillStyle = '#0d0e13';
+      c.fillRect(x, y, w, h);
+      for (let yy = y - s; yy < y + h + s; yy += s) {
+        for (let xx = x - s; xx < x + w + s; xx += s) {
+          const alt = ((Math.floor(xx / s) + Math.floor(yy / s)) & 1) === 0;
+          const g = c.createLinearGradient(xx, yy, xx + s, yy + s);
+          if (alt) {
+            g.addColorStop(0, '#1f232c');
+            g.addColorStop(0.5, '#151820');
+            g.addColorStop(1, '#0c0d12');
+          } else {
+            g.addColorStop(0, '#12141a');
+            g.addColorStop(0.5, '#262b36');
+            g.addColorStop(1, '#101217');
+          }
+          c.fillStyle = g;
+          c.fillRect(xx, yy, s, s * 0.85);
+        }
+      }
+      c.restore();
+    };
+
+    const hazard = (c, x, y, w, h, sw = 12, c1 = '#facc15', c2 = '#111118') => {
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      c.fillStyle = c2;
+      c.fillRect(x, y, w, h);
+      c.fillStyle = c1;
+      const span = h + w + sw * 2;
+      for (let i = -h; i < span; i += sw * 2) {
+        c.beginPath();
+        c.moveTo(x + i, y);
+        c.lineTo(x + i + sw, y);
+        c.lineTo(x + i + sw - h, y + h);
+        c.lineTo(x + i - h, y + h);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    };
+
+    const checker = (c, x, y, w, h, sz = 10, c1 = '#f8fafc', c2 = '#111118') => {
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      const cols = Math.ceil(w / sz);
+      const rows = Math.ceil(h / sz);
+      for (let r = 0; r < rows; r++) {
+        for (let k = 0; k < cols; k++) {
+          c.fillStyle = (r + k) % 2 ? c2 : c1;
+          c.fillRect(x + k * sz, y + r * sz, sz, sz);
+        }
+      }
+      c.restore();
+    };
+
+    const dots = (c, x, y, w, h, sp, r, col, stagger = true) => {
+      c.save();
+      c.fillStyle = col;
+      for (let row = 0, yy = y; yy < y + h + sp; row++, yy += sp) {
+        const ox = stagger && row % 2 ? sp / 2 : 0;
+        for (let xx = x + ox; xx < x + w + sp; xx += sp) {
+          c.beginPath();
+          c.arc(xx, yy, r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      c.restore();
+    };
+
+    const seigaiha = (c, x, y, w, h, r, bg, line, lw = 1.6) => {
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      c.fillStyle = bg;
+      c.fillRect(x, y, w, h);
+      c.strokeStyle = line;
+      c.lineWidth = lw;
+      const rows = Math.ceil(h / (r * 0.5)) + 2;
+      const cols = Math.ceil(w / (r * 2)) + 2;
+      for (let ry = 0; ry < rows; ry++) {
+        const cy = y + ry * r * 0.5;
+        const ox = (ry % 2) * r;
+        for (let cx = -1; cx < cols; cx++) {
+          const px = x + cx * r * 2 + ox;
+          c.fillStyle = bg;
+          c.beginPath();
+          c.arc(px, cy, r, Math.PI, 0, false);
+          c.closePath();
+          c.fill();
+          for (let k = 1; k <= 4; k++) {
+            c.beginPath();
+            c.arc(px, cy, (r * k) / 4, Math.PI, 0, false);
+            c.stroke();
+          }
+        }
+      }
+      c.restore();
+    };
+
+    const jpCloud = (c, x, y, s, fill, stroke, lw = 2.2) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.beginPath();
+      c.moveTo(-48, 12);
+      c.bezierCurveTo(-56, 2, -46, -14, -30, -10);
+      c.bezierCurveTo(-24, -26, 2, -30, 12, -12);
+      c.bezierCurveTo(24, -22, 46, -12, 44, 6);
+      c.bezierCurveTo(54, 14, 42, 26, 22, 20);
+      c.quadraticCurveTo(0, 26, -24, 20);
+      c.quadraticCurveTo(-40, 26, -48, 12);
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = lw;
+        c.stroke();
+        c.beginPath();
+        c.arc(-8, -4, 9, 0.3, Math.PI * 1.45);
+        c.stroke();
+        c.beginPath();
+        c.arc(24, 2, 7, -Math.PI * 0.4, Math.PI * 0.9);
+        c.stroke();
+      }
+      c.restore();
+    };
+
+    const fluffyCloud = (c, x, y, s, fill = '#fff', shadow = null) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      const drawShape = oy => {
+        c.beginPath();
+        c.arc(-28, 6 + oy, 18, 0, Math.PI * 2);
+        c.arc(-10, -8 + oy, 22, 0, Math.PI * 2);
+        c.arc(14, -4 + oy, 19, 0, Math.PI * 2);
+        c.arc(32, 8 + oy, 15, 0, Math.PI * 2);
+        c.rect(-28, 4 + oy, 60, 19);
+      };
+      if (shadow) { drawShape(4); c.fillStyle = shadow; c.fill(); }
+      drawShape(0);
+      c.fillStyle = fill;
+      c.fill();
+      c.restore();
+    };
+
+    const sakura = (c, x, y, r, rot = 0, col = '#ffb7cf', core = '#f43f5e') => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      for (let i = 0; i < 5; i++) {
+        c.save();
+        c.rotate((i * Math.PI * 2) / 5);
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(-r * 0.48, -r * 0.36, -r * 0.52, -r * 0.95, -r * 0.14, -r);
+        c.lineTo(0, -r * 0.8);
+        c.lineTo(r * 0.14, -r);
+        c.bezierCurveTo(r * 0.52, -r * 0.95, r * 0.48, -r * 0.36, 0, 0);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = core;
+      c.beginPath();
+      c.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const bow = (c, x, y, s, fill = '#ff6b9d', shade = '#db2777', line = '#7a1942') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.strokeStyle = line;
+      c.lineWidth = 2.4;
+      c.lineJoin = 'round';
+      [-1, 1].forEach(d => {
+        c.fillStyle = shade;
+        c.beginPath();
+        c.moveTo(d * 6, 4);
+        c.quadraticCurveTo(d * 20, 20, d * 24, 34);
+        c.lineTo(d * 10, 26);
+        c.lineTo(d * 4, 14);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = fill;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(d * 14, -22, d * 36, -16, d * 34, 4);
+        c.bezierCurveTo(d * 32, 20, d * 12, 16, 0, 4);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = 'rgba(255,255,255,0.45)';
+        c.beginPath();
+        c.ellipse(d * 16, -5, 7, 3, d * -0.25, 0, Math.PI * 2);
+        c.fill();
+      });
+      c.fillStyle = fill;
+      c.beginPath();
+      c.ellipse(0, 1, 9, 8, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+    };
+
+    const strawberry = (c, x, y, s, rot = 0) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.scale(s, s);
+      c.fillStyle = '#fb4d72';
+      c.strokeStyle = '#881337';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(0, -14);
+      c.bezierCurveTo(18, -14, 16, 8, 0, 18);
+      c.bezierCurveTo(-16, 8, -18, -14, 0, -14);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fde68a';
+      [[-6, -3], [6, -3], [0, 3], [-5, 7], [5, 7], [0, -6]].forEach(([sx, sy]) => {
+        c.beginPath();
+        c.ellipse(sx, sy, 1.3, 2, 0, 0, Math.PI * 2);
+        c.fill();
+      });
+      c.fillStyle = '#4ade80';
+      c.strokeStyle = '#14532d';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(0, -21);
+      c.lineTo(3, -15);
+      c.lineTo(11, -17);
+      c.lineTo(6, -11);
+      c.lineTo(0, -13);
+      c.lineTo(-6, -11);
+      c.lineTo(-11, -17);
+      c.lineTo(-3, -15);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    };
+
+    const paw = (c, x, y, s, col = '#fbcfe8', stroke = null) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fillStyle = col;
+      c.beginPath();
+      c.ellipse(0, 6, 12, 9.5, 0, 0, Math.PI * 2);
+      c.fill();
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.6; c.stroke(); }
+      [[-12, -5, -0.35], [-4.5, -11, -0.12], [4.5, -11, 0.12], [12, -5, 0.35]].forEach(([px, py, r]) => {
+        c.save();
+        c.translate(px, py);
+        c.rotate(r);
+        c.beginPath();
+        c.ellipse(0, 0, 4.4, 5.8, 0, 0, Math.PI * 2);
+        c.fill();
+        if (stroke) c.stroke();
+        c.restore();
+      });
+      c.restore();
+    };
+
+    const wing = (c, x, y, s, dir = 1, col = '#c084fc', stroke = '#fff', lw = 1.8) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(dir * s, s);
+      c.fillStyle = col;
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      [[0, -2, 48, -32, 44, -8, 12, 2], [2, 4, 42, -16, 36, 4, 10, 8], [2, 8, 30, 0, 24, 14, 6, 14], [0, 12, 18, 12, 14, 22, 2, 18]].forEach(([x0, y0, cx, cy, x1, y1, x2, y2]) => {
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.quadraticCurveTo(cx, cy, x1, y1);
+        c.quadraticCurveTo(x2 + 12, y1 + 8, x2, y2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      });
+      c.restore();
+    };
+
+    const wand = (c, x, y, s, rot = 0, pink = '#f472b6', gold = '#fde68a') => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.scale(s, s);
+      c.strokeStyle = gold;
+      c.lineWidth = 6;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, 10);
+      c.lineTo(0, 56);
+      c.stroke();
+      wing(c, -8, -4, 0.56, -1, '#fff', pink, 1.5);
+      wing(c, 8, -4, 0.56, 1, '#fff', pink, 1.5);
+      c.fillStyle = gold;
+      c.beginPath();
+      c.arc(0, -2, 13, 0, Math.PI * 2);
+      c.fill();
+      heart(c, 0, 0, 0.62, pink, '#fff', 1.8);
+      sp4(c, 0, -26, 7, '#fef08a');
+      c.restore();
+    };
+
+    const kitsune = (c, x, y, s, col = '#fef3c7', accent = '#dc2626') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fillStyle = col;
+      c.strokeStyle = '#3b1510';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(0, 34);
+      c.bezierCurveTo(-18, 22, -26, 2, -22, -14);
+      c.lineTo(-26, -40);
+      c.lineTo(-8, -22);
+      c.quadraticCurveTo(0, -24, 8, -22);
+      c.lineTo(26, -40);
+      c.lineTo(22, -14);
+      c.bezierCurveTo(26, 2, 18, 22, 0, 34);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = accent;
+      [-1, 1].forEach(d => {
+        c.beginPath();
+        c.moveTo(d * 21, -33);
+        c.lineTo(d * 18, -16);
+        c.lineTo(d * 10, -21);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(d * 4, -8);
+        c.quadraticCurveTo(d * 16, -12, d * 17, 0);
+        c.quadraticCurveTo(d * 11, -3, d * 4, -2);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(d * 6, 12);
+        c.quadraticCurveTo(d * 18, 10, d * 16, 19);
+        c.quadraticCurveTo(d * 10, 15, d * 5, 16);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#1f100e';
+        c.beginPath();
+        c.moveTo(d * 6, 4);
+        c.quadraticCurveTo(d * 14, 0, d * 18, 6);
+        c.quadraticCurveTo(d * 11, 8, d * 6, 4);
+        c.fill();
+        c.fillStyle = accent;
+      });
+      c.beginPath();
+      c.arc(0, -14, 4, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#1f100e';
+      c.beginPath();
+      c.arc(0, 26, 3, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const soot = (c, x, y, r) => {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = '#1f2329';
+      c.beginPath();
+      const spikes = 16;
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i * Math.PI) / spikes;
+        const q = i % 2 ? r * 0.8 : r * 1.12;
+        i ? c.lineTo(Math.cos(a) * q, Math.sin(a) * q) : c.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+      }
+      c.closePath();
+      c.fill();
+      [-1, 1].forEach(d => {
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.arc(d * r * 0.3, -r * 0.08, r * 0.25, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#111827';
+        c.beginPath();
+        c.arc(d * r * 0.28, -r * 0.08, r * 0.11, 0, Math.PI * 2);
+        c.fill();
+      });
+      c.restore();
+    };
+
+    const bunny = (c, x, y, s, col = '#ffffff', ear = '#fbcfe8') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fillStyle = col;
+      c.strokeStyle = '#6b8e78';
+      c.lineWidth = 2;
+      [-1, 1].forEach(d => {
+        c.beginPath();
+        c.ellipse(d * 8, -22, 5.5, 15, d * 0.16, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.fillStyle = ear;
+        c.beginPath();
+        c.ellipse(d * 8, -22, 2.8, 10, d * 0.16, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = col;
+      });
+      c.beginPath();
+      c.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#1f2937';
+      [-6, 6].forEach(ex => { c.beginPath(); c.arc(ex, -1, 1.9, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = '#fda4af';
+      c.beginPath();
+      c.arc(0, 3, 2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const mushroom = (c, x, y, s, cap = '#f87171') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fillStyle = '#fef3c7';
+      c.strokeStyle = '#78350f';
+      c.lineWidth = 2;
+      rr(c, -7, -2, 14, 18, 5);
+      c.fill();
+      c.stroke();
+      c.fillStyle = cap;
+      c.beginPath();
+      c.arc(0, 0, 16, Math.PI, 0, false);
+      c.quadraticCurveTo(0, 5, -16, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fff';
+      [[-7, -7, 3], [6, -6, 2.6], [0, -11, 2.8]].forEach(([sx, sy, sr]) => {
+        c.beginPath(); c.arc(sx, sy, sr, 0, Math.PI * 2); c.fill();
+      });
+      c.restore();
+    };
+
+    const torii = (c, x, y, s, col = '#dc2626', cap = '#141418') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fillStyle = col;
+      c.fillRect(-30, -10, 8, 52);
+      c.fillRect(22, -10, 8, 52);
+      c.fillRect(-38, -10, 76, 8);
+      c.fillRect(-44, -22, 88, 9);
+      c.fillStyle = cap;
+      c.beginPath();
+      c.moveTo(-48, -26);
+      c.quadraticCurveTo(0, -19, 48, -26);
+      c.lineTo(44, -20);
+      c.quadraticCurveTo(0, -14, -44, -20);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fbbf24';
+      c.fillRect(-5, -16, 10, 10);
+      c.restore();
+    };
+
+    const katana = (c, x1, y1, x2, y2, s = 1, blade = '#e5e7eb', wrap = '#991b1b') => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      c.save();
+      c.translate(x1, y1);
+      c.rotate(ang);
+      // Kabza (tsuka)
+      c.fillStyle = '#18181b';
+      c.fillRect(0, -5 * s, len * 0.24, 10 * s);
+      c.strokeStyle = wrap;
+      c.lineWidth = 2 * s;
+      for (let lx = 4 * s; lx < len * 0.23; lx += 8 * s) {
+        c.beginPath();
+        c.moveTo(lx, -5 * s);
+        c.lineTo(lx + 4 * s, 5 * s);
+        c.moveTo(lx + 4 * s, -5 * s);
+        c.lineTo(lx, 5 * s);
+        c.stroke();
+      }
+      // Tsuba (siperlik)
+      c.fillStyle = '#d4af37';
+      c.fillRect(len * 0.24, -12 * s, 5 * s, 24 * s);
+      // Kavisli çelik namlu
+      c.fillStyle = blade;
+      c.strokeStyle = '#334155';
+      c.lineWidth = 1.4 * s;
+      c.beginPath();
+      c.moveTo(len * 0.24 + 5 * s, -4 * s);
+      c.quadraticCurveTo(len * 0.65, -11 * s, len, -2 * s);
+      c.lineTo(len - 10 * s, 4 * s);
+      c.quadraticCurveTo(len * 0.65, -2 * s, len * 0.24 + 5 * s, 4 * s);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    };
+
+    const oni = (c, x, y, s, main = '#b91c1c', gold = '#eab308') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      // Boynuzlar
+      c.fillStyle = gold;
+      c.strokeStyle = '#1c0f0a';
+      c.lineWidth = 2.6;
+      [-1, 1].forEach(d => {
+        c.beginPath();
+        c.moveTo(d * 20, -28);
+        c.quadraticCurveTo(d * 34, -52, d * 48, -62);
+        c.quadraticCurveTo(d * 38, -36, d * 32, -20);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      });
+      // Kabuto kulaklar
+      [-1, 1].forEach(d => {
+        c.fillStyle = '#271414';
+        c.beginPath();
+        c.moveTo(d * 42, -16);
+        c.lineTo(d * 60, -4);
+        c.lineTo(d * 52, 26);
+        c.lineTo(d * 36, 18);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = gold;
+        c.lineWidth = 2;
+        c.stroke();
+      });
+      // Ana yüz
+      const fg = c.createRadialGradient(0, -10, 6, 0, 6, 56);
+      fg.addColorStop(0, '#ef4444');
+      fg.addColorStop(0.6, main);
+      fg.addColorStop(1, '#450a0a');
+      c.fillStyle = fg;
+      c.strokeStyle = '#120707';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(0, -40);
+      c.bezierCurveTo(38, -40, 48, -10, 40, 22);
+      c.quadraticCurveTo(28, 48, 0, 52);
+      c.quadraticCurveTo(-28, 48, -40, 22);
+      c.bezierCurveTo(-48, -10, -38, -40, 0, -40);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      // Kaş & gözler
+      [-1, 1].forEach(d => {
+        c.fillStyle = '#120707';
+        c.beginPath();
+        c.moveTo(d * 6, -4);
+        c.lineTo(d * 30, -14);
+        c.lineTo(d * 28, -2);
+        c.lineTo(d * 8, 4);
+        c.closePath();
+        c.fill();
+        c.fillStyle = gold;
+        c.beginPath();
+        c.ellipse(d * 18, -3, 6.5, 4, d * -0.2, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#fef9c3';
+        c.beginPath();
+        c.arc(d * 18, -3, 2, 0, Math.PI * 2);
+        c.fill();
+      });
+      // Ağız & dişler
+      c.fillStyle = '#170808';
+      c.beginPath();
+      c.moveTo(-26, 22);
+      c.quadraticCurveTo(0, 14, 26, 22);
+      c.lineTo(22, 36);
+      c.quadraticCurveTo(0, 44, -22, 36);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fef3c7';
+      for (let tx = -14; tx <= 14; tx += 7) c.fillRect(tx - 2.5, 22, 5, 6);
+      [-1, 1].forEach(d => {
+        c.beginPath();
+        c.moveTo(d * 22, 34);
+        c.lineTo(d * 15, 18);
+        c.lineTo(d * 12, 34);
+        c.closePath();
+        c.fill();
+      });
+      // Alın mücevheri
+      c.fillStyle = gold;
+      star(c, 0, -24, 9, 4, 0.45);
+      c.fill();
+      c.restore();
+    };
+
+    const gear = (c, x, y, r, teeth = 10, fill = '#64748b', stroke = '#1e293b', holeR = 0.36) => {
+      c.save();
+      c.translate(x, y);
+      c.beginPath();
+      const out = r * 1.18;
+      const step = (Math.PI * 2) / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        c.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        c.lineTo(Math.cos(a0 + step * 0.18) * out, Math.sin(a0 + step * 0.18) * out);
+        c.lineTo(Math.cos(a0 + step * 0.48) * out, Math.sin(a0 + step * 0.48) * out);
+        c.lineTo(Math.cos(a0 + step * 0.66) * r, Math.sin(a0 + step * 0.66) * r);
+      }
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = stroke;
+      c.lineWidth = Math.max(1.5, r * 0.08);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = stroke;
+      c.beginPath();
+      c.arc(0, 0, r * holeR, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const wheel = (c, x, y, r, rim = '#e2e8f0', tire = '#111116') => {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = tire;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#334155';
+      c.lineWidth = r * 0.07;
+      c.setLineDash([r * 0.16, r * 0.1]);
+      c.beginPath();
+      c.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+      const inner = r * 0.72;
+      c.fillStyle = '#09090d';
+      c.beginPath();
+      c.arc(0, 0, inner, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = rim;
+      c.lineWidth = r * 0.11;
+      c.beginPath();
+      c.arc(0, 0, inner * 0.92, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = rim;
+      for (let i = 0; i < 5; i++) {
+        c.save();
+        c.rotate((i * Math.PI * 2) / 5);
+        rr(c, -r * 0.085, -inner * 0.88, r * 0.17, inner * 0.88, r * 0.04);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = '#18181b';
+      c.beginPath();
+      c.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = rim;
+      c.beginPath();
+      c.arc(0, 0, r * 0.09, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const skull = (c, x, y, s, col = '#f1f5f9', dark = '#0f172a') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      // Çapraz kemikler
+      c.strokeStyle = col;
+      c.lineWidth = 7;
+      c.lineCap = 'round';
+      [[-26, -18, 26, 22], [26, -18, -26, 22]].forEach(([x1, y1, x2, y2]) => {
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+        [[x1, y1], [x2, y2]].forEach(([kx, ky]) => { c.fillStyle = col; c.beginPath(); c.arc(kx, ky, 4.5, 0, Math.PI * 2); c.fill(); });
+      });
+      // Kafatası
+      c.fillStyle = col;
+      c.strokeStyle = dark;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, -5, 16, Math.PI * 0.82, Math.PI * 2.18, false);
+      c.lineTo(9, 13);
+      c.lineTo(-9, 13);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = dark;
+      [-6, 6].forEach(ex => { c.beginPath(); c.arc(ex, -3, 4.5, 0, Math.PI * 2); c.fill(); });
+      c.beginPath(); c.moveTo(0, 2); c.lineTo(-2.5, 7); c.lineTo(2.5, 7); c.closePath(); c.fill();
+      for (let tx = -5; tx <= 5; tx += 5) c.fillRect(tx - 1, 9, 2, 4);
+      c.restore();
+    };
+
+    const chainBorder = (c, x, y, w, h, step = 16, col = '#cbd5e1') => {
+      c.save();
+      c.strokeStyle = col;
+      c.lineWidth = 2.4;
+      const link = (lx, ly, hor) => {
+        c.save();
+        c.translate(lx, ly);
+        if (!hor) c.rotate(Math.PI / 2);
+        rr(c, -step * 0.42, -3.2, step * 0.84, 6.4, 3.2);
+        c.stroke();
+        c.restore();
+      };
+      for (let xx = x + step / 2; xx < x + w; xx += step) { link(xx, y, true); link(xx, y + h, true); }
+      for (let yy = y + step / 2; yy < y + h; yy += step) { link(x, yy, false); link(x + w, yy, false); }
+      c.restore();
+    };
+
+    const splatter = (c, x, y, r, col, seed = 7) => {
+      const rd = rng(seed);
+      c.save();
+      c.fillStyle = col;
+      c.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const a = (i * Math.PI * 2) / 14;
+        const q = r * (0.45 + rd() * 0.55);
+        i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+      c.closePath();
+      c.fill();
+      for (let i = 0; i < 12; i++) {
+        const a = rd() * Math.PI * 2;
+        const d = r * (0.7 + rd() * 0.9);
+        c.beginPath();
+        c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.04 + rd() * 0.1), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    };
+
+    const graffiti = (c, x, y, text, sz, fill, outline = '#09090b', rot = -0.1) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.font = `900 italic ${sz}px Impact, 'Arial Black', Inter, sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.strokeStyle = outline;
+      c.lineWidth = sz * 0.28;
+      c.strokeText(text, 0, 0);
+      c.fillStyle = fill;
+      c.fillText(text, 0, 0);
+      c.fillStyle = 'rgba(255,255,255,0.45)';
+      c.fillRect(-sz * text.length * 0.14, -sz * 0.34, sz * text.length * 0.26, sz * 0.1);
+      c.restore();
+    };
+
+    const cassette = (c, x, y, s, rot = 0, body = '#1e1b4b', label = '#f472b6') => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.scale(s, s);
+      rr(c, -40, -25, 80, 50, 6);
+      c.fillStyle = body;
+      c.fill();
+      c.strokeStyle = '#c4b5fd';
+      c.lineWidth = 2;
+      c.stroke();
+      rr(c, -34, -18, 68, 28, 3);
+      c.fillStyle = label;
+      c.fill();
+      rr(c, -22, -10, 44, 15, 4);
+      c.fillStyle = '#0f172a';
+      c.fill();
+      [-12, 12].forEach(rx => {
+        c.fillStyle = '#e2e8f0';
+        c.beginPath();
+        c.arc(rx, -2.5, 5.5, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(rx, -2.5, 2.5, 0, Math.PI * 2);
+        c.fill();
+      });
+      c.fillStyle = '#09090d';
+      c.beginPath();
+      c.moveTo(-26, 25);
+      c.lineTo(-20, 14);
+      c.lineTo(20, 14);
+      c.lineTo(26, 25);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+
+    const gamepad = (c, x, y, s, stroke = '#fff', fill = 'rgba(15,23,42,0.75)') => {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      rr(c, -26, -13, 52, 26, 12);
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = stroke;
+      c.lineWidth = 2.4;
+      c.stroke();
+      c.fillStyle = stroke;
+      c.fillRect(-16, -2, 12, 4);
+      c.fillRect(-12, -6, 4, 12);
+      [[10, -4], [16, 0], [10, 4], [4, 0]].forEach(([bx, by]) => {
+        c.beginPath(); c.arc(bx, by, 2.1, 0, Math.PI * 2); c.fill();
+      });
+      c.restore();
+    };
+
+    const skateboard = (c, x, y, s, rot = 0, deck = '#22d3ee', wheelCol = '#facc15') => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.scale(s, s);
+      [-16, 16].forEach(wy => {
+        c.fillStyle = wheelCol;
+        c.fillRect(-11, wy - 2.5, 4, 5);
+        c.fillRect(7, wy - 2.5, 4, 5);
+      });
+      rr(c, -8.5, -28, 17, 56, 8.5);
+      c.fillStyle = deck;
+      c.fill();
+      c.strokeStyle = '#09090b';
+      c.lineWidth = 2;
+      c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.45)';
+      c.fillRect(-2, -14, 4, 28);
+      c.restore();
+    };
+
+    const sneaker = (c, x, y, s, col = '#dc2626', flip = 1) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(flip * s, s);
+      c.fillStyle = col;
+      c.strokeStyle = '#09090b';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-24, 10);
+      c.lineTo(-22, -14);
+      c.lineTo(-4, -14);
+      c.lineTo(4, -2);
+      c.quadraticCurveTo(22, -2, 28, 10);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fff';
+      c.fillRect(-25, 8, 54, 6);
+      c.strokeRect(-25, 8, 54, 6);
+      c.beginPath();
+      c.moveTo(-14, 2);
+      c.lineTo(2, -4);
+      c.lineTo(0, 3);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+
+    const pixelRect = (c, x, y, u, rows, pal) => {
+      rows.forEach((row, ry) => {
+        for (let rx = 0; rx < row.length; rx++) {
+          const col = pal[row[rx]];
+          if (!col) continue;
+          c.fillStyle = col;
+          c.fillRect(Math.floor(x + rx * u), Math.floor(y + ry * u), Math.ceil(u), Math.ceil(u));
+        }
+      });
+    };
+
+    const laceBorder = (c, x, y, w, h, r, fill = '#fff', stroke = null) => {
+      // önce bütün kenar çizgileri, sonra dolgular: ilmekler birbirinin içine çizgi bırakmaz
+      const n = Math.round(w / (r * 1.65)), m = Math.round(h / (r * 1.65)), L = [];
+      for (let i = 0; i <= n; i++) L.push([x + (i * w) / n, y], [x + (i * w) / n, y + h]);
+      for (let i = 1; i < m; i++) L.push([x, y + (i * h) / m], [x + w, y + (i * h) / m]);
+      c.save();
+      for (const [f, q] of [[stroke, r + Math.max(1.2, r * 0.1)], [fill, r]]) {
+        if (!f) continue;
+        c.fillStyle = f;
+        L.forEach(([a, b]) => { c.beginPath(); c.arc(a, b, q, 0, Math.PI * 2); c.fill(); });
+      }
+      c.restore();
+    };
+
+    // Gövde baştan kuyruğa incelir, sırtında dikenler vardır
+    const dragon = (c, pts, w, bodyCol, ridgeCol = '#fde68a', eyeCol = '#fef08a') => {
+      const S = [], N = 26, q = [pts[0], ...pts, pts[pts.length - 1]];
+      for (let i = 1; i < q.length - 2; i++) {
+        const [a, b, d, e] = [q[i - 1], q[i], q[i + 1], q[i + 2]];
+        for (let j = 0; j < N; j++) {
+          const t = j / N;
+          S.push([0, 1].map(k => 0.5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t)));
+        }
+      }
+      const n = S.length, rad = i => (w / 2) * (i < n * 0.12 ? 0.82 + (0.18 * i) / (n * 0.12) : Math.pow(1 - (i - n * 0.12) / (n * 0.88), 0.7) * 0.93 + 0.07);
+      const dir = i => { const a = S[Math.max(0, i - 1)], b = S[Math.min(n - 1, i + 1)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+      const blob = (col, add) => { c.fillStyle = col; for (let i = n - 1; i >= 0; i--) { c.beginPath(); c.arc(S[i][0], S[i][1], rad(i) + add, 0, Math.PI * 2); c.fill(); } };
+      c.save();
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const line = Math.max(1.6, w * 0.07);
+      // Sırt dikenleri
+      c.fillStyle = ridgeCol;
+      c.strokeStyle = '#0a0a0f';
+      c.lineWidth = line;
+      for (let i = 5; i < n - 4; i += 5) {
+        const a = dir(i), r = rad(i), nx = Math.sin(a), ny = -Math.cos(a), tx = Math.cos(a), ty = Math.sin(a), [x, y] = S[i];
+        c.beginPath();
+        c.moveTo(x + nx * r * 0.7 - tx * r * 0.5, y + ny * r * 0.7 - ty * r * 0.5);
+        c.lineTo(x + nx * r * 1.75 + tx * r * 0.5, y + ny * r * 1.75 + ty * r * 0.5);
+        c.lineTo(x + nx * r * 0.7 + tx * r * 0.5, y + ny * r * 0.7 + ty * r * 0.5);
+        c.closePath();
+        c.stroke();
+        c.fill();
+      }
+      // Kuyruk ucu
+      const [ex, ey] = S[n - 1], ea = dir(n - 1);
+      c.save();
+      c.translate(ex, ey);
+      c.rotate(ea);
+      c.beginPath();
+      c.moveTo(-w * 0.1, 0);
+      c.quadraticCurveTo(w * 0.2, -w * 0.5, w * 0.8, -w * 0.45);
+      c.quadraticCurveTo(w * 0.45, -w * 0.1, w * 1.05, 0);
+      c.quadraticCurveTo(w * 0.45, w * 0.1, w * 0.8, w * 0.45);
+      c.quadraticCurveTo(w * 0.2, w * 0.5, -w * 0.1, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+      blob('#0a0a0f', line);
+      blob(bodyCol, 0);
+      // Pullar ve karın
+      for (let i = 4; i < n - 3; i += 3) {
+        const a = dir(i), r = rad(i), [x, y] = S[i];
+        c.strokeStyle = 'rgba(8,8,16,0.38)';
+        c.lineWidth = line * 0.7;
+        c.beginPath();
+        c.arc(x, y, r * 0.72, a + Math.PI * 0.62, a + Math.PI * 1.45);
+        c.stroke();
+        c.strokeStyle = ridgeCol;
+        c.lineWidth = line * 0.9;
+        c.beginPath();
+        c.moveTo(x - Math.sin(a) * r * 0.45, y + Math.cos(a) * r * 0.45);
+        c.lineTo(x - Math.sin(a) * r * 0.92, y + Math.cos(a) * r * 0.92);
+        c.stroke();
+      }
+      // Baş, sola bakarken ters durmasın diye gerekirse aynalanır
+      const h = dir(1) + Math.PI, flip = Math.cos(h) < 0 ? -1 : 1, k = w / 20;
+      c.translate(S[0][0], S[0][1]);
+      c.rotate(h);
+      c.scale(k, k * flip);
+      c.strokeStyle = '#0a0a0f';
+      c.lineWidth = 2;
+      c.fillStyle = ridgeCol;
+      for (const [a, b, d, e, f, g] of [[-2, -6, -16, -10, -24, -22], [3, -7, -5, -15, -9, -25]]) { // yele ve boynuz
+        c.beginPath();
+        c.moveTo(a, b);
+        c.quadraticCurveTo(d, e, f, g);
+        c.quadraticCurveTo(d + 8, e + 1, a + 6, b);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(-4, 6);
+      c.lineTo(-20, 11);
+      c.lineTo(-9, 13);
+      c.lineTo(-15, 20);
+      c.lineTo(3, 11);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = bodyCol; // alt çene
+      c.beginPath();
+      c.moveTo(-6, 4);
+      c.quadraticCurveTo(8, 15, 24, 11);
+      c.lineTo(23, 8);
+      c.lineTo(8, 4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#7f1023';
+      c.beginPath();
+      c.moveTo(6, 4);
+      c.lineTo(23, 8);
+      c.lineTo(28, 3);
+      c.closePath();
+      c.fill();
+      c.fillStyle = bodyCol; // üst çene
+      c.beginPath();
+      c.moveTo(-10, 5);
+      c.bezierCurveTo(-13, -10, 2, -13, 11, -8);
+      c.quadraticCurveTo(18, -4, 25, -7);
+      c.quadraticCurveTo(33, -5, 30, 3);
+      c.quadraticCurveTo(18, 6, 8, 4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fff';
+      for (const [a, b] of [[27, 3], [21, 4], [15, 4.6]]) { c.beginPath(); c.moveTo(a - 2, b); c.lineTo(a, b + 5); c.lineTo(a + 2, b - 0.4); c.closePath(); c.fill(); }
+      c.fillStyle = eyeCol;
+      c.beginPath();
+      c.ellipse(7, -4, 4, 2.6, 0.25, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#0a0a0f';
+      c.beginPath();
+      c.arc(8.4, -3.8, 1.3, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = ridgeCol; // bıyıklar
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(28, -5);
+      c.bezierCurveTo(40, -16, 44, -2, 54, -12);
+      c.moveTo(27, 3);
+      c.bezierCurveTo(38, 14, 42, 4, 50, 15);
+      c.stroke();
+      c.restore();
+    };
+
+    return {
+      rng, rr, frame, sym, star, sp4, heart, moon, carbon, hazard, checker, dots,
+      seigaiha, jpCloud, fluffyCloud, sakura, bow, strawberry, paw, wing, wand,
+      kitsune, soot, bunny, mushroom, torii, katana, oni, dragon, gear, wheel,
+      skull, chainBorder, splatter, graffiti, cassette, gamepad, skateboard,
+      sneaker, laceBorder, pixelRect
+    };
+  })();
+
+  // ==================== KART SIRTLARI (256 x 364) ====================
+  // Kenar beyazı kartın tamamını doldurur, köşeleri oyunlar yuvarlar
+  const back = (edge, fn) => { c.save(); c.scale(500 / 256, 710 / 364); box(0, 0, 256, 364, edge); K.rr(c, 12, 12, 232, 340, 12); c.clip(); fn(12, 12, 232, 340); c.restore(); };
+  const spokes = (n, r0, w, a, b) => { c.save(); c.translate(128, 182); for (let i = 0; i < n; i++) { c.rotate(TAU / n); poly([[r0, 0], [240, -w], [240, w]], i % 2 ? a : b); } c.restore(); };
+  // Eğik oval ve FLIX yazısı; süsler görünsün diye oval kartın kenarlarına kadar uzanmaz
+  const flix = (o = {}) => {
+    const e = () => { c.beginPath(); c.ellipse(128, 182, 80, 134, 0.56, 0, TAU); }; c.save(); if (o.glow) { c.shadowColor = o.glow; c.shadowBlur = 18; } e(); paint(o.oval, o.rim || '#fff', o.w || 7); c.restore();
+    if (o.over) o.over(); logo(128, 182, 158, { rot: -0.26, fill: [o.text || '#facc15', o.text2 || o.text || '#facc15'], edge: o.edge || '#111118', deep: 7 });
+  };
   const card = (edge, bg, fn, o = {}) => { const m = o.m ?? 26, q = o.r ?? 24; box(0, 0, 500, 710, typeof edge === 'function' ? edge() : edge); c.save(); rr(m, m, 500 - 2 * m, 710 - 2 * m, q); c.save(); c.clip(); box(0, 0, 500, 710, typeof bg === 'function' ? bg() : bg); if (fn) fn(); c.restore(); if (o.line) { rr(m, m, 500 - 2 * m, 710 - 2 * m, q); paint(null, o.line, o.lw || 3); } c.restore(); };
   const orb = (f, s, w = 9, k = 1) => oval(250, 355, 176 * k, 302 * k, 0.46, f, s, w); // eğik büyük oval
-  const ivory = '#f4eddc', white = '#f7f5f8';
-
+  const white = '#f7f5f8';
   const UNO = {
     klasik() { card(white, '#121014', () => { orb('#d81f2a', null); orb(null, 'rgba(255,255,255,.12)', 3, 0.95); }); logo(250, 355, 372, { rim: '#fff' }); },
-    vintage() { card('#efe3c6', '#17120f', () => { grain(500, 710, 5000, 0.03); c.lineWidth = 3; rr(40, 40, 420, 630, 14); paint(null, '#b98f4c', 3); quad(() => { c.strokeStyle = '#d3ab62'; c.lineWidth = 3; curl(52, 52, 20, 1, 0); curl(52, 52, 20, -1, PI / 2); star(62, 62, 7, 4, 0.4, 0, '#d3ab62'); }); orb('#b8201f', '#d9b36a', 13); orb(null, 'rgba(255,220,160,.35)', 2, 0.94); }); logo(250, 355, 372, { fill: ['#fbe08c', '#e2a736'], rim: '#f3e2b5', edge: '#1a100b' }); },
-    retro() { card('#f1e7d0', '#2263a8', () => { oval(250, 355, 300, 420, 0.46, '#2f8f4e'); oval(250, 355, 245, 372, 0.46, '#f2c12e'); oval(250, 355, 200, 326, 0.46, '#d5291f'); grain(500, 710, 5000, 0.035); }); logo(250, 355, 380, { rim: '#fff6df' }); },
-    bauhaus() { card('#f3ecdc', '#f1e8d3', () => { const R = '#e23b24', B = '#1e5fa8', Y = '#f2b22b', T = '#1f8d83', K = '#1d2c44'; poly([[0, 0], [190, 0], [0, 230]], B); poly([[190, 0], [250, 0], [250, 355], [0, 230]], '#f1e8d3'); poly([[250, 0], [500, 0], [500, 150], [250, 355]], R); poly([[500, 150], [500, 420], [250, 355]], Y); poly([[250, 355], [500, 420], [500, 710], [430, 710]], T); poly([[250, 355], [430, 710], [250, 710]], '#f1e8d3'); poly([[250, 355], [250, 710], [90, 710]], K); poly([[0, 230], [250, 355], [90, 710], [0, 710]], R); poly([[0, 480], [120, 640], [90, 710], [0, 710]], Y); dot(400, 78, 38, K); c.save(); c.beginPath(); c.arc(82, 420, 52, 0, PI); c.fillStyle = B; c.fill(); c.restore(); orb(null, '#fbf6ea', 11); }); logo(250, 355, 372, { rim: '#fff' }); },
-    isvicre() { card('#faf8f4', '#fff', () => { const L = ['#d8232a', '#1f55a5', '#f7c51e', '#111'], r = seed(12); c.translate(250, 355); c.rotate(-PI / 4); for (let j = -4; j < 4; j++) for (let i = -4; i < 4; i++) { const q = (i * 3 + j * 5 + 40) % 6; if (q > 4) continue; box(i * 118, j * 118, 118, 118, L[q % 4]); if ((i + j) % 3 === 0) poly([[i * 118, j * 118], [i * 118 + 118, j * 118], [i * 118, j * 118 + 118]], '#fff'); r(); } }); logo(250, 355, 384, { rim: '#fff' }); },
-    gecemoru() { card(() => lin(0, 0, 500, 710, ['#6f4bb0', '#2b1a4d', '#19102e', '#5b3a97', '#8f6fd0']), () => rad(250, 355, 30, 430, ['#2c1748', '#0c0814']), () => { stars(90, 500, 710, 4, '#d9c8ff'); for (const [x, y, r] of [[105, 112, 30], [395, 590, 34], [398, 118, 18], [92, 560, 18]]) spark(x, y, r, '#f1e8ff'); const L = [[350, 80], [392, 128], [436, 110], [420, 170]], M = [[70, 600], [118, 640], [160, 612], [205, 648]]; for (const q of [L, M]) { line(q, 'rgba(200,180,255,.45)', 2); q.forEach(p => dot(p[0], p[1], 4, '#e6dcff')); } glow('#9a6bff', 26, () => orb('rgba(60,30,100,.45)', '#b99af0', 9)); }); logo(250, 355, 372, { fill: ['#f6f2ff', '#a48bd6', '#e9e0ff'], edge: '#120a22', rim: '#7d5cc0', shine: 'rgba(255,255,255,.35)' }); },
-    manga() { card('#fff', '#ffd22e', () => { rays(250, 355, 15, 620, '#ef3f7d'); rays(250, 355, 15, 620, '#2f9be0', TAU / 60); halftone(26, 26, 448, 220, 15, 'rgba(0,0,0,.35)', (u, v) => 1 - v * 1.2); halftone(26, 470, 448, 220, 15, 'rgba(0,0,0,.28)', (u, v) => v); const r = seed(8); for (let i = 0; i < 70; i++) { const a = r() * TAU, q = 250 + r() * 120; line([[250 + Math.cos(a) * q, 355 + Math.sin(a) * q], [250 + Math.cos(a) * 640, 355 + Math.sin(a) * 640]], '#17121c', 1 + r() * 4); } c.lineJoin = 'round'; star(250, 355, 245, 13, 0.7, 0.1, '#fff', '#17121c', 8); orb(null, '#fff', 12, 0.98); star(100, 112, 46, 9, 0.6, 0, '#fff', '#17121c', 5); star(405, 610, 52, 9, 0.6, 0, '#ffd22e', '#17121c', 5); }); logo(250, 355, 380, { rim: '#fff', fill: ['#ffe94a', '#ffc21a'] }); },
-    pop() { card('#fff', '#8fd6ee', () => { rays(250, 355, 11, 620, '#ffd97a'); rays(250, 355, 11, 620, '#f79ac0', TAU / 33); halftone(26, 26, 448, 660, 17, 'rgba(255,255,255,.55)', (u, v) => Math.abs(v - 0.5) * 1.6); for (const [x, y, s] of [[95, 95, 0.85], [420, 120, 0.7], [90, 610, 0.8], [415, 625, 0.95]]) cloud(x, y, s, '#fff', '#3a3550'); c.lineJoin = 'round'; star(250, 355, 262, 12, 0.72, 0, '#fff', '#3a3550', 8); [[200, 80, 24, '#ffe15c'], [330, 640, 26, '#ffe15c'], [440, 300, 18, '#9fe0b4'], [60, 420, 18, '#ffe15c']].forEach(([x, y, r, f]) => star5(x, y, r, 0.2, f, '#3a3550', 5)); }); logo(250, 355, 372, { fill: ['#ff8a5c', '#f2447c'], edge: '#3a3550', rim: '#ffe9a8' }); },
-    dalga() { card('#efe2c4', () => lin(0, 0, 0, 710, ['#ead9b4', '#f3e7cb', '#dfcfa9']), () => { dot(330, 250, 62, '#d9553c'); path('M150 560L262 424L300 440L330 420L450 560Z', '#7d93a8'); path('M222 474L262 424L300 440L330 420L372 470L345 462L322 480L296 462L262 486Z', '#f7f1e2'); const w = (dx, dy, s, fx) => at(dx, dy, s, 0, () => { path('M-40 420C-60 200 40 20 210 -10C290 -20 340 30 352 84C316 50 268 58 244 96C214 148 246 214 306 252C350 290 380 360 372 440Z', '#1f4a7a', '#12304f', 5); path('M0 420C-10 240 70 80 214 36C160 110 176 214 246 280C290 330 300 380 296 440Z', '#2f6ea6'); path('M60 420C60 280 100 170 166 104C140 190 164 270 216 330C236 370 240 400 236 440Z', '#7eb1d2'); c.lineJoin = 'round'; for (const [x, y, r] of [[212, -8, 26], [246, -16, 24], [282, -8, 26], [314, 14, 26], [340, 46, 24], [350, 82, 20], [320, 74, 16], [290, 60, 18], [262, 70, 18], [240, 96, 18], [178, 6, 22], [150, 26, 19]]) { dot(x, y, r, '#fbf6e9', '#12304f', 4); dot(x + r * 0.2, y + r * 0.2, r * 0.45, null, '#7eb1d2', 3); } for (const [x, y, r] of [[380, 20, 7], [398, 52, 5], [372, 104, 6], [352, 122, 5], [330, 110, 6], [410, 86, 4]]) dot(x, y, r, '#fbf6e9', '#12304f', 2.5); }, fx); w(10, 150, 1, 1); w(560, 470, 0.8, -1); w(-60, 560, 0.7, 1); line([[474, 40], [410, 66], [360, 58], [318, 82]], '#5d4030', 8); line([[410, 66], [392, 110]], '#5d4030', 5); for (const [x, y, r] of [[430, 52, 25], [386, 74, 22], [340, 62, 24], [318, 88, 18], [394, 116, 21], [452, 88, 18]]) petal5(x, y, r, x, '#f7b9c6', '#c96b80'); petals(9, 500, 330, 6, '#f2a7b7'); orb(null, '#f0dcae', 10); }); logo(250, 355, 372, { fill: ['#fbe6a4', '#e0a93d'], rim: '#fff3d3', edge: '#14263c' }); },
-    vapor() { card('#ecdff5', () => lin(0, 0, 0, 710, ['#231252', '#6b1f8a', [0.52, '#ff5f9e'], [0.53, '#1b0f45'], '#3a1470']), () => { stars(60, 500, 300, 5); c.fillStyle = lin(0, 180, 0, 400, ['#ffe26a', '#ff8a4c', '#ff3f8e']); c.beginPath(); c.arc(250, 300, 122, 0, TAU); c.save(); c.clip(); c.fillRect(120, 170, 260, 260); for (let i = 0; i < 7; i++) box(120, 292 + i * 18, 260, 3 + i * 1.6, '#a62b83'); c.restore(); box(0, 376, 500, 340, lin(0, 376, 0, 710, ['#3a1470', '#120a34'])); c.strokeStyle = '#ff6ad5'; c.lineWidth = 2.5; for (let i = -14; i <= 14; i++) line([[250 + i * 16, 376], [250 + i * 110, 710]], '#c94fd0', 2.2); for (let i = 0; i < 10; i++) line([[0, 376 + i * i * 4.2], [500, 376 + i * i * 4.2]], '#c94fd0', 2.2); const palm = (x, y, s, fx) => at(x, y, s, 0, () => { path('M-6 0C-2 -60 4 -100 22 -148L30 -146C16 -100 10 -60 8 0Z', '#170b2e'); for (const a of [-2.9, -2.4, -1.8, -1.1, -0.5, 0.05]) { c.save(); c.translate(26, -148); c.rotate(a); path('M0 0C22 -20 58 -18 84 10C70 4 62 6 58 12C50 2 42 4 38 10C30 0 20 2 16 6Z', '#170b2e'); c.restore(); } }, fx); palm(76, 690, 1.15, 1); palm(142, 700, 0.8, 1); palm(424, 690, 1.15, -1); palm(362, 700, 0.8, -1); glow('#ff7be0', 24, () => orb(null, lin(100, 60, 400, 650, ['#7df3ff', '#ff8be6', '#b48bff']), 10)); }); logo(250, 355, 376, { fill: ['#8df5ff', '#4b7dff', [0.52, '#f8f2ff'], [0.54, '#ff5fc4'], '#ffd0f2'], edge: '#1b0f45', rim: '#ff9de8' }); },
-    mermer() { card(() => metal(500, 710), '#121113', () => { grain(500, 710, 3000, 0.02); veins(500, 710, 6, 21, ['#caa04e', '#8a6a30', '#f0d48a'], 4); veins(500, 710, 5, 8, ['rgba(255,255,255,.12)'], 3); orb('rgba(10,9,11,.45)', metal(500, 710), 13); }); logo(250, 355, 372, { fill: GOLD, edge: '#0c0b0d', rim: '#e9c878', shine: 'rgba(255,255,255,.25)' }); },
-    neon() { card('#d9dee6', '#0d1016', () => { c.globalAlpha = 0.5; for (let i = -710; i < 710; i += 9) line([[i, 0], [i + 710, 710]], '#1c212b', 3); c.globalAlpha = 1; glow('#25e6e0', 12, () => circuit(500, 710, 15, 31, ['#25d3d6', '#1a8f9c', '#b45cff'], 3.4)); glow('#8c6bff', 28, () => orb('rgba(9,11,18,.72)', lin(80, 60, 420, 650, ['#2ff0e6', '#7c8bff', '#ff6be8']), 10)); }); logo(250, 355, 372, { fill: ['#8ffbf4', '#5f7dff', '#f07bff'], edge: '#0a0c14', rim: '#e6fbff', deep: 6 }); },
-    cyber() { card(() => lin(0, 0, 500, 710, HOLO), '#0c1226', () => { const r = seed(17); for (let i = 0; i < 16; i++) { const x = r() * 500, y = r() * 710, w = 90 + r() * 170, h = 40 + r() * 90; c.save(); c.translate(x, y); c.rotate(-0.46); poly([[-w / 2, -h / 2], [w / 2 - 22, -h / 2], [w / 2, -h / 2 + 22], [w / 2, h / 2], [-w / 2 + 22, h / 2], [-w / 2, h / 2 - 22]], `rgba(${i % 2 ? '40,62,120' : '22,32,66'},.65)`, i % 3 ? '#3b5a9e' : '#7ee7f0', i % 3 ? 2 : 3.5); c.restore(); } glow('#7fe9ff', 14, () => { both(() => { line([[30, 180], [120, 130], [250, 130], [310, 96], [470, 96]], '#7fe9ff', 5); line([[470, 210], [400, 250], [330, 250]], '#e58bff', 5); dot(330, 250, 7, '#e58bff'); }); }); }); logo(250, 355, 390, { fill: ['#c9fbff', '#8fa6ff', '#f3b3ff'], edge: '#0a0f22', rim: '#7fe9ff', shine: 'rgba(255,255,255,.45)' }); },
-    rgb() { card('#eceff3', '#0c0d11', () => { for (let j = 0; j < 80; j++) for (let i = 0; i < 56; i++) if ((i + j) % 2) box(i * 9, j * 9, 9, 9, (i >> 1) % 2 ? '#15171d' : '#111318'); const G = lin(0, 0, 500, 710, ['#ff3b5c', '#ffb02e', '#48f07a', '#28d7ff', '#8c5bff', '#ff4fd0']); glow('#59d8ff', 18, () => { c.lineJoin = 'round'; for (const k of [0, 16]) { line([[60 + k, 190], [60 + k, 84 + k], [84 + k, 60 + k], [190, 60 + k]], G, k ? 2.5 : 6); line([[440 - k, 190], [440 - k, 84 + k], [416 - k, 60 + k], [310, 60 + k]], G, k ? 2.5 : 6); line([[60 + k, 520], [60 + k, 626 - k], [84 + k, 650 - k], [190, 650 - k]], G, k ? 2.5 : 6); line([[440 - k, 520], [440 - k, 626 - k], [416 - k, 650 - k], [310, 650 - k]], G, k ? 2.5 : 6); } orb('rgba(10,11,16,.8)', G, 11); }); const plus = (x, y, s, f) => { c.lineJoin = 'round'; poly([[-1, -3], [1, -3], [1, -1], [3, -1], [3, 1], [1, 1], [1, 3], [-1, 3], [-1, 1], [-3, 1], [-3, -1], [-1, -1]].map(p => [x + p[0] * s, y + p[1] * s]), null, f, 5); }; glow('#fff', 8, () => { plus(122, 122, 11, '#3fe0ff'); pad(384, 590, 0.62, 0, null, '#5b9bff', '#ff4f7b'); [[384, 104, '#ff5c5c'], [384, 146, '#5cf08a'], [363, 125, '#4fc3ff'], [405, 125, '#ffd84f']].forEach(q => dot(q[0], q[1], 10, null, q[2], 5)); plus(118, 592, 8, '#ff5fd0'); }); }); logo(250, 355, 372, { rim: '#fff', edge: '#0b0c10' }); },
-    ates() { card('#f3efe8', () => rad(250, 355, 40, 460, ['#4a1408', '#160a0a']), () => { const r = seed(2); for (let i = 0; i < 26; i++) { const a = r() * TAU, q = 240 + r() * 190; flame(250 + Math.cos(a) * q * 0.8, 355 + Math.sin(a) * q, 0.6 + r() * 0.8, a + PI / 2, undefined, i % 2 ? 1 : -1); } dragon([[70, 720], [60, 600], [190, 560], [330, 590], [440, 500], [420, 330], [436, 210], [360, 120], [270, 150], [190, 130]], 34, { col: ['#5d3a22', '#2a160c', '#d99a4e', '#ff8b2a', '#160904'], legs: [0.3, 0.55] }); for (let i = 0; i < 60; i++) dot(r() * 500, r() * 710, 1 + r() * 4, ['#ffd36b', '#ff8b2a', '#ff5a1f'][i % 3]); oval(250, 355, 204, 122, -0.3, '#d3241f', '#1a0807', 9); }); logo(250, 355, 366, { rim: '#fff', edge: '#140807' }); },
-    yaris() { card('#f0f1f3', '#26282d', () => { c.save(); c.translate(250, 355); c.rotate(0.5); for (const k of [-1, 1]) for (let j = -9; j < 10; j++) { const x = k * 190; for (const m of [-1, 1]) poly([[x, j * 52], [x + m * 92, j * 52 - 34], [x + m * 92, j * 52 - 8], [x, j * 52 + 26]], '#17181b'); box(x - 104, -520, 6, 1040, '#17181b'); box(x + 98, -520, 6, 1040, '#17181b'); } box(-66, -520, 44, 1040, '#d81f2a'); box(-20, -520, 40, 1040, '#c9ec1c'); box(22, -520, 44, 1040, '#d81f2a'); box(-74, -520, 6, 1040, '#fff'); box(68, -520, 6, 1040, '#fff'); c.restore(); const ch = (x, y, k) => { c.save(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 210 * k, y); c.lineTo(x, y + 210 * k); c.closePath(); c.clip(); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) box(k > 0 ? x + i * 30 : x - i * 30 - 30, k > 0 ? y + j * 30 : y - j * 30 - 30, 30, 30, (i + j) % 2 ? '#111' : '#f5f5f5'); c.restore(); }; ch(26, 26, 1); ch(474, 684, -1); oval(250, 355, 204, 122, -0.3, '#d81f2a', '#0f1012', 9); }); logo(250, 355, 366, { rim: '#fff' }); },
-    graffiti() { card('#efece7', '#8f8d8a', () => { for (let j = 0; j < 20; j++) for (let i = -1; i < 7; i++) { const x = i * 84 + (j % 2) * 42, y = j * 36; box(x + 2, y + 2, 80, 32, ['#a5a29d', '#99958f', '#aca8a2', '#8e8a85'][(i * 7 + j * 3 + 40) % 4]); } splat(110, 170, 74, '#e6347f', 5); splat(400, 540, 82, '#f3c820', 9); splat(396, 160, 66, '#22b7c9', 14); splat(110, 560, 70, '#7bc52e', 3); orb('rgba(20,18,20,.88)', '#fbfaf7', 11); scrawl(125, 85, 1, -0.2, '#141215', 7); scrawl(385, 640, 0.95, -0.15, '#141215', 23); splat(210, 480, 46, '#f3c820', 6); splat(305, 220, 44, '#e6347f', 11); splat(330, 470, 34, '#22b7c9', 21); }); logo(250, 355, 380, { rim: '#fff', fill: ['#ffe94a', '#ffb01a'] }); },
-    nova() { card(() => lin(0, 0, 500, 710, ['#ffa8f0', '#a7b6ff', '#8ef3e6', '#c5a0ff', '#ff9ed8']), () => rad(250, 320, 10, 440, ['#ffd9ff', '#c04bff', '#4a1a9e', '#12082e']), () => { for (let i = -16; i <= 16; i++) { line([[250 + i * 10, 355], [250 + i * 90, 0]], 'rgba(120,200,255,.35)', 2); line([[250 + i * 10, 355], [250 + i * 90, 710]], 'rgba(255,120,240,.35)', 2); } for (let i = 1; i < 9; i++) for (const k of [-1, 1]) line([[0, 355 + k * i * i * 5.6], [500, 355 + k * i * i * 5.6]], 'rgba(160,150,255,.35)', 2); rays(250, 330, 40, 420, 'rgba(255,220,255,.1)', 0.1, 30); stars(120, 500, 710, 9); spark(250, 330, 150, 'rgba(255,255,255,.85)'); glow('#9ff2ff', 28, () => orb(null, lin(80, 80, 420, 640, ['#a6fbff', '#d59bff', '#ff8fe6']), 11)); }); logo(250, 355, 376, { fill: ['#e9ffff', '#8d8bff', '#ff8df0'], edge: '#1a0c3d', rim: '#f4e9ff', shine: 'rgba(255,255,255,.4)' }); },
-    malakit() { card(() => metal(500, 710), '#0d5a41', () => { c.imageSmoothingQuality = 'high'; c.drawImage(fluid(250, 355, ['#0a4a36', '#128a5f', '#0c6a49', '#3fb487', '#0a3f30', '#19996b'], 9, 0.011, 3.2), 0, 0, 500, 710); veins(500, 710, 3, 12, ['#e3bd68', '#b98a38'], 4); orb('rgba(4,32,24,.6)', metal(500, 710), 12); }); logo(250, 355, 372, { fill: GOLD, edge: '#06261c', rim: '#f0d48a' }); },
-    deko() { card(() => metal(500, 710), '#15130f', () => { const g = metal(500, 710); for (let j = -1; j < 10; j++) for (let i = -1; i < 7; i++) { const x = i * 84 + (j % 2) * 42 + 26, y = j * 84 + 60; for (let k = 0; k < 7; k++) { const a = -PI / 2 + (k - 3) * 0.36; line([[x, y], [x + Math.cos(a) * 62, y + Math.sin(a) * 62]], '#a07b35', 2.2); } c.strokeStyle = '#c79c4b'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 64, -PI * 0.86, -PI * 0.14); c.stroke(); } for (const k of [38, 48]) { c.strokeStyle = g; c.lineWidth = k === 38 ? 6 : 2.5; c.strokeRect(k, k, 500 - 2 * k, 710 - 2 * k); } quad(() => { for (let k = 0; k < 4; k++) line([[38, 96 + k * 14], [96 - k * 0, 96 + k * 14], [96 + k * 14, 96], [96 + k * 14, 38]], g, 3); }); oval(250, 355, 218, 132, -0.3, '#100e0b', g, 11); oval(250, 355, 200, 116, -0.3, null, '#a07b35', 3); }); logo(250, 355, 346, { fill: GOLD, edge: '#100e0b', rim: '#f0d48a', deep: 6 }); },
-    aurora() { card(() => lin(0, 0, 500, 710, HOLO), () => lin(0, 0, 0, 710, ['#0b1238', '#1a2a63', '#241248']), () => { stars(150, 500, 710, 6); c.globalCompositeOperation = 'lighter'; [['#2dffb0', 150, 0], ['#3dd6ff', 260, 1.2], ['#a45bff', 400, 2.2], ['#2dffb0', 540, 3.1]].forEach(([col, y, ph]) => { for (let x = -10; x < 510; x += 4) { const q = y + Math.sin(x / 88 + ph) * 62 - x * 0.24, h = 150 + Math.sin(x / 40 + ph * 2) * 44; c.globalAlpha = 0.6; c.fillStyle = lin(0, q - h, 0, q + 26, ['rgba(0,0,0,0)', col, 'rgba(0,0,0,0)']); c.fillRect(x, q - h, 4.5, h + 26); } }); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; [[98, 100, 22], [410, 610, 24], [416, 170, 14]].forEach(q => spark(q[0], q[1], q[2], '#fff')); orb(null, lin(80, 80, 420, 640, ['#d7fff1', '#c7b4ff', '#a2f0ff']), 10); }); logo(250, 355, 376, { fill: ['#eafff7', '#8fe9ff', '#c9a4ff'], edge: '#0d1236', rim: '#f0f4ff', shine: 'rgba(255,255,255,.4)' }); },
-    piksel() { card('#f4f4f6', '#101a3d', () => { for (let i = 26; i < 480; i += 28) line([[i, 0], [i, 710]], '#1f2f66', 2); for (let i = 26; i < 700; i += 28) line([[0, i], [500, i]], '#1f2f66', 2); const S = 14, q = v => Math.round(v / S) * S; for (let y = 0; y < 710; y += S) for (let x = 0; x < 500; x += S) { const a = 0.46, dx = x + 7 - 250, dy = y + 7 - 355, u = (dx * Math.cos(-1.27) - dy * Math.sin(-1.27)) / 1, v = dx * Math.sin(-1.27) + dy * Math.cos(-1.27), k = (dx * Math.cos(0.3) - dy * Math.sin(0.3)) ** 2 / 222 ** 2 + (dx * Math.sin(0.3) + dy * Math.cos(0.3)) ** 2 / 142 ** 2; if (k < 1) box(q(x), q(y), S + 0.5, S + 0.5, k > 0.84 ? '#6fd3ff' : dy < -20 ? '#e8364e' : '#c92740'); } px(PXSWORD, 60, 80, 9, PAL); c.save(); c.translate(440, 630); c.rotate(PI); px(PXSWORD, 0, 0, 9, PAL); c.restore(); px(PXHEART, 236, 66, 7, PAL); px(PXCOIN, 330, 70, 7, PAL); px(PXSTAR, 396, 62, 7, PAL); px(PXHEART, 398, 150, 6, PAL); px(PXHEART, 210, 588, 7, PAL); px(PXCOIN, 130, 590, 7, PAL); px(PXSTAR, 56, 588, 7, PAL); px(PXSTAR, 58, 510, 6, PAL); }); const cv = D.createElement('canvas'); cv.width = 100; cv.height = 60; on(cv.getContext('2d'), () => logo(50, 30, 86, { rim: '#fff', deep: 7, edge: '#1a1c2c' })); c.imageSmoothingEnabled = false; c.drawImage(cv, 30, 223, 440, 264); c.imageSmoothingEnabled = true; },
-    sakura() { card(ivory, () => rad(250, 355, 20, 440, ['#ff7a3a', '#c4201c', '#4a0a12']), () => { rays(250, 355, 38, 640, 'rgba(255,190,90,.2)', 0.05, 90); rays(250, 355, 27, 640, 'rgba(40,0,6,.35)', 0, 120); [[90, 110, 0.9, -0.5, 1], [420, 90, 1, 0.7, -1], [80, 610, 1, -2.4, 1], [420, 600, 0.9, 2.4, -1]].forEach(q => flame(q[0], q[1], q[2], q[3], undefined, q[4])); petals(26, 500, 710, 15, '#ffc3d0', 9, 18); [[92, 90, 34], [420, 200, 26], [74, 470, 25], [404, 640, 36], [160, 650, 22], [350, 70, 20]].forEach(([x, y, r]) => petal5(x, y, r, x, '#ffc3d0', '#c95673')); oval(250, 355, 204, 122, -0.3, '#d3141d', '#2a0508', 9); }); logo(250, 355, 366, { rim: '#fff', edge: '#1c0407' }); },
-    sehir() { card('#e3d0f5', () => lin(0, 0, 0, 710, ['#2a1b63', '#6a3aa8', '#e07fb0', '#ffb98a']), () => { stars(70, 500, 330, 8); moon(112, 118, 50, 2.6, '#ffe9b0', null); spark(230, 84, 18, '#fff'); spark(420, 250, 16, '#fff'); line([[250, 170], [330, 130]], 'rgba(255,255,255,.7)', 3); skyline(640, 250, 500, 5, '#7b479f', null, 0.35); skyline(700, 230, 500, 21, '#3b2166', ['#ffd58a', '#ff9ec4'], 0.35); cassette(382, 122, 0.95, 0.22); }); logo(250, 355, 384, { fill: ['#fff', '#ffc2f0', '#b68bff'], edge: '#3a1d72', rim: '#ff9ede' }); },
-    duvar() { card('#f1efe9', '#1b1a1d', () => { grain(500, 710, 6000, 0.03); splat(400, 440, 66, '#e4337d', 4); splat(100, 470, 60, '#19b5c6', 8); splat(110, 220, 56, '#e4337d', 13); splat(390, 200, 60, '#f0d21e', 19); splat(260, 610, 54, '#f0d21e', 23); for (const [x, y, r] of [[60, 56, -0.25], [430, 660, -0.25]]) at(x, y, 1, r, () => hazard(-160, -17, 320, 34, 26)); tag('SOKAK', 160, 124, 62, -0.12, ['#ffe94a', '#ff9d1e']); tag('OYUN', 388, 128, 50, 0.1, ['#f4f4f6', '#9fa4b2']); tag('KRAL', 122, 592, 60, -0.1, ['#8be35a', '#2ca04c']); tag('FLIX', 370, 580, 64, 0.08, ['#6fe3f0', '#1a8fd0']); oval(250, 355, 206, 122, -0.3, '#d3241f', '#0f0e10', 9); }); logo(250, 355, 366, { rim: '#fff' }); },
-    fiyonk() { card('#fffafb', () => lin(0, 0, 0, 710, ['#ffd3dc', '#ffc0ce']), () => { c.globalAlpha = 0.55; for (let j = 0; j < 22; j++) for (let i = 0; i < 16; i++) dot(i * 34 + (j % 2) * 17, j * 34, 4, '#fff'); c.globalAlpha = 1; bow(116, 118, 1.05, -0.2); bow(396, 128, 0.75, 0.2); bow(104, 606, 0.75, 0.2); bow(390, 600, 1.05, -0.2); berry(84, 230, 0.85, -0.3); berry(424, 474, 0.85, 0.3); [[250, 92, 0.75, 0], [326, 176, 0.45, 0.3], [430, 250, 0.6, 0.2], [66, 470, 0.6, -0.2], [250, 624, 0.75, 0], [180, 540, 0.45, -0.3], [180, 180, 0.4, 0.3], [320, 540, 0.4, -0.2]].forEach(q => heart(q[0], q[1], q[2], q[3], '#ff8fa8', '#e2607f')); oval(250, 355, 214, 130, -0.3, '#fff', '#f4a3b4', 6); }); logo(250, 355, 360, { fill: ['#fff3b8', '#ffd76a'], edge: '#e0567a', rim: '#fff', deep: 7, shade: '#b93a5e' }); },
-    sihir() { card('#fbf7ff', () => lin(0, 0, 500, 710, ['#8a6cd8', '#d79be8', '#f3b3dc', '#8f74dc']), () => { stars(90, 500, 710, 12); for (const [x, y, r, q] of [[96, 104, 40, 2.6], [404, 104, 40, 0.5], [96, 606, 40, 3.6], [404, 606, 40, -0.4]]) moon(x, y, r, q, '#ffe59a', '#c89038'); [[250, 98, 34], [250, 620, 34], [70, 300, 16], [430, 410, 18], [340, 170, 15], [160, 540, 15]].forEach(q => spark(q[0], q[1], q[2], '#fff3c4')); wing(140, 206, 0.6, -0.25, 1, ['#fff', '#efe6ff', '#fff'], '#a58fd0'); wing(130, 206, 0.6, 0.25, -1, ['#fff', '#efe6ff', '#fff'], '#a58fd0'); wand(394, 510, 0.72, 0.6); oval(250, 355, 212, 128, -0.3, 'rgba(255,255,255,.28)', '#ffe59a', 7); }); logo(250, 355, 360, { fill: ['#fff6c9', '#ffd367'], edge: '#5a3a94', rim: '#ffc9ec', deep: 8 }); },
-    joystick() { card('#fffdf8', () => lin(0, 0, 500, 710, ['#fff0a8', '#d6f2b8', '#aee6df', '#bcd4ff']), () => { stars(40, 500, 710, 30, '#fff', 4); const PK = { ...PAL, k: '#7a4f72', r: '#ff7f9c' }; px(PXHEART, 68, 70, 9, PK); px(PXHEART, 176, 84, 5, PK); pad(388, 122, 0.95, 0.15, '#cfc4f4', '#5e4f86'); pad(388, 606, 1.05, -0.15, '#b9a7ee', '#5e4f86'); at(114, 622, 1, -0.1, () => { rr(-62, -30, 124, 60, 12); paint('#f3e8d4', '#5e4f86', 5); c.fillStyle = '#5e4f86'; c.fillRect(-46, -7, 36, 13); c.fillRect(-34, -19, 13, 37); dot(18, 6, 9, '#ff7f9c'); dot(42, -5, 9, '#ff7f9c'); }); c.lineJoin = 'round'; poly([[-1, -3], [1, -3], [1, -1], [3, -1], [3, 1], [1, 1], [1, 3], [-1, 3], [-1, 1], [-3, 1], [-3, -1], [-1, -1]].map(p => [84 + p[0] * 11, 214 + p[1] * 11]), '#8fd9ef', '#5e4f86', 5); [[250, 160, 20], [420, 240, 17], [80, 520, 18], [250, 560, 18]].forEach(q => star5(q[0], q[1], q[2], 0.2, '#ffe27a', '#c98f3a')); oval(250, 355, 214, 130, -0.3, 'rgba(255,190,210,.92)', '#fff', 8); }); logo(250, 355, 360, { fill: ['#fff3a8', '#ffc64f'], edge: '#5e4f86', rim: '#fff', deep: 8 }); },
-    bulut() { card('#fff', () => lin(0, 0, 0, 710, ['#8fb4ee', '#c5b5f0', '#f9c4dc', '#ffd9c0']), () => { stars(50, 500, 420, 14, '#fff', 3); [[96, 120, 0.9], [404, 90, 0.7], [420, 234, 0.55], [80, 260, 0.45]].forEach(q => cloud(q[0], q[1], q[2], 'rgba(255,255,255,.9)', null)); [[180, 74, 17], [320, 160, 13], [440, 170, 12], [130, 500, 14], [370, 520, 17]].forEach(q => star5(q[0], q[1], q[2], 0.2, '#ffe59a', '#d9a94c', 3)); kitty(376, 578, 0.72, '#fff', '#7b6a92'); [[60, 640, 1.3], [230, 668, 1.4], [430, 652, 1.4], [330, 690, 1.2], [130, 690, 1.2]].forEach(q => cloud(q[0], q[1], q[2], '#fff', null)); oval(250, 355, 214, 130, -0.3, 'rgba(255,255,255,.5)', '#fff', 7); }); logo(250, 355, 360, { fill: ['#fff6c0', '#ffcf6b'], edge: '#5a5796', rim: '#fff', deep: 8 }); }
+    ates() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, rad(128, 182, 20, 210, [[0, '#f97316'], [0.55, '#991b1b'], [1, '#2d0a0a']])); spokes(32, 60, 9, 'rgba(253,224,71,.2)', 'rgba(255,255,255,.1)');
+      for (const [a, b, r, t] of [[46, 52, 20, 0.2], [210, 312, 20, -0.4], [224, 44, 11, 0.5], [32, 320, 11, 0.1], [92, 30, 8, 0.9], [164, 334, 8, 0.3], [30, 104, 9, 0], [226, 260, 9, 0.7]]) K.sakura(c, a, b, r, t);
+      flix({ oval: '#dc2626', rim: '#fde047', text: '#fef08a', text2: '#facc15', glow: '#f97316' });
+    }); },
+    sehir() { back('#f5f3ff', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 0, 364, [[0, '#1e1b4b'], [0.55, '#6b21a8'], [1, '#fb7185']])); const rd = K.rng(808); for (let i = 0; i < 40; i++) K.sp4(c, rd() * 256, rd() * 210, 2 + rd() * 5, '#fff');
+      K.moon(c, 54, 60, 25, -0.4, '#fef08a'); for (let bx = 4; bx < 256; bx += 26) { const bh = 46 + rd() * 72; box(bx, 364 - bh, 25, bh, '#181130'); for (let wy = 370 - bh; wy < 346; wy += 10) for (let wx = bx + 4; wx < bx + 20; wx += 7) if (rd() < 0.4) box(wx, wy, 3.5, 5, rd() < 0.5 ? '#fcd34d' : '#f472b6'); }
+      flix({ oval: 'rgba(24,14,58,.82)', rim: '#e9d5ff', w: 5, text: '#fdf4ff', text2: '#f0abfc', glow: '#e879f9' }); K.cassette(c, 206, 48, 0.68, 0.22); K.cassette(c, 52, 314, 0.68, 0.22, '#312e81', '#38bdf8');
+    }); },
+    graffiti() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, '#111114'); K.splatter(c, 46, 92, 44, '#22d3ee', 81); K.splatter(c, 212, 278, 46, '#ec4899', 83); K.splatter(c, 222, 74, 24, '#4ade80', 29); K.splatter(c, 34, 292, 24, '#a855f7', 23); K.hazard(c, 12, 12, 232, 16, 10); K.hazard(c, 12, 336, 232, 16, 10);
+      flix({ oval: '#09090b', rim: '#facc15' }); K.graffiti(c, 76, 56, 'STREET', 29, '#facc15', '#09090b', -0.12); K.graffiti(c, 186, 308, 'WILD!', 31, '#22d3ee', '#09090b', -0.1);
+    }); },
+    rgb() { back('#f8fafc', (x, y, w, h) => {
+      K.carbon(c, x, y, w, h, 8); const g = lin(0, 0, 256, 364, [[0, '#22d3ee'], [0.28, '#4ade80'], [0.54, '#facc15'], [0.76, '#f43f5e'], [1, '#a855f7']]); glow('#a855f7', 14, () => K.frame(c, 256, 364, 24, 4, g, 16));
+      K.gamepad(c, 62, 58, 0.85, '#22d3ee'); K.gamepad(c, 194, 306, 0.85, '#c084fc'); K.sp4(c, 212, 48, 12, '#4ade80'); K.sp4(c, 44, 316, 12, '#f43f5e'); flix({ oval: 'rgba(10,10,16,.86)', rim: g, w: 6, text: '#fef08a', text2: '#facc15', glow: '#22d3ee' });
+    }); },
+    ejder() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, rad(128, 182, 30, 220, ['#4a1608', '#0d090b'])); spokes(24, 40, 7, 'rgba(249,115,22,.3)', 'rgba(251,191,36,.14)');
+      const P = [[184, 50], [92, 34], [28, 96], [58, 176], [40, 262], [84, 330], [178, 334], [232, 288], [214, 232]]; flix({ oval: '#dc2626', rim: '#fb923c', text: '#fef08a', text2: '#facc15', glow: '#f97316', over: () => K.dragon(c, P, 24, '#4b4b55', '#f97316', '#fde047') });
+    }); },
+    yaris() { back('#f8fafc', (x, y, w, h) => {
+      K.carbon(c, x, y, w, h, 7); c.save(); c.translate(128, 182); c.rotate(-0.4); box(10, -240, 18, 480, '#e11d48'); box(-16, -240, 18, 480, '#facc15'); c.restore(); K.checker(c, 12, 12, 66, 66, 11); K.checker(c, 178, 286, 66, 66, 11);
+      flix({ oval: '#dc2626', rim: '#f8fafc', w: 5, text: '#fef08a', text2: '#facc15' }); K.wheel(c, 208, 52, 33, '#cbd5e1', '#18181b'); K.wheel(c, 48, 312, 33, '#cbd5e1', '#18181b');
+    }); },
+    fiyonk() { back('#fff5f7', (x, y, w, h) => {
+      box(x, y, w, h, '#ffd4e5'); K.dots(c, x, y, w, h, 24, 3, 'rgba(255,255,255,.6)'); K.laceBorder(c, 14, 14, 228, 336, 7, '#fff7f9', '#f9a8c4');
+      flix({ oval: '#fb7185', text: '#fff7c2', text2: '#fde68a', edge: '#9d174d' }); K.bow(c, 58, 58, 0.98); K.bow(c, 198, 306, 0.98); K.strawberry(c, 208, 54, 1.05, 0.25); K.strawberry(c, 48, 310, 1.05, -0.25); K.heart(c, 30, 122, 0.6, '#fb7185', '#fff', 2); K.heart(c, 226, 242, 0.6, '#fb7185', '#fff', 2);
+    }); },
+    sihir() { back('#fff7ed', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 256, 364, ['#c4b5fd', '#f5d0fe', '#fda4c4'])); const rd = K.rng(909); for (let i = 0; i < 34; i++) K.sp4(c, rd() * 256, rd() * 364, 3 + rd() * 8, i % 2 ? '#fff' : '#fef08a');
+      flix({ oval: '#a855f7', rim: '#fef08a', w: 6, text: '#fef9c3', text2: '#fde047', edge: '#581c87' }); K.moon(c, 52, 56, 24, -0.45, '#fde68a', '#b45309', 1.8); K.moon(c, 204, 308, 24, 2.7, '#fde68a', '#b45309', 1.8); K.wand(c, 218, 46, 0.78, 0.55); K.wand(c, 38, 318, 0.78, -2.6);
+    }); },
+    piksel() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 256, 364, ['#fbcfe8', '#fef08a', '#bae6fd'])); const H = ['.KK.KK.', 'KRRKRRK', 'KRWRRRK', 'KRRRRRK', '.KRRRK.', '..KRK..', '...K...']; for (const [a, b, r] of [[28, 30, '#fb7185'], [180, 288, '#f472b6']]) K.pixelRect(c, a, b, 6.6, H, { R: r, K: '#312e81', W: '#fff' });
+      flix({ oval: '#a855f7', w: 6, text: '#fef9c3', text2: '#fde047', edge: '#312e81' }); K.gamepad(c, 206, 48, 0.95, '#8b5cf6', '#ede9fe'); K.gamepad(c, 50, 316, 0.95, '#0284c7', '#e0f2fe'); K.sp4(c, 34, 112, 10, '#facc15'); K.sp4(c, 222, 252, 10, '#f472b6');
+    }); },
+    bulut() { back('#fdf4ff', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 0, 364, ['#c4b5fd', '#fbcfe8', '#bae6fd'])); K.fluffyCloud(c, 206, 58, 0.8, '#fff', 'rgba(244,114,182,.35)'); K.fluffyCloud(c, 48, 316, 0.8, '#fff', 'rgba(125,211,252,.4)');
+      flix({ oval: '#b98af0', text: '#fffbe0', text2: '#fef08a', edge: '#6b21a8' }); K.fluffyCloud(c, 54, 62, 1, '#fff', 'rgba(150,120,230,.45)'); K.fluffyCloud(c, 200, 308, 1, '#fff', 'rgba(150,120,230,.45)'); K.sp4(c, 128, 34, 10, '#fef08a'); K.sp4(c, 128, 330, 10, '#fff'); K.sp4(c, 30, 124, 8, '#fff'); K.sp4(c, 226, 238, 8, '#fef08a');
+    }); }
   };
 
-  // ---------- pişti: iskambil sırtları ----------
-  const damask = (ink, w = 3) => { c.strokeStyle = ink; c.lineWidth = w; c.lineCap = 'round'; };
-  // klasik iskambil düzeni: çift çerçeve, köşe sarmaşıkları, ortada iki madalyon
-  const bike = (edge, bg, ink, fn, o = {}) => card(edge, bg, () => {
-    damask(ink); rr(44, 44, 412, 622, 10); paint(null, ink, 4); rr(54, 54, 392, 602, 6); paint(null, ink, 1.6);
-    quad(() => { damask(ink, 3.4); curl(80, 84, 34, 1, 0.1); curl(84, 80, 34, -1, PI / 2 - 0.1); curl(152, 80, 24, -1, 0); curl(80, 152, 24, 1, PI / 2); curl(204, 70, 15, 1, 0.3); star(78, 78, 9, 4, 0.4, 0, ink); for (let i = 0; i < 4; i++) { curl(76, 216 + i * 40, 19, i % 2 ? 1 : -1, i % 2 ? -0.3 : 0.3); leaf(70, 232 + i * 40, 20, 0.9, ink); } leaf(120, 112, 26, 0.75, ink); leaf(108, 124, 26, 0.2, ink); leaf(124, 108, 26, 1.3, ink); });
-    const R = o.R || 120; both(() => { c.save(); c.beginPath(); c.rect(60, 340, 380, 15); c.restore(); dot(250, 232, R + 14, typeof bg === 'function' ? o.bg2 || '#000' : bg, ink, 4); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; dot(250 + Math.cos(a) * (R + 7), 232 + Math.sin(a) * (R + 7), 2.3, ink); } dot(250, 232, R, null, ink, 3); });
-    c.save(); c.beginPath(); c.moveTo(250, 355); for (const k of [1, -1]) { c.moveTo(250, 355); c.arc(250, 355, 152, k > 0 ? -0.5 : PI - 0.5, k > 0 ? 0.5 : PI + 0.5); c.closePath(); } c.fillStyle = typeof bg === 'function' ? o.bg2 || '#000' : bg; c.fill(); c.strokeStyle = ink; c.lineWidth = 3; c.stroke(); for (let i = -6; i <= 6; i++) for (const k of [0, PI]) { const a = i * 0.077 + k; line([[250 + Math.cos(a) * 26, 355 + Math.sin(a) * 26], [250 + Math.cos(a) * 146, 355 + Math.sin(a) * 146]], ink, 2); } c.restore();
-    both(() => { c.save(); dot(250, 232, R - 3); c.clip(); c.translate(250, 232); fn(); c.restore(); });
-    dot(250, 355, 25, typeof bg === 'function' ? o.bg2 || '#000' : bg, ink, 4); star(250, 355, 18, 8, 0.45, 0, ink);
-  }, o);
-  const eagle = (f, e) => { wing(12, 8, 0.95, -0.25, 1, [f, f, f], e); wing(-12, 8, 0.95, 0.25, -1, [f, f, f], e); for (const k of [-0.4, -0.2, 0, 0.2, 0.4]) at(0, 30, 1, k, () => path('M-7 0L0 58L7 0Z', f, e, 2.5)); path('M0 -44C18 -36 22 6 12 40H-12C-22 6 -18 -36 0 -44Z', f, e, 3); at(0, -52, 1, 0, () => { dot(0, 0, 14, f, e, 3); path('M8 -6L28 2L9 7Z', f, e, 3); dot(4, -3, 2.4, e); }); };
-  const cat = (x, y, s, f, e) => at(x, y, s, 0, () => { c.lineCap = 'round'; for (const [k, w] of [[e, 17], [f, 11]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(20, 54); c.bezierCurveTo(78, 62, 74, 2, 48, -4); c.stroke(); } path('M-30 62C-34 30 -28 -4 0 -8C28 -4 34 30 30 62Z', f, e, 3); path('M-28 -24L-27 -62L-9 -47H9L27 -62L28 -24C24 0 -24 0 -28 -24Z', f, e, 3); for (const k of [-1, 1]) { c.beginPath(); c.arc(k * 11, -26, 5, 0.2, PI - 0.2); c.strokeStyle = e; c.lineWidth = 3; c.stroke(); } path('M-3 -17H3L0 -13Z', e); line([[-7, 62], [-7, 38]], e, 3); line([[7, 62], [7, 38]], e, 3); });
   const PISTI = {
-    bordo() { bike(ivory, '#8d1a24', '#f1dfc0', () => eagle('#f1dfc0', '#8d1a24')); },
-    klasik() { bike('#efe6d2', '#b4242b', '#f8efdf', () => { heart(0, 8, 1.55, 0, '#f8efdf', '#b4242b', 0); wing(40, 0, 0.72, -0.2, 1, ['#f8efdf'], '#b4242b'); wing(-40, 0, 0.72, 0.2, -1, ['#f8efdf'], '#b4242b'); at(0, -66, 1, 0, () => { path('M-28 14L-34 -16L-14 -2L0 -24L14 -2L34 -16L28 14Z', '#f8efdf', '#b4242b', 3); }); c.save(); c.translate(0, 80); star5(0, 0, 14, 0, '#f8efdf', null); star5(-32, -8, 9, 0, '#f8efdf', null); star5(32, -8, 9, 0, '#f8efdf', null); c.restore(); }); },
-    safir() { card(ivory, '#173a78', () => { const g = metal(500, 710); damask(g, 4); rr(44, 44, 412, 622, 8); paint(null, g, 5); rr(56, 56, 388, 598, 4); paint(null, g, 2); quad(() => { damask(g, 4.5); curl(250, 300, 78, -1, PI + 0.55); curl(232, 250, 58, 1, PI + 0.9); curl(242, 176, 62, -1, PI + 0.6); curl(236, 128, 44, 1, PI + 0.6); curl(100, 330, 38, 1, 0.4); curl(92, 236, 40, -1, 0.2); curl(80, 84, 46, 1, 0.2); curl(84, 80, 46, -1, PI / 2 - 0.2); curl(82, 172, 26, 1, 0.6); for (const [x, y, l, a] of [[250, 296, 60, 3.9], [250, 200, 54, 3.9], [250, 200, 44, 3.3], [176, 300, 40, 2.6], [150, 200, 44, 3.6], [120, 120, 42, 0.8], [150, 268, 36, 4.2], [104, 290, 34, 1.4], [180, 96, 38, 3.5]]) leaf(x, y, l, a, g); }); both(() => { for (const k of [-0.7, -0.35, 0, 0.35, 0.7]) at(250, 150, 1.25, k, () => path('M0 0C-14 -20 -9 -44 0 -58C9 -44 14 -20 0 0Z', g)); dot(250, 158, 9, g); }); dot(250, 355, 62, '#173a78', g, 5); for (let i = 0; i < 16; i++) at(250, 355, 1, i * PI / 8, () => path('M-6 -16L0 -52L6 -16Z', g)); dot(250, 355, 14, '#173a78', g, 5); }); },
-    gece() { bike(white, '#17131f', '#a893cf', () => { moon(4, -58, 36, -PI / 2 + 1.57, '#efe7ff', null); wing(10, 34, 1, -0.3, 1, ['#a893cf', '#8f78bd', '#c6b5e8'], '#17131f'); wing(-10, 34, 1, 0.3, -1, ['#a893cf', '#8f78bd', '#c6b5e8'], '#17131f'); star(0, 34, 17, 4, 0.35, 0, '#efe7ff'); for (const [x, y] of [[-60, -66], [66, -70], [44, -96], [-44, -98]]) spark(x, y, 9, '#efe7ff'); }); },
-    zumrut() { card(ivory, '#0d4a33', () => { const g = '#d6b565'; c.lineJoin = 'miter'; for (const [k, w] of [[44, 5], [56, 2], [64, 2]]) { c.strokeStyle = g; c.lineWidth = w; c.strokeRect(k, k, 500 - 2 * k, 710 - 2 * k); } quad(() => { for (let i = 0; i < 5; i++) line([[64, 200 + i * 16], [110 + i * 14, 200 + i * 16], [110 + i * 14, 120 + i * 0], [200 + i * 8, 64]].slice(0, 3), g, 2.4); for (let i = 0; i < 4; i++) line([[64, 96 + i * 13], [96 + i * 13, 64]], g, 2.4); for (let i = 0; i < 6; i++) line([[64, 355 - i * 17], [250 - i * 6, 355 - 128 - i * 17 + 60]], g, 2); }); both(() => { for (let i = -4; i <= 4; i++) { const a = -PI / 2 + i * 0.17; poly([[250 + Math.cos(a) * 46, 266 + Math.sin(a) * 46], [250 + Math.cos(a - 0.07) * (168 - Math.abs(i) * 9), 266 + Math.sin(a - 0.07) * (168 - Math.abs(i) * 9)], [250 + Math.cos(a) * (180 - Math.abs(i) * 9), 266 + Math.sin(a) * (180 - Math.abs(i) * 9)], [250 + Math.cos(a + 0.07) * (168 - Math.abs(i) * 9), 266 + Math.sin(a + 0.07) * (168 - Math.abs(i) * 9)]], i % 2 ? '#0d4a33' : g, g, 2.5); } }); poly([[250, 210], [402, 355], [250, 500], [98, 355]], '#0d4a33', g, 5); poly([[250, 234], [378, 355], [250, 476], [122, 355]], null, g, 2); both(() => { poly([[250, 262], [276, 290], [250, 318], [224, 290]], g); }); poly([[250, 316], [290, 355], [250, 394], [210, 355]], g, null); poly([[250, 330], [276, 355], [250, 380], [224, 355]], '#f4e3a8'); for (const k of [-1, 1]) for (let i = 0; i < 3; i++) poly([[250 + k * (64 + i * 20), 355 - 14 + i * 3], [250 + k * (76 + i * 20), 355], [250 + k * (64 + i * 20), 355 + 14 - i * 3], [250 + k * (52 + i * 20), 355]], g); }); },
-    kitsune() { card(white, '#c63a3f', () => { rays(250, 355, 24, 620, '#a92b39'); dot(250, 355, 178, '#2f2350'); both(() => { torii(250, 268, 1.75, '#e2574c', '#2b2038'); petal5(96, 98, 40, 0.2, '#fff3ea', '#2b2038', '#d8383f'); petal5(404, 98, 40, 0.5, '#fff3ea', '#2b2038', '#d8383f'); petal5(72, 180, 24, 0.7, '#ffc3cc', '#2b2038'); petal5(428, 180, 24, 0.1, '#ffc3cc', '#2b2038'); petal5(160, 66, 22, 0.9, '#ffc3cc', '#2b2038'); petal5(340, 66, 22, 0.4, '#ffc3cc', '#2b2038'); fox(250, 196, 1.12); jcloud(100, 290, 0.82, '#fff3ea', '#2b2038'); jcloud(400, 290, 0.82, '#fff3ea', '#2b2038', -1); }); star(250, 355, 60, 12, 0.72, 0, '#f0b94c', '#2b2038', 5); petal5(250, 355, 44, 0, '#fff3ea', '#2b2038', '#d8383f'); }, { line: '#2b2038', lw: 6 }); },
-    ejder() { card(white, () => rad(250, 355, 20, 420, ['#1b4550', '#081418']), () => { damask('#4f949b', 3); rr(42, 42, 416, 626, 12); paint(null, '#4f949b', 4); quad(() => { damask('#4f949b', 4); curl(56, 56, 32, 1, 0); curl(56, 56, 32, -1, PI / 2); curl(56, 128, 22, 1, 1); curl(128, 56, 22, -1, 0.5); }); jcloud(120, 520, 0.7, '#123038', '#3f7f88'); jcloud(390, 190, 0.7, '#123038', '#3f7f88', -1); jcloud(380, 610, 0.6, '#123038', '#3f7f88'); jcloud(120, 130, 0.5, '#123038', '#3f7f88'); dragon([[380, 640], [250, 616], [128, 560], [120, 440], [220, 384], [350, 350], [404, 262], [350, 160], [240, 128], [170, 190], [200, 262]], 40, { col: ['#5fb3b5', '#256a74', '#d6f0e4', '#9ff0ea', '#06161b'], legs: [0.24, 0.52, 0.7] }); glow('#7ffcff', 40, () => { dot(236, 318, 17, '#eaffff'); }); for (const [x, y] of [[90, 330], [420, 470], [300, 480], [84, 250]]) spark(x, y, 13, '#c9fbff'); }); },
-    viking() { card(white, '#e4edf4', () => { const B = '#2d5a86', L = '#9cc0dc'; box(26, 26, 448, 658, '#2d5a86'); const knot = (x0, y0, dx, dy, n) => { for (let k = 0; k < 2; k++) for (const [w, col] of [[11, '#e4edf4'], [6, B], [2, L]]) { c.beginPath(); for (let t = 0; t <= n * 4; t++) { const u = t / 4, o = Math.sin(u * PI + k * PI) * 9; c.lineTo(x0 + dx * u + (dy ? o : 0), y0 + dy * u + (dx ? o : 0)); } c.strokeStyle = col; c.lineWidth = w; c.stroke(); } }; both(() => { knot(48, 48, 28.8, 0, 14); knot(48, 48, 0, 27.9, 22); }); rr(66, 66, 368, 578, 4); paint('#e4edf4', B, 4); both(() => { dot(250, 184, 70, '#e4edf4', B, 6); dot(250, 184, 58, null, B, 2.5); for (let i = 0; i < 8; i++) at(250, 184, 1, i * PI / 4, () => { line([[0, 0], [0, -50]], B, 5); line([[-11, -47], [0, -34], [11, -47]], B, 4); line([[-9, -26], [9, -26]], B, 4); }); for (const k of [1, -1]) at(250 + k * 128, 128, 0.62, k * -0.35, () => { wing(4, 0, 0.9, -0.2, 1, [B, '#4d7ba6', B], '#e4edf4'); wing(-4, 0, 0.7, 0.4, -1, [B, '#4d7ba6', B], '#e4edf4'); path('M-10 -26C10 -30 16 0 8 34L-6 50C-14 20 -20 -10 -10 -26Z', B, '#e4edf4', 3); dot(0, -34, 13, B, '#e4edf4', 3); path('M8 -40L30 -32L8 -28Z', B, '#e4edf4', 2); }, k); }); c.lineJoin = 'round'; for (const [w, col] of [[24, B], [14, '#e4edf4'], [4, L]]) { c.strokeStyle = col; c.lineWidth = w; for (const k of [0, 1]) { c.save(); c.translate(250, 355); if (k) c.scale(-1, 1); c.beginPath(); c.moveTo(-150, 0); c.bezierCurveTo(-110, -90, -60, -90, 0, 0); c.bezierCurveTo(60, 90, 110, 90, 150, 0); c.stroke(); c.beginPath(); c.moveTo(-96, 0); c.bezierCurveTo(-70, -80, 40, -100, 58, -20); c.bezierCurveTo(70, 40, 20, 70, -58, 20); c.stroke(); c.restore(); } } poly([[250, 326], [279, 355], [250, 384], [221, 355]], B, '#e4edf4', 5); }); },
-    kanat() { card(white, '#0b0c14', () => { for (let j = 0; j < 34; j++) for (let i = 0; i < 26; i++) star(i * 20 + (j % 2) * 10, j * 22, 7, 3, 1, 0, null, 'rgba(120,140,200,.12)', 1); c.save(); c.beginPath(); c.rect(0, 0, 250, 710); c.clip(); glow('#26d9f0', 8, () => circuit(500, 710, 16, 41, ['#1fa3b8'], 3)); c.restore(); c.save(); c.beginPath(); c.rect(250, 0, 250, 710); c.clip(); glow('#ff5fd0', 8, () => circuit(500, 710, 16, 77, ['#b8468f'], 3)); c.restore(); const A = ['#39e0f2', '#1b9fc0', '#a8f6ff'], M = ['#ff74d2', '#c0419a', '#ffc4ee']; glow('#39e0f2', 12, () => { wing(222, 300, 1.75, 0.6, -1, A, '#0b0c14'); c.save(); c.translate(0, 710); c.scale(1, -1); wing(222, 300, 1.75, 0.6, -1, A, '#0b0c14'); c.restore(); }); glow('#ff74d2', 12, () => { wing(278, 300, 1.75, -0.6, 1, M, '#0b0c14'); c.save(); c.translate(0, 710); c.scale(1, -1); wing(278, 300, 1.75, -0.6, 1, M, '#0b0c14'); c.restore(); }); dot(250, 355, 74, '#12141f', lin(180, 0, 320, 0, ['#39e0f2', '#ff74d2']), 7); gear(250, 355, 56, 14, '#1d2130', '#8fa0c8', '#1d2130'); glow('#8ff6ff', 30, () => dot(250, 355, 20, '#e6ffff')); }); },
-    geometri() { card(ivory, '#1c2f47', () => { const g = '#cfae6c'; damask(g, 2.6); for (const k of [42, 52, 74]) { c.strokeStyle = g; c.lineWidth = k === 42 ? 5 : 2; c.strokeRect(k, k, 500 - 2 * k, 710 - 2 * k); } quad(() => { for (let i = 0; i < 5; i++) { c.strokeRect(74, 74, 26 + i * 17, 26 + i * 17); line([[74, 250 + i * 14], [140 - i * 13, 250 + i * 14 - (66 - i * 13)]], g, 2); } }); for (let i = 0; i < 6; i++) { const a = i * PI / 6; for (const [R, w] of [[182, 3], [128, 2.4], [90, 2]]) { c.beginPath(); for (let k = 0; k < 4; k++) c.lineTo(250 + Math.cos(a + k * PI / 2) * R, 355 + Math.sin(a + k * PI / 2) * R * 1.18); c.closePath(); c.strokeStyle = g; c.lineWidth = w; c.stroke(); } } for (let i = 0; i < 48; i++) { const a = i * TAU / 48; line([[250 + Math.cos(a) * 30, 355 + Math.sin(a) * 30], [250 + Math.cos(a) * (i % 2 ? 58 : 72), 355 + Math.sin(a) * (i % 2 ? 58 : 72)]], g, 2.2); } dot(250, 355, 26, '#1c2f47', g, 4); star(250, 355, 18, 8, 0.45, 0, g); both(() => { star(250, 110, 24, 8, 0.45, 0, g); line([[250, 134], [250, 170]], g, 3); }); }); },
-    kedi() { bike(ivory, '#3b2370', '#e6cd8d', () => { dot(0, 0, 118, '#2a1758'); stars(26, 1, 1, 3); moon(0, 0, 100, 0.35, '#e6cd8d', null); cat(12, 28, 1.05, '#fff7e6', '#2a1758'); for (const [x, y] of [[86, 24], [44, -72], [74, -34], [-14, -62]]) spark(x, y, 11, '#fff7e6'); }); },
-    kelebek() { card(() => lin(0, 0, 500, 710, ['#b04bd8', '#6a5bf0', '#37c5e6', '#7d4be0']), '#141238', () => { box(0, 0, 500, 710, lin(0, 0, 500, 710, ['#4a1f7a', '#1d1a55', '#12385f'])); glow('#8a7bff', 8, () => { both(() => { for (let i = 0; i < 5; i++) { line([[50 + i * 13, 300], [50 + i * 13, 120 + i * 8], [116 + i * 9, 54 + i * 13], [232, 54 + i * 13]], i % 2 ? '#c76bff' : '#46c9ee', 2.8); line([[450 - i * 13, 300], [450 - i * 13, 120 + i * 8], [384 - i * 9, 54 + i * 13], [268, 54 + i * 13]], i % 2 ? '#46c9ee' : '#c76bff', 2.8); } }); }); const G = lin(-140, -160, 140, 160, ['#ff7be6', '#9a7bff', '#4fe0ff']); c.translate(250, 355); glow('#c08bff', 18, () => both(() => { for (const k of [1, -1]) { c.save(); c.scale(k, 1); path('M8 -10C30 -120 120 -190 176 -150C196 -100 120 -30 12 -4Z', 'rgba(150,90,255,.35)', G, 5); path('M20 -26C50 -90 110 -140 158 -132M26 -20C70 -60 120 -80 170 -110M24 -14C70 -36 110 -40 148 -72', null, G, 3); path('M60 -96L88 -84L78 -56L52 -64Z', 'rgba(80,220,255,.45)', G, 3); c.restore(); } line([[0, -20], [0, -210], [0, -150]], G, 4); star(0, -224, 18, 4, 0.35, 0, '#c9f7ff'); }, 0, 0)); oval(0, 0, 19, 62, 0, '#141238', G, 5); star(0, 0, 13, 4, 0.4, 0, '#eaffff'); }); },
-    tarot() { card(white, '#3a2470', () => { const g = '#e7c777'; stars(110, 500, 710, 9, '#e9dcff'); damask(g, 3); rr(42, 42, 416, 626, 12); paint(null, g, 5); rr(54, 54, 392, 602, 8); paint(null, g, 2); quad(() => { dot(92, 92, 42, '#2a1758', g, 4); moon(94, 92, 25, 2.4, g, null); star(104, 88, 7, 5, 0.45, 0, g); }); both(() => { dot(250, 74, 24, '#2a1758', g, 4); star(250, 74, 17, 8, 0.45, 0, g); }); for (const x of [74, 426]) { dot(x, 355, 26, '#2a1758', g, 4); moon(x, 355, 15, x < 250 ? PI : 0, g, null); } oval(250, 355, 148, 256, 0, '#2a1758', g, 5); oval(250, 355, 138, 246, 0, null, g, 1.6); const sun = (y, m) => { for (let i = 0; i < 24; i++) { const a = i * TAU / 24; if (i % 2) line([[250 + Math.cos(a) * 46, y + Math.sin(a) * 46], [250 + Math.cos(a) * 88, y + Math.sin(a) * 88]], g, 3); else poly([[250 + Math.cos(a - 0.11) * 46, y + Math.sin(a - 0.11) * 46], [250 + Math.cos(a) * 96, y + Math.sin(a) * 96], [250 + Math.cos(a + 0.11) * 46, y + Math.sin(a + 0.11) * 46]], g); } dot(250, y, 42, m ? '#2a1758' : '#f6df9f', g, 5); if (m) moon(250, y, 31, 0.4, '#f6df9f', null); else { oval(238, y - 4, 4, 5, 0, '#8a6424'); oval(262, y - 4, 4, 5, 0, '#8a6424'); c.beginPath(); c.arc(250, y + 6, 13, 0.3, PI - 0.3); c.strokeStyle = '#8a6424'; c.lineWidth = 3; c.stroke(); } }; sun(222, 0); sun(488, 1); path('M176 355C210 322 290 322 324 355C290 388 210 388 176 355Z', '#2a1758', g, 4); dot(250, 355, 19, g); dot(250, 355, 8, '#2a1758'); }); },
-    pirinc() { bike(() => lin(0, 0, 500, 710, ['#a97f42', '#d9b675', '#8d6630', '#c9a25c']), '#2c1b10', '#d3a85c', () => { gear(-46, -34, 52, 12, '#8a5f2a', '#2c1b10', '#d3a85c'); gear(48, 24, 62, 14, '#d3a85c', '#2c1b10', '#8a5f2a', 0.1); gear(-52, 62, 42, 10, '#b98a45', '#2c1b10', '#d3a85c', 0.2); gear(56, -72, 34, 9, '#b98a45', '#2c1b10', '#d3a85c'); }); },
-    lapis() { card(() => metal(500, 710), '#1c3a94', () => { c.imageSmoothingQuality = 'high'; c.drawImage(fluid(250, 355, ['#15307f', '#2147a8', '#1a3990', '#2f5cc4', '#142a70'], 5, 0.012, 2), 0, 0, 500, 710); grain(500, 710, 900, 0.18); veins(500, 710, 5, 33, ['#e8c46b', '#c59a40'], 5); const g = metal(500, 710); rr(58, 58, 384, 594, 6); paint('rgba(16,34,96,.55)', g, 6); rr(72, 72, 356, 566, 4); paint(null, g, 2); quad(() => { damask(g, 4); curl(84, 84, 36, 1, 0.1); curl(84, 84, 36, -1, PI / 2 - 0.1); curl(154, 82, 18, 1, 0.2); curl(82, 154, 18, -1, PI / 2 - 0.2); }); for (let i = 0; i < 32; i++) at(250, 355, 1, i * PI / 16, () => path(i % 2 ? 'M-5 -56L0 -112L5 -56Z' : 'M-9 -56L0 -140L9 -56Z', g)); dot(250, 355, 124, null, g, 3); dot(250, 355, 54, '#17307f', g, 6); star(250, 355, 38, 8, 0.5, 0, g); }); },
-    kraken() { card(() => lin(0, 0, 500, 710, ['#1c6a70', '#2d8d8f', '#145257']), '#0a3b44', () => { const g = '#7fd1c8', d = '#0a3b44'; box(0, 0, 500, 710, rad(250, 355, 20, 420, ['#15606a', '#07303a'])); rr(42, 42, 416, 626, 14); paint(null, g, 5); quad(() => { damask(g, 4); curl(56, 58, 38, 1, 0.1); curl(56, 58, 38, -1, PI / 2 - 0.1); for (let i = 0; i < 4; i++) curl(56, 140 + i * 44, 20, i % 2 ? 1 : -1, 0.2); }); both(() => { c.lineCap = 'round'; for (const k of [1, -1]) { c.save(); c.translate(250, 200); c.scale(k, 1); for (const [q, w] of [['M8 30C30 90 120 60 140 110C154 156 104 168 100 138', 17], ['M12 20C60 40 130 10 160 -30C176 -66 128 -78 126 -48', 15], ['M4 34C10 90 60 110 56 142C50 166 24 160 30 142', 15]]) { c.strokeStyle = d; const p = new Path2D(q); c.lineWidth = w + 7; c.stroke(p); c.strokeStyle = g; c.lineWidth = w; c.stroke(p); c.strokeStyle = '#d8fff6'; c.lineWidth = 5; c.setLineDash([0.1, 11]); c.stroke(p); c.setLineDash([]); } c.restore(); } at(250, 190, 1, 0, () => { path('M0 -112C52 -108 58 -44 38 4C34 24 26 40 0 42C-26 40 -34 24 -38 4C-58 -44 -52 -108 0 -112Z', g, d, 5); for (const k of [-1, 1]) { oval(k * 19, 6, 9, 11, k * 0.3, '#fff6c8', d, 3); dot(k * 19, 8, 4, d); path(`M${k * 10} -86C${k * 26} -74 ${k * 30} -50 ${k * 26} -30`, null, d, 3); } }); }); dot(250, 355, 40, d, g, 5); for (let i = 0; i < 8; i++) at(250, 355, 1, i * PI / 4, () => path('M-6 0L0 -34L6 0Z', i % 2 ? '#3f9b98' : '#d8fff6')); }); },
-    boya() { card('#e9e6e0', '#b8b4ad', () => { for (let j = 0; j < 24; j++) for (let i = -1; i < 8; i++) box(i * 68 + (j % 2) * 34 + 2, j * 30 + 2, 64, 26, ['#cfcac2', '#c1bcb3', '#d6d1c9'][(i * 5 + j * 3 + 30) % 3]); [[120, 260, 80, '#ff4f9a', 3], [390, 300, 84, '#ffd21f', 8], [270, 380, 74, '#28c0dc', 12], [130, 470, 70, '#ffd21f', 5], [380, 480, 78, '#ff4f9a', 17], [250, 170, 60, '#8d5bff', 25]].forEach(q => splat(...q)); const F = '#34363c', H = '#dfe2e8'; rr(40, 40, 420, 630, 8); paint(null, F, 20); rr(40, 40, 420, 630, 8); paint(null, H, 11); quad(() => { damask(F, 9); curl(66, 68, 36, 1, 0.1); curl(66, 68, 36, -1, PI / 2 - 0.1); damask(H, 4.5); curl(66, 68, 36, 1, 0.1); curl(66, 68, 36, -1, PI / 2 - 0.1); gear(58, 58, 24, 8, H, F, F); }); both(() => tag('SOKAK', 250, 232, 84, -0.1, ['#8df0ff', '#4c7bff', '#ff5fd0'])); star(250, 355, 40, 9, 0.6, 0, '#ffd21f', '#111', 5); }); },
-    samuray() { card(ivory, '#7d1119', () => { const g = '#e3b45f'; box(0, 0, 500, 710, rad(250, 355, 30, 430, ['#a81c22', '#4f0a12'])); c.globalAlpha = 0.35; for (let j = 0; j < 16; j++) for (let i = 0; i < 9; i++) for (const r of [28, 19, 10]) { c.beginPath(); c.arc(i * 58 + (j % 2) * 29, j * 48, r, PI, 0); c.strokeStyle = '#e3954f'; c.lineWidth = 2; c.stroke(); } c.globalAlpha = 1; rr(40, 40, 420, 630, 12); paint(null, g, 5); quad(() => { jcloud(118, 78, 0.6, '#5c0d14', g); damask(g, 4); curl(54, 116, 24, 1, 0.9); }); both(() => { katana(250, 355, 420, 0.86, 1); }); both(() => katana(250, 355, 420, -0.86 , -1)); both(() => { oni(250, 214, 0.95, { hair: '#200a0d' }); }); dot(250, 355, 44, '#2a070b', g, 6); petal5(250, 355, 32, 0, g, '#2a070b', '#2a070b'); }, { line: '#2a070b', lw: 5 }); },
-    sokak() { card(white, '#16171a', () => { const G = '#d9d8d2'; for (const [q, w] of [[42, 4], [54, 2]]) { rr(q, q, 500 - 2 * q, 710 - 2 * q, 8); paint(null, G, w); } const chain = (x, y0, y1) => { for (let y = y0, i = 0; y < y1; y += 21, i++) { rr(i % 2 ? x - 3.5 : x - 9, y, i % 2 ? 7 : 18, 29, i % 2 ? 3.5 : 9); paint(null, G, 4.5); } }; chain(76, 104, 600); chain(424, 104, 600); both(() => { at(250, 300, 1, 0.13, () => hazard(-190, -13, 380, 27, 20)); at(250, 262, 1, -0.16, () => hazard(-190, -12, 380, 24, 20)); bones(250, 170, 0.98, G, '#16171a'); skull(250, 140, 0.95, G, '#16171a'); scrawl(150, 210, 0.62, -0.2, '#f4c20d', 5); scrawl(350, 214, 0.6, 0.12, G, 19); star(118, 84, 15, 5, 0.45, 0, '#f4c20d'); star(382, 84, 15, 5, 0.45, 0, '#f4c20d'); line([[142, 84], [358, 84]], G, 3); }); star(250, 355, 62, 5, 0.46, 0.06, '#f4c20d', '#16171a', 12); star(250, 355, 40, 5, 0.46, 0.06, '#fff', '#16171a', 6); }); },
-    mecha() { card(white, () => lin(0, 0, 500, 710, ['#33566b', '#1c3444', '#3a6076']), () => { const e = '#0e1c26', m = '#7fa3b5', q = ['#5b8297', '#456a7e', '#8fb2c3']; both(() => { poly([[40, 40], [220, 40], [206, 130], [120, 210], [40, 220]], q[1], e, 5); poly([[460, 40], [280, 40], [294, 130], [380, 210], [460, 220]], q[1], e, 5); poly([[226, 40], [274, 40], [286, 180], [270, 236], [230, 236], [214, 180]], q[0], e, 5); gear(130, 150, 62, 12, q[0], e, '#1c3444'); gear(370, 150, 62, 12, q[0], e, '#1c3444', 0.13); poly([[40, 236], [110, 236], [146, 300], [146, 355], [40, 355]], q[0], e, 5); poly([[460, 236], [390, 236], [354, 300], [354, 355], [460, 355]], q[0], e, 5); gear(76, 304, 34, 9, q[2], e, '#1c3444'); gear(424, 304, 34, 9, q[2], e, '#1c3444'); glow('#4fe3ff', 10, () => { line([[250, 60], [250, 170]], '#7cecff', 6); line([[60, 60], [140, 60], [186, 100]], '#7cecff', 3.5); line([[440, 60], [360, 60], [314, 100]], '#7cecff', 3.5); }); for (const [x, y] of [[56, 200], [444, 200], [232, 212], [268, 212], [56, 250], [444, 250]]) dot(x, y, 5, m, e, 2); }); dot(250, 355, 122, q[1], e, 6); for (let i = 0; i < 8; i++) at(250, 355, 1, i * PI / 4, () => { poly([[-22, -118], [22, -118], [15, -88], [-15, -88]], q[2], e, 4); }); gear(250, 355, 84, 16, q[0], e, '#12222d'); dot(250, 355, 52, '#12222d', m, 5); glow('#4fe3ff', 26, () => { dot(250, 355, 38, null, '#7cecff', 7); dot(250, 355, 15, '#d9fbff'); }); }); },
-    tilki() { bike(ivory, '#b0342a', '#f0cd8c', () => { fox(0, 0, 0.92, { f: '#fbe8c0', e: '#b0342a', r: '#d9563f' }); flame(-84, 10, 0.42, 0, ['#fbe8c0', '#f0cd8c', '#f0cd8c']); flame(84, 10, 0.42, 0, ['#fbe8c0', '#f0cd8c', '#f0cd8c'], -1); }); },
-    takim() { bike('#dcc6f0', '#33245f', '#d3bdf0', () => { dot(0, 0, 118, '#251a4c'); moon(0, -72, 27, 0.5, '#fff', null); const A = [[-78, 18], [-46, -8], [-14, 14], [22, -2], [44, 34], [84, 26]], B = [[22, -2], [30, -46], [66, -58]], K = [[-46, 66], [-10, 52], [28, 78]]; for (const L of [A, B, K]) { line(L, 'rgba(220,200,255,.7)', 2.4); L.forEach(p => spark(p[0], p[1], 11, '#fff')); } for (const [x, y] of [[-84, -40], [70, -14], [-20, 88], [90, 60], [-60, 46]]) dot(x, y, 2.6, '#fff'); }); },
-    zincir() { card(white, '#111317', () => { const C = '#26c6dc', Y = '#d8e02a'; for (const x of [58, 442]) for (let y = 52, i = 0; y < 640; y += 25, i++) { rr(i % 2 ? x - 4 : x - 11, y, i % 2 ? 8 : 22, 35, i % 2 ? 4 : 11); paint(null, i % 2 ? Y : C, 5); } for (const y of [58, 652]) for (let x = 78, i = 0; x < 410; x += 25, i++) { rr(x, i % 2 ? y - 4 : y - 11, 35, i % 2 ? 8 : 22, i % 2 ? 4 : 11); paint(null, i % 2 ? Y : C, 5); } both(() => { dot(250, 226, 124, '#1a1d23', Y, 5); dot(250, 226, 112, null, C, 2.5); star(250, 172, 34, 5, 0.46, 0.1, C, '#1a1d23', 4); star(188, 184, 15, 5, 0.46, 0, Y); star(312, 184, 15, 5, 0.46, 0, Y);  at(250, 250, 1, -0.22, () => { c.lineCap = 'round'; path('M-88 -14C-76 2 -66 4 -54 4H54C66 4 76 2 88 -14', null, C, 13); for (const k of [-44, 44]) { dot(k, 22, 13, Y, '#1a1d23', 3); dot(k, 22, 4, '#1a1d23'); } }); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) line([[250 + k * 140, 120 + i * 13], [250 + k * (166 - i * 3), 106 + i * 13]], i % 2 ? C : Y, 4); }); for (let i = -6; i <= 6; i++) for (const k of [0, PI]) { const a = i * 0.08 + k; line([[250 + Math.cos(a) * 30, 355 + Math.sin(a) * 30], [250 + Math.cos(a) * 150, 355 + Math.sin(a) * 150]], i % 2 ? C : Y, 2.4); } star(250, 355, 30, 5, 0.45, 0, Y, '#111317', 4); }); },
-    fiyonk() { card('#fff7f8', '#ffd0d9', () => { lace(66, 66, 368, 578, 15, '#fff2f4', '#f3a9b8'); rr(84, 84, 332, 542, 8); paint('#ffdbe2', '#f3a9b8', 3); c.globalAlpha = 0.6; for (let i = 0; i < 40; i++) { const a = i * TAU / 40; line([[250, 355], [250 + Math.cos(a) * 150, 355 + Math.sin(a) * 150]], '#fff', 3); } c.globalAlpha = 1; both(() => { bow(250, 226, 1.2, 0); bow(92, 98, 0.8, -0.35); bow(408, 98, 0.8, 0.35); heart(250, 122, 0.85, 0, '#ff8fa8', '#d9607d'); heart(250, 312, 0.5, 0, '#ff8fa8', '#d9607d'); rose(96, 300, 30, '#ff9db1', '#d9607d'); rose(404, 300, 30, '#ff9db1', '#d9607d'); berry(100, 214, 0.75, -0.2); berry(400, 214, 0.75, 0.2); heart(172, 178, 0.38, -0.3, '#ff8fa8', '#d9607d'); heart(328, 178, 0.38, 0.3, '#ff8fa8', '#d9607d'); }); dot(250, 355, 24, '#fff', '#f3a9b8', 4); heart(250, 356, 0.42, 0, '#ff6f8f', null, 0); }); },
-    sihir() { card('#f4e9fb', () => lin(0, 0, 500, 710, ['#b58ae0', '#d9a4e6', '#a78be6']), () => { const g = '#f6d77c', e = '#a86f2c'; stars(70, 500, 710, 4); rr(42, 42, 416, 626, 16); paint(null, g, 5); quad(() => { damask(g, 4.5); curl(56, 58, 40, 1, 0.1); curl(56, 58, 40, -1, PI / 2 - 0.1); curl(56, 160, 28, 1, 0.5); curl(150, 56, 24, -1, 0.3); star5(70, 268, 15, 0, g, e, 2); }); both(() => { moon(250, 126, 44, -PI / 2, g, e); star5(250, 118, 13, 0, '#fff', e, 2); wing(272, 226, 1.15, -0.2, 1, ['#fff', '#efe6ff', '#fff'], '#9a83c9'); wing(228, 226, 1.15, 0.2, -1, ['#fff', '#efe6ff', '#fff'], '#9a83c9'); star5(250, 214, 30, 0, g, e, 4); rr(243, 246, 14, 84, 6); paint(g, e, 3); }); bow(250, 355, 1.25, 0, '#f3a6dc', '#a95ab0'); star5(250, 355, 15, 0, '#fff', e, 2); }); },
-    minik() { card('#f4fbfd', '#a7dbe9', () => { stars(60, 500, 710, 6, '#fff', 4); rr(42, 42, 416, 626, 18); paint(null, '#fff', 5); both(() => { kitty(158, 210, 0.98, '#fff', '#5b6b8a'); kitty(344, 214, 0.98, '#f6c48f', '#7a5a4e', '#ff9f9f', 0, 1); bow(250, 82, 0.8, 0, '#ff9db1', '#cf6580'); star5(96, 96, 24, -0.2, '#ffe27a', '#c98f3a'); star5(404, 96, 24, 0.2, '#ffe27a', '#c98f3a'); paw(78, 296, 0.62, -0.2, '#ffc4d0', '#cf7f92'); paw(422, 296, 0.62, 0.2, '#ffc4d0', '#cf7f92'); heart(250, 160, 0.42, 0, '#ff9db1', '#cf6580'); heart(250, 270, 0.5, 0, '#ffe27a', '#c98f3a'); [[170, 116, 12], [330, 116, 12], [250, 214, 12]].forEach(q => spark(q[0], q[1], q[2], '#fff')); }); bow(250, 355, 1.5, 0, '#fff0b8', '#c9a24a'); }); },
-    orman() { card('#f6f8ee', () => rad(250, 355, 40, 420, ['#f0f6da', '#cfe3b4']), () => { const f = '#6fa765', e = '#3f7040'; rr(44, 44, 412, 622, 16); paint(null, '#8db27c', 4); both(() => { for (const [x, y, l, r] of [[54, 330, 230, -1.35], [54, 340, 150, -0.9], [446, 330, 230, -PI + 1.35], [446, 340, 150, -PI + 0.9], [60, 60, 190, 0.35], [440, 60, 190, PI - 0.35]]) sprig(x, y, l, r, 7, f, e, x > 250 ? -0.2 : 0.2); [[78, 80, 26], [422, 80, 26], [250, 74, 20], [70, 210, 20], [430, 210, 20]].forEach(q => daisy(q[0], q[1], q[2], '#ffd9e2', '#f5b84a', '#d98a9f')); bunny(330, 226, 1.02, '#fff', '#7d8f6c'); soot(166, 196, 27); mushroom(238, 268, 0.62, -0.05); for (let i = 0; i < 4; i++) leaf(168, 292, 18, i * PI / 2 + 0.3, '#86bf73', e); }); daisy(250, 355, 42, '#fff', '#ffcf5a', '#a9b98c'); }); }
+    kitsune() { back('#f6ecd2', (x, y, w, h) => {
+      box(x, y, w, h, '#7f1d1d'); K.seigaiha(c, x, y, w, h, 18, '#691717', 'rgba(253,224,71,.18)', 1); K.frame(c, 256, 364, 22, 2.5, '#f6d57a', 8);
+      K.sym(c, 256, 364, () => { K.jpCloud(c, 58, 54, 0.56, '#fef3c7', '#7f1d1d', 1.6); K.jpCloud(c, 198, 54, 0.56, '#fef3c7', '#7f1d1d', 1.6); K.sakura(c, 42, 128, 13, 0.2, '#fda4af', '#b91c1c'); K.sakura(c, 214, 128, 13, -0.3, '#fda4af', '#b91c1c'); K.sakura(c, 60, 160, 8, 0.6, '#fda4af', '#b91c1c'); K.sakura(c, 196, 160, 8, 0.1, '#fda4af', '#b91c1c'); K.kitsune(c, 128, 112, 1.5, '#fef3c7', '#dc2626'); });
+      K.star(c, 128, 182, 15, 8, 0.45); paint('#facc15');
+    }); },
+    takim() { back('#e9d5ff', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 0, 364, ['#1e1b4b', '#3b2667', '#1e1b4b'])); const rd = K.rng(17); for (let i = 0; i < 60; i++) K.sp4(c, 26 + rd() * 204, 26 + rd() * 312, 1 + rd() * 2.6, 'rgba(233,213,255,.6)'); K.frame(c, 256, 364, 22, 2, '#c4b5fd', 8);
+      K.sym(c, 256, 364, () => {
+        dot(128, 108, 62, 'rgba(22,16,60,.6)', 'rgba(216,180,254,.75)', 1.8); c.setLineDash([4, 5]); dot(128, 108, 54, null, 'rgba(216,180,254,.6)', 1.4); c.setLineDash([]); K.moon(c, 128, 107, 22, -0.45, '#f5d0fe'); K.moon(c, 46, 46, 13, -0.5, '#c4b5fd'); K.moon(c, 210, 46, 13, 0.5, '#c4b5fd');
+        const pts = [[94, 84], [114, 68], [150, 78], [164, 118], [138, 144], [94, 134]]; line(pts, 'rgba(255,255,255,.6)', 1); pts.forEach(([a, b]) => K.sp4(c, a, b, 5, '#fff'));
+      });
+    }); },
+    zincir() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, '#0f172a'); K.chainBorder(c, 26, 36, 204, 292, 15, '#22d3ee'); K.hazard(c, 12, 12, 232, 14, 10, '#facc15', '#0f172a'); K.hazard(c, 12, 338, 232, 14, 10, '#facc15', '#0f172a');
+      K.sym(c, 256, 364, () => { dot(128, 114, 56, '#13213d', '#facc15', 2.4); c.setLineDash([4, 4]); dot(128, 114, 49, null, '#22d3ee', 2); c.setLineDash([]); K.splatter(c, 60, 66, 15, '#facc15', 71); K.splatter(c, 196, 66, 15, '#22d3ee', 73); K.skateboard(c, 128, 114, 1.5, 0.55, '#22d3ee', '#facc15'); });
+    }); },
+    sokak() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, '#111114'); K.chainBorder(c, 26, 38, 204, 288, 15, '#9ca3af'); K.hazard(c, 12, 12, 232, 16, 10); K.hazard(c, 12, 336, 232, 16, 10);
+      K.sym(c, 256, 364, () => { K.splatter(c, 128, 92, 48, '#2a2a31', 19); K.splatter(c, 58, 124, 13, '#facc15', 71); K.splatter(c, 198, 124, 13, '#f8fafc', 73); });
+      c.save(); c.translate(128, 182); c.rotate(0.45); K.hazard(c, -150, -10, 300, 20, 12); c.rotate(-0.9); K.hazard(c, -150, -10, 300, 20, 12); c.restore(); K.sym(c, 256, 364, () => K.skull(c, 128, 92, 1.45, '#f1f5f9', '#09090b'));
+    }); },
+    samuray() { back('#f3e7cf', (x, y, w, h) => {
+      box(x, y, w, h, rad(128, 182, 20, 210, ['#6b1717', '#3b0c0c'])); K.frame(c, 256, 364, 22, 3, '#d4af37', 8); K.katana(c, 42, 296, 214, 68, 0.8, '#e2e8f0', '#d4af37'); K.katana(c, 214, 296, 42, 68, 0.8, '#e2e8f0', '#d4af37');
+      K.sym(c, 256, 364, () => { K.jpCloud(c, 56, 48, 0.5, '#cbd5e1', '#1c0f0a', 1.5); K.jpCloud(c, 200, 48, 0.5, '#cbd5e1', '#1c0f0a', 1.5); K.oni(c, 128, 104, 0.92, '#b91c1c', '#eab308'); }); K.sakura(c, 48, 182, 13, 0, '#fda4af', '#b91c1c'); K.sakura(c, 208, 182, 13, 0.6, '#fda4af', '#b91c1c'); K.star(c, 128, 182, 12, 4, 0.45); paint('#eab308');
+    }); },
+    mecha() { back('#f8fafc', (x, y, w, h) => {
+      box(x, y, w, h, '#182430'); K.frame(c, 256, 364, 22, 3, '#475569', 8); K.frame(c, 256, 364, 30, 1.5, '#38bdf8', 4);
+      K.sym(c, 256, 364, () => { line([[86, 134], [128, 72], [170, 134]], '#94a3b8', 2.4); line([[94, 140], [128, 90], [162, 140]], '#38bdf8', 1.4); K.gear(c, 68, 86, 27, 10, '#64748b', '#0f172a', 0.34); K.gear(c, 188, 86, 27, 10, '#64748b', '#0f172a', 0.34); dot(68, 86, 5, '#38bdf8'); dot(188, 86, 5, '#38bdf8'); box(118, 42, 20, 6, '#38bdf8'); box(42, 38, 8, 8, '#38bdf8'); box(206, 38, 8, 8, '#38bdf8'); });
+      K.gear(c, 128, 182, 48, 14, '#94a3b8', '#0f172a', 0.52); glow('#38bdf8', 16, () => dot(128, 182, 22, rad(128, 182, 2, 22, ['#e0f2fe', '#38bdf8', '#0c4a6e'])));
+    }); },
+    fiyonk() { back('#fff7f9', (x, y, w, h) => {
+      box(x, y, w, h, '#ffd6e4'); K.dots(c, x, y, w, h, 20, 2, 'rgba(255,255,255,.6)'); K.laceBorder(c, 18, 18, 220, 328, 8, '#fff5f7', '#f9a8c4'); K.frame(c, 256, 364, 31, 2, '#fb7185', 10);
+      K.sym(c, 256, 364, () => { dot(128, 112, 47, 'rgba(255,255,255,.45)', 'rgba(244,114,182,.6)', 2); K.bow(c, 128, 106, 1.12, '#fb7185', '#e11d48', '#881337'); K.strawberry(c, 54, 60, 0.9, -0.2); K.strawberry(c, 202, 60, 0.9, 0.2); K.heart(c, 128, 50, 0.55, '#fb7185', '#fff', 1.5); K.heart(c, 52, 142, 0.5, '#fb7185', '#fff', 1.5); K.heart(c, 204, 142, 0.5, '#fb7185', '#fff', 1.5); }); K.heart(c, 128, 183, 0.8, '#f43f5e', '#fff', 2);
+    }); },
+    sihir() { back('#fff7ed', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 256, 364, ['#d8b4fe', '#f5d0fe', '#c084fc'])); const rd = K.rng(31); for (let i = 0; i < 46; i++) K.sp4(c, 28 + rd() * 200, 28 + rd() * 308, 2 + rd() * 4, i % 3 ? '#fff' : '#fef08a'); K.frame(c, 256, 364, 24, 3, '#fde047', 10);
+      K.sym(c, 256, 364, () => { K.moon(c, 52, 54, 17, -0.4, '#fde68a', '#b45309', 1.8); K.moon(c, 204, 54, 17, 0.4, '#fde68a', '#b45309', 1.8); K.wing(c, 116, 104, 1.2, -1, '#fff', '#d946ef', 1.4); K.wing(c, 140, 104, 1.2, 1, '#fff', '#d946ef', 1.4); K.wand(c, 128, 96, 1.05, 0); K.sp4(c, 128, 46, 8, '#fef08a'); });
+      K.bow(c, 128, 182, 1.05, '#f472b6', '#c084fc', '#86198f'); K.heart(c, 128, 183, 0.55, '#fde047', '#fff', 1.5);
+    }); },
+    minik() { back('#fefce8', (x, y, w, h) => {
+      box(x, y, w, h, '#bae6fd'); K.dots(c, x, y, w, h, 26, 2.5, 'rgba(255,255,255,.65)'); K.frame(c, 256, 364, 22, 3, '#fde047', 10);
+      K.sym(c, 256, 364, () => { K.paw(c, 52, 54, 0.95, '#fbcfe8', '#ec4899'); K.paw(c, 204, 54, 0.95, '#fef08a', '#eab308'); K.bunny(c, 82, 124, 1.35, '#fff', '#fbcfe8'); K.kitsune(c, 176, 116, 0.88, '#fef3c7', '#fb923c'); K.sp4(c, 128, 54, 10, '#fde047'); K.heart(c, 128, 142, 0.6, '#fb7185', '#fff', 1.5); }); K.bow(c, 128, 182, 1.0, '#f472b6', '#38bdf8', '#1e3a8a');
+    }); },
+    orman() { back('#f0fdf4', (x, y, w, h) => {
+      box(x, y, w, h, lin(0, 0, 0, 364, ['#d5f5df', '#ecfccb', '#d5f5df'])); K.frame(c, 256, 364, 22, 3, '#65a30d', 12);
+      K.sym(c, 256, 364, () => {
+        c.lineCap = 'round'; c.beginPath(); c.moveTo(36, 172); c.quadraticCurveTo(128, 126, 220, 172); paint(null, '#4ade80', 3); for (const [a, b, r] of [[62, 160, -0.9], [92, 151, -2.2], [128, 148, -1.1], [164, 151, -2], [194, 160, -0.8]]) { c.save(); c.translate(a, b); c.rotate(r); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(9, -8, 18, 0); c.quadraticCurveTo(9, 8, 0, 0); paint('#86efac', '#16a34a', 1.2); c.restore(); }
+        K.bunny(c, 80, 112, 1.4, '#fff', '#bbf7d0'); K.soot(c, 198, 62, 16); K.soot(c, 128, 126, 10); K.mushroom(c, 180, 116, 1.25, '#f87171'); K.sakura(c, 130, 58, 14, 0.3, '#fbcfe8', '#facc15'); K.sakura(c, 46, 48, 10, 0.1, '#a7f3d0', '#16a34a');
+      });
+    }); }
   };
 
-  // ==================== OKEY ISTAKALARI (2048 x 384) VE MASALARI (1024 x 1024) ====================
-  const inlay = (Wd, H, m, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.strokeRect(m, m, Wd - 2 * m, H - 2 * m); };
-  const side = (fn, w = 2048) => { fn(); c.save(); c.translate(w, 0); c.scale(-1, 1); fn(); c.restore(); }; // sola çizilen sağa aynalanır
+  // ==================== OKEY ISTAKALARI (2048 x 384) ====================
   const RACK = {
-    ejder: { color: '#1b1517', cap: '#120d0e', screw: '#e0a24a', rough: 0.24, art(w, h) {
-      box(0, 0, w, h, rad(w / 2, h / 2, 60, 1000, ['#2b1618', '#0f0c0e'])); c.lineCap = 'round';
-      side(() => { jcloud(170, 80, 0.9, '#1c1416', '#9d6a3a'); jcloud(560, 300, 0.85, '#1c1416', '#9d6a3a'); jcloud(110, 330, 0.8, '#1c1416', '#9d6a3a'); jcloud(640, 84, 0.6, '#1c1416', '#9d6a3a'); torii(360, 214, 1.75, '#a3211f', '#2a0808'); jcloud(330, 344, 0.7, '#1c1416', '#c98a4a'); });
-      for (const q of [[790, 90, 0.7, -0.6, 1], [1290, 76, 0.8, 0.6, -1], [1370, 250, 0.7, 0.4, -1], [700, 220, 0.6, -0.3, 1]]) flame(q[0], q[1], q[2], q[3], undefined, q[4]);
-      dragon([[660, 330], [760, 270], [860, 210], [960, 262], [1040, 318], [1170, 300], [1210, 200], [1120, 130], [1010, 150], [930, 118], [880, 92]], 36, { col: ['#c3301f', '#7d160f', '#f2b65c', '#f2872b', '#200707'], legs: [0.34, 0.58] });
-      inlay(w, h, 14, metal(w, h), 8); inlay(w, h, 27, '#7d5a2c', 2.5);
+    ejder: { color: '#1b1416', cap: '#7f1d1d', screw: '#fde047', rough: 0.22, art(w, h) {
+      box(0, 0, w, h, '#0f0e13'); K.seigaiha(c, 0, 0, w, h, 36, '#141219', 'rgba(234,179,8,.1)', 1.5); K.torii(c, 340, 200, 2.7); K.torii(c, 1700, 200, 2.7);
+      K.jpCloud(c, 150, 110, 2.2, '#1f1c24', '#d4af37', 2); K.jpCloud(c, 1900, 280, 2.4, '#1f1c24', '#d4af37', 2); K.jpCloud(c, 640, 320, 2.1, '#1c1822', '#ef4444', 2); K.jpCloud(c, 1420, 90, 2, '#1c1822', '#ef4444', 2);
+      const rd = K.rng(303); for (let i = 0; i < 30; i++) K.sakura(c, rd() * w, rd() * h, 12 + rd() * 14, rd() * 6); K.dragon(c, [[890, 130], [1000, 80], [1030, 260], [1170, 330], [1330, 120], [1500, 130], [1610, 300]], 50, '#dc2626', '#fde047', '#fef9c3'); K.dragon(c, [[780, 130], [690, 80], [650, 260], [540, 310], [470, 160], [370, 210]], 38, '#38bdf8', '#e0f2fe', '#fef08a'); K.frame(c, w, h, 14, 5, '#d4af37');
     } },
-    sehir: { color: '#3a2766', cap: '#241648', screw: '#ffb3d9', rough: 0.3, art(w, h) {
-      box(0, 0, w, h, lin(0, 0, 0, h, ['#2d1d66', '#7a429f', '#e27fa6', '#ffbf86'])); stars(90, w, 180, 4);
-      moon(760, 88, 46, 2.7, '#ffeab4', null); for (const [x, y] of [[1240, 60], [1420, 96], [560, 70]]) { line([[x, y], [x + 90, y - 34]], 'rgba(255,255,255,.55)', 3); spark(x, y, 13, '#fff'); }
-      skyline(350, 190, w, 11, '#9a559f', null, 0.35); skyline(h, 230, w, 5, '#3d2168', ['#ffd58a', '#ff9ec4', '#ffe9c0'], 0.3);
-      cassette(210, 120, 1.45, -0.16); cassette(w - 210, 120, 1.45, 0.16); inlay(w, h, 10, '#2a1850', 20); inlay(w, h, 22, '#f0a6dc', 4);
+    sehir: { color: '#251e42', cap: '#17122b', screw: '#f472b6', rough: 0.3, art(w, h) {
+      box(0, 0, w, h, lin(0, 0, 0, h, [[0, '#120f2f'], [0.58, '#4c2c69'], [1, '#e87979']])); const rd = K.rng(505); for (let i = 0; i < 80; i++) K.sp4(c, rd() * w, rd() * 210, 3 + rd() * 7, '#fff'); line([[1150, 40], [1420, 170]], lin(1150, 40, 1420, 170, ['#fff', 'rgba(255,255,255,0)']), 4); K.moon(c, 740, 96, 50, -0.35, '#fef08a');
+      for (let x = 0; x < w; x += 68) { const bw = 68, bh = 95 + rd() * 130; box(x, h - bh, bw, bh, '#181130'); for (let y = h - bh + 16; y < h - 18; y += 20) for (let q = x + 10; q < x + bw - 12; q += 15) if (rd() < 0.38) box(q, y, 6, 8, rd() < 0.7 ? '#fde68a' : '#f472b6'); }
+      K.cassette(c, 260, 165, 2.4, -0.18); K.cassette(c, 1790, 170, 2.4, 0.2, '#312e81', '#38bdf8'); K.frame(c, w, h, 10, 4, '#c084fc');
     } },
-    duvar: { color: '#232226', cap: '#111113', screw: '#f4c20d', rough: 0.4, art(w, h) {
-      box(0, 0, w, h, '#1c1b1f'); grain(w, h, 9000, 0.03); [[620, 110, 78, '#19b5c6', 3], [900, 280, 80, '#e4337d', 8], [1200, 110, 84, '#f0d21e', 13], [1460, 270, 76, '#19b5c6', 5], [330, 250, 70, '#f0d21e', 22], [1720, 130, 70, '#e4337d', 31]].forEach(q => splat(...q));
-      scrawl(820, 90, 1.1, -0.1, '#6b6a72', 4); scrawl(1330, 330, 1, 0.05, '#6b6a72', 9);
-      tag('OYUN', 460, 120, 118, -0.06, ['#ffe94a', '#ff9d1e']); tag('OKEY', 1030, 200, 150, -0.04, ['#ff9ad0', '#ee2f7f']); tag('SOKAK', 1560, 120, 112, 0.05, ['#fff', '#a7adbb']); tag('USTA', 700, 296, 104, 0.05, ['#8ff0f7', '#1996d6']); tag('ÇİFT', 1400, 290, 100, -0.05, ['#b2ee5c', '#3aa53a']);
-      side(() => { at(80, 60, 1, -0.6, () => hazard(-240, -24, 480, 48, 34)); at(84, 332, 1, 0.6, () => hazard(-240, -24, 480, 48, 34)); }); skull(210, 200, 0.95, '#f2f0ea', '#111'); star(w - 214, 200, 62, 5, 0.46, 0.1, '#f4c20d', '#111', 9);
+    duvar: { color: '#1b1b22', cap: '#facc15', screw: '#09090b', rough: 0.36, art(w, h) {
+      box(0, 0, w, h, '#121216'); K.splatter(c, 420, 190, 150, '#22d3ee', 41); K.splatter(c, 1020, 210, 160, '#facc15', 43); K.splatter(c, 1580, 180, 150, '#ec4899', 47); K.splatter(c, 720, 90, 60, '#a855f7', 23); K.splatter(c, 1290, 300, 60, '#4ade80', 29); K.hazard(c, 0, 0, w, 26, 16); K.hazard(c, 0, h - 26, w, 26, 16);
+      K.graffiti(c, 410, 195, 'STREET', 130, '#facc15', '#09090b', -0.07); K.graffiti(c, 1010, 192, 'FLIX', 160, '#ec4899', '#09090b', 0.06); K.graffiti(c, 1580, 198, 'SPRAY', 132, '#22d3ee', '#09090b', -0.06); K.skateboard(c, 1920, 190, 3.4, 0.35, '#a855f7', '#facc15'); K.sneaker(c, 110, 230, 2.7, '#ef4444');
     } },
-    fiyonk: { color: '#f3a9b6', cap: '#ef93a4', screw: '#fff3d0', rough: 0.4, art(w, h) {
-      box(0, 0, w, h, '#f7b9c4'); lace(34, 34, w - 68, h - 68, 16, '#fff6f7', '#f3a9b8'); rr(60, 60, w - 120, h - 120, 10); paint('#ffd3db', '#f3a9b8', 3); c.save(); c.clip(); for (let j = 0; j < 9; j++) for (let i = 0; i < 54; i++) dot(i * 40 + (j % 2) * 20, 44 + j * 40, 6, 'rgba(255,255,255,.75)'); c.restore();
-      side(() => { bow(150, 104, 1.35, -0.25); bow(150, 294, 1.2, 0.25); berry(300, 150, 1.05, -0.2); berry(262, 236, 1.25, 0.15); berry(356, 262, 0.95, 0.3); heart(410, 150, 0.7, -0.2, '#ff8fa8', '#d9607d'); heart(470, 280, 0.45, 0.2, '#ff8fa8', '#d9607d'); spark(400, 220, 18, '#fff'); spark(520, 120, 14, '#fff'); });
-      bow(w / 2, 108, 1.6, 0); damask('#e2ab55', 5); side(() => { curl(w / 2 - 52, 312, 30, 1, PI); curl(w / 2 - 118, 312, 22, -1, PI); line([[w / 2 - 230, 318], [w / 2 - 150, 312]], '#e2ab55', 5); }); heart(w / 2, 306, 0.85, 0, '#ffe08c', '#c98f3a');
+    oni: { color: '#191416', cap: '#271212', screw: '#d4af37', rough: 0.24, art(w, h) {
+      box(0, 0, w, h, rad(w / 2, h / 2, 60, 1000, ['#3a1012', '#100d0f'])); const rd = K.rng(77); for (const k of [1, -1]) { c.save(); if (k < 0) { c.translate(w, 0); c.scale(-1, 1); } K.jpCloud(c, 140, 180, 2.6, '#7f1d1d', '#eab308', 2); K.jpCloud(c, 330, 330, 1.7, '#7f1d1d', '#eab308', 2); K.dragon(c, [[830, 120], [690, 70], [560, 170], [420, 110], [310, 150]], 36, '#94a3b8', '#e2e8f0', '#ef4444'); K.katana(c, 330, 292, 1060, 250, 2.4, '#e2e8f0', '#d4af37'); c.restore(); }
+      for (let i = 0; i < 18; i++) K.sakura(c, rd() * w, rd() * h, 9 + rd() * 9, rd() * 6); K.oni(c, w / 2, h / 2 + 8, 2.9); K.frame(c, w, h, 12, 6, '#eab308');
     } },
-    sihir: { color: '#b698da', cap: '#a07fd0', screw: '#f6d77c', rough: 0.34, art(w, h) {
-      box(0, 0, w, h, lin(0, 0, w, h, ['#c9a8ea', '#e3bdf0', '#c4a4ea', '#dab6ee'])); stars(130, w, h, 6, '#fff', 3); const g = '#e9bd55', e = '#a5702a'; inlay(w, h, 30, g, 6); inlay(w, h, 44, '#fff3c8', 2.5);
-      side(() => { c.lineCap = 'round'; c.strokeStyle = g; c.lineWidth = 6; curl(50, 50, 54, 1, 0.1); curl(50, 50, 54, -1, PI / 2 - 0.1); curl(50, 334, 54, -1, -0.1); curl(50, 334, 54, 1, -PI / 2 + 0.1); moon(300, 150, 64, 0.4, '#ffe9a6', e, 4); wing(210, 280, 1.15, -0.1, 1, ['#fff', '#eee5ff', '#fff'], '#9a83c9'); star5(420, 280, 26, 0.2, '#ffe9a6', e, 4); star5(150, 120, 20, -0.2, '#ffe9a6', e, 3); const L = [[520, 250], [600, 200], [690, 226], [752, 164]]; line(L, 'rgba(255,240,190,.9)', 3); L.forEach(p => star5(p[0], p[1], 11, 0, '#fff', e, 2)); spark(480, 116, 24, '#fff'); spark(620, 320, 18, '#fff'); });
-      wing(w / 2 + 38, 214, 1.5, -0.12, 1, ['#fff', '#eee5ff', '#fff'], '#9a83c9'); wing(w / 2 - 38, 214, 1.5, 0.12, -1, ['#fff', '#eee5ff', '#fff'], '#9a83c9'); dot(w / 2, 200, 66, '#ffe9a6', e, 6); heart(w / 2, 204, 1.35, 0, '#ff7fb0', '#b83968'); star5(w / 2, 104, 25, 0, '#ffe9a6', e, 4);
+    fiyonk: { color: '#fbcfe8', cap: '#f472b6', screw: '#fff1f2', rough: 0.28, art(w, h) {
+      box(0, 0, w, h, lin(0, 0, 0, h, ['#ffd4e5', '#fda4c4'])); K.dots(c, 0, 0, w, h, 48, 6, 'rgba(255,255,255,.55)'); K.laceBorder(c, 22, 24, w - 44, h - 48, 18, '#fff7f9', '#fb7185'); K.bow(c, w / 2, 180, 3.4); K.bow(c, 250, 176, 3); K.bow(c, w - 250, 176, 3);
+      [[110, 260], [410, 260], [w - 110, 260], [w - 410, 260], [700, 120], [w - 700, 120]].forEach(([x, y], i) => K.strawberry(c, x, y, 2.5, i % 2 ? 0.25 : -0.25)); [[570, 210], [810, 270], [w - 570, 210], [w - 810, 270], [420, 110], [w - 420, 110]].forEach(([x, y]) => K.heart(c, x, y, 2, '#fb7185', '#fff', 2.4));
     } },
-    abanoz: { color: '#1d1a1b', cap: '#0f0d0e', screw: '#e8e6ea', rough: 0.22, art(w, h) {
-      box(0, 0, w, h, '#161314'); const r = seed(7); for (let i = 0; i < 220; i++) { const y = r() * h; c.strokeStyle = `rgba(120,104,98,${0.05 + r() * 0.12})`; c.lineWidth = 1 + r() * 2; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * 0.3, y + r() * 26 - 13, w * 0.7, y + r() * 26 - 13, w, y); c.stroke(); }
-      const s = lin(0, 0, w, h, ['#f3eef0', '#cfe0e2', '#f0dfe9', '#dfe6f3', '#f6ecd6', '#d9ecea', '#f3eef0']); inlay(w, h, 26, s, 5); inlay(w, h, 62, s, 4); const n = 46, st = (w - 88) / n; for (let i = 0; i <= n; i++) for (const y of [44, h - 44]) star(44 + i * st, y, 13, 4, 0.5, i % 2 ? PI / 4 : 0, s); for (let i = 1; i < 7; i++) for (const x of [44, w - 44]) star(x, 44 + i * (h - 88) / 7, 13, 4, 0.5, 0, s);
-      c.lineCap = 'round'; const m = (x, k) => at(x, h / 2, k, 0, () => { for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * PI / 2); path('M0 -10C-26 -34 -30 -62 0 -96C30 -62 26 -34 0 -10Z', s, '#161314', 3); path('M0 -30C-10 -44 -10 -58 0 -74C10 -58 10 -44 0 -30Z', '#161314'); c.rotate(PI / 4); path('M0 -14L-13 -44L0 -70L13 -44Z', s, '#161314', 3); c.strokeStyle = s; c.lineWidth = 5; curl(10, -58, 22, 1, 0); curl(-10, -58, 22, -1, PI); c.restore(); } dot(0, 0, 15, s, '#161314', 4); });
-      m(w / 2, 1.12); side(() => { m(w / 2 - 330, 0.72); c.strokeStyle = s; for (let i = 0; i < 5; i++) { const x = w / 2 - 500 - i * 84; c.lineWidth = 6 - i * 0.6; curl(x, h / 2, 36 - i * 3, i % 2 ? 1 : -1, PI); star(x + 14, h / 2 + (i % 2 ? 48 : -48), 13 - i, 4, 0.45, 0, s); leaf(x - 16, h / 2 + (i % 2 ? -36 : 36), 34 - i * 3, PI + (i % 2 ? 0.5 : -0.5), s); } });
-    } },
-    tezhip: { color: '#12161f', cap: '#0b0e15', screw: '#e0b354', rough: 0.2, art(w, h) {
-      c.imageSmoothingQuality = 'high'; c.drawImage(fluid(720, 135, ['#123a68', '#1f6a8c', '#0f2b52', '#3a93a2', '#2c3f80', '#5a3f86', '#0c1c38'], 13, 0.0135, 2.1), 0, 0, w, h); veins(w, h, 8, 14, ['#e3b45f', '#b98a38'], 6); inlay(w, h, 14, metal(w, h), 8); inlay(w, h, 28, '#0a0e19', 6);
-    } },
-    boya: { color: '#2a292c', cap: '#17171a', screw: '#ff5fa2', rough: 0.36, art(w, h) {
-      box(0, 0, w, h, '#1b1b1e'); for (let j = 0; j < 8; j++) for (let i = -1; i < 18; i++) box(i * 124 + (j % 2) * 62 + 3, j * 50 + 3, 118, 44, i * 7 + j * 3 & 1 ? '#232327' : '#1f1f23');
-      [[330, 190, 110, '#ffd21f', 3], [640, 200, 100, '#26c3dc', 9], [900, 170, 96, '#ff4f9a', 15], [1230, 210, 104, '#8dd83a', 7], [1500, 180, 110, '#26c3dc', 25], [1760, 200, 100, '#ff4f9a', 33], [140, 120, 70, '#ff4f9a', 41], [1930, 90, 60, '#ffd21f', 17]].forEach(q => splat(...q));
-      tag('SOKAK', 560, 186, 206, -0.05, ['#ffe94a', '#5ed64f', '#19b6c9']); tag('KRALI', 1480, 190, 206, 0.04, ['#ffe94a', '#ff8a3c', '#f2337f']); scrawl(1030, 90, 1.2, -0.1, '#eceaf2', 3); star(1020, 236, 56, 5, 0.46, 0.2, '#fff', '#111', 9);
-    } },
-    oni: { color: '#1d1414', cap: '#120b0b', screw: '#d8a24a', rough: 0.28, art(w, h) {
-      box(0, 0, w, h, rad(w / 2, h / 2, 80, 1050, ['#3a1213', '#120c0d'])); const g = '#d3a04e'; c.globalAlpha = 0.8; for (let i = 0; i < 9; i++) line([[0, 26 + i * 42], [w, 26 + i * 42]], 'rgba(0,0,0,.35)', 4); c.globalAlpha = 1;
-      side(() => { jcloud(150, 70, 1.1, '#9c1c20', '#2a0709'); jcloud(120, 336, 1.15, '#9c1c20', '#2a0709'); jcloud(420, 346, 0.9, '#7a1418', '#2a0709'); jcloud(560, 60, 0.8, '#7a1418', '#2a0709'); });
-      const D = { col: ['#8c8a88', '#4b4948', '#cfcac2', '#b7b2aa', '#171011'], legs: [0.45] }; side(() => dragon([[250, 230], [330, 270], [430, 230], [500, 150], [600, 140], [668, 196], [742, 196]], 25, D));
-      side(() => { katana(620, 292, 700, 0.09, 1, '#8f1a20'); }); oni(w / 2, 196, 1.36, { red: ['#ea3b32', '#8d0f1b'] });
-      inlay(w, h, 12, '#0d0808', 24); inlay(w, h, 26, g, 5); quad(() => { gear(30, 30, 20, 8, g, '#2a1408', '#7a5521'); }, w, h);
-    } },
-    simsek: { color: '#221d2b', cap: '#131018', screw: '#d7cfe8', rough: 0.16, art(w, h) {
-      box(0, 0, w, h, '#15131a'); const r = seed(5); for (let i = 0; i < 70; i++) oval(r() * w, r() * h, 90 + r() * 200, 30 + r() * 70, r() * 3, `rgba(${i % 2 ? '70,62,88' : '4,3,6'},.13)`); glow('#a05cff', 14, () => veins(w, h, 13, 27, ['#8d5bd8', '#b48af0', '#6a3fb0'], 7)); veins(w, h, 6, 61, ['rgba(255,255,255,.16)'], 4); const s = lin(0, 0, w, h, SILVER); inlay(w, h, 34, s, 5);
-      quad(() => { line([[34, 120], [90, 34]], s, 4); line([[34, 90], [70, 34]], s, 3); }, w, h); for (const [y, k] of [[34, 1], [h - 34, -1]]) { poly([[w / 2 - 90, y], [w / 2, y + 60 * k], [w / 2 + 90, y]], '#15131a', s, 5); poly([[w / 2 - 52, y], [w / 2, y + 34 * k], [w / 2 + 52, y]], '#a05cff', s, 3); }
+    sihir: { color: '#d8b4fe', cap: '#a855f7', screw: '#fef08a', rough: 0.22, art(w, h) {
+      box(0, 0, w, h, lin(0, 0, w, h, ['#c4b5fd', '#f5d0fe', '#c084fc'])); const rd = K.rng(606); for (let i = 0; i < 80; i++) K.sp4(c, rd() * w, rd() * h, 5 + rd() * 14, i % 3 ? '#fff' : '#fef08a'); K.moon(c, 220, 190, 84, -0.45, '#fde68a', '#b45309', 3); K.moon(c, w - 220, 190, 84, 2.7, '#fde68a', '#b45309', 3);
+      K.wing(c, w / 2 - 20, 170, 4.6, -1, '#fff', '#d946ef', 1); K.wing(c, w / 2 + 20, 170, 4.6, 1, '#fff', '#d946ef', 1); K.heart(c, w / 2, 190, 5, '#f472b6', '#fde047', 1.6); K.wand(c, 800, 150, 2.3, -0.3); K.wand(c, w - 800, 150, 2.3, 0.3); K.bow(c, 540, 192, 2.5, '#f9a8d4', '#c084fc', '#86198f'); K.bow(c, w - 540, 192, 2.5, '#f9a8d4', '#c084fc', '#86198f'); K.frame(c, w, h, 16, 5, '#fde047');
     } }
   };
-  const T1 = 1024, tq = fn => quad(fn, T1, T1), dim = (a = 0.42) => { c.fillStyle = rad(512, 512, 120, 640, [`rgba(0,0,0,${a})`, 'rgba(0,0,0,0)']); c.fillRect(0, 0, T1, T1); }; // orta alan sakin kalsın ki taşlar seçilsin
+
+  // ==================== OKEY MASALARI (1024 x 1024, orta alan sakin) ====================
   const TABLE = {
-    ejder: { felt: '#141a30', wood: '#3a1d18', accent: '#a3322a', accent2: '#f0b36a', bg: '#07060c', art() {
-      box(0, 0, T1, T1, '#161c33'); c.globalAlpha = 0.95; const B = { col: ['#3f78b8', '#1f4478', '#cfe2f2', '#8fc0ea', '#0a1020'] }, R = { col: ['#c8452a', '#7f2114', '#f3bf72', '#f08a35', '#1a0808'] };
-      dragon([[80, 640], [170, 560], [110, 440], [200, 330], [130, 210], [230, 110], [360, 130]], 40, B); dragon([[944, 384], [854, 464], [914, 584], [824, 694], [894, 814], [794, 914], [664, 894]], 40, R); dragon([[560, 60], [680, 90], [760, 50], [880, 110], [900, 220], [800, 250]], 32, R); dragon([[464, 964], [344, 934], [264, 974], [144, 914], [124, 804], [224, 774]], 32, B); c.globalAlpha = 1;
-      const r = seed(4); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, q = 400 + r() * 110; petal5(512 + Math.cos(a) * q, 512 + Math.sin(a) * q, 20 + r() * 12, r() * 6, '#f7b3c4', '#7a2f48'); } petals(40, T1, T1, 9, 'rgba(247,179,196,.85)', 7, 13); dim(0.5);
+    ejder: { felt: '#121526', wood: '#3a1a1a', accent: '#ef4444', accent2: '#38bdf8', bg: '#070812', art() {
+      box(0, 0, 1024, 1024, rad(512, 512, 60, 680, ['#1e2238', '#0d0f1a'])); K.seigaiha(c, 0, 0, 1024, 1024, 46, 'rgba(20,25,45,.45)', 'rgba(148,163,184,.1)', 1.5); K.frame(c, 1024, 1024, 44, 4, 'rgba(251,191,36,.45)'); const rd = K.rng(101); for (let i = 0; i < 40; i++) K.sakura(c, i % 2 ? 770 + rd() * 240 : 14 + rd() * 240, 30 + rd() * 964, 12 + rd() * 14, rd() * 6, '#fda4af', '#e11d48');
+      K.dragon(c, [[250, 150], [110, 250], [210, 420], [100, 580], [200, 720], [120, 880]], 50, '#38bdf8', '#e0f2fe', '#fef08a'); K.dragon(c, [[774, 874], [914, 774], [814, 604], [924, 444], [824, 304], [904, 144]], 50, '#ef4444', '#fde047', '#fef9c3');
     } },
-    sehir: { felt: '#2a1b5c', wood: '#3a2766', accent: '#7a4fc0', accent2: '#ffb3d9', bg: '#090616', art() { box(0, 0, T1, T1, lin(0, 0, 0, T1, ['#1f164e', '#3c2478', '#7c4596'])); stars(230, T1, 760, 3); [[180, 160, 40], [820, 130, 30], [640, 300, 18], [330, 380, 16], [900, 430, 20]].forEach(q => spark(q[0], q[1], q[2], '#ffeec0')); line([[250, 260], [350, 206]], 'rgba(255,255,255,.5)', 3); moon(860, 236, 54, 0.5, '#ffe9b0', null); skyline(960, 250, T1, 7, '#5b3388', null, 0.35); skyline(T1, 250, T1, 23, '#241345', ['#ffd58a', '#ff9ec4'], 0.3); dim(0.3); } },
-    duvar: { felt: '#1a191c', wood: '#26262a', accent: '#c0276a', accent2: '#f4d020', bg: '#060607', art() { box(0, 0, T1, T1, '#1b1a1d'); grain(T1, T1, 14000, 0.03); [[150, 330, 84, '#19b5c6', 3], [880, 300, 90, '#e4337d', 8], [190, 720, 90, '#f0d21e', 13], [860, 740, 84, '#19b5c6', 5], [520, 110, 80, '#8d5bff', 22], [500, 900, 84, '#e4337d', 31]].forEach(q => splat(...q)); tag('OKEY', 190, 130, 110, -0.12, ['#fff', '#aab0bd']); tag('OYUN', 820, 128, 104, 0.1, ['#ff9ad0', '#ee2f7f']); tag('USTA', 196, 896, 108, 0.08, ['#ffe94a', '#ff9d1e']); tag('SOKAK', 800, 900, 104, -0.08, ['#8ff0f7', '#1996d6']); scrawl(900, 520, 1.2, -1.4, '#7b7a84', 5); scrawl(110, 520, 1.2, 1.5, '#7b7a84', 9); dim(0.5); } },
-    fiyonk: { felt: '#e9a4b2', wood: '#e58fa0', accent: '#d64f74', accent2: '#ffd0da', bg: '#14060a', art() { box(0, 0, T1, T1, '#efa3b2'); lace(76, 76, 872, 872, 24, '#fff1f3', '#f0a0b0'); rr(120, 120, 784, 784, 18); paint('#f3b2be', '#e78fa1', 4); c.save(); c.clip(); for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) dot(i * 46 + (j % 2) * 23, j * 46, 5, 'rgba(255,255,255,.28)'); c.restore(); tq(() => { bow(150, 150, 1.5, -0.6); berry(292, 112, 1.05, 0.2); berry(112, 292, 1.05, -0.2); heart(376, 104, 0.8, 0.1, '#ff7f9b', '#c94f6d'); heart(104, 376, 0.8, -0.1, '#ff7f9b', '#c94f6d'); }); bow(512, 104, 1.2, 0); bow(512, 920, 1.2, 0); bow(104, 512, 1.2, PI / 2); bow(920, 512, 1.2, -PI / 2); } },
-    sihir: { felt: '#a87fc6', wood: '#a07fd0', accent: '#8a55c8', accent2: '#f6d77c', bg: '#0d0716', art() { box(0, 0, T1, T1, rad(512, 512, 100, 720, ['#b189cf', '#cf9bd8', '#a37fd0'])); stars(170, T1, T1, 8, '#fff', 3); const g = '#f2cd6c', e = '#9a6a28'; rr(56, 56, 912, 912, 34); paint(null, g, 6); rr(72, 72, 880, 880, 26); paint(null, '#fff3c8', 2.5); tq((a, b) => { c.strokeStyle = g; c.lineWidth = 6; c.lineCap = 'round'; curl(80, 80, 62, 1, 0.1); curl(80, 80, 62, -1, PI / 2 - 0.1); curl(236, 84, 34, 1, 0.2); curl(84, 236, 34, -1, PI / 2 - 0.2); star5(360, 88, 17, 0, g, e, 3); star5(88, 360, 17, 0, g, e, 3); if (a ^ b) wand(170, 170, 1.15, -PI / 4); else moon(180, 180, 66, 0.8 + PI, '#ffe9a6', e, 5); }); for (const [x, y] of [[512, 90], [512, 934], [90, 512], [934, 512]]) { star5(x, y, 28, 0, g, e, 4); } } },
-    abanoz: { felt: '#17161a', wood: '#1d1a1b', accent: '#6b6872', accent2: '#e8e6ea', bg: '#050506', art() { box(0, 0, T1, T1, '#19181c'); grain(T1, T1, 16000, 0.025); const s = lin(0, 0, T1, T1, SILVER); for (const [m, w] of [[48, 5], [60, 2], [130, 3]]) inlay(T1, T1, m, s, w); for (let i = 0; i < 19; i++) for (const [x, y] of [[95 + i * 46.3, 95], [95 + i * 46.3, 929], [95, 95 + i * 46.3], [929, 95 + i * 46.3]]) star(x, y, 13, i % 2 ? 4 : 8, i % 2 ? 0.4 : 0.62, 0, s); tq(() => { c.strokeStyle = s; c.lineCap = 'round'; c.lineWidth = 5; curl(144, 144, 62, 1, 0.1); curl(144, 144, 62, -1, PI / 2 - 0.1); c.lineWidth = 3.5; curl(282, 148, 38, 1, 0.1); curl(148, 282, 38, -1, PI / 2 - 0.1); curl(368, 144, 24, 1, 0.1); curl(144, 368, 24, -1, PI / 2 - 0.1); leaf(188, 188, 54, PI / 4, s); leaf(230, 176, 38, 0.3, s); leaf(176, 230, 38, 1.27, s); }); } },
-    tezhip: { felt: '#142f52', wood: '#1a2233', accent: '#2f6d92', accent2: '#e3bd68', bg: '#04080f', art() { c.imageSmoothingQuality = 'high'; c.drawImage(fluid(340, 340, ['#123a68', '#1f6a8c', '#0f2b52', '#2f8a9c', '#173f74', '#8d2f38', '#0f2b52'], 13, 0.016, 2.1), 0, 0, T1, T1); veins(T1, T1, 7, 4, ['#d9b05c', '#a97f38'], 4); dim(0.45); const g = metal(T1, T1); inlay(T1, T1, 36, g, 8); inlay(T1, T1, 52, g, 2.5); } },
-    boya: { felt: '#5f5c5a', wood: '#3a3a3e', accent: '#d8327c', accent2: '#ffd21f', bg: '#080808', art() { for (let j = 0; j < 22; j++) for (let i = -1; i < 10; i++) { box(i * 116 + (j % 2) * 58, j * 48, 116, 48, '#565351'); box(i * 116 + (j % 2) * 58 + 3, j * 48 + 3, 110, 42, ['#8b8783', '#7d7975', '#96928d', '#74706c'][(i * 7 + j * 3 + 40) % 4]); } [[170, 200, 120, '#ff4f9a', 3], [840, 180, 120, '#ffd21f', 8], [180, 800, 118, '#26c3dc', 13], [840, 820, 124, '#ff4f9a', 5], [512, 120, 90, '#26c3dc', 22], [520, 900, 96, '#ffd21f', 31], [120, 500, 90, '#8d5bff', 41], [910, 520, 90, '#8dd83a', 2]].forEach(q => splat(...q)); scrawl(230, 110, 1.5, -0.15, '#141316', 4); tag('SOKAK', 780, 910, 116, -0.06, ['#fff', '#b9bcc8']); tag('OKEY', 220, 880, 116, 0.06, ['#8ff0f7', '#1996d6']); tag('KRAL', 830, 130, 104, 0.08, ['#ffe94a', '#ff7a3c']); dim(0.55); } },
-    oni: { felt: '#5c1116', wood: '#1d1414', accent: '#a3202a', accent2: '#e3b45f', bg: '#080303', art() { box(0, 0, T1, T1, rad(512, 512, 80, 740, ['#8a1a20', '#4a0d12'])); c.globalAlpha = 0.22; for (let j = 0; j < 24; j++) for (let i = 0; i < 14; i++) for (const r of [40, 27, 14]) { c.beginPath(); c.arc(i * 82 + (j % 2) * 41, j * 50, r, PI, 0); c.strokeStyle = '#e3954f'; c.lineWidth = 2.5; c.stroke(); } c.globalAlpha = 1; const g = '#d9a854'; tq((a, b) => { if (a ^ b) { jcloud(190, 96, 1.4, '#1c0d0f', g); jcloud(110, 210, 1.1, '#1c0d0f', g); jcloud(330, 150, 0.8, '#c99c58', '#1c0d0f'); } else { jcloud(170, 110, 1.3, '#c99c58', '#1c0d0f'); jcloud(110, 224, 1, '#1c0d0f', g); } }); katana(110, 560, 520, -PI / 2 + 0.05, 1); katana(914, 470, 520, PI / 2 + 0.05, 1); katana(560, 922, 520, 0.03, 1); inlay(T1, T1, 30, g, 6); inlay(T1, T1, 44, '#1c0d0f', 6); } },
-    simsek: { felt: '#38205c', wood: '#1a1622', accent: '#7a4bc4', accent2: '#cdb8f2', bg: '#07040c', art() { box(0, 0, T1, T1, rad(512, 512, 60, 740, ['#4b2c78', '#2b1746'])); grain(T1, T1, 14000, 0.03); const s = lin(0, 0, T1, T1, SILVER); inlay(T1, T1, 64, s, 4); inlay(T1, T1, 78, s, 1.8); tq(() => { box(0, 0, 0, 0, s); c.strokeStyle = s; c.lineCap = 'round'; c.lineWidth = 6; curl(66, 68, 74, 1, 0.1); curl(66, 68, 74, -1, PI / 2 - 0.1); c.lineWidth = 4.5; curl(222, 74, 44, 1, 0.15); curl(74, 222, 44, -1, PI / 2 - 0.15); curl(318, 72, 26, 1, 0.1); curl(72, 318, 26, -1, PI / 2 - 0.1); leaf(96, 96, 70, PI / 4, s); leaf(170, 120, 40, 0.5, s); leaf(120, 170, 40, 1.07, s); }); } }
+    sehir: { felt: '#1b1636', wood: '#281f44', accent: '#a855f7', accent2: '#f472b6', bg: '#090714', art() {
+      box(0, 0, 1024, 1024, lin(0, 0, 0, 1024, [[0, '#0f0c29'], [0.55, '#302b63'], [0.82, '#8b4172'], [1, '#db706c']])); const rd = K.rng(202); for (let i = 0; i < 95; i++) K.sp4(c, rd() * 1024, rd() * 640, 2 + rd() * 6, i % 5 ? 'rgba(255,255,255,.75)' : '#fde68a'); K.moon(c, 850, 160, 62, -0.35, '#fef08a');
+      for (const k of [0, 1]) for (let x = 0; x < 1024; x += 68) { const bh = (k ? 90 : 170) + rd() * 130, f = k ? '#110d24' : '#1f1840'; box(x, 1024 - bh, 69, bh, f); for (let y = 1046 - bh; y < 1000; y += 24) for (let q = x + 10; q < x + 54; q += 18) if (rd() < 0.35) box(q, y, 7, 10, k ? '#f472b6' : '#fcd34d'); }
+      K.frame(c, 1024, 1024, 42, 3, 'rgba(244,114,182,.4)');
+    } },
+    duvar: { felt: '#141418', wood: '#27272a', accent: '#facc15', accent2: '#22d3ee', bg: '#070709', art() {
+      box(0, 0, 1024, 1024, '#141418'); K.dots(c, 0, 0, 1024, 1024, 24, 1.4, 'rgba(255,255,255,.05)'); K.splatter(c, 180, 170, 130, '#ec4899', 11); K.splatter(c, 844, 180, 140, '#22d3ee', 19); K.splatter(c, 180, 844, 135, '#facc15', 23); K.splatter(c, 844, 844, 130, '#4ade80', 29); K.hazard(c, 0, 0, 1024, 26, 16); K.hazard(c, 0, 998, 1024, 26, 16);
+      K.graffiti(c, 200, 172, 'TAG!', 92, '#22d3ee', '#09090b', -0.14); K.graffiti(c, 826, 176, 'WILD', 88, '#facc15', '#09090b', 0.12); K.graffiti(c, 200, 850, 'POP', 104, '#ec4899', '#09090b', 0.08); K.graffiti(c, 826, 846, 'RAW', 96, '#a855f7', '#09090b', -0.12); K.skateboard(c, 88, 512, 3.2, 0.12, '#22d3ee', '#facc15'); K.skateboard(c, 936, 512, 3.2, -0.12, '#ec4899', '#facc15');
+    } },
+    oni: { felt: '#4a1010', wood: '#1c1517', accent: '#dc2626', accent2: '#eab308', bg: '#0c0506', art() {
+      box(0, 0, 1024, 1024, rad(512, 512, 80, 680, ['#7f1d1d', '#3b0a0a'])); K.seigaiha(c, 0, 0, 1024, 1024, 48, 'rgba(69,10,10,.4)', 'rgba(254,202,202,.12)', 1.8);
+      K.sym(c, 1024, 1024, () => { K.katana(c, 100, 730, 100, 250, 1.7, '#e5e7eb', '#d4af37'); K.katana(c, 294, 930, 780, 930, 1.7, '#e5e7eb', '#d4af37'); K.jpCloud(c, 160, 130, 2.3, '#141114', '#eab308', 2.2); K.jpCloud(c, 160, 900, 2, '#991b1b', '#eab308', 2); }); K.frame(c, 1024, 1024, 34, 8, '#eab308');
+    } },
+    fiyonk: { felt: '#f9a8c4', wood: '#ec4899', accent: '#ec4899', accent2: '#fda4af', bg: '#180912', art() {
+      box(0, 0, 1024, 1024, rad(512, 512, 60, 690, ['#ffe4ec', '#f9a8c4'])); K.dots(c, 0, 0, 1024, 1024, 46, 5, 'rgba(255,255,255,.45)'); K.laceBorder(c, 66, 66, 892, 892, 22, '#fff5f7', '#f472b6'); K.frame(c, 1024, 1024, 84, 5, '#fb7185', 22);
+      for (let i = 0; i < 4; i++) { c.save(); c.translate(512, 512); c.rotate(i * PI / 2); c.translate(-512, -512); K.bow(c, 512, 88, 1.35); K.strawberry(c, 270, 92, 1.55, -0.25); K.strawberry(c, 754, 92, 1.55, 0.25); K.heart(c, 390, 92, 1.35, '#fb7185', '#fff', 2); K.heart(c, 634, 92, 1.35, '#fb7185', '#fff', 2); c.restore(); } for (const [x, y] of [[132, 132], [892, 132], [132, 892], [892, 892]]) K.bow(c, x, y, 2.1);
+    } },
+    sihir: { felt: '#c084fc', wood: '#9333ea', accent: '#a855f7', accent2: '#fde047', bg: '#12081c', art() {
+      box(0, 0, 1024, 1024, lin(0, 0, 1024, 1024, ['#d8b4fe', '#f5d0fe', '#c4b5fd'])); const rd = K.rng(404); for (let i = 0; i < 70; i++) K.sp4(c, rd() * 1024, rd() * 1024, 5 + rd() * 12, i % 3 ? '#fff' : '#fef08a'); K.frame(c, 1024, 1024, 56, 6, '#f6d57a', 26); K.frame(c, 1024, 1024, 74, 2.5, '#fff', 20);
+      K.sym(c, 1024, 1024, () => { K.moon(c, 150, 150, 66, -0.4, '#fde68a', '#b45309', 2.5); K.wand(c, 884, 140, 1.9, 0.55); K.bow(c, 512, 88, 1.6, '#f472b6', '#c084fc', '#9d174d'); K.sp4(c, 310, 100, 22, '#fff'); K.sp4(c, 714, 100, 22, '#fef08a'); });
+    } }
   };
 
   // ==================== KIZMA BİRADER ====================
-  // Tahta 1000 x 1000 çizilir; yolun kareleri `cell` ile, evler `BASE` ile üstüne gelir. Oyuncu rengi (k) her tasarımda okunur kalır.
-  const K4 = ['#ef4444', '#3b82f6', '#f5b81f', '#22c55e'], edgeArt = fn => { for (let i = 0; i < 4; i++) { c.save(); c.translate(500, 500); c.rotate(i * PI / 2); c.translate(-500, -500); fn(i); c.restore(); } }; // dört kenar
+  // Tahta: 1000 x 1000. bg zemin, cell yol karesinin dolgusu ve kenarı, ring kareye göre değişen kenar, see oyuncu karelerinin saydamlığı
+  const RGB4 = ['#ec4899', '#38bdf8', '#4ade80', '#facc15'];
   const BOARD = {
-    fiyonk: { shape: 'sq', cell: ['#fffafa', '#e79aab'], lane: '#ffe3e8', edge: '#d9607d', bg() { box(0, 0, 1000, 1000, '#fbc3ce'); for (let j = 0; j < 30; j++) for (let i = 0; i < 30; i++) dot(i * 36 + (j % 2) * 18, j * 36, 4.5, 'rgba(255,255,255,.6)'); lace(16, 16, 968, 968, 10, '#fff5f6', '#f3a9b8'); rr(30, 30, 940, 940, 26); paint('#fdd3db', '#f3a9b8', 3); tq1(() => { bow(74, 74, 0.8, -0.7); berry(200, 52, 0.55, 0.2); berry(52, 200, 0.55, -0.2); heart(300, 50, 0.45, 0, '#ff8fa8', '#d9607d'); heart(50, 300, 0.45, 0, '#ff8fa8', '#d9607d'); }); }, mid() { bow(500, 496, 0.8, 0); } },
-    sihir: { shape: 'dot', cell: ['#fff6ff', '#e2b14c'], lane: '#efd8ff', edge: '#a5702a', bg() { box(0, 0, 1000, 1000, rad(500, 500, 80, 720, ['#c79bea', '#e4b0e6', '#a588e0'])); stars(200, 1000, 1000, 8, '#fff', 3); rr(22, 22, 956, 956, 40); paint(null, '#f2cd6c', 6); rr(35, 35, 930, 930, 32); paint(null, '#fff3c8', 2.5); tq1((a, b) => { if (a ^ b) star5(66, 66, 24, -0.3, '#ffe9a6', '#a5702a', 4); else moon(68, 68, 30, PI + 0.8, '#ffe9a6', '#a5702a', 4); spark(210, 56, 16, '#fff'); spark(56, 260, 16, '#fff'); }); }, mid() { star5(500, 500, 48, 0, '#ffe08c', '#a5702a', 5); heart(500, 505, 0.45, 0, '#ff7fb0', '#b83968'); } },
-    minik: { shape: 'round', cell: ['#fffdf6', '#d8b9a0'], lane: '#fff1d6', edge: '#8a6a5c', bg() { box(0, 0, 1000, 1000, '#fff3dc'); for (const [x, y, r, f] of [[0, 0, 250, '#ffd3da'], [1000, 0, 250, '#c9ecd9'], [0, 1000, 250, '#cfe3fb'], [1000, 1000, 250, '#ffe3a8']]) dot(x, y, r, f); tq1((a, b) => { spark(330, 60, 18, '#ffb35c'); spark(60, 330, 18, '#7cc7e8'); }); kitty(64, 64, 0.6, '#fff', '#6b4e54'); kitty(936, 64, 0.6, '#ecc08d', '#6b4e54', '#ffb3c2', 0, 1); kitty(64, 936, 0.6, '#ecc08d', '#6b4e54', '#ffb3c2', 0, 1); kitty(936, 936, 0.6, '#fff', '#6b4e54'); }, mid() { star5(500, 500, 52, 0, '#ffd75e', '#c98a2e', 5); for (const k of [-1, 1]) dot(500 + k * 11, 498, 4, '#6b4e54'); c.beginPath(); c.arc(500, 505, 7, 0.2, PI - 0.2); c.strokeStyle = '#6b4e54'; c.lineWidth = 3; c.stroke(); } },
-    orman: { shape: 'stone', cell: ['#e9e2cd', '#7d7358'], lane: '#b8c98c', edge: '#4e5a34', bg() { box(0, 0, 1000, 1000, rad(500, 500, 80, 740, ['#cfe0a4', '#a9c983', '#7fae72'])); const r = seed(12); for (let i = 0; i < 260; i++) { const x = r() * 1000, y = r() * 1000; line([[x, y], [x + 4, y - 14]], 'rgba(60,100,50,.35)', 3); } tq1((a, b) => { mushroom(66, 60, 0.8, -0.2); sprig(130, 50, 190, 0, 6, '#6d9f55', '#466b38', 0.08); sprig(48, 130, 190, PI / 2, 6, '#6d9f55', '#466b38', -0.08); }); }, mid() { oval(500, 500, 54, 48, 0, '#6b8f4e', '#4e5a34', 5); oval(500, 500, 40, 34, 0, '#8fd0dd', '#4b8794', 4); line([[482, 492], [510, 492]], '#e9fbff', 4); line([[494, 506], [520, 506]], '#e9fbff', 4); } },
-    mecha: { shape: 'cut', cell: ['#b9c2cd', '#1c2128'], lane: '#1b2026', edge: '#0b0d10', glow: 1, bg() { box(0, 0, 1000, 1000, lin(0, 0, 1000, 1000, ['#4a525d', '#2b3038', '#434b56'])); const r = seed(6); for (let i = 0; i < 60; i++) { const x = r() * 960, y = r() * 960, w = 40 + r() * 140, h = 30 + r() * 90; c.beginPath(); c.rect(x, y, w, h); paint(`rgba(${i % 2 ? '255,255,255' : '0,0,0'},.05)`, 'rgba(0,0,0,.35)', 2.5); } tq1(() => { poly([[14, 60], [60, 14], [330, 14], [350, 34], [350, 52], [80, 52], [52, 80], [52, 350], [34, 350], [14, 330]], '#5b6470', '#15181c', 4); hazard(120, 22, 150, 20, 12); hazard(22, 120, 20, 150, 12); dot(52, 52, 7, '#9aa4b0', '#15181c', 3); }); glow('#38e1ff', 14, () => edgeArt(() => line([[330, 300], [330, 340], [345, 355]], '#5fe9ff', 5))); }, mid() { star(500, 500, 60, 8, 0.86, 0, '#2c323a', '#0b0d10', 5); glow('#38e1ff', 20, () => { dot(500, 500, 34, '#0f3a4a', '#5fe9ff', 6); dot(500, 500, 15, '#d5fbff'); }); } },
-    oni: { shape: 'sq', cell: ['#e8cf96', '#3a1410'], lane: '#5c1116', edge: '#1c0a0a', bg() { box(0, 0, 1000, 1000, rad(500, 500, 80, 740, ['#4a1114', '#170b0c'])); c.globalAlpha = 0.3; for (let j = 0; j < 23; j++) for (let i = 0; i < 14; i++) for (const r of [38, 25, 12]) { c.beginPath(); c.arc(i * 80 + (j % 2) * 40, j * 48, r, PI, 0); c.strokeStyle = '#c97a3a'; c.lineWidth = 2.5; c.stroke(); } c.globalAlpha = 1; tq1(() => { jcloud(100, 52, 0.75, '#8f1a20', '#e3b45f'); jcloud(290, 46, 0.45, '#1c0d0f', '#d9a854'); jcloud(60, 330, 0.4, '#1c0d0f', '#d9a854'); }); rr(16, 16, 968, 968, 14); paint(null, '#d9a854', 5); }, mid() { dot(500, 500, 58, '#1c0d0f', '#e3b45f', 5); oni(500, 494, 0.36); } },
-    rgb: { shape: 'sq', cell: ['#2a2c38', '#8f95ad'], lane: '#0d0e15', edge: '#fff', glow: 1, dark: 1, bg() { box(0, 0, 1000, 1000, '#0f1017'); circuit(1000, 1000, 60, 9, ['#1d2030', '#23283c'], 4); tq1((a, b) => { const k = K4[a + b * 2]; glow(k, 16, () => { line([[24, 380], [24, 70], [70, 24], [380, 24]], k, 6); line([[44, 330], [44, 84], [84, 44], [330, 44]], k, 2.5); }); }); }, mid() { const g = lin(450, 450, 550, 550, ['#ff4fd8', '#5f7bff', '#3ff0d0']); glow('#a05cff', 22, () => { star(500, 500, 60, 4, 0.72, 0, '#14151f', g, 6); poly([[500, 466], [532, 520], [468, 520]], null, g, 7); }); } },
-    yaris: { shape: 'sq', cell: ['#e6e8ec', '#24262b'], lane: '#33363d', edge: '#101114', bg() { box(0, 0, 1000, 1000, '#2b2d32'); grain(1000, 1000, 9000, 0.05); for (let i = 0; i < 6; i++) { c.save(); c.translate(500, 500); c.rotate(0.5 + i * 1.05); c.globalAlpha = 0.35; for (const o of [0, 34]) for (let x = -640; x < 640; x += 16) box(x, 90 + o + Math.sin(x / 260) * 60, 10, 20, '#141518'); c.restore(); } tq1((a, b) => { if (a ^ b) hazard(14, 14, 380, 40, 22); else for (let j = 0; j < 2; j++) for (let i = 0; i < 19; i++) box(14 + i * 20, 14 + j * 20, 20, 20, (i + j) % 2 ? '#fff' : '#111'); line([[26, 80], [26, 390]], '#c6ff3a', 7); line([[42, 80], [42, 340]], '#fff', 3); }); }, mid() { c.save(); dot(500, 500, 56, '#fff', '#c6ff3a', 7); c.clip(); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if ((i + j) % 2) box(442 + i * 13, 442 + j * 13, 13, 13, '#111'); c.restore(); dot(500, 500, 56, null, '#c6ff3a', 7); } },
-    sokak: { shape: 'sq', cell: ['#c9c7c4', '#17171a'], lane: '#1a1a1d', edge: '#0b0b0c', bg() { box(0, 0, 1000, 1000, '#26262a'); grain(1000, 1000, 9000, 0.05); [[60, 420, 60, '#e4337d', 3], [940, 560, 64, '#19b5c6', 8], [420, 50, 60, '#f0d21e', 13], [600, 950, 60, '#8dd83a', 5]].forEach(q => splat(...q)); tag('SOKAK', 190, 44, 58, -0.04, ['#fff', '#aab0bd']); tag('KRAL', 830, 46, 58, 0.05, ['#ffe94a', '#ff9d1e']); tag('OYUN', 180, 956, 58, 0.04, ['#ff9ad0', '#ee2f7f']); tag('USTA', 820, 954, 58, -0.04, ['#8ff0f7', '#1996d6']); at(30, 620, 1, 0, () => hazard(-14, 0, 28, 260, 18)); hazard(956, 150, 28, 260, 18); }, mid() { star(500, 500, 60, 5, 0.5, 0, '#f4c20d', '#111', 7); skull(500, 502, 0.42, '#fff', '#111'); } },
-    krallik: { shape: 'px', cell: ['#d6dbe6', '#2a3050'], lane: '#1f7a4a', edge: '#1a1c2c', bg() { box(0, 0, 1000, 1000, '#3f9f58'); const r = seed(3); for (let i = 0; i < 520; i++) box(Math.floor(r() * 63) * 16, Math.floor(r() * 63) * 16, 16, 16, ['#46ab60', '#38924f', '#52b86b'][i % 3]); edgeArt(k => { for (let i = 0; i < 16; i++) { box(i * 64, 0, 62, 30, '#8f97ad'); box(i * 64, 30, 62, 6, '#5a6180'); if (i % 2) box(i * 64 + 8, 34, 46, 18, '#8f97ad'); } }); tq1((a, b) => { box(0, 0, 80, 80, '#5a6180'); box(8, 8, 64, 64, '#aab2c6'); px(PXHEART, 20, 22, 4.6, PAL); }); }, mid() { box(444, 444, 112, 112, '#1a1c2c'); box(452, 452, 96, 96, '#3a5fc4'); px(PXCROWN, 465, 474, 7, PAL); } },
-    kale: { shape: 'px', cell: ['#a9adba', '#1b1d28'], lane: '#3a3d4c', edge: '#12131a', bg() { box(0, 0, 1000, 1000, '#2b2d3a'); for (let j = 0; j < 32; j++) for (let i = -1; i < 17; i++) box(i * 64 + (j % 2) * 32 + 2, j * 32 + 2, 60, 28, ['#343747', '#2f3240', '#3a3d4e'][(i * 5 + j * 3 + 30) % 3]); edgeArt(() => { for (let i = 0; i < 16; i += 1) { box(i * 64, 0, 62, 26, '#7c8092'); if (i % 2) box(i * 64 + 8, 26, 46, 18, '#7c8092'); } box(440, 4, 120, 34, '#a3202c'); box(488, 4, 24, 34, '#f0b83a'); }); tq1(() => { box(0, 0, 84, 84, '#12131a'); box(6, 6, 72, 72, '#8b8fa1'); box(18, 18, 48, 48, '#a3202c'); box(26, 26, 20, 12, '#e4636c'); }); }, mid() { box(444, 444, 112, 112, '#12131a'); glow('#5fe9ff', 26, () => poly([[500, 452], [534, 488], [500, 550], [466, 488]], '#4fd6ea', '#12131a', 5)); poly([[500, 452], [500, 550], [466, 488]], '#b5f6ff'); poly([[466, 488], [534, 488], [500, 500]], 'rgba(255,255,255,.55)'); } }
+    mecha: { shape: 'sq', cell: ['#1e293b', '#5b6b82'], edge: '#0b1018', dark: 1, glow: 1, see: '66', bg() { K.carbon(c, 0, 0, 1000, 1000, 12); K.frame(c, 1000, 1000, 10, 4, '#475569', 14); for (let i = 0; i < 4; i++) { c.save(); c.translate(500, 500); c.rotate(i * PI / 2); c.translate(-500, -500); K.hazard(c, 60, 14, 250, 14, 12); K.hazard(c, 690, 14, 250, 14, 12); K.gear(c, 48, 48, 26, 10, '#64748b', '#0f172a', 0.34); dot(48, 48, 6, '#22d3ee'); c.restore(); } }, mid() { glow('#22d3ee', 26, () => dot(500, 500, 34, rad(500, 500, 3, 36, ['#fff', '#22d3ee', '#0e5a70']), '#a5f3fc', 4)); } },
+    oni: { shape: 'sq', cell: ['#f3e7cf', '#d4af37'], edge: '#450a0a', bg() { box(0, 0, 1000, 1000, '#1a0a0c'); K.seigaiha(c, 0, 0, 1000, 1000, 40, '#300b0e', 'rgba(234,179,8,.14)', 1.5); K.frame(c, 1000, 1000, 12, 6, '#eab308', 10); K.sym(c, 1000, 1000, () => { K.jpCloud(c, 92, 62, 1.15, '#7f1d1d', '#eab308', 2); K.jpCloud(c, 908, 62, 1.15, '#141114', '#eab308', 2); K.katana(c, 28, 380, 28, 120, 0.8, '#e5e7eb', '#d4af37'); K.katana(c, 972, 120, 972, 380, 0.8, '#e5e7eb', '#d4af37'); }); }, mid() { K.oni(c, 500, 500, 0.86); } },
+    rgb: { shape: 'sq', cell: ['#0b0c12', '#38bdf8'], edge: '#0b0c12', dark: 1, glow: 1, see: '77', ring: i => RGB4[i & 3], bg() { K.carbon(c, 0, 0, 1000, 1000, 10); const g = lin(0, 0, 1000, 1000, ['#ec4899', '#a855f7', '#22d3ee', '#4ade80']); glow('#a855f7', 20, () => K.frame(c, 1000, 1000, 14, 6, g, 24)); K.gamepad(c, 72, 60, 1.3, '#ec4899'); K.gamepad(c, 928, 60, 1.3, '#38bdf8'); K.gamepad(c, 928, 940, 1.3, '#4ade80'); K.gamepad(c, 72, 940, 1.3, '#facc15'); }, mid() { glow('#22d3ee', 18, () => poly([[500, 458], [540, 530], [460, 530]], lin(460, 460, 540, 540, ['#ec4899', '#22d3ee', '#4ade80']))); } },
+    yaris: { shape: 'sq', cell: ['#2b2b30', '#facc15'], edge: '#09090b', dark: 1, bg() { box(0, 0, 1000, 1000, '#18181b'); K.dots(c, 0, 0, 1000, 1000, 22, 1.3, 'rgba(255,255,255,.06)'); K.hazard(c, 0, 0, 1000, 20, 14); K.hazard(c, 0, 980, 1000, 20, 14); for (const [x, y] of [[20, 34], [900, 34], [20, 886], [900, 886]]) K.checker(c, x, y, 80, 80, 16); K.sneaker(c, 180, 72, 1.7, '#ef4444'); K.sneaker(c, 820, 72, 1.7, '#38bdf8', -1); K.sneaker(c, 180, 936, 1.7, '#facc15'); K.sneaker(c, 820, 936, 1.7, '#22c55e', -1); }, mid() { K.checker(c, 460, 460, 80, 80, 16); c.strokeStyle = '#facc15'; c.lineWidth = 5; c.strokeRect(460, 460, 80, 80); } },
+    krallik: { shape: 'px', cell: ['#cbd5e1', '#0f172a'], edge: '#0f172a', bg() { const s = 1000 / 32; for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) box(i * s, j * s, s + 0.5, s + 0.5, (i + j) % 2 ? '#2a3a55' : '#1f2c42'); for (let i = 0; i < 32; i++) for (const [x, y] of [[i, 0], [i, 31], [0, i], [31, i]]) box(x * s, y * s, s + 0.5, s + 0.5, (x + y) % 2 ? '#22c55e' : '#16a34a'); for (const [x, y] of [[54, 54], [874, 54], [54, 890], [874, 890]]) K.pixelRect(c, x, y, 8, TREE, PXC); }, mid() { K.pixelRect(c, 460, 472, 9, CROWN, PXC); } }
   };
-  function tq1(fn) { quad(fn, 1000, 1000); }
+  const PXC = { Y: '#facc15', L: '#fef9c3', D: '#b45309', R: '#ef4444', B: '#38bdf8', G: '#22c55e', N: '#15803d', T: '#78350f', S: '#94a3b8', M: '#64748b', K: '#0f172a', W: '#fde68a' }, CROWN = ['Y...Y...Y', 'YY.YYY.YY', 'YYYYYYYYY', 'YRYBYYRYB', 'YYYYYYYYY'], TREE = ['...GG...', '..GGGG..', '.GGNGGG.', 'GGGGGNGG', '.GNGGGG.', '...TT...', '...TT...'], COIN = ['.KKKKK.', 'KYLLYYK', 'KLYYYDK', 'KLYYYDK', 'KYYYYDK', 'KYYDDDK', '.KKKKK.'], CASTLE = ['S.S.S......S.S.S', 'SSSSS.SSSS.SSSSS', 'MMMMMMMMMMMMMMMM', 'MWWMWWMMMMWWMWWM', 'MWWMWWMKKMWWMWWM', 'MMMMMMMKKMMMMMMM'];
   // yolun bir karesi; dolgu oyuncu rengi olabilir (başlangıç ve bitiş kareleri)
-  const cell = (B, x, y, R, k) => {
-    const f = k || B.cell[0], e = k ? (B.dark ? '#fff' : B.edge) : B.cell[1], w = R * 0.13, q = R * 0.93;
+  const cell = (B, x, y, R, k, i = 0) => {
+    const f = k ? k + (B.see || '') : B.cell[0], e = k ? (B.see ? k : B.dark ? '#fff' : B.edge) : B.ring ? B.ring(i) : B.cell[1], w = R * 0.13, q = R * 0.93;
     c.lineJoin = 'round'; const draw = () => {
       if (B.shape === 'dot') dot(x, y, R, f, e, w * 1.2);
       else if (B.shape === 'cut') { const t = q * 0.36; poly([[x - q + t, y - q], [x + q - t, y - q], [x + q, y - q + t], [x + q, y + q - t], [x + q - t, y + q], [x - q + t, y + q], [x - q, y + q - t], [x - q, y - q + t]], f, e, w); }
@@ -319,18 +1381,13 @@ window.SKIN = (() => {
   const yard = (k, bg, fn, w = 40, e = 'rgba(0,0,0,.35)') => { rr(0, 0, 1000, 1000, 154); c.save(); c.clip(); box(0, 0, 1000, 1000, bg); fn(); c.restore(); rr(w / 2, w / 2, 1000 - w, 1000 - w, 154 - w / 2); paint(null, e, w + 10); rr(w / 2, w / 2, 1000 - w, 1000 - w, 154 - w / 2); paint(null, k, w); };
   const wash = (k, a) => { c.globalAlpha = a; box(0, 0, 1000, 1000, k); c.globalAlpha = 1; };
   const BASE = {
-    fiyonk: (k, H, r) => yard(k, '#fff0ee', () => { wash(k, 0.16); for (let j = 0; j < 14; j++) for (let i = 0; i < 14; i++) dot(i * 80 + (j % 2) * 40, j * 80, 9, 'rgba(255,255,255,.8)'); quad(() => bow(118, 112, 1.5, -0.7), 1000, 1000); H.forEach(([x, y]) => { dot(x, y, r + 14, '#fff', k, 12); dot(x, y, r - 8, k + '55'); }); heart(500, 520, 2, 0, '#ff8fa8', '#d9607d'); berry(500, 180, 1.6, 0.1); berry(500, 860, 1.6, -0.1); heart(140, 520, 1, 0, '#ff8fa8', '#d9607d'); heart(860, 520, 1, 0, '#ff8fa8', '#d9607d'); }),
-    sihir: (k, H, r) => yard(k, '#d9a6e4', () => { box(0, 0, 1000, 1000, rad(500, 500, 60, 720, ['#f3c4e8', '#b48ce4'])); wash(k, 0.18); stars(70, 1000, 1000, 5, '#fff', 7); H.forEach(([x, y]) => { dot(x, y, r, 'rgba(70,40,110,.45)', k, 16); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; dot(x + Math.cos(a) * (r + 16), y + Math.sin(a) * (r + 16), 15, '#fff8f2', '#c7a5cf', 3); } }); wing(530, 540, 1.7, -0.1, 1, ['#fff', '#eee5ff', '#fff'], '#9a83c9'); wing(470, 540, 1.7, 0.1, -1, ['#fff', '#eee5ff', '#fff'], '#9a83c9'); heart(500, 540, 2.3, 0, '#ff7fb0', '#c9973b'); moon(500, 390, 50, PI * 1.5, '#ffe9a6', '#c9973b', 6); }),
-    minik: (k, H, r) => yard(k, '#fff6e2', () => { wash(k, 0.14); dot(0, 0, 250, '#ffd3da'); dot(1000, 1000, 250, '#c9ecd9'); dot(1000, 0, 230, '#ffe3a8'); dot(0, 1000, 230, '#cfe3fb'); H.forEach(([x, y], i) => { dot(x, y, r + 6, '#fff', k, 20); dot(x, y, r - 14, null, k + '88', 6); if (i % 3) star5(x, y, 66, 0, k + 'aa', '#6b4e5455', 6); else paw(x, y + 4, 2, 0, k + 'aa', '#6b4e5455'); }); spark(500, 520, 90, '#ffb35c'); spark(500, 210, 52, '#7cc7e8'); spark(500, 840, 52, '#7cc7e8'); kitty(116, 116, 1.15, '#fff', '#6b4e54'); kitty(884, 116, 1.15, '#ecc08d', '#6b4e54', '#ffb3c2', 0, 1); kitty(500, 520, 0, '#fff'); }),
-    orman: (k, H, r) => yard(k, '#dcebb8', () => { box(0, 0, 1000, 1000, rad(500, 500, 60, 720, ['#f1f3cf', '#a8cf90'])); wash(k, 0.14); H.forEach(([x, y]) => { dot(x, y, r + 8, null, '#5d8a48', 26); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; leaf(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6), 56, a + 1.2, i % 2 ? '#79ab5b' : '#5d8f49', '#466b38'); } for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; petal5(x + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10), 26, i, '#fbd0da', '#b4657c'); } dot(x, y, r - 12, '#fbf7df', k, 14); }); bunny(500, 540, 1.5, '#fff8ea', '#7a6350'); mushroom(500, 160, 1.5, 0.1); mushroom(110, 540, 1.1, -0.2); mushroom(890, 540, 1.1, 0.2); sprig(430, 890, 160, 0, 5, '#6d9f55', '#466b38', 0.1); }),
-    mecha: (k, H, r) => yard(k, '#3b424c', () => { box(0, 0, 1000, 1000, lin(0, 0, 1000, 1000, ['#59626e', '#333941', '#4c545f'])); for (const [x, y] of H) { line([[500, 520], [x, y]], '#1b1f25', 130); line([[500, 520], [x, y]], '#6a7481', 96); glow(k, 30, () => line([[500, 520], [x, y]], k, 20)); } edgeArt(() => { poly([[360, 0], [640, 0], [590, 100], [410, 100]], '#22262c', '#0f1114', 8); hazard(424, 48, 152, 40, 26); }); dot(500, 520, 150, '#22262c', '#0f1114', 12); dot(500, 520, 116, '#4c545f', '#0f1114', 8); glow(k, 36, () => dot(500, 520, 70, '#12151a', k, 20)); H.forEach(([x, y]) => { dot(x, y, r + 22, '#22262c', '#0f1114', 10); glow(k, 34, () => dot(x, y, r - 6, '#12151a', k, 20)); }); quad(() => dot(92, 92, 20, '#9aa4b0', '#15181c', 7), 1000, 1000); }),
-    oni: (k, H, r) => yard(k, '#2a0c0e', () => { box(0, 0, 1000, 1000, rad(500, 500, 60, 720, ['#6a171b', '#170b0c'])); wash(k, 0.16); quad(() => { jcloud(180, 90, 1.5, '#1c0d0f', '#d9a854'); jcloud(110, 520, 0.9, '#8f1a20', '#e3b45f'); }, 1000, 1000); oni(500, 510, 2.05); H.forEach(([x, y]) => { dot(x, y, r + 14, '#1c0d0f', '#e3b45f', 12); dot(x, y, r - 14, '#3a1012', k, 18); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dot(x + Math.cos(a) * (r + 1), y + Math.sin(a) * (r + 1), 7, '#e3b45f'); } }); }),
-    rgb: (k, H, r) => yard(k, '#101119', () => { c.save(); c.translate(500, 500); c.rotate(PI / 4); for (let i = -48; i < 48; i++) box(i * 16, -720, 7, 1440, '#171925'); c.restore(); glow(k, 40, () => { H.forEach(([x, y]) => line([[500, 520], [x, y]], k, 14)); dot(500, 520, 100, '#101119', k, 18); H.forEach(([x, y]) => dot(x, y, r, '#0b0c12', k, 22)); }); dot(500, 520, 100, null, '#ffffffaa', 4); H.forEach(([x, y]) => dot(x, y, r, null, '#ffffffaa', 4)); pad(500, 522, 1.15, 0, '#1b1e2c', k); glow(k, 24, () => edgeArt(() => { line([[380, 86], [620, 86]], k, 12); line([[430, 112], [570, 112]], k, 5); })); }),
-    yaris: (k, H, r) => yard(k, '#2b2d32', () => { grain(1000, 1000, 4000, 0.05); wash(k, 0.12); quad((a, b) => { c.save(); c.translate(0, 0); c.rotate(-PI / 4); if (a ^ b) hazard(-300, 150, 600, 70, 42); else for (let j = 0; j < 2; j++) for (let i = 0; i < 16; i++) box(-300 + i * 38, 150 + j * 38, 38, 38, (i + j) % 2 ? '#fff' : '#111'); c.restore(); }, 1000, 1000); for (const d of [-1, 1]) for (const o of [0, 60]) for (let i = 0; i < 26; i++) { const t = i / 25 * 2 - 1; at(500 + t * 330, 520 + d * t * 340 + o - 30, 1, d * 0.8, () => box(-14, -18, 16, 36, '#17181b')); } dot(500, 520, 240, null, '#fff', 14); H.forEach(([x, y]) => { wheel(x, y, r + 26, '#c9ced6', k); }); dot(500, 520, 66, k, '#111', 10); star(500, 520, 44, 5, 0.46, 0, '#fff'); }),
-    sokak: (k, H, r) => yard(k, '#1f1f23', () => { grain(1000, 1000, 4000, 0.05); [[120, 520, 120, '#19b5c6', 3], [880, 520, 120, '#e4337d', 8], [500, 120, 110, '#f0d21e', 13], [500, 900, 110, '#8dd83a', 5]].forEach(q => splat(...q)); splat(500, 520, 230, k, 21); tag('KRAL', 500, 122, 84, -0.05, ['#fff', '#aab0bd']); tag('OYUN', 500, 896, 84, 0.04, ['#ffe94a', '#ff9d1e']); star(500, 520, 84, 5, 0.46, 0.1, '#fff', '#111', 14); H.forEach(([x, y]) => { dot(x, y, r + 14, '#d6d8de', '#111', 14); dot(x, y, r - 22, '#2a2b31', k, 24); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2; dot(x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), 8, '#6d7079'); } }); }),
-    krallik: (k, H, r) => yard(k, '#3f9f58', () => { const q = seed(5); for (let i = 0; i < 160; i++) box(Math.floor(q() * 25) * 40, Math.floor(q() * 25) * 40, 40, 40, ['#46ab60', '#38924f', '#52b86b'][i % 3]); edgeArt(() => { for (let i = 0; i < 10; i++) { box(i * 100, 36, 94, 60, '#8f97ad'); if (i % 2) box(i * 100 + 10, 96, 74, 30, '#8f97ad'); } }); H.forEach(([x, y]) => { const s = 21, R = r + 16; for (let j = -8; j < 8; j++) for (let i = -8; i < 8; i++) { const d = Math.hypot(i + 0.5, j + 0.5) * s; if (d < R) box(x + i * s, y + j * s, s + 0.5, s + 0.5, d > R - 24 ? '#1a1c2c' : d > R - 52 ? '#ffcf3f' : '#2a3050'); } }); box(420, 440, 160, 160, '#1a1c2c'); box(434, 454, 132, 132, k); px(PXCROWN, 445, 484, 11, PAL); px(PXSWORD, 455, 160, 8, PAL); px(PXHEART, 455, 810, 10, PAL); }, 46, '#1a1c2c'),
-    kale: (k, H, r) => yard(k, '#4a4e5f', () => { for (let j = 0; j < 13; j++) for (let i = -1; i < 8; i++) box(i * 160 + (j % 2) * 80 + 5, j * 80 + 5, 150, 70, ['#5d6174', '#555969', '#666a7d'][(i * 5 + j * 3 + 30) % 3]); wash(k, 0.1); edgeArt(() => { for (let i = 0; i < 10; i++) { box(i * 100, 36, 92, 48, '#9a9eae'); box(i * 100, 84, 92, 10, '#2b2d3a'); } box(400, 36, 200, 58, k); box(470, 36, 60, 58, '#f0b83a'); }); quad(() => { box(30, 30, 150, 150, '#12131a'); box(44, 44, 122, 122, '#8b8fa1'); box(70, 70, 70, 70, k); }, 1000, 1000); H.forEach(([x, y]) => { const s = 21, R = r + 14; for (let j = -8; j < 8; j++) for (let i = -8; i < 8; i++) { const d = Math.hypot(i + 0.5, j + 0.5) * s; if (d < R) box(x + i * s, y + j * s, s + 0.5, s + 0.5, d > R - 24 ? '#b9bdcb' : d > R - 44 ? '#12131a' : '#3a3d4c'); } }); path('M400 420H600V560L500 650L400 560Z', k, '#f0b83a', 18); px(PXCROWN, 445, 470, 11, PAL); }, 46, '#12131a')
+    mecha: (k, H, r) => yard(k, '#273244', () => { K.carbon(c, 0, 0, 1000, 1000, 40); rr(70, 70, 860, 860, 90); paint('#273244', '#64748b', 14); K.hazard(c, 260, 44, 480, 44, 32); K.hazard(c, 260, 912, 480, 44, 32); H.forEach(([x, y]) => line([[500, 520], [x, y]], k, 22)); H.forEach(([x, y]) => { dot(x, y, r, '#0f172a', k, 20); dot(x, y, r - 34, null, '#475569', 6); }); dot(500, 520, 170, rad(500, 520, 8, 170, [[0, '#fff'], [0.4, k], [1, k + '00']])); }, 30, '#0b1018'),
+    oni: (k, H, r) => yard(k, '#180c0d', () => { K.seigaiha(c, 0, 0, 1000, 1000, 100, '#2a0b0d', 'rgba(234,179,8,.25)', 5); wash(k, 0.16); K.oni(c, 500, 520, 4.6, k); H.forEach(([x, y]) => dot(x, y, r - 8, 'rgba(12,6,8,.86)', '#eab308', 18)); }, 34, '#eab308'),
+    rgb: (k, H, r) => yard(k, '#0c0d14', () => { K.carbon(c, 0, 0, 1000, 1000, 60); wash(k, 0.08); const g = lin(0, 0, 1000, 1000, ['#ec4899', '#a855f7', '#22d3ee', '#4ade80']); rr(62, 62, 876, 876, 104); paint(null, g, 14); H.forEach(([x, y]) => line([[500, 520], [x, y]], g, 18)); glow(k, 40, () => { dot(500, 520, 120, '#0c0d14', g, 20); H.forEach(([x, y]) => dot(x, y, r - 4, '#090a10', k, 22)); }); K.gamepad(c, 500, 520, 3, k); }, 26, '#05060a'),
+    yaris: (k, H, r) => yard(k, '#202024', () => { K.dots(c, 0, 0, 1000, 1000, 60, 5, 'rgba(255,255,255,.07)'); K.checker(c, 30, 30, 200, 200, 40); K.checker(c, 770, 770, 200, 200, 40); K.hazard(c, 0, 30, 1000, 50, 40); K.hazard(c, 0, 920, 1000, 50, 40); K.splatter(c, 500, 500, 190, k, 91); H.forEach(([x, y]) => K.wheel(c, x, y, r, '#e5e7eb', '#09090b')); K.skateboard(c, 500, 520, 5.6, 0.12, k); }, 34, '#09090b'),
+    krallik: (k, H, r) => yard(k, '#7dd3fc', () => { K.pixelRect(c, 0, 40, 62.5, CASTLE, PXC); for (let i = 0; i < 16; i++) box(i * 62.5, 415, 63, 600, i % 2 ? '#22c55e' : '#1fb455'); rr(70, 90, 860, 860, 40); paint(k + '70', '#0f172a', 14); H.forEach(([x, y]) => { box(x - r + 10, y - r + 10, 2 * r - 20, 2 * r - 20, 'rgba(15,23,42,.55)'); K.pixelRect(c, x - 101, y - 101, 29, COIN, PXC); }); K.pixelRect(c, 428, 478, 16, CROWN, PXC); }, 34, '#0f172a')
   };
+
   const BHOLE = [[265, 279], [735, 279], [265, 765], [735, 765]];
   // Oyunun kendi birimleriyle çağrılan parçalar: zemin (yarı boy h), ev, kare, göbek
   const inUnit = (ctx, x, y, h, fn) => on(ctx, () => { c.translate(x - h, y - h); c.scale(h / 500, h / 500); fn(); });
@@ -338,7 +1395,7 @@ window.SKIN = (() => {
     has: id => !!BOARD[id], line: id => BOARD[id].cell[1],
     bg: (ctx, id, h) => inUnit(ctx, 0, 0, h, () => { c.beginPath(); c.rect(0, 0, 1000, 1000); c.clip(); BOARD[id].bg(); }),
     mid: (ctx, id, h) => inUnit(ctx, 0, 0, h, () => BOARD[id].mid()),
-    cell: (ctx, id, x, y, r, k) => inUnit(ctx, x, y, r * 500 / 36, () => cell(BOARD[id], 500, 500, 36, k)),
+    cell: (ctx, id, x, y, r, k, i) => inUnit(ctx, x, y, r * 500 / 36, () => cell(BOARD[id], 500, 500, 36, k, i)),
     yard: (ctx, id, x, y, h, k, n) => { if (!BASE[id]) return false; inUnit(ctx, x, y, h, () => BASE[id](k, BHOLE.slice(0, n), 147)); return true; }
   };
   // Marketteki küçük tahta
@@ -349,8 +1406,8 @@ window.SKIN = (() => {
     const U = v => (v - 5) * 0.86 / 9.9 * 1000 + 500, KC = ['#ef4444', '#3b82f6', '#22c55e', '#f5b81f'], B = BOARD[id];
     if (B) B.bg(); else box(0, 0, 1000, 1000, rad(500, 500, 60, 720, ['#3b2a63', '#170f2a']));
     KC.forEach((k, q) => plainYard(U(q === 0 || q === 3 ? 1.74 : 8.26), U(q < 2 ? 2.02 : 7.98), 137, k));
-    const one = (x, y, r, k) => (B ? cell(B, U(x), U(y), r, k) : dot(U(x), U(y), r, k || '#f5f0fb', k ? '#fff' : 'rgba(0,0,0,.4)', 5));
-    TRK.forEach((p, i) => one(...p, 36, i % 10 ? null : KC[i / 10])); KC.forEach((k, q) => [1, 2, 3, 4].forEach(x => one(...turn4([x, 5], q), 34, k))); if (B) B.mid(); else dot(500, 500, 40, null, 'rgba(255,255,255,.3)', 5);
+    const one = (x, y, r, k, i) => (B ? cell(B, U(x), U(y), r, k, i) : dot(U(x), U(y), r, k || '#f5f0fb', k ? '#fff' : 'rgba(0,0,0,.4)', 5));
+    TRK.forEach((p, i) => one(...p, 36, i % 10 ? null : KC[i / 10], i)); KC.forEach((k, q) => [1, 2, 3, 4].forEach(x => one(...turn4([x, 5], q), 34, k))); if (B) B.mid(); else dot(500, 500, 40, null, 'rgba(255,255,255,.3)', 5);
   };
   const plainBack = () => { box(0, 0, 500, 710, '#f6f1fb'); box(28, 28, 444, 654, lin(0, 0, 500, 710, ['#24232a', '#0a0a0d'])); c.save(); c.beginPath(); c.rect(28, 28, 444, 654); c.clip(); for (let i = -30; i < 60; i++) { line([[i * 28, 0], [i * 28 + 710, 710]], 'rgba(255,255,255,.09)', 4); line([[i * 28, 710], [i * 28 + 710, 0]], 'rgba(255,255,255,.09)', 4); } c.restore(); dot(250, 355, 105, 'rgba(0,0,0,.7)', 'rgba(255,255,255,.55)', 8); c.fillStyle = '#fff'; c.font = '800 130px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('F', 250, 362); };
   const plainBase = k => { rr(0, 0, 1000, 1000, 154); paint('#241a3d'); plainYard(500, 500, 480, k); };
@@ -358,12 +1415,12 @@ window.SKIN = (() => {
   // ==================== ADLAR VE FİYATLAR ====================
   // api/hesap.mjs içindeki ITEMS ile aynı kalmalı. Günlük kazanç sınırı 300 coin: en ucuzu iki üç gün, en pahalısı on gün ister.
   const ITEMS = {}, put = (kind, L) => L.forEach(([id, name, price]) => { ITEMS[kind + ':' + id] = [name, price]; });
-  put('uno', [['vintage', 'Eski Usul', 750], ['retro', 'Retro Şerit', 750], ['bauhaus', 'Geometrik', 750], ['isvicre', 'Sade Kırmızı', 750], ['duvar', 'Tuğla Duvar', 750], ['gecemoru', 'Gece Moru', 1200], ['pop', 'Pop Art', 1200], ['manga', 'Manga', 1200], ['dalga', 'Dalga', 1200], ['bulut', 'Bulutlar', 1200], ['joystick', 'Oyun Kolu', 1200], ['graffiti', 'Graffiti', 1200], ['piksel', 'Piksel', 1200], ['yaris', 'Yarış', 1200], ['sehir', 'Gece Şehri', 1200], ['vapor', 'Gün Batımı', 1800], ['mermer', 'Siyah Mermer', 1800], ['neon', 'Neon', 1800], ['ates', 'Alev', 1800], ['sakura', 'Sakura', 1800], ['fiyonk', 'Pembe Fiyonk', 1800], ['deko', 'Art Deco', 1800], ['malakit', 'Malakit', 1800], ['cyber', 'Siber Devre', 2800], ['rgb', 'RGB', 2800], ['aurora', 'Kutup Işığı', 2800], ['nova', 'Nova', 2800], ['sihir', 'Sihirli Kız', 2800]]);
-  put('pisti', [['bordo', 'Bordo', 750], ['klasik', 'Klasik Kırmızı', 750], ['safir', 'Safir', 750], ['gece', 'Gece Mavisi', 750], ['zumrut', 'Zümrüt', 750], ['geometri', 'Geometri', 1200], ['pirinc', 'Pirinç', 1200], ['zincir', 'Kaykay', 1200], ['sokak', 'Sokak', 1200], ['takim', 'Takımyıldız', 1200], ['kelebek', 'Kelebek', 1200], ['kedi', 'Ay Kedisi', 1200], ['minik', 'Minik Dostlar', 1200], ['boya', 'Boya', 1200], ['viking', 'Viking', 1800], ['kanat', 'Kanatlar', 1800], ['tarot', 'Tarot', 1800], ['lapis', 'Lapis', 1800], ['kraken', 'Kraken', 1800], ['mecha', 'Mecha', 1800], ['tilki', 'Tilki', 1800], ['fiyonk', 'Pembe Fiyonk', 1800], ['orman', 'Masal Ormanı', 1800], ['kitsune', 'Kitsune', 2800], ['ejder', 'Ejderha', 2800], ['samuray', 'Samuray', 2800], ['sihir', 'Sihirli Kız', 2800]]);
-  put('kboard', [['fiyonk', 'Pembe Fiyonk', 1900], ['minik', 'Minik Dostlar', 1900], ['orman', 'Masal Ormanı', 1900], ['yaris', 'Yarış Pisti', 1900], ['sokak', 'Sokak', 1900], ['krallik', 'Piksel Krallık', 1900], ['kale', 'Piksel Kale', 1900], ['sihir', 'Sihirli Kız', 3000], ['mecha', 'Mecha', 3000], ['oni', 'Oni', 3000], ['rgb', 'RGB', 3000]]);
-  put('kbase', [['fiyonk', 'Pembe Fiyonk', 1200], ['minik', 'Minik Dostlar', 1200], ['orman', 'Masal Ormanı', 1200], ['yaris', 'Jantlar', 1200], ['sokak', 'Sokak', 1200], ['krallik', 'Piksel Krallık', 1200], ['kale', 'Piksel Kale', 1200], ['sihir', 'Sihirli Kız', 1800], ['mecha', 'Mecha', 1800], ['oni', 'Oni', 1800], ['rgb', 'RGB', 1800]]);
-  put('rack', [['tel', 'Gül ağacı, altın tel', 750], ['sedef', 'Ceviz, sedef kakma', 900], ['telkari', 'Abanoz, gümüş telkari', 1000], ['ebru', 'Ebru', 1100], ['mermer', 'Siyah mermer', 1200], ['iznik', 'İznik bahçesi', 1400], ['bogaz', 'Boğaz akşamı', 1600], ['kapadokya', 'Kapadokya sabahı', 1800], ['duvar', 'Sokak duvarı', 1800], ['sehir', 'Gece şehri', 1800], ['fiyonk', 'Pembe fiyonk', 1800], ['boya', 'Sokak kralı', 1800], ['abanoz', 'Abanoz, sedef', 2200], ['tezhip', 'Gece ebrusu', 2200], ['simsek', 'Mor şimşek', 2200], ['sihir', 'Sihirli kız', 2800], ['oni', 'Oni', 2800], ['ejder', 'Ejderha', 2800]]);
-  put('table', [['konak', 'Konak', 750], ['mehtap', 'Mehtap', 850], ['deko', 'Pera gecesi', 950], ['ebru', 'Mürdüm ebru', 1050], ['hali', 'Saray halısı', 1300], ['abanoz', 'Gümüş kakma', 1800], ['simsek', 'Mor kadife', 1800], ['duvar', 'Sokak duvarı', 1800], ['sehir', 'Gece şehri', 1800], ['boya', 'Tuğla duvar', 1800], ['fiyonk', 'Pembe fiyonk', 1800], ['tezhip', 'Gece ebrusu', 2200], ['sihir', 'Sihirli kız', 2800], ['oni', 'Oni', 2800], ['ejder', 'Ejderhalar', 2800]]);
+  put('uno', [['graffiti', 'Sokak', 1200], ['piksel', 'Sevimli Piksel', 1200], ['bulut', 'Masal Bulutları', 1200], ['yaris', 'Yarış', 1200], ['sehir', 'Gece Şehri', 1200], ['ates', 'Alev', 1800], ['fiyonk', 'Pembe Fiyonk', 1800], ['rgb', 'RGB', 2800], ['ejder', 'Ejderha', 2800], ['sihir', 'Sihirli Kız', 2800]]);
+  put('pisti', [['zincir', 'Kaykay', 1200], ['sokak', 'Sokak', 1200], ['takim', 'Takımyıldız', 1200], ['minik', 'Minik Dostlar', 1200], ['mecha', 'Mecha', 1800], ['fiyonk', 'Pembe Fiyonk', 1800], ['orman', 'Masal Ormanı', 1800], ['kitsune', 'Kitsune', 2800], ['samuray', 'Samuray', 2800], ['sihir', 'Sihirli Kız', 2800]]);
+  put('kboard', [['yaris', 'Yarış', 1900], ['krallik', 'Piksel Krallık', 1900], ['mecha', 'Mecha', 3000], ['oni', 'Oni', 3000], ['rgb', 'RGB', 3000]]);
+  put('kbase', [['yaris', 'Jantlar', 1200], ['krallik', 'Piksel Krallık', 1200], ['mecha', 'Mecha', 1800], ['oni', 'Oni', 1800], ['rgb', 'RGB', 1800]]);
+  put('rack', [['tel', 'Gül ağacı, altın tel', 750], ['sedef', 'Ceviz, sedef kakma', 900], ['telkari', 'Abanoz, gümüş telkari', 1000], ['ebru', 'Ebru', 1100], ['mermer', 'Siyah mermer', 1200], ['iznik', 'İznik bahçesi', 1400], ['bogaz', 'Boğaz akşamı', 1600], ['kapadokya', 'Kapadokya sabahı', 1800], ['duvar', 'Sokak duvarı', 1800], ['sehir', 'Gece şehri', 1800], ['fiyonk', 'Pembe fiyonk', 1800], ['sihir', 'Sihirli kız', 2800], ['oni', 'Oni', 2800], ['ejder', 'Ejderha', 2800]]);
+  put('table', [['konak', 'Konak', 750], ['mehtap', 'Mehtap', 850], ['deko', 'Pera gecesi', 950], ['ebru', 'Mürdüm ebru', 1050], ['hali', 'Saray halısı', 1300], ['duvar', 'Sokak duvarı', 1800], ['sehir', 'Gece şehri', 1800], ['fiyonk', 'Pembe fiyonk', 1800], ['sihir', 'Sihirli kız', 2800], ['oni', 'Oni', 2800], ['ejder', 'Ejderhalar', 2800]]);
 
   const KIND = {
     uno: { title: 'Kart sırtları', free: ['klasik', 'Klasik'], w: 500, h: 710, draw: id => (UNO[id] || UNO.klasik)() },

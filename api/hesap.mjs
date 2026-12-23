@@ -6,12 +6,21 @@ const ADMINS = ['Hakan', 'hakanastily', 'hakanflix', 'admin', 'owner'];
 const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu'];
 // Fiyatlar skin.js ile aynı olmalı
 const ITEMS = {
-  'uno:vintage': 750, 'uno:retro': 750, 'uno:bauhaus': 750, 'uno:isvicre': 750, 'uno:duvar': 750, 'uno:gecemoru': 1200, 'uno:pop': 1200, 'uno:manga': 1200, 'uno:dalga': 1200, 'uno:bulut': 1200, 'uno:joystick': 1200, 'uno:graffiti': 1200, 'uno:piksel': 1200, 'uno:yaris': 1200, 'uno:sehir': 1200, 'uno:vapor': 1800, 'uno:mermer': 1800, 'uno:neon': 1800, 'uno:ates': 1800, 'uno:sakura': 1800, 'uno:fiyonk': 1800, 'uno:deko': 1800, 'uno:malakit': 1800, 'uno:cyber': 2800, 'uno:rgb': 2800, 'uno:aurora': 2800, 'uno:nova': 2800, 'uno:sihir': 2800,
-  'pisti:bordo': 750, 'pisti:klasik': 750, 'pisti:safir': 750, 'pisti:gece': 750, 'pisti:zumrut': 750, 'pisti:geometri': 1200, 'pisti:pirinc': 1200, 'pisti:zincir': 1200, 'pisti:sokak': 1200, 'pisti:takim': 1200, 'pisti:kelebek': 1200, 'pisti:kedi': 1200, 'pisti:minik': 1200, 'pisti:boya': 1200, 'pisti:viking': 1800, 'pisti:kanat': 1800, 'pisti:tarot': 1800, 'pisti:lapis': 1800, 'pisti:kraken': 1800, 'pisti:mecha': 1800, 'pisti:tilki': 1800, 'pisti:fiyonk': 1800, 'pisti:orman': 1800, 'pisti:kitsune': 2800, 'pisti:ejder': 2800, 'pisti:samuray': 2800, 'pisti:sihir': 2800,
-  'kboard:fiyonk': 1900, 'kboard:minik': 1900, 'kboard:orman': 1900, 'kboard:yaris': 1900, 'kboard:sokak': 1900, 'kboard:krallik': 1900, 'kboard:kale': 1900, 'kboard:sihir': 3000, 'kboard:mecha': 3000, 'kboard:oni': 3000, 'kboard:rgb': 3000,
-  'kbase:fiyonk': 1200, 'kbase:minik': 1200, 'kbase:orman': 1200, 'kbase:yaris': 1200, 'kbase:sokak': 1200, 'kbase:krallik': 1200, 'kbase:kale': 1200, 'kbase:sihir': 1800, 'kbase:mecha': 1800, 'kbase:oni': 1800, 'kbase:rgb': 1800,
-  'rack:tel': 750, 'rack:sedef': 900, 'rack:telkari': 1000, 'rack:ebru': 1100, 'rack:mermer': 1200, 'rack:iznik': 1400, 'rack:bogaz': 1600, 'rack:kapadokya': 1800, 'rack:duvar': 1800, 'rack:sehir': 1800, 'rack:fiyonk': 1800, 'rack:boya': 1800, 'rack:abanoz': 2200, 'rack:tezhip': 2200, 'rack:simsek': 2200, 'rack:sihir': 2800, 'rack:oni': 2800, 'rack:ejder': 2800,
-  'table:konak': 750, 'table:mehtap': 850, 'table:deko': 950, 'table:ebru': 1050, 'table:hali': 1300, 'table:abanoz': 1800, 'table:simsek': 1800, 'table:duvar': 1800, 'table:sehir': 1800, 'table:boya': 1800, 'table:fiyonk': 1800, 'table:tezhip': 2200, 'table:sihir': 2800, 'table:oni': 2800, 'table:ejder': 2800
+  'uno:graffiti': 1200, 'uno:piksel': 1200, 'uno:bulut': 1200, 'uno:yaris': 1200, 'uno:sehir': 1200, 'uno:ates': 1800, 'uno:fiyonk': 1800, 'uno:rgb': 2800, 'uno:ejder': 2800, 'uno:sihir': 2800,
+  'pisti:zincir': 1200, 'pisti:sokak': 1200, 'pisti:takim': 1200, 'pisti:minik': 1200, 'pisti:mecha': 1800, 'pisti:fiyonk': 1800, 'pisti:orman': 1800, 'pisti:kitsune': 2800, 'pisti:samuray': 2800, 'pisti:sihir': 2800,
+  'kboard:yaris': 1900, 'kboard:krallik': 1900, 'kboard:mecha': 3000, 'kboard:oni': 3000, 'kboard:rgb': 3000,
+  'kbase:yaris': 1200, 'kbase:krallik': 1200, 'kbase:mecha': 1800, 'kbase:oni': 1800, 'kbase:rgb': 1800,
+  'rack:tel': 750, 'rack:sedef': 900, 'rack:telkari': 1000, 'rack:ebru': 1100, 'rack:mermer': 1200, 'rack:iznik': 1400, 'rack:bogaz': 1600, 'rack:kapadokya': 1800, 'rack:duvar': 1800, 'rack:sehir': 1800, 'rack:fiyonk': 1800, 'rack:sihir': 2800, 'rack:oni': 2800, 'rack:ejder': 2800,
+  'table:konak': 750, 'table:mehtap': 850, 'table:deko': 950, 'table:ebru': 1050, 'table:hali': 1300, 'table:duvar': 1800, 'table:sehir': 1800, 'table:fiyonk': 1800, 'table:sihir': 2800, 'table:oni': 2800, 'table:ejder': 2800
+};
+// Satıştan kalkan eşyalar: alan varsa ilk girişinde parası geri verilir
+const GONE = {
+  'uno:vintage': 750, 'uno:retro': 750, 'uno:bauhaus': 750, 'uno:isvicre': 750, 'uno:duvar': 750, 'uno:gecemoru': 1200, 'uno:pop': 1200, 'uno:manga': 1200, 'uno:dalga': 1200, 'uno:joystick': 1200, 'uno:vapor': 1800, 'uno:mermer': 1800, 'uno:neon': 1800, 'uno:sakura': 1800, 'uno:deko': 1800, 'uno:malakit': 1800, 'uno:cyber': 2800, 'uno:aurora': 2800, 'uno:nova': 2800,
+  'pisti:bordo': 750, 'pisti:klasik': 750, 'pisti:safir': 750, 'pisti:gece': 750, 'pisti:zumrut': 750, 'pisti:geometri': 1200, 'pisti:pirinc': 1200, 'pisti:kelebek': 1200, 'pisti:kedi': 1200, 'pisti:boya': 1200, 'pisti:viking': 1800, 'pisti:kanat': 1800, 'pisti:tarot': 1800, 'pisti:lapis': 1800, 'pisti:kraken': 1800, 'pisti:tilki': 1800, 'pisti:ejder': 2800,
+  'kboard:fiyonk': 1900, 'kboard:minik': 1900, 'kboard:orman': 1900, 'kboard:sokak': 1900, 'kboard:kale': 1900, 'kboard:sihir': 3000,
+  'kbase:fiyonk': 1200, 'kbase:minik': 1200, 'kbase:orman': 1200, 'kbase:sokak': 1200, 'kbase:kale': 1200, 'kbase:sihir': 1800,
+  'rack:boya': 1800, 'rack:abanoz': 2200, 'rack:tezhip': 2200, 'rack:simsek': 2200,
+  'table:abanoz': 1800, 'table:simsek': 1800, 'table:boya': 1800, 'table:tezhip': 2200
 };
 const START = 100, DAILY = 25, DAY_CAP = 300, IMPORT_CAP = 500, GAP = 40, SESSION_DAYS = 90;
 
@@ -74,7 +83,12 @@ async function openSession(env, uid) { const tok = rnd(32); await env.DB.prepare
 async function who(req, env) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || ''); if (!m) throw new Bad('Oturum açman gerekiyor.', 401);
   const th = await sha(m[1]), u = await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.th = ? AND s.exp > ?').bind(th, now()).first();
-  if (!u) throw new Bad('Oturumun kapanmış, tekrar gir.', 401); if (u.ban) throw Object.assign(new Bad('Bu hesap yasaklandı.', 403), { ban: 1 }); u.th = th; return u;
+  if (!u) throw new Bad('Oturumun kapanmış, tekrar gir.', 401); if (u.ban) throw Object.assign(new Bad('Bu hesap yasaklandı.', 403), { ban: 1 }); u.th = th; return refund(env, u);
+}
+async function refund(env, u) {
+  const own = parse(u.owned, []), L = Array.isArray(own) ? own.filter(k => Object.hasOwn(GONE, k)) : []; if (!L.length) return u;
+  const r = await env.DB.prepare('UPDATE users SET coins = coins + ?1, owned = ?2 WHERE id = ?3 AND owned = ?4 RETURNING *').bind(L.reduce((a, k) => a + GONE[k], 0), JSON.stringify(own.filter(k => !L.includes(k))), u.id, u.owned).first();
+  return r ? { ...r, th: u.th } : u;
 }
 // Seviye: 1. seviyeden 2.ye 100 puan, sonraki her seviye 50 puan daha uzun
 const xpAt = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2), levelOf = xp => { let L = 1; while (L < 500 && xpAt(L + 1) <= xp) L++; return L; }, UPCOIN = 25;
@@ -112,7 +126,7 @@ const API = {
     goodPass(d.pass); if (ADMINS.some(a => lower(a) === lower(name))) throw new Bad('Bu kullanıcı adı alınmış.', 409); await limit(env, 'reg:' + ip, 6, 3600);
     const salt = rnd(16), hash = await passHash(env, d.pass, salt), g = d.guest || {}, st = {};
     GAMES.forEach(k => { const x = g.stats && g.stats[k]; if (x) st[k] = { p: int(x.p, 0, 500), w: int(x.w, 0, int(x.p, 0, 500)), c: int(x.c, 0, 5000), t: now() }; });
-    const back = Array.isArray(g.owned) ? [...new Set(g.owned)].reduce((a, k) => a + (Object.hasOwn(ITEMS, k) ? ITEMS[k] : 0), 0) : 0; // misafirken alınan eşya hesaba geçmez, parası sınır içinde geri gelir
+    const back = Array.isArray(g.owned) ? [...new Set(g.owned)].reduce((a, k) => a + (Object.hasOwn(ITEMS, k) ? ITEMS[k] : Object.hasOwn(GONE, k) ? GONE[k] : 0), 0) : 0; // misafirken alınan eşya hesaba geçmez, parası sınır içinde geri gelir
     const r = await env.DB.prepare('INSERT INTO users (name, lname, hash, salt, coins, stats, prefs, owned, created, seen, gift, day, dayc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lname) DO NOTHING RETURNING *').bind(name, lower(name), hash, salt, int(int(g.coins ?? START, 0, IMPORT_CAP) + back, 0, IMPORT_CAP), JSON.stringify(st), JSON.stringify(cleanPrefs(g.prefs)), '[]', now(), now(), g.giftToday ? today() : '', today(), int(g.dayc, 0, DAY_CAP)).first(); // misafirken bugün kazandığı, günlük sınırdan düşer
     if (!r) throw new Bad('Bu kullanıcı adı alınmış.', 409); const gx = int(g.xp, 0, 1000); if (gx) await env.DB.prepare('INSERT INTO lvl (uid, xp) VALUES (?, ?)').bind(r.id, gx).run(); return { token: await openSession(env, r.id), me: pub(r), look: await look(env, r) };
   },
