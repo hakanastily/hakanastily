@@ -611,6 +611,9 @@ const FLIX_API = '/api/hesap?p=';
   cv.id = 'birikme'; cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${css.zIndex}`;
   base.after(cv);
+  // Kar her şeyin üstünde görünür; oyun masalarında kartları kapatmasın diye arkada kalır
+  const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd)(\.html)?$/.test(location.pathname), under = css.zIndex;
+  const layer = () => { const z = mode === 'snow' && !table ? 9990 : under; cv.style.zIndex = z; base.style.zIndex = z === under ? '' : z; };
 
   const C = 4, MAX_BALL = 4, G = 0.38;
   let w = 0, h = 0, mode = '', fade = 1, last = 0, raf = 0;
@@ -621,7 +624,7 @@ const FLIX_API = '/api/hesap?p=';
 
   function reset() {
     H = Array(Math.ceil(w / C) + 1).fill(0); own = Array(H.length).fill(null); balls = []; bits = []; leaves = []; bins = [];
-    const top = Math.min(78, h * 0.1), a = rnd() * 6, b = rnd() * 6;
+    const top = Math.min(24, h * 0.034), a = rnd() * 6, b = rnd() * 6;
     cap = H.map((_, i) => top * (0.76 + 0.15 * Math.sin(i * 0.021 + a) + 0.09 * Math.sin(i * 0.057 + b)));
   }
   function size() {
@@ -643,10 +646,10 @@ const FLIX_API = '/api/hesap?p=';
     const a = col(Math.min(x0, x1) - b.r * 0.8), z = col(Math.max(x0, x1) + b.r * 0.8);
     for (let i = a; i <= z; i++) {
       const keep = cap[i] * 0.14;
-      if (H[i] > keep) { b.area += (H[i] - keep) * C * 0.5; H[i] = keep; }
+      if (H[i] > keep) { b.area += (H[i] - keep) * C * 0.75; H[i] = keep; }
       own[i] = b;
     }
-    b.r = Math.min(Math.min(120, h * 0.17), Math.sqrt(b.area / Math.PI));
+    b.r = Math.min(Math.min(56, h * 0.08), Math.sqrt(b.area / Math.PI));
   }
   function burst(b) {
     b.dead = true;
@@ -669,9 +672,25 @@ const FLIX_API = '/api/hesap?p=';
       b.vx = dir * Math.min(16, Math.max(Math.abs(b.vx), Math.abs(dx) * 0.55));
     }
     const i = col(M.x);
-    if (hit || balls.length >= MAX_BALL || H[i] < 12 || M.y < h - H[i] - 4) return;
+    if (hit || balls.length >= MAX_BALL || H[i] < 5 || M.y < h - H[i] - 4) return;
     const b = { x: Math.max(16, Math.min(w - 16, M.x + dir * 12)), y: h, r: 13, area: 530, vx: dir * 2, rot: 0, idle: 0, dead: false };
     collect(b, b.x, b.x); balls.push(b);
+  }
+  const tmp = document.createElement('canvas'), TX = tmp.getContext('2d');
+  let skin = null;
+  function ballSkin() { // sıkışmış kar: pürüzlü kenar, topaklar ve küçük çukurlar; bir kez çizilir
+    if (skin) return skin;
+    skin = document.createElement('canvas'); skin.width = skin.height = 264;
+    const c = skin.getContext('2d'); c.translate(132, 132); c.fillStyle = '#eaf0fa';
+    c.beginPath(); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283, q = 116 + Math.sin(a * 5 + 1) * 1.8 + Math.sin(a * 11) * 1.5 + rnd() * 3; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill();
+    c.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 420; i++) {
+      const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 116, x = Math.cos(a) * q, y = Math.sin(a) * q, r = 3 + rnd() * rnd() * 17;
+      c.fillStyle = 'rgba(140, 160, 202, 0.2)'; c.beginPath(); c.ellipse(x + r * 0.16, y + r * 0.2, r, r * 0.75, a, 0, 6.283); c.fill();
+      c.fillStyle = 'rgba(255, 255, 255, 0.5)'; c.beginPath(); c.ellipse(x, y, r * 0.9, r * 0.66, a, 0, 6.283); c.fill();
+    }
+    for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 108; c.fillStyle = 'rgba(104, 126, 176, 0.34)'; c.beginPath(); c.ellipse(Math.cos(a) * q, Math.sin(a) * q, 1.5 + rnd() * 4, 1 + rnd() * 2, a, 0, 6.283); c.fill(); }
+    return skin;
   }
   function snow(k) {
     if (mode === want()) {
@@ -692,14 +711,14 @@ const FLIX_API = '/api/hesap?p=';
     }
     // Yan yana gelen iki top tek top olur
     for (const a of balls) for (const b of balls) if (a !== b && !a.dead && !b.dead && a.r >= b.r && Math.abs(a.x - b.x) < (a.r + b.r) * 0.8) {
-      a.area += b.area; a.vx += b.vx * 0.5; b.dead = true; a.r = Math.min(Math.min(120, h * 0.17), Math.sqrt(a.area / Math.PI)); own.forEach((o, i) => { if (o === b) own[i] = a; });
+      a.area += b.area; a.vx += b.vx * 0.5; b.dead = true; a.r = Math.min(Math.min(56, h * 0.08), Math.sqrt(a.area / Math.PI)); own.forEach((o, i) => { if (o === b) own[i] = a; });
     }
     balls = balls.filter(b => !b.dead);
     // Dik kenarlar yumuşak bir yamaca kayar
     for (let i = 1; i < H.length; i++) { const d = H[i] - H[i - 1]; if (Math.abs(d) > 3) { const m = (Math.abs(d) - 3) * 0.2 * Math.sign(d); H[i] -= m; H[i - 1] += m; } }
 
-    const g = X.createLinearGradient(0, h - 90, 0, h);
-    g.addColorStop(0, 'rgba(245, 249, 255, 0.92)'); g.addColorStop(0.45, 'rgba(214, 226, 246, 0.66)'); g.addColorStop(1, 'rgba(168, 186, 220, 0.5)');
+    const g = X.createLinearGradient(0, h - 46, 0, h);
+    g.addColorStop(0, 'rgba(250, 252, 255, 0.96)'); g.addColorStop(0.5, 'rgba(226, 235, 249, 0.9)'); g.addColorStop(1, 'rgba(186, 202, 230, 0.86)');
     X.fillStyle = g; X.beginPath(); X.moveTo(0, h);
     for (let i = 0; i < H.length; i++) X.lineTo(i * C, h - H[i]);
     X.lineTo(w, h); X.fill();
@@ -708,12 +727,16 @@ const FLIX_API = '/api/hesap?p=';
     X.stroke();
 
     for (const b of balls) {
-      const s = X.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
-      s.addColorStop(0, '#ffffff'); s.addColorStop(0.6, '#e6eefb'); s.addColorStop(1, '#a9bad8');
-      X.fillStyle = s; X.beginPath(); X.arc(b.x, b.y, b.r, 0, 6.283); X.fill();
-      X.save(); X.translate(b.x, b.y); X.rotate(b.rot); X.lineCap = 'round'; X.strokeStyle = 'rgba(126, 148, 190, 0.42)'; X.lineWidth = Math.max(1, b.r * 0.045);
-      [[0.72, 0.2, 1.3], [0.45, 2.3, 3.6], [0.78, 3.4, 4.1], [0.55, 4.9, 5.8]].forEach(([q, a, z]) => { X.beginPath(); X.arc(0, 0, b.r * q, a, z); X.stroke(); });
-      X.restore();
+      const R = Math.ceil(b.r * 1.1), S = R * 2;
+      X.fillStyle = 'rgba(40, 56, 96, 0.22)'; X.beginPath(); X.ellipse(b.x, h - 3, b.r * 0.85, Math.max(3, b.r * 0.1), 0, 0, 6.283); X.fill();
+      if (tmp.width < S || tmp.height < S) tmp.width = tmp.height = S; else TX.clearRect(0, 0, tmp.width, tmp.height);
+      TX.save(); TX.translate(R, R); TX.rotate(b.rot); TX.drawImage(ballSkin(), -R, -R, S, S); TX.restore();
+      // Işık hep sol üstten gelir, doku topla birlikte döner
+      TX.globalCompositeOperation = 'source-atop';
+      const s = TX.createRadialGradient(R - b.r * 0.4, R - b.r * 0.45, b.r * 0.15, R - b.r * 0.12, R - b.r * 0.15, b.r * 1.25);
+      s.addColorStop(0, 'rgba(255, 255, 255, 0.5)'); s.addColorStop(0.45, 'rgba(214, 226, 248, 0.08)'); s.addColorStop(0.8, 'rgba(92, 116, 170, 0.42)'); s.addColorStop(1, 'rgba(52, 70, 122, 0.68)');
+      TX.fillStyle = s; TX.fillRect(0, 0, S, S); TX.globalCompositeOperation = 'source-over';
+      X.drawImage(tmp, 0, 0, S, S, b.x - R, b.y - R, S, S);
     }
     X.fillStyle = '#eef4ff';
     bits = bits.filter(p => {
@@ -770,7 +793,7 @@ const FLIX_API = '/api/hesap?p=';
   function frame(now) {
     const next = want(), k = Math.min(3, Math.max(0.2, (now - last) / 16.7)); last = now;
     size();
-    if (next !== mode) { fade -= 0.035 * k; if (!mode || fade <= 0) { mode = next; reset(); fade = 1; } } else if (fade < 1) fade = Math.min(1, fade + 0.05 * k);
+    if (next !== mode) { fade -= 0.035 * k; if (!mode || fade <= 0) { mode = next; reset(); layer(); fade = 1; } } else if (fade < 1) fade = Math.min(1, fade + 0.05 * k);
     cv.style.opacity = fade;
     X.clearRect(0, 0, w, h);
     if (mode === 'snow') snow(k); else if (mode) foliage(k);
