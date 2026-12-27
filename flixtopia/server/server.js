@@ -1,0 +1,1291 @@
+/**
+ * Flixtopia sunucusu: hesaplar, kalıcı ortak dünyalar, sohbet ve ses sinyali.
+ * Çalıştırma: node server/server.js   (npm install gerekmez)
+ *
+ * Ortam değişkenleri (hiçbiri koda yazılmaz, Render > Environment'a girilir):
+ *   TURSO_DATABASE_URL, TURSO_AUTH_TOKEN  Kalıcı kayıt. Yoksa server/veri/ klasörüne yazar.
+ *   MODS                                  Moderatör kullanıcı adları, virgülle.
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
+const { SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems } = require('./hile');
+const { Friends } = require('./arkadas');
+const { promisify } = require('util');
+
+const scrypt = promisify(crypto.scrypt);
+const PORT = Number(process.env.PORT) || 8080;
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DATA_DIR = process.env.VERI_KLASORU || path.join(__dirname, 'veri');
+const MODS = new Set(
+  [process.env.RENDER ? '' : 'admin1', ...String(process.env.MODS || '').split(',')]
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+const TOKEN_MS = 30 * 24 * 3600 * 1000;
+
+// Oyunun dünya ölçüleri (src/core/Constants.js ile aynı)
+const W = 100;
+const H = 60;
+const BEDROCK_Y = 54;
+const META = [
+  'locks', 'signs', 'doors', 'vendingMachines', 'magplants', 'gaias', 'uts', 'displayBoxes',
+  'donationBoxes', 'mannequins', 'jammers', 'atms', 'tackleBoxes', 'gravityWells', 'teleporters',
+  'storageChests', 'securityCameras', 'bulletinBoards', 'noteBlocks', 'switches',
+  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed',
+];
+const META_SET = new Set(META);
+
+// ==================== KAYIT (Turso ya da dosya) ====================
+const TURSO_URL = String(process.env.TURSO_DATABASE_URL || '').trim().replace(/^libsql:/, 'https:').replace(/\/+$/, '');
+const TURSO_TOKEN = String(process.env.TURSO_AUTH_TOKEN || '').trim();
+const TURSO = Boolean(TURSO_URL);
+
+async function tursoRun(statements) {
+  const requests = statements.map(([sql, args = []]) => ({
+    type: 'execute',
+    stmt: {
+      sql,
+      args: args.map((a) =>
+        typeof a === 'number' ? { type: 'integer', value: String(a) } : { type: 'text', value: String(a) }
+      ),
+    },
+  }));
+  requests.push({ type: 'close' });
+  const res = await fetch(`${TURSO_URL}/v2/pipeline`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TURSO_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Veritabanı ${res.status}`);
+  const out = await res.json();
+  for (const r of out.results || []) {
+    if (r.type === 'error') throw new Error(`Veritabanı: ${r.error && r.error.message}`);
+  }
+  return out.results;
+}
+
+let tableReady = null;
+function ensureTable() {
+  if (!tableReady) {
+    tableReady = tursoRun([
+      ['CREATE TABLE IF NOT EXISTS flixtopia_kayit (k TEXT PRIMARY KEY, v TEXT NOT NULL, t INTEGER)'],
+    ]).catch((err) => {
+      tableReady = null;
+      throw err;
+    });
+  }
+  return tableReady;
+}
+
+const fileFor = (k) => path.join(DATA_DIR, `${k.replace(/[^A-Za-z0-9_-]/g, '-')}.json`);
+
+async function rawGet(k) {
+  if (TURSO) {
+    await ensureTable();
+    const res = await tursoRun([['SELECT v FROM flixtopia_kayit WHERE k = ?', [k]]]);
+    const rows = res[0].response.result.rows;
+    return rows.length ? rows[0][0].value : null;
+  }
+  try {
+    return await fs.promises.readFile(fileFor(k), 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+async function rawSet(entries) {
+  if (TURSO) {
+    await ensureTable();
+    await tursoRun(
+      entries.map(([k, v]) => [
+        'INSERT INTO flixtopia_kayit (k, v, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, t = excluded.t',
+        [k, v, Date.now()],
+      ])
+    );
+    return;
+  }
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  for (const [k, v] of entries) {
+    const tmp = `${fileFor(k)}.tmp`;
+    await fs.promises.writeFile(tmp, v, 'utf8');
+    await fs.promises.rename(tmp, fileFor(k));
+  }
+}
+
+// Yazmalar önce bellekte birikir, birkaç saniyede bir toplu yazılır.
+const pending = new Map();
+let inflight = new Map();
+let flushing = null;
+
+async function dbGet(k) {
+  if (pending.has(k)) return pending.get(k);
+  if (inflight.has(k)) return inflight.get(k);
+  return rawGet(k);
+}
+
+function flush() {
+  if (flushing) return flushing;
+  for (const room of rooms.values()) {
+    if (room.dirty && room.ready) {
+      room.dirty = false;
+      pending.set(`world:${room.name}`, serializeRoom(room));
+    }
+  }
+  if (!pending.size) return Promise.resolve();
+  inflight = new Map(pending);
+  pending.clear();
+  flushing = rawSet(Array.from(inflight))
+    .catch((err) => {
+      console.warn('[Flixtopia] Kayıt yazılamadı, yeniden denenecek:', err.message);
+      for (const [k, v] of inflight) if (!pending.has(k)) pending.set(k, v);
+    })
+    .finally(() => {
+      inflight = new Map();
+      flushing = null;
+    });
+  return flushing;
+}
+
+// ==================== EŞYA DEFTERİ (veritabanında ledger:<ad>) ====================
+const ledgers = new Map();
+
+async function loadLedger(key) {
+  if (!ledgers.has(key)) {
+    const raw = await dbGet(`ledger:${key}`);
+    if (!ledgers.has(key)) ledgers.set(key, raw ? JSON.parse(raw) : {});
+  }
+  return ledgers.get(key);
+}
+
+function credit(key, itemId, n) {
+  loadLedger(key)
+    .then((l) => {
+      l[itemId] = (l[itemId] || 0) + n;
+      pending.set(`ledger:${key}`, JSON.stringify(l));
+    })
+    .catch((err) => console.warn('[Flixtopia] Defter yazılamadı:', err.message));
+}
+
+/** Mağaza eşyasını deftere işler; satılmayan eşyalar deftere girmez. */
+function creditItem(key, itemId, n) {
+  const unit = ledgerUnit(itemId, n);
+  if (unit) credit(key, unit[0], unit[1]);
+}
+
+// ==================== HESAPLAR ====================
+const accounts = new Map(); // küçük harf ad -> { username, salt, hash, createdAt }
+const registering = new Set();
+
+let secretPromise = null;
+function getSecret() {
+  if (!secretPromise) {
+    secretPromise = (async () => {
+      let s = await rawGet('secret');
+      if (!s) {
+        s = crypto.randomBytes(32).toString('hex');
+        await rawSet([['secret', s]]);
+      }
+      return s;
+    })().catch((err) => {
+      secretPromise = null;
+      throw err;
+    });
+  }
+  return secretPromise;
+}
+
+async function sign(text) {
+  return crypto.createHmac('sha256', await getSecret()).update(text).digest('hex');
+}
+
+async function createToken(key) {
+  const body = `${key}.${Date.now() + TOKEN_MS}`;
+  return `${body}.${await sign(body)}`;
+}
+
+async function accountFromToken(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3 || !(Number(parts[1]) > Date.now())) return null;
+  const good = Buffer.from(await sign(`${parts[0]}.${parts[1]}`));
+  const got = Buffer.from(parts[2]);
+  if (good.length !== got.length || !crypto.timingSafeEqual(good, got)) return null;
+  return getAccount(parts[0]);
+}
+
+async function getAccount(key) {
+  if (accounts.has(key)) return accounts.get(key);
+  const raw = await dbGet(`acc:${key}`);
+  if (!raw) return null;
+  const acc = JSON.parse(raw);
+  accounts.set(key, acc);
+  return acc;
+}
+
+const hashPassword = async (password, salt) => (await scrypt(password, salt, 32)).toString('hex');
+const isMod = (key) => MODS.has(key);
+
+async function publicUser(key, acc) {
+  const raw = await dbGet(`state:${key}`);
+  return { username: acc.username, isModerator: isMod(key), state: raw ? JSON.parse(raw) : null };
+}
+
+// Basit deneme sınırı
+const attempts = new Map();
+function tooMany(name, limit, windowMs) {
+  const now = Date.now();
+  let a = attempts.get(name);
+  if (!a || a.until < now) {
+    a = { n: 0, until: now + windowMs };
+    attempts.set(name, a);
+  }
+  a.n += 1;
+  return a.n > limit;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, a] of attempts) if (a.until < now) attempts.delete(k);
+}, 60000).unref();
+
+const clientIp = (req) =>
+  String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+
+// ==================== TEMİZLİK ====================
+// Oyunculardan gelen her veri: derinlik ve boy sınırı, metinlerde < > yok.
+function clean(v, depth = 0) {
+  if (v === null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (typeof v === 'string') return v.replace(/[<>]/g, '').slice(0, 400);
+  if (typeof v !== 'object' || depth > 5) return null;
+  if (Array.isArray(v)) return v.slice(0, 600).map((x) => clean(x, depth + 1)); // en büyük liste: 500 slotluk envanter
+  const out = {};
+  for (const k of Object.keys(v).slice(0, 400)) {
+    if (/^[A-Za-z0-9_]{1,40}$/.test(k) && k !== '__proto__') out[k] = clean(v[k], depth + 1);
+  }
+  return out;
+}
+
+const num = (v, min, max, def = 0) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def);
+
+function cleanState(st, client) {
+  const s = st && typeof st === 'object' ? st : {};
+  const equipped = {};
+  if (s.equipped && typeof s.equipped === 'object') {
+    for (const k of Object.keys(s.equipped).slice(0, 20)) {
+      if (/^[a-z_0-9]{1,20}$/i.test(k)) equipped[k] = s.equipped[k] ? num(s.equipped[k], 0, 65535) : null;
+    }
+  }
+  const at = client.mod && s.isModerator ? '@' : '';
+  return {
+    displayName: `${at}${client.username}`,
+    look: client.mod ? NameLook.cleanLook(s.look) : null, // renk, efekt ve unvan yalnız moderatörde
+    isModerator: Boolean(client.mod && s.isModerator),
+    skinTone: num(s.skinTone, 0, 50),
+    x: num(s.x, -200, W * 32 + 200, 1600),
+    y: num(s.y, -2000, H * 32 + 200, 720),
+    vx: num(s.vx, -5000, 5000),
+    vy: num(s.vy, -5000, 5000),
+    facing: s.facing === -1 ? -1 : 1,
+    onGround: Boolean(s.onGround),
+    inWater: Boolean(s.inWater),
+    isFlying: Boolean(client.mod && s.isFlying),
+    invisible: Boolean(client.mod && s.invisible),
+    emote: typeof s.emote === 'string' ? s.emote.replace(/[^a-z_]/gi, '').slice(0, 20) : null,
+    equipped,
+    isSpeaking: Boolean(s.isSpeaking),
+    voiceActive: Boolean(s.voiceActive),
+  };
+}
+
+// ==================== DÜNYALAR ====================
+// Dünya adı her tarayıcıda aynı araziyi üretir; sunucu yalnız değişen kareleri tutar.
+const rooms = new Map();
+
+const cleanWorldName = (n) => String(n || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 24) || 'START';
+
+function serializeRoom(room) {
+  const meta = {};
+  for (const [name, map] of room.meta) if (map.size) meta[name] = Array.from(map);
+  return JSON.stringify({
+    v: 1,
+    drops: room.drops.snapshot(),
+    f: Array.from(room.f),
+    b: Array.from(room.b),
+    t: Array.from(room.t),
+    meta,
+    weather: room.weather,
+    rules: room.rules,
+  });
+}
+
+// Ortak ES modülleri ilk dünya açılırken yüklenir
+let Locks = null;
+let NameLook = null;
+let getItem = null;
+let hasSeed = null;
+let MOD_ONLY = null;
+let BLOCK_META = null; // yalnız kendi bloğunun üstünde durabilen kayıtlar
+
+async function getRoom(name) {
+  let room = rooms.get(name);
+  if (!room) {
+    room = {
+      name, clients: new Set(), f: new Map(), b: new Map(), t: new Map(),
+      meta: new Map(META.map((m) => [m, new Map()])), weather: null, rules: null,
+      dirty: false, ready: false, emptySince: Date.now(), loading: null,
+    };
+    rooms.set(name, room);
+    room.loading = (async () => {
+      const { RoomDrops } = await import('./drops.mjs');
+      Locks = await import('../src/systems/Locks.js');
+      NameLook = await import('../src/systems/NameLook.js');
+      ({ getItem, hasSeed } = await import('../src/data/ItemDatabase.js'));
+  ({ MOD_ONLY } = await import('../src/world/World.js'));
+      const { ITEM_ID } = await import('../src/core/Constants.js');
+      BLOCK_META = { vendingMachines: ITEM_ID.VENDING_MACHINE, displayBoxes: ITEM_ID.DISPLAY_BOX };
+      let savedDrops = [];
+      const raw = await dbGet(`world:${name}`);
+      if (raw) {
+        const d = JSON.parse(raw);
+        savedDrops = d.drops || [];
+        room.f = new Map(d.f || []);
+        room.b = new Map(d.b || []);
+        room.t = new Map(d.t || []);
+        for (const [m, list] of Object.entries(d.meta || {})) if (META_SET.has(m)) room.meta.set(m, new Map(list));
+        room.weather = d.weather || null;
+        room.rules = d.rules || null;
+      }
+      room.drops = new RoomDrops(room, savedDrops, broadcast);
+      room.ready = true;
+    })().catch((err) => {
+      rooms.delete(name);
+      throw err;
+    });
+  }
+  await room.loading;
+  return room;
+}
+
+function roomCells(room) {
+  const cells = [];
+  for (const [i, v] of room.f) cells.push(['f', i, v]);
+  for (const [i, v] of room.b) cells.push(['b', i, v]);
+  for (const [i, v] of room.t) cells.push(['t', i, v]);
+  for (const [name, map] of room.meta) for (const [i, v] of map) cells.push([name, i, v]);
+  if (room.weather) cells.push(['w', 0, room.weather]);
+  if (room.rules) cells.push(['r', 0, room.rules]);
+  return cells;
+}
+
+function canEdit(room, client, idx) {
+  if (client.mod) return true;
+  if (!Locks.worldRules(room.name, room.rules).build) return false;
+  return Locks.mayBuild(Locks.lockAt(room.meta.get('locks'), idx), client.username);
+}
+
+// Kilidin karelerini istemci değil sunucu belirler
+function roomLockArea(room, idx, item, ignoreAir) {
+  if (item.lockWholeWorld) return [];
+  const base = room.drops.base;
+  const fgAt = (i) => (room.f.has(i) ? room.f.get(i) : base.fg[i]);
+  const bgAt = (i) => (room.b.has(i) ? room.b.get(i) : base.bg[i]);
+  const grid = { width: W, height: H, fgAt, isEmpty: (i) => !fgAt(i) && !bgAt(i) && !room.t.has(i) };
+  return Locks.lockArea(grid, room.meta.get('locks'), idx, item.lockSize, ignoreAir);
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Kilitli yerde misafirin yapabildikleri: satın almak, bağış bırakmak, panoya not asmak.
+function guestMetaOk(name, old, val) {
+  if (!old || !val) return false;
+  // Misafir yalnız var olan kameranın başına yeni kayıt ekleyebilir
+  if (name === 'securityCameras') {
+    const o = old.logs || [];
+    const n = val.logs || [];
+    for (let d = 0; d <= n.length && d <= 10; d++) {
+      const rest = n.slice(d);
+      if (same(rest, o.slice(0, rest.length)) && (rest.length === o.length || n.length === 40)) return true;
+    }
+    return false;
+  }
+  if (name === 'vendingMachines') {
+    if (old.itemId !== val.itemId || old.mode !== val.mode || old.price !== val.price) return false;
+    const qty = old.mode === 'per_wl' ? old.price : 1;
+    const cost = old.mode === 'per_wl' ? 1 : old.price;
+    const k = (val.earnedWLs - old.earnedWLs) / cost;
+    return Number.isInteger(k) && k >= 0 && val.stock >= 0 && old.stock - val.stock === k * qty;
+  }
+  if (name === 'donationBoxes') {
+    const o = old.items || [];
+    const n = val.items || [];
+    return n.length >= o.length && same(n.slice(0, o.length), o);
+  }
+  if (name === 'bulletinBoards') {
+    const o = old.notes || [];
+    const n = val.notes || [];
+    for (let d = 0; d <= n.length && d <= 10; d++) {
+      const rest = n.slice(d);
+      if (same(rest, o.slice(0, rest.length)) && (rest.length === o.length || n.length === 10)) return true;
+    }
+  }
+  return false;
+}
+
+/** Tek kareyi uygular. Döner: yayılacak hücre, ya da null (reddedildi). */
+function applyCell(room, client, kind, idx, raw) {
+  if (kind === 'w') {
+    if (typeof raw !== 'string' || !/^[a-z0-9_]{1,40}$/i.test(raw)) return null;
+    if (!client.mod) {
+      if (!Locks.mayBuild(Locks.worldLockOf(room.meta.get('locks')), client.username)) return null;
+    }
+    room.weather = raw;
+    return ['w', 0, raw];
+  }
+  if (kind === 'r') {
+    if (!client.mod || !raw || typeof raw !== 'object') return null;
+    room.rules = { lock: Boolean(raw.lock), build: Boolean(raw.build) };
+    return ['r', 0, room.rules];
+  }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= W * H) return null;
+  const allowed = canEdit(room, client, idx);
+  // Kilit karesini yalnız sahibi ya da moderatör değiştirebilir
+  const lock = room.meta.get('locks').get(idx);
+  if (lock && !client.mod && lock.owner !== client.username) {
+    if (kind === 'locks' || (kind === 'f' && room.f.get(idx) !== raw)) return null;
+  }
+
+  if (kind === 'f' || kind === 'b') {
+    if (!allowed || !Number.isInteger(raw) || raw < 0 || raw > 65535) return null;
+    if (kind === 'f' && !client.mod && Math.floor(idx / W) >= BEDROCK_Y) return null;
+    // Bedrock ve beyaz kapıyı yalnız moderatör koyar ve kırar
+    if (kind === 'f' && !client.mod && (MOD_ONLY.has(raw) || MOD_ONLY.has(room.drops.base.fg[idx]))) return null;
+    if (kind === 'f' && room.f.get(idx) !== raw) for (const map of room.meta.values()) map.delete(idx);
+    room[kind].set(idx, raw);
+    return [kind, idx, raw];
+  }
+  if (kind === 't') {
+    if (!allowed) return null;
+    if (!raw) {
+      room.t.delete(idx);
+      return ['t', idx, null];
+    }
+    const tree = {
+      blockId: num(raw.blockId, 0, 65535),
+      plantedAtMs: num(raw.plantedAtMs, 0, Date.now() + 60000, Date.now()),
+      growTimeSec: num(raw.growTimeSec, 1, 1e7, 30),
+      fruitCount: num(raw.fruitCount, 1, 4, 1),
+      hits: 0,
+    };
+    const def = getItem(tree.blockId);
+    if (def.id !== tree.blockId || !hasSeed(def)) return null;
+    // Kilit gibi bedelli eşyanın ağacı: tohum defterden düşer, süreyi ve ürünü sunucu belirler
+    if (!client.mod && isPriced(tree.blockId)) {
+      const was = room.t.get(idx);
+      if (was) return was.blockId === tree.blockId ? ['t', idx, was] : null;
+      const ledger = ledgers.get(client.key);
+      const seedId = tree.blockId + SEED_OFFSET;
+      if (!(ledger?.[seedId] > 0)) return null;
+      ledger[seedId] -= 1;
+      pending.set(`ledger:${client.key}`, JSON.stringify(ledger));
+      Object.assign(tree, { plantedAtMs: Date.now(), growTimeSec: def.growTime, fruitCount: 1 + Math.floor(Math.random() * 4) });
+    }
+    room.t.set(idx, tree);
+    return ['t', idx, tree];
+  }
+  if (!META_SET.has(kind)) return null;
+  // Makine kaydı ancak o blok gerçekten karedeyse ve eşya etkinse yazılır; silmek serbest
+  const block = BLOCK_META[kind];
+  if (block && !client.mod && raw !== null && raw !== undefined) {
+    const fg = room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx];
+    if (fg !== block || getItem(block).id !== block) return null;
+  }
+
+  const map = room.meta.get(kind);
+  const old = map.get(idx);
+  if (raw === null || raw === undefined) {
+    if (!allowed) return null;
+    map.delete(idx);
+    return [kind, idx, null];
+  }
+  let val = clean(raw);
+  if (JSON.stringify(val).length > 12000) return null;
+  if (!allowed && !guestMetaOk(kind, old, val)) return null;
+  if (kind === 'locks') {
+    if (old) {
+      if (old.owner !== client.username && !client.mod) return null;
+      const ignoreAir = Boolean(val.ignoreAir);
+      const applied = num(val.applied, 0, 1e9);
+      const reapply = ignoreAir !== old.ignoreAir || applied !== old.applied;
+      val = {
+        ...old,
+        isPublic: Boolean(val.isPublic),
+        ignoreAir,
+        access: Locks.cleanAccess(val.access, old.owner, Locks.perksOf(old.itemId).access),
+        ...Locks.cleanLockExtras(val, old.itemId),
+        applied,
+        area: reapply ? roomLockArea(room, idx, getItem(old.itemId), ignoreAir) : old.area,
+      };
+    } else {
+      const item = getItem(room.f.get(idx) || 0);
+      if (!item.isLock) return null;
+      if (!client.mod && !Locks.worldRules(room.name, room.rules).lock) return null;
+      if (Locks.lockPlaceError(map, idx, item.lockWholeWorld, client.username)) return null;
+      // Kilidin bedeli defterden hemen düşer (aynı paketteki ikinci kilit de bunu görür); kırılınca geri yazılır
+      if (!client.mod) {
+        const unit = ledgerUnit(item.id, 1);
+        const ledger = ledgers.get(client.key);
+        if (!unit || !(ledger?.[unit[0]] >= unit[1])) return null;
+        ledger[unit[0]] -= unit[1];
+        pending.set(`ledger:${client.key}`, JSON.stringify(ledger));
+      }
+      val = {
+        itemId: item.id,
+        owner: client.username,
+        isPublic: false,
+        wholeWorld: item.lockWholeWorld,
+        ignoreAir: false,
+        access: [],
+        applied: 0,
+        area: roomLockArea(room, idx, item, false),
+      };
+    }
+  }
+  if (kind === 'vendingMachines' && old && old.owner !== client.username && old.stock > val.stock) {
+    creditItem(client.key, old.itemId, old.stock - val.stock);
+  }
+  map.set(idx, val);
+  if (kind === 'locks' && val.isPrivate) removeUninvited(room);
+  return [kind, idx, val];
+}
+
+/** Dünya gizliyse içeride kalan izinsizleri çıkarır. */
+function removeUninvited(room) {
+  const locks = room.meta.get('locks');
+  for (const c of Array.from(room.clients)) {
+    if (c.mod || Locks.mayEnter(locks, c.username)) continue;
+    c.sendJson({ type: 'join_denied', worldName: room.name });
+    leaveRoom(c);
+  }
+}
+
+function currentCell(room, kind, idx) {
+  if (kind === 'w') return ['w', 0, room.weather];
+  if (kind === 'r') return ['r', 0, room.rules];
+  if (kind === 'f' || kind === 'b') return [kind, idx, room[kind].has(idx) ? room[kind].get(idx) : null];
+  if (kind === 't') return ['t', idx, room.t.get(idx) || null];
+  return [kind, idx, META_SET.has(kind) && room.meta.get(kind).has(idx) ? room.meta.get(kind).get(idx) : null];
+}
+
+// ==================== WEBSOCKET (RFC 6455) ====================
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const MAX_MESSAGE = 1024 * 1024;
+
+function encodeWsFrame(payload, opcode = 0x1) {
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.from([0x80 | opcode, len]);
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x80 | opcode;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x80 | opcode;
+    header[1] = 127;
+    header.writeUInt32BE(len, 6);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+class WsClient {
+  constructor(id, socket) {
+    this.id = id;
+    this.socket = socket;
+    this.buffer = Buffer.alloc(0);
+    this.parts = [];
+    this.partsLen = 0;
+    this.closed = false;
+    this.lastSeen = Date.now();
+    this.username = null;
+    this.key = null;
+    this.mod = false;
+    this.room = null;
+    this.joinSeq = 0;
+    this.playerState = null;
+    this.budget = 600;
+    this.budgetAt = Date.now();
+    this.chatTimes = [];
+  }
+
+  sendJson(obj) {
+    this.sendRaw(encodeWsFrame(Buffer.from(JSON.stringify(obj), 'utf8')));
+  }
+
+  sendRaw(frame) {
+    if (this.closed || this.socket.destroyed) return;
+    if (this.socket.writableLength > 8 * 1024 * 1024) {
+      this.close();
+      return;
+    }
+    this.socket.write(frame);
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.socket.end();
+    setTimeout(() => this.socket.destroy(), 2000).unref();
+  }
+
+  spend(n) {
+    const now = Date.now();
+    const rate = this.mod ? 20000 : 150;
+    const cap = this.mod ? 40000 : 900;
+    this.budget = Math.min(cap, this.budget + ((now - this.budgetAt) / 1000) * rate);
+    this.budgetAt = now;
+    if (this.budget < n) return false;
+    this.budget -= n;
+    return true;
+  }
+
+  feed(chunk, onMessage) {
+    this.lastSeen = Date.now();
+    this.buffer = this.buffer.length ? Buffer.concat([this.buffer, chunk]) : chunk;
+    while (this.buffer.length >= 2 && !this.closed) {
+      const fin = (this.buffer[0] & 0x80) !== 0;
+      const opcode = this.buffer[0] & 0x0f;
+      const masked = (this.buffer[1] & 0x80) !== 0;
+      let len = this.buffer[1] & 0x7f;
+      let offset = 2;
+      if (len === 126) {
+        if (this.buffer.length < 4) return;
+        len = this.buffer.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (this.buffer.length < 10) return;
+        len = this.buffer.readUInt32BE(2) ? Infinity : this.buffer.readUInt32BE(6);
+        offset = 10;
+      }
+      if (!masked || len + this.partsLen > MAX_MESSAGE) {
+        this.close();
+        return;
+      }
+      const total = offset + 4 + len;
+      if (this.buffer.length < total) return;
+      const mask = this.buffer.subarray(offset, offset + 4);
+      const payload = Buffer.from(this.buffer.subarray(offset + 4, total));
+      for (let i = 0; i < len; i++) payload[i] ^= mask[i & 3];
+      this.buffer = this.buffer.subarray(total);
+
+      if (opcode === 0x8) {
+        this.close();
+        return;
+      }
+      if (opcode === 0x9) {
+        this.sendRaw(encodeWsFrame(payload, 0xa));
+        continue;
+      }
+      if (opcode !== 0x1 && opcode !== 0x0) continue;
+      this.parts.push(payload);
+      this.partsLen += len;
+      if (!fin) continue;
+      const text = Buffer.concat(this.parts).toString('utf8');
+      this.parts = [];
+      this.partsLen = 0;
+      let msg = null;
+      try {
+        msg = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      onMessage(msg);
+    }
+  }
+}
+
+let nextClientId = 1;
+const clients = new Map();
+
+function broadcast(room, obj, except = null) {
+  if (!room.clients.size) return;
+  const frame = encodeWsFrame(Buffer.from(JSON.stringify(obj), 'utf8'));
+  for (const c of room.clients) if (c !== except) c.sendRaw(frame);
+}
+
+// Görünmez moderatörü yalnız kendisi ve diğer moderatörler görür
+const hidden = (client) => Boolean(client.mod && client.playerState && client.playerState.invisible);
+const canSee = (viewer, client) => viewer === client || viewer.mod || !hidden(client);
+
+function broadcastFrom(client, room, obj) {
+  if (!room.clients.size) return;
+  const frame = encodeWsFrame(Buffer.from(JSON.stringify(obj), 'utf8'));
+  for (const c of room.clients) if (c !== client && canSee(c, client)) c.sendRaw(frame);
+}
+
+function leaveRoom(client) {
+  const room = client.room;
+  client.joinSeq += 1;
+  if (!room) return;
+  client.room = null;
+  room.clients.delete(client);
+  if (!room.clients.size) room.emptySince = Date.now();
+  broadcastFrom(client, room, { type: 'player_left', id: client.id, name: client.playerState && client.playerState.displayName });
+}
+
+async function handleJoin(client, msg) {
+  leaveRoom(client);
+  const seq = client.joinSeq;
+  if (!client.username) {
+    const acc = await accountFromToken(msg.token);
+    if (!acc) {
+      client.sendJson({ type: 'auth_failed' });
+      return;
+    }
+    client.username = acc.username;
+    client.key = acc.username.toLowerCase();
+    client.mod = isMod(client.key);
+    // Aynı hesap tek yerde açık kalır
+    for (const other of clients.values()) {
+      if (other !== client && other.key === client.key) {
+        other.sendJson({ type: 'kicked' });
+        leaveRoom(other);
+        other.close();
+      }
+    }
+  }
+  await loadLedger(client.key);
+  const room = await getRoom(cleanWorldName(msg.worldName));
+  if (client.closed || client.joinSeq !== seq) return;
+  if (!client.mod && !Locks.mayEnter(room.meta.get('locks'), client.username)) {
+    client.sendJson({ type: 'join_denied', worldName: room.name });
+    return;
+  }
+  client.room = room;
+  client.playerState = cleanState(msg.state, client);
+  const players = Array.from(room.clients).filter((c) => canSee(client, c)).map((c) => ({ id: c.id, state: c.playerState }));
+  room.clients.add(client);
+  client.sendJson({ type: 'world_joined', selfId: client.id, worldName: room.name, players, cells: roomCells(room), drops: room.drops.snapshot() });
+  broadcastFrom(client, room, { type: 'player_joined', id: client.id, state: client.playerState });
+}
+
+// ==================== ARKADAŞLAR ====================
+const friends = new Friends(dbGet, (k, v) => pending.set(k, v));
+
+async function sendFriends(client) {
+  const list = await friends.load(client.key);
+  const online = new Map();
+  for (const c of clients.values()) if (c.key && !c.closed && canSee(client, c)) online.set(c.key, c.room ? c.room.name : '');
+  client.sendJson({
+    type: 'friends',
+    friends: Array.from(list.friends, ([key, name]) => ({ name, online: online.has(key), world: online.get(key) || '' })),
+    requests: [...list.requests.values()],
+    sent: [...list.sent.values()],
+  });
+}
+
+async function handleFriends(client, msg) {
+  if (msg.type !== 'friends') {
+    const name = String(msg.name || '').trim();
+    const note = (text, ok = false) => client.sendJson({ type: 'friend_note', text, ok });
+    if (tooMany(`friend:${client.key}`, 30, 60000)) return note('Biraz yavaş, bir dakika sonra tekrar dene.');
+    const acc = /^[A-Za-z0-9_]{3,16}$/.test(name) ? await getAccount(name.toLowerCase()) : null;
+    if (!acc) return note('Bu adda bir oyuncu yok.');
+    const res = await friends.act(msg.type, client.username, acc.username);
+    note(res.text, res.ok);
+    const key = acc.username.toLowerCase();
+    const other = res.ok && Array.from(clients.values()).find((c) => c.key === key && !c.closed);
+    if (other) {
+      if (res.notify) other.sendJson({ type: 'friend_note', text: res.notify, ok: true, push: true });
+      await sendFriends(other);
+    }
+  }
+  await sendFriends(client);
+}
+
+function handleMessage(client, msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+  if (msg.type === 'join_world') {
+    handleJoin(client, msg).catch((err) => {
+      console.warn('[Flixtopia] Dünya açılamadı:', err.message);
+      client.sendJson({ type: 'join_error' });
+      client.close();
+    });
+    return;
+  }
+  if (!client.username) return;
+
+  if (['friends', 'friend_add', 'friend_accept', 'friend_remove'].includes(msg.type)) {
+    handleFriends(client, msg).catch((err) => {
+      console.warn('[Flixtopia] Arkadaş listesi:', err.message);
+      client.sendJson({ type: 'friend_note', text: 'Şu an yapılamadı, tekrar dene.', ok: false });
+    });
+    return;
+  }
+  if (msg.type === 'worlds') {
+    const list = [];
+    for (const r of rooms.values()) {
+      const count = Array.from(r.clients).filter((c) => canSee(client, c)).length;
+      if (count) list.push({ name: r.name, count });
+    }
+    list.sort((a, b) => b.count - a.count);
+    client.sendJson({ type: 'worlds', worlds: list.slice(0, 40), total: Array.from(clients.values()).filter((c) => canSee(client, c)).length });
+    return;
+  }
+  if (msg.type === 'leave_world') {
+    leaveRoom(client);
+    return;
+  }
+  const room = client.room;
+  if (!room) return;
+
+  switch (msg.type) {
+    case 'state': {
+      const was = hidden(client);
+      client.playerState = cleanState(msg.state, client);
+      const state = client.playerState;
+      if (was !== hidden(client)) {
+        // Diğer oyunculara dünyadan ayrılmış ya da yeni girmiş gibi görünür
+        for (const c of room.clients) {
+          if (c.mod || c === client) continue;
+          c.sendJson(was ? { type: 'player_joined', id: client.id, state } : { type: 'player_left', id: client.id, name: state.displayName });
+        }
+      }
+      broadcastFrom(client, room, { type: 'player_state', id: client.id, state });
+      break;
+    }
+
+    case 'chat': {
+      const text = String(msg.text || '').replace(/[<>]/g, '').trim().slice(0, 140);
+      const now = Date.now();
+      client.chatTimes = client.chatTimes.filter((t) => now - t < 5000);
+      if (!text || client.chatTimes.length >= 6) return;
+      client.chatTimes.push(now);
+      broadcastFrom(client, room, {
+        type: 'chat', id: client.id, sender: client.playerState.displayName,
+        isModerator: client.playerState.isModerator, look: client.playerState.look, text,
+      });
+      break;
+    }
+
+    case 'punch':
+      broadcastFrom(client, room, { type: 'player_punch', id: client.id, data: clean(msg.data) });
+      break;
+
+    case 'damage': {
+      const hits = (Array.isArray(msg.hits) ? msg.hits.slice(0, 25) : []).filter((h) => Array.isArray(h)
+        && Number.isInteger(h[0]) && h[0] >= 0 && h[0] < W * H && h[1] > 0 && h[1] <= 1 && canEdit(room, client, h[0]));
+      if (hits.length) broadcastFrom(client, room, { type: 'damage', hits: hits.map((h) => [h[0], Number(h[1])]) });
+      break;
+    }
+
+    case 'take_drop': {
+      const got = room.drops.take(client, msg);
+      if (got?.type === 'item' && (got.transfer || getItem(got.itemId).isLock)) creditItem(client.key, got.itemId, got.count);
+      break;
+    }
+    case 'mod_drop':
+      if (client.mod) room.drops.manual(client, msg.itemId, msg.count);
+      break;
+    case 'clear_drops':
+      if (client.mod) room.drops.clear();
+      break;
+
+    case 'cells': {
+      if (!Array.isArray(msg.cells)) return;
+      const list = msg.cells.slice(0, 2000).filter((c) => Array.isArray(c) && typeof c[0] === 'string');
+      const ok = [];
+      const bad = [];
+      const sources = new Map();
+      const locked = new Set(); // kilit kaydı kabul edilen kareler
+      const refused = new Set(); // kilit kaydı reddedilen kareler
+      const affordable = client.spend(list.length);
+      const before = new Map(); // kilit bloğu konmadan hemen önceki kare: blok ve üstündeki kayıtlar
+      for (const [kind, idx, val] of list) {
+        if (kind === 'f' && Number.isInteger(val) && getItem(val).isLock && !before.has(idx)) {
+          before.set(idx, { f: room.f.get(idx), okAt: ok.length, meta: META.filter((m) => room.meta.get(m).has(idx)).map((m) => [m, room.meta.get(m).get(idx)]) });
+        }
+        const source = Number.isInteger(idx) ? room.drops.source(kind, idx) : null;
+        const done = affordable ? applyCell(room, client, kind, idx, val) : null;
+        if (kind === 'locks' && val) (done ? locked : refused).add(idx);
+        if (done) {
+          ok.push(done);
+          sources.set(done, source);
+          // Kilidin sahibini ve karelerini sunucu belirler; farklıysa gönderene de bildir
+          if (done[2] && (kind === 'locks' || (kind === 't' && isPriced(done[2].blockId))) && !same(done[2], val)) bad.push(done);
+        }
+        else if (kind === 'w' || (Number.isInteger(idx) && idx >= 0 && idx < W * H)) {
+          bad.push(currentCell(room, kind, idx));
+          // Blok geri gelince üstündeki bilgi de (kilit sahibi, tabela yazısı) geri gelsin
+          if (kind === 'f') for (const [name, map] of room.meta) if (map.has(idx)) bad.push([name, idx, map.get(idx)]);
+        }
+      }
+      // Kilit reddedildiyse aynı pakette konan kilit bloğunu da geri al
+      for (const [kind, idx, val] of list) {
+        if (kind !== 'locks' || !val || room.meta.get('locks').has(idx)) continue;
+        const was = before.get(idx);
+        if (!was || !ok.some((c, i) => i >= was.okAt && c[0] === 'f' && c[1] === idx)) continue;
+        // Kilit bloğu ve sonrası geri alınır; aynı paketteki önceki kırma yayınlanır
+        for (let i = ok.length - 1; i >= was.okAt; i--) if (ok[i][1] === idx && (ok[i][0] === 'f' || META_SET.has(ok[i][0]))) ok.splice(i, 1);
+        if (was.f === undefined) room.f.delete(idx);
+        else room.f.set(idx, was.f); // kazılmış kare doğal bloğa dönmez
+        for (const map of room.meta.values()) map.delete(idx);
+        bad.push(currentCell(room, 'f', idx));
+        for (const [name, value] of was.meta) {
+          room.meta.get(name).set(idx, value);
+          bad.push([name, idx, value]);
+        }
+      }
+      if (ok.length) {
+        room.dirty = true;
+        broadcast(room, { type: 'cells', cells: ok }, client);
+        room.drops.cells(ok, sources, msg.loot, (itemId) => {
+          creditItem(client.key, itemId, 1);
+          client.sendJson({ type: 'lock_returned', itemId });
+        });
+      }
+      if (bad.length) client.sendJson({ type: 'cells', cells: bad, rejected: true });
+      // Konamayan kilit çantaya döner; defterden düşmediği için deftere de yazılmaz
+      const lockBlocks = new Map(list.filter(([kind, , val]) => kind === 'f' && Number.isInteger(val) && getItem(val).isLock)
+        .map(([, idx, val]) => [idx, val]));
+      for (const idx of refused) {
+        if (!locked.has(idx) && lockBlocks.has(idx)) client.sendJson({ type: 'lock_returned', itemId: lockBlocks.get(idx), rejected: true });
+      }
+      break;
+    }
+
+    case 'rtc_offer':
+    case 'rtc_answer':
+    case 'rtc_ice': {
+      const target = clients.get(msg.targetId);
+      if (target && target.room === room && canSee(target, client) && canSee(client, target)) target.sendJson({ type: msg.type, fromId: client.id, payload: msg.payload });
+      break;
+    }
+
+    case 'voice_state':
+      client.playerState.isSpeaking = Boolean(msg.speaking);
+      client.playerState.voiceActive = Boolean(msg.voiceActive);
+      broadcastFrom(client, room, {
+        type: 'voice_state', id: client.id, speaking: Boolean(msg.speaking), voiceActive: Boolean(msg.voiceActive),
+      });
+      break;
+  }
+}
+
+// ==================== HTTP ====================
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+const fileCache = new Map(); // yol -> { mtime, raw, gz, etag }
+
+async function serveFile(req, res, full) {
+  const stat = await fs.promises.stat(full);
+  if (!stat.isFile()) throw new Error('dosya değil');
+  let c = fileCache.get(full);
+  if (!c || c.mtime !== stat.mtimeMs) {
+    const raw = await fs.promises.readFile(full);
+    const gz = /\.(html|js|css)$/.test(full) ? zlib.gzipSync(raw) : null;
+    c = { mtime: stat.mtimeMs, raw, gz, etag: `"${crypto.createHash('sha1').update(raw).digest('hex')}"` };
+    fileCache.set(full, c);
+  }
+  const headers = { 'Cache-Control': 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === c.etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  const useGz = c.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (useGz) headers['Content-Encoding'] = 'gzip';
+  headers['Content-Type'] = MIME[path.extname(full).toLowerCase()] || 'application/octet-stream';
+  res.writeHead(200, headers);
+  res.end(useGz ? c.gz : c.raw);
+}
+
+// Site başka adreste olduğu için dış erişim açık; çerez kullanılmaz, kimlik yalnız token'dadır.
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+function readBody(req, max = 512 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > max) {
+        reject(new Error('too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        resolve(v && typeof v === 'object' ? v : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+// Aynı hesabın kayıtları sırayla işlenir: iki istek aynı Gem'i iki kez harcayamaz
+const saving = new Map();
+function inTurn(key, job) {
+  const run = (saving.get(key) || Promise.resolve()).then(job);
+  const tail = run.catch(() => {}).then(() => {
+    if (saving.get(key) === tail) saving.delete(key);
+  });
+  saving.set(key, tail);
+  return run;
+}
+
+// Sekme başına son kayıt sırası: ağda geç kalan eski kayıt yenisinin üstüne yazmaz
+const lastSave = new Map();
+function isStale(key, { sid, n }) {
+  if (typeof sid !== 'string' || !sid || sid.length > 40 || !Number.isSafeInteger(n)) return false; // eski istemci
+  const last = lastSave.get(key);
+  if (last && last.sid === sid && n < last.n) return true;
+  lastSave.delete(key);
+  lastSave.set(key, { sid, n });
+  if (lastSave.size > 5000) lastSave.delete(lastSave.keys().next().value);
+  return false;
+}
+
+async function saveState(key, body) {
+  let dropped = false;
+  if (isStale(key, body)) return dropped;
+  if (body.state && typeof body.state === 'object') {
+    let state = clean(body.state);
+    if (!isMod(key)) {
+      const before = await dbGet(`state:${key}`);
+      const prev = before ? JSON.parse(before) : {};
+      const ledger = await loadLedger(key);
+      state = checkItems(ledger, prev, limitState(key, prev, state));
+      pending.set(`ledger:${key}`, JSON.stringify(ledger));
+    }
+    if (body.drop && Array.isArray(state.inventory?.items)) {
+      const { worldName, itemId, count } = body.drop;
+      const room = rooms.get(worldName);
+      const client = room && Array.from(room.clients).find(c => c.key === key);
+      if (client) {
+        dropped = room.drops.manual(client, itemId, count, state.inventory);
+        if (dropped && !client.mod) creditItem(key, itemId, -count);
+      }
+    }
+    pending.set(`state:${key}`, JSON.stringify({ ...state, savedAt: Date.now() }));
+  }
+  return dropped;
+}
+
+async function handleApi(req, res, urlPath) {
+  let body;
+  try {
+    body = await readBody(req);
+  } catch {
+    sendJson(res, 400, { ok: false, error: 'Geçersiz istek.' });
+    return;
+  }
+  const ip = clientIp(req);
+
+  if (urlPath === '/api/register') {
+    const username = String(body.username || '').trim();
+    const password = String(body.password || '');
+    const key = username.toLowerCase();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) {
+      sendJson(res, 400, { ok: false, error: 'Kullanıcı adı 3–16 karakter (harf, rakam veya _) olmalı.' });
+      return;
+    }
+    if (password.length < 6 || password.length > 64) {
+      sendJson(res, 400, { ok: false, error: 'Şifre en az 6 karakter olmalı.' });
+      return;
+    }
+    if (tooMany(`reg:${ip}`, 12, 3600 * 1000) || tooMany('reg:toplam', 200, 3600 * 1000)) {
+      sendJson(res, 429, { ok: false, error: 'Çok fazla hesap açıldı, biraz sonra tekrar dene.' });
+      return;
+    }
+    if (registering.has(key) || (await getAccount(key))) {
+      sendJson(res, 409, { ok: false, error: 'Bu kullanıcı adı zaten alınmış!' });
+      return;
+    }
+    registering.add(key);
+    try {
+      const salt = crypto.randomBytes(16).toString('hex');
+      const acc = { username, salt, hash: await hashPassword(password, salt), createdAt: Date.now() };
+      await rawSet([[`acc:${key}`, JSON.stringify(acc)]]);
+      accounts.set(key, acc);
+      sendJson(res, 201, { ok: true, token: await createToken(key), user: await publicUser(key, acc) });
+    } finally {
+      registering.delete(key);
+    }
+    return;
+  }
+
+  if (urlPath === '/api/login') {
+    const key = String(body.username || '').trim().toLowerCase();
+    if (tooMany(`ip:${ip}`, 60, 600 * 1000) || tooMany(`login:${key}`, 12, 600 * 1000)) {
+      sendJson(res, 429, { ok: false, error: 'Çok fazla deneme yapıldı, 10 dakika sonra tekrar dene.' });
+      return;
+    }
+    const acc = /^[a-z0-9_]{3,16}$/.test(key) ? await getAccount(key) : null;
+    const got = Buffer.from(await hashPassword(String(body.password || '').slice(0, 64), acc ? acc.salt : 'yok'), 'hex');
+    if (!acc || !crypto.timingSafeEqual(got, Buffer.from(acc.hash, 'hex'))) {
+      sendJson(res, 401, { ok: false, error: 'Kullanıcı adı veya şifre hatalı!' });
+      return;
+    }
+    attempts.delete(`login:${key}`);
+    sendJson(res, 200, { ok: true, token: await createToken(key), user: await publicUser(key, acc) });
+    return;
+  }
+
+  const acc = await accountFromToken(body.token);
+  if (!acc) {
+    sendJson(res, 401, { ok: false, error: 'Oturum süresi doldu.' });
+    return;
+  }
+  const key = acc.username.toLowerCase();
+  if (urlPath === '/api/me') {
+    sendJson(res, 200, { ok: true, user: await publicUser(key, acc) });
+    return;
+  }
+  if (urlPath === '/api/save') {
+    const dropped = await inTurn(key, () => saveState(key, body));
+    sendJson(res, 200, { ok: true, dropped });
+    return;
+  }
+  sendJson(res, 404, { ok: false, error: 'Yok.' });
+}
+
+const server = http.createServer((req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS);
+    res.end();
+    return;
+  }
+  if (urlPath === '/health') {
+    sendJson(res, 200, { ok: true, game: 'Flixtopia', oyuncu: clients.size, kayit: TURSO ? 'turso' : 'dosya' });
+    return;
+  }
+  if (urlPath.startsWith('/api/') && req.method === 'POST') {
+    handleApi(req, res, urlPath).catch((err) => {
+      console.warn('[Flixtopia]', urlPath, err.message);
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: 'Sunucu şu an cevap veremiyor, tekrar dene.' });
+    });
+    return;
+  }
+
+  // Oyunun kendi dosyaları (yalnız gerekli olanlar)
+  const file = urlPath === '/' ? '/index.html' : path.posix.normalize(urlPath);
+  if (!/^\/(index\.html|ayar\.js|(src|css)\/[A-Za-z0-9_/.-]+)$/.test(file) || file.includes('..')) {
+    res.writeHead(404);
+    res.end('Not Found');
+    return;
+  }
+  const full = path.join(ROOT_DIR, file);
+  serveFile(req, res, full).catch(() => {
+    res.writeHead(404);
+    res.end('Not Found');
+  });
+});
+
+server.on('upgrade', (req, socket, head) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || (req.url || '').split('?')[0] !== '/ws' || clients.size >= 300) {
+    socket.destroy();
+    return;
+  }
+  const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
+  );
+  socket.setNoDelay(true);
+
+  const client = new WsClient(nextClientId++, socket);
+  clients.set(client.id, client);
+  const cleanup = () => {
+    client.closed = true;
+    leaveRoom(client);
+    clients.delete(client.id);
+  };
+  const onMessage = (msg) => {
+    try {
+      handleMessage(client, msg);
+    } catch (err) {
+      console.warn('[Flixtopia] Mesaj işlenemedi:', err.message);
+    }
+  };
+  socket.on('data', (chunk) => client.feed(chunk, onMessage));
+  socket.on('close', cleanup);
+  socket.on('error', cleanup);
+  if (head && head.length) client.feed(head, onMessage);
+});
+
+// Kopan bağlantıları ayıkla
+setInterval(() => {
+  const now = Date.now();
+  for (const c of clients.values()) {
+    if (now - c.lastSeen > 75000) c.socket.destroy();
+    else c.sendRaw(encodeWsFrame(Buffer.alloc(0), 0x9));
+  }
+}, 25000).unref();
+
+setInterval(() => {
+  for (const room of rooms.values()) if (room.ready && room.clients.size) room.drops.machines();
+}, 300).unref();
+
+// Kaydet; bir dakikadır boş dünyayı bellekten çıkar (kayıtta durur)
+setInterval(() => {
+  flush().then(() => {
+    const now = Date.now();
+    for (const [name, room] of rooms) {
+      if (room.ready && !room.clients.size && !room.dirty && now - room.emptySince > 60000 && !pending.has(`world:${name}`)) {
+        rooms.delete(name);
+      }
+    }
+  });
+}, 5000).unref();
+
+let stopping = false;
+async function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  for (let i = 0; i < 5; i++) {
+    await flush();
+    if (!pending.size && !Array.from(rooms.values()).some((r) => r.dirty)) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  process.exit(0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Flixtopia sunucusu açık: ${PORT} (kayıt: ${TURSO ? 'Turso' : 'dosya'})`);
+  if (!TURSO && process.env.RENDER) {
+    console.warn('UYARI: TURSO_DATABASE_URL yok. Render diski geçicidir, hesaplar ve dünyalar silinir!');
+  }
+});
