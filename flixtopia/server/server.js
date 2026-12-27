@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
-const { SEED_OFFSET, isPriced, ledgerUnit, grant, limitState, checkItems, savedSlots } = require('./hile');
+const { SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems, savedSlots } = require('./hile');
 const { Friends } = require('./arkadas');
 const { promisify } = require('util');
 
@@ -759,7 +759,6 @@ async function handleJoin(client, msg) {
     client.username = acc.username;
     client.key = acc.username.toLowerCase();
     client.mod = isMod(client.key);
-    unsaved.delete(client.key); // yeni bağlantı kayıttan başlar
     // Aynı hesap tek yerde açık kalır
     for (const other of clients.values()) {
       if (other !== client && other.key === client.key) {
@@ -770,7 +769,7 @@ async function handleJoin(client, msg) {
     }
   }
   await loadLedger(client.key);
-  await deliverQueued(client);
+  await inTurn(client.key, async () => sendGifts(client, (await loadGifts(client.key)).list));
   const room = await getRoom(cleanWorldName(msg.worldName));
   if (client.closed || client.joinSeq !== seq) return;
   if (!client.mod && !Locks.mayEnter(room.meta.get('locks'), client.username)) {
@@ -815,56 +814,75 @@ function removeFromRoom(target, reason, by) {
 }
 
 // ---------- Envanter ----------
-const unsaved = new Map(); // çevrimiçi oyuncuya yollanan ama henüz kaydına yansımamış fark
-const emptyGift = () => ({ items: {}, gems: 0 });
+// Moderatörün verdiği ve aldığı sırayla numaralanır; oyuncunun kaydı o numarayı taşıyana kadar burada bekler.
+// Bağlantı koparsa girişte yeniden yollanır, istemci gördüğü numarayı ikinci kez uygulamaz.
+const giftBoxes = new Map(); // gifts:<ad> -> { last, list: [{ n, items, gems, by, booked }] }
 
 async function readJson(k) {
   const raw = await dbGet(k);
   return raw ? JSON.parse(raw) : null;
 }
 
-/** Verileni deftere işler ve oyuncunun istemcisine yollar. inTurn(key) içinde çağrılır. */
-async function deliver(target, items, gems, by) {
-  const list = Object.entries(items).map(([id, d]) => [Number(id), d]).filter(([, d]) => d);
-  if (!list.length && !gems) return;
-  if (!target.mod) {
-    const ledger = await loadLedger(target.key);
-    for (const [id, delta] of list) {
-      const unit = ledgerUnit(id, Math.abs(delta));
-      if (unit) ledger[unit[0]] = Math.max(0, (ledger[unit[0]] || 0) + Math.sign(delta) * unit[1]);
-    }
-    pending.set(`ledger:${target.key}`, JSON.stringify(ledger));
-    grant(target.key, { gems, items: list.reduce((n, [, d]) => n + Math.max(0, d), 0) });
+async function loadGifts(key) {
+  if (!giftBoxes.has(key)) {
+    const box = (await readJson(`gifts:${key}`)) || { last: 0, list: [] };
+    if (!giftBoxes.has(key)) giftBoxes.set(key, box);
   }
-  const owed = unsaved.get(target.key) || emptyGift();
-  for (const [id, d] of list) owed.items[id] = (owed.items[id] || 0) + d;
-  owed.gems += gems;
-  unsaved.set(target.key, owed);
-  target.sendJson({ type: 'inv_change', items: list, gems, by });
+  return giftBoxes.get(key);
+}
+const keepGifts = (key) => pending.set(`gifts:${key}`, JSON.stringify(giftBoxes.get(key)));
+
+/** Deftere bir kez işler ve istemciye yollar. inTurn(key) içinde çağrılır. */
+async function sendGifts(target, list) {
+  if (target.closed || !list.length) return;
+  const ledger = await loadLedger(target.key);
+  for (const g of list) {
+    if (!g.booked && !target.mod) {
+      for (const [id, delta] of g.items) {
+        const unit = ledgerUnit(id, Math.abs(delta));
+        if (unit) ledger[unit[0]] = Math.max(0, (ledger[unit[0]] || 0) + Math.sign(delta) * unit[1]);
+      }
+    }
+    g.booked = true;
+    target.sendJson({ type: 'inv_change', n: g.n, items: g.items, gems: g.gems, by: g.by });
+  }
+  pending.set(`ledger:${target.key}`, JSON.stringify(ledger));
+  keepGifts(target.key);
 }
 
-/** Çevrimdışıyken verilen ya da alınan, oyuncu girince bir kez teslim edilir. */
-function deliverQueued(client) {
-  return inTurn(client.key, async () => {
-    const q = client.closed ? null : await readJson(`gifts:${client.key}`);
-    if (!q || (!q.gems && !Object.keys(q.items).length)) return;
-    pending.set(`gifts:${client.key}`, JSON.stringify(emptyGift()));
-    await deliver(client, q.items, q.gems, q.by);
-  });
+/** Farkı kayıtlı duruma ekler. */
+function addGift(state, { items, gems }) {
+  state.gems = Math.max(0, (state.gems || 0) + gems);
+  state.inventory = { ...state.inventory, items: (state.inventory?.items || []).filter(Boolean) };
+  for (const [itemId, delta] of items) {
+    const e = state.inventory.items.find((x) => x.itemId === itemId);
+    const count = Math.max(0, Math.min(MAX_STACK, (e?.count || 0) + delta));
+    if (e) e.count = count;
+    else state.inventory.items.push({ itemId, count });
+  }
+}
+
+/** Oyuncunun kaydına geçmiş olanları kutudan çıkarır ve önceki kayda işler: hız ve bedel denetimi bunları kazanç saymaz. */
+async function settleGifts(key, prev, state) {
+  const box = await loadGifts(key);
+  state.gift = num(state.gift, 0, box.last);
+  const done = box.list.filter((g) => g.n <= state.gift);
+  if (!done.length) return;
+  for (const g of done) addGift(prev, g);
+  box.list = box.list.filter((g) => g.n > state.gift);
+  keepGifts(key);
 }
 
 /** Kayıtlı envanter ve üstüne henüz kayda geçmemiş farklar. */
-async function inventoryOf(key, online) {
+async function inventoryOf(key) {
   const state = (await readJson(`state:${key}`)) || {};
-  const extra = (online ? unsaved.get(key) : await readJson(`gifts:${key}`)) || emptyGift();
+  const slots = savedSlots(state.inventory);
+  for (const g of (await loadGifts(key)).list) addGift(state, g);
   const items = new Map();
   for (const e of state.inventory?.items || []) if (e) items.set(e.itemId, (items.get(e.itemId) || 0) + e.count);
-  for (const [id, d] of Object.entries(extra.items)) {
-    items.set(Number(id), Math.max(0, Math.min(MAX_STACK, (items.get(Number(id)) || 0) + d)));
-  }
   return {
-    gems: Math.max(0, (state.gems || 0) + extra.gems),
-    slots: savedSlots(state.inventory),
+    gems: state.gems || 0,
+    slots,
     items,
     equipped: state.inventory?.equipped || {},
   };
@@ -873,13 +891,16 @@ async function inventoryOf(key, online) {
 async function handleInventory(client, msg, acc) {
   const key = acc.username.toLowerCase();
   const say = (text, ok = false) => client.sendJson({ type: 'notice', text, ok });
+  /** Çevrimiçi oyuncunun son hâli kayda geçsin. */
+  const fresh = async (ms) => {
+    const online = findOnline(key);
+    if (!online) return;
+    online.sendJson({ type: 'save_now' });
+    await new Promise((r) => setTimeout(r, ms));
+  };
   if (msg.type === 'inv_view') {
-    const target = findOnline(key);
-    if (target) {
-      target.sendJson({ type: 'save_now' });
-      await new Promise((r) => setTimeout(r, 700));
-    }
-    const inv = await inTurn(key, () => inventoryOf(key, findOnline(key)));
+    await fresh(700);
+    const inv = await inTurn(key, () => inventoryOf(key));
     client.sendJson({
       type: 'inv', name: acc.username, online: Boolean(findOnline(key)), gems: inv.gems, slots: inv.slots,
       items: Array.from(inv.items, ([itemId, count]) => ({ itemId, count })).filter((e) => e.count > 0),
@@ -896,27 +917,20 @@ async function handleInventory(client, msg, acc) {
   if (!gemEdit && !(Number.isInteger(id) && id > 0 && getItem(id).id === id && !isTool(id))) return say('Böyle bir eşya verilemez.');
   const what = gemEdit ? 'Gem' : getItem(id).name;
   const by = actor(client);
+  await fresh(400);
   await inTurn(key, async () => {
     const target = findOnline(key);
-    const inv = await inventoryOf(key, target);
+    const inv = await inventoryOf(key);
     const have = gemEdit ? inv.gems : inv.items.get(id) || 0;
     const applied = amount < 0 ? -Math.min(-amount, have) : gemEdit ? amount : Math.min(amount, MAX_STACK - have);
     if (applied <= 0 && amount > 0) return say(`${acc.username} oyuncusunda bu eşyadan en fazla ${MAX_STACK} olabilir.`);
     if (!applied) return say(`${acc.username} oyuncusunda ${what} yok.`);
-    const items = gemEdit ? {} : { [id]: applied };
-    const gems = gemEdit ? applied : 0;
-    if (target) {
-      await deliver(target, items, gems, by);
-    } else {
-      const q = (await readJson(`gifts:${key}`)) || emptyGift();
-      for (const [item, d] of Object.entries(items)) {
-        q.items[item] = (q.items[item] || 0) + d;
-        if (!q.items[item]) delete q.items[item];
-      }
-      q.gems += gems;
-      q.by = by;
-      pending.set(`gifts:${key}`, JSON.stringify(q));
-    }
+    const box = await loadGifts(key);
+    const gift = { n: box.last + 1, items: gemEdit ? [] : [[id, applied]], gems: gemEdit ? applied : 0, by, booked: false };
+    box.last = gift.n;
+    box.list.push(gift);
+    keepGifts(key);
+    if (target) await sendGifts(target, [gift]);
     const later = target ? '' : ' (girince işlenecek)';
     say(`${acc.username} ${applied > 0 ? 'oyuncusuna' : 'oyuncusundan'} ${Math.abs(applied)} ${what} ${applied > 0 ? 'verildi' : 'alındı'}${later}.`, true);
   });
@@ -977,7 +991,7 @@ async function handleAdmin(client, room, msg) {
 
   if (msg.type === 'unban') {
     const ban = room.bans.get(key);
-    if (!ban) return say('Bu oyuncu banlı değil.');
+    if (!activeBan(room, ban)) return say('Bu oyuncu banlı değil.');
     if (ban.mod && !client.mod) return say('Bu banı yalnız moderatör kaldırır.');
     room.bans.delete(key);
     room.dirty = true;
@@ -1341,9 +1355,9 @@ async function saveState(key, body) {
   if (isStale(key, body)) return dropped;
   if (body.state && typeof body.state === 'object') {
     let state = clean(body.state);
+    const prev = (await readJson(`state:${key}`)) || {};
+    await settleGifts(key, prev, state);
     if (!isMod(key)) {
-      const before = await dbGet(`state:${key}`);
-      const prev = before ? JSON.parse(before) : {};
       const ledger = await loadLedger(key);
       state = checkItems(ledger, prev, limitState(key, prev, state));
       pending.set(`ledger:${key}`, JSON.stringify(ledger));
@@ -1358,7 +1372,6 @@ async function saveState(key, body) {
       }
     }
     pending.set(`state:${key}`, JSON.stringify({ ...state, savedAt: Date.now() }));
-    unsaved.delete(key);
   }
   return dropped;
 }

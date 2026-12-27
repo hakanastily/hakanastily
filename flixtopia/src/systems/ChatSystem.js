@@ -19,7 +19,7 @@ export function parseGive(text) {
   const query = words.map((w) => w.text).join(' ').trim();
   if (!query) return null;
   const item = findItemByName(query);
-  return item && !isTool(item.id) ? { name, itemId: item.id, count } : { name, missing: query };
+  return item?.id > 0 && !isTool(item.id) ? { name, itemId: item.id, count } : { name, missing: query };
 }
 
 const ADMIN = ['kick', 'ban', 'unban', 'bans', 'pull'];

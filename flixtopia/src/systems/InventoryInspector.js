@@ -26,7 +26,7 @@ export class InventoryInspector {
       e.preventDefault();
       const input = $('inspect-item');
       const item = findItemByName(input.value);
-      if (!item || isTool(item.id)) return this.note('Böyle bir eşya yok.', false);
+      if (!(item?.id > 0) || isTool(item.id)) return this.note('Böyle bir eşya yok.', false);
       input.value = '';
       this._edit({ itemId: item.id, delta: this._qty() });
     });

@@ -264,6 +264,9 @@ export class MultiplayerClient {
         const pull = this.pull;
         this.pull = null;
         if (msg.reset) {
+          game.closeWindows(); // eski dünyanın kutusundan eşya alınmasın
+          game.progression.resetParkourRun();
+          game.modMenu.sync();
           game.respawnPlayer(); // sıfırlanan dünyada eski yer bloğun içinde kalabilir
         } else if (pull && pull.worldName === msg.worldName) {
           game._spawnPending = false;
@@ -418,6 +421,7 @@ export class MultiplayerClient {
       case 'notice':
         game.chat.addSystem(msg.text, msg.ok ? 'success' : 'error');
         game.inspector?.note(msg.text, msg.ok);
+        game.players?.note(msg.text, msg.ok);
         break;
 
       case 'pulled':
@@ -425,6 +429,7 @@ export class MultiplayerClient {
           this._placeSelf(msg);
         } else {
           this.pull = { worldName: msg.worldName, x: msg.x, y: msg.y };
+          game.closeWindows();
           game.enterWorld(msg.worldName, true);
         }
         game.chat.addSystem(`${msg.by} seni yanına çekti.`, 'system');
@@ -482,6 +487,8 @@ export class MultiplayerClient {
   /** Moderatörün verdiği ya da aldığı eşya ve Gem. */
   _applyInventoryChange(msg) {
     const game = this.game;
+    if (msg.n <= game.giftSeq) return game.saveAll(true); // zaten uygulandı, sunucu kaydını bekliyor
+    game.giftSeq = msg.n;
     const given = [];
     let taken = false;
     for (const [id, delta] of msg.items || []) {

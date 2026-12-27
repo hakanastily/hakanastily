@@ -441,6 +441,7 @@ class Game {
     this.buffs = new BuffSystem();
     this.gems = 0;
     this._displayGems = 0;
+    this.giftSeq = chosenState?.gift || 0;
 
     let initialWorld = 'START';
     if (chosenState) {
@@ -615,6 +616,8 @@ class Game {
       this.net.send({ type: 'reset_world', worldName: this.world.name });
       return;
     }
+    this.closeWindows();
+    this.progression.resetParkourRun();
     this.freshWorld();
     this._toSpawn();
     const c = this.player.getCenter();
@@ -661,12 +664,19 @@ class Game {
     this.chatInputPrefix.textContent = `${this.player.displayName}:`;
   }
 
+  /** Dünya değişince açık kalan pencereleri kapatır. */
+  closeWindows() {
+    for (const m of this.blockingModals) m.classList.add('hidden');
+    this.ui.wrenchIdx = -1;
+    this.syncInputLock();
+  }
+
   exitToWorldSelect() {
     this.saveAll();
     this.inWorldMenu = true;
     if (this.online) this.net.leaveWorld();
     this.setInventoryDrawerOpen(false);
-    for (const m of this.blockingModals) m.classList.add('hidden');
+    this.closeWindows();
     this.modMenu.close();
     this.ui.hideTooltip();
     this.closeChat();
@@ -1174,6 +1184,7 @@ class Game {
       mod: this.mod.serialize(),
       progression: this.progression.serialize(),
       buffs: this.buffs.serialize(),
+      gift: this.giftSeq, // moderatörden gelen son işlemin numarası
     };
     if (before) state.inventory.items = before;
     if (this.online) return this.auth.syncStateToServer({ ...state, visited: this.visited }, now, drop);
