@@ -3,7 +3,7 @@
 // Şifreler bu dosyada YAZMAZ. Veritabanında yalnızca geri çevrilemeyen özetleri durur.
 const SITES = ['https://hakanastily.com', 'https://www.hakanastily.com'];
 const ADMINS = ['Hakan', 'hakanastily', 'hakanflix', 'admin', 'owner'];
-const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc'];
+const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc', 'mayin', 'rulet', 'slot'];
 // Tier listesi: aynı tierdeki her şey aynı fiyattır. skin.js içindeki TIERS ile aynı kalmalı
 const TIERS = {
   S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri', fpawn: 'ejder anka gezegen', dice: 'yildiztozu cehennem prizma' },
@@ -78,7 +78,11 @@ const setup = env => ready || (ready = env.DB.batch([
   `CREATE TABLE IF NOT EXISTS coms (id INTEGER PRIMARY KEY, pid INTEGER NOT NULL, uid INTEGER NOT NULL, txt TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS dnd (code TEXT PRIMARY KEY, uid INTEGER NOT NULL, dm TEXT NOT NULL DEFAULT '', mem TEXT NOT NULL DEFAULT '[]', title TEXT NOT NULL, data TEXT NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS dndk (code TEXT PRIMARY KEY, h TEXT NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS coms_pid ON coms (pid)`, `CREATE INDEX IF NOT EXISTS posts_uid ON posts (uid)`
+  `CREATE TABLE IF NOT EXISTS duyurular (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', txt TEXT NOT NULL, pin INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS dms (id INTEGER PRIMARY KEY, a INTEGER NOT NULL, b INTEGER NOT NULL, s INTEGER NOT NULL, txt TEXT NOT NULL, t INTEGER NOT NULL, r INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS mines (uid INTEGER PRIMARY KEY, bet INTEGER NOT NULL, n INTEGER NOT NULL, bombs TEXT NOT NULL, open TEXT NOT NULL DEFAULT '[]', t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS coms_pid ON coms (pid)`, `CREATE INDEX IF NOT EXISTS posts_uid ON posts (uid)`,
+  `CREATE INDEX IF NOT EXISTS dms_pair ON dms (a, b, id)`, `CREATE INDEX IF NOT EXISTS dms_a ON dms (a, id)`, `CREATE INDEX IF NOT EXISTS dms_b ON dms (b, id)`
 ].map(q => env.DB.prepare(q))).catch(e => { ready = null; throw e; }));
 
 const pub = u => ({ name: u.name, role: u.role, coins: u.coins, stats: parse(u.stats, {}), prefs: parse(u.prefs, {}), owned: parse(u.owned, []), created: u.created, gift: u.gift !== today() });
@@ -109,7 +113,7 @@ async function look(env, u) {
 }
 const CARD = "json_extract(u.prefs, '$.avatar') av, u.id uid, u.name, u.role, (SELECT id FROM photos WHERE uid = u.id) ph, (SELECT xp FROM lvl WHERE uid = u.id) xp, (SELECT t FROM mutes WHERE uid = u.id) mt";
 const setMeta = (env, k, v) => env.DB.prepare('INSERT INTO meta (k, v, t) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, t = ?3').bind(k, v, now()).run();
-const PAGES = ['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc'];
+const PAGES = ['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc', 'mayin', 'rulet', 'slot'];
 const closed = async env => { const x = await env.DB.prepare("SELECT v FROM meta WHERE k = 'kapali'").first(), L = x ? parse(x.v, []) : []; return Array.isArray(L) ? L.filter(k => PAGES.includes(k)) : []; };
 const clean = (s, n) => String(s || '').replace(/[<>~\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 async function target(env, id) { const u = await env.DB.prepare('SELECT u.*, COALESCE(f.pt, 0) pt FROM users u LEFT JOIN fx f ON f.uid = u.id WHERE u.id = ?').bind(int(id, 0, 1e12)).first(); if (!u) throw new Bad('Kullanıcı bulunamadı.', 404); return u; }
@@ -144,6 +148,32 @@ function addStat(st, game, win, amt, eloOpt) {
     if (e) { g.elo = e.next; g.eloPeak = Math.max(g.eloPeak || 1000, e.next); }
   }
   g.p++; if (win) g.w++; g.c += amt; g.t = now(); return st;
+}
+
+const MIN_BET = 5, MAX_BET = 50000, MAX_PAY = 5000000;
+const RUL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+function randInt(max) {
+  const lim = Math.floor(0x100000000 / max) * max, buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= lim);
+  return buf[0] % max;
+}
+function minesMult(m, k) {
+  if (k <= 0) return 1;
+  let p = 1;
+  for (let i = 0; i < k; i++) p *= (25 - i) / (25 - m - i);
+  return Math.max(1.01, Math.floor(p * 0.97 * 100) / 100);
+}
+
+const SLOT_STRIP = [0,0,0,0,0,0,0,0, 1,1,1,1,1,1,1, 2,2,2,2,2,2, 3,3,3,3,3, 4,4,4, 5,5, 6]; // 0:🍒 1:🍋 2:🔔 3:🍀 4:💎 5:7️⃣ 6:👑
+const SLOT_PAY = [3, 5, 7, 10, 15, 25, 50];
+function slotPayout(r) {
+  const [a, b, c] = r;
+  if (a === b && b === c) return SLOT_PAY[a];
+  if (a === b || b === c || a === c) {
+    const pair = a === b ? a : b === c ? b : a;
+    if (pair === 0 || pair >= 4) return 1.5;
+  }
+  return 0;
 }
 
 const API = {
@@ -184,9 +214,15 @@ const API = {
   // Sayfa arada bir sorar: bana bir şey var mı? Yönetici paneli açıkken daha sık sorulur.
   async pull(req, env, d) {
     const u = await who(req, env), t = now(), page = /^[a-z]{1,20}$/.test(d.page) ? d.page : '';
-    const [m, lk] = await Promise.all([env.DB.prepare("SELECT k, v, t FROM meta WHERE k IN ('duyuru', 'kapali')").all(), look(env, u), env.DB.prepare('INSERT INTO fx (uid, page, pt) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET page = ?2, pt = ?3 WHERE page <> ?2 OR pt < ?3 - 35').bind(u.id, page, t).run()]);
+    const [m, lk, , un, an] = await Promise.all([
+      env.DB.prepare("SELECT k, v, t FROM meta WHERE k IN ('duyuru', 'kapali')").all(),
+      look(env, u),
+      env.DB.prepare('INSERT INTO fx (uid, page, pt) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET page = ?2, pt = ?3 WHERE page <> ?2 OR pt < ?3 - 35').bind(u.id, page, t).run(),
+      env.DB.prepare('SELECT COUNT(*) n FROM dms WHERE (a = ?1 OR b = ?1) AND s <> ?1 AND r = 0').bind(u.id).first(),
+      env.DB.prepare('SELECT COALESCE(MAX(id), 0) n FROM duyurular').first()
+    ]);
     const M = Object.fromEntries(m.results.map(x => [x.k, x])), say = M.duyuru && M.duyuru.t > int(d.since, 0, 1e11) && M.duyuru.t > t - 300 ? { t: M.duyuru.t, v: M.duyuru.v } : null;
-    return { me: pub(u), look: lk, say, off: M.kapali ? parse(M.kapali.v, []) : [] };
+    return { me: pub(u), look: lk, say, off: M.kapali ? parse(M.kapali.v, []) : [], dm: un ? un.n : 0, ann: an ? an.n : 0 };
   },
   async photo(req, env, d) { // tarayıcı küçültüp yollar; burada türü ve boyutu yeniden denetlenir
     const u = await who(req, env); if (!d.img) { await env.DB.prepare('DELETE FROM photos WHERE uid = ?').bind(u.id).run(); return { look: await look(env, u) }; } await limit(env, 'ph:' + u.id, 12, 3600);
@@ -266,6 +302,174 @@ const API = {
   async 'admin/mute'(req, env, d) { admin(await who(req, env)); const u = await target(env, d.id); if (u.role === 'admin') throw new Bad('Yönetici susturulamaz.', 403); const m = int(d.min, -1, 525600), t = m === 0 ? 0 : m < 0 ? now() + 315360000 : now() + m * 60; await env.DB.prepare('INSERT INTO mutes (uid, t) VALUES (?1, ?2) ON CONFLICT(uid) DO UPDATE SET t = ?2').bind(u.id, t).run(); return { mute: t }; },
   async 'admin/game'(req, env, d) { admin(await who(req, env)); const k = String(d.k); if (!PAGES.includes(k)) throw new Bad('Böyle bir oyun yok.'); const L = (await closed(env)).filter(x => x !== k); if (!d.on) L.push(k); await setMeta(env, 'kapali', JSON.stringify(L)); return { off: L }; },
   async 'admin/say'(req, env, d) { admin(await who(req, env)); const v = clean(d.v, 140); if (!v) throw new Bad('Duyuruyu yaz.'); await setMeta(env, 'duyuru', v); return { ok: 1 }; },
+  // ---------- kalıcı site duyuruları ----------
+  async 'duyuru/list'(req, env) {
+    const r = await env.DB.prepare(`SELECT d.id, d.title, d.txt, d.pin, d.t, ${CARD} FROM duyurular d JOIN users u ON u.id = d.uid ORDER BY d.pin DESC, d.id DESC LIMIT 50`).all();
+    return { items: (r.results || []).map(x => ({ id: x.id, title: x.title, txt: x.txt, pin: !!x.pin, t: x.t, name: x.name, av: x.av || '', vf: vfOf(x) })) };
+  },
+  async 'admin/duyuru'(req, env, d) {
+    const u = await who(req, env); admin(u);
+    const title = clean(d.title, 80), txt = lines(d.txt, 1200), pin = d.pin ? 1 : 0;
+    if (!txt) throw new Bad('Duyuru metnini yaz.');
+    const t = now(), p = await env.DB.prepare('INSERT INTO duyurular (uid, title, txt, pin, t) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(u.id, title, txt, pin, t).first();
+    const lk = await look(env, u);
+    return { item: { id: p.id, title, txt, pin: !!pin, t, name: u.name, av: parse(u.prefs, {}).avatar || '', vf: lk.vf } };
+  },
+  async 'admin/duyuru/pin'(req, env, d) {
+    admin(await who(req, env));
+    await env.DB.prepare('UPDATE duyurular SET pin = ? WHERE id = ?').bind(d.pin ? 1 : 0, int(d.id, 0, 1e12)).run();
+    return { ok: 1 };
+  },
+  async 'admin/duyuru/del'(req, env, d) {
+    admin(await who(req, env));
+    await env.DB.prepare('DELETE FROM duyurular WHERE id = ?').bind(int(d.id, 0, 1e12)).run();
+    return { ok: 1 };
+  },
+  // ---------- özel sohbet (DM) ----------
+  async 'dm/find'(req, env, d) {
+    const u = await who(req, env); await limit(env, 'dmf:' + u.id, 60, 600);
+    const T = now(), q = '%' + lower(String(d.q || '').slice(0, 20)).replace(/[%_\\]/g, '\\$&') + '%';
+    const r = await env.DB.prepare(`SELECT ${CARD}, COALESCE(f.pt, 0) pt FROM users u LEFT JOIN fx f ON f.uid = u.id WHERE u.ban = 0 AND u.id <> ?1 AND u.lname LIKE ?2 ESCAPE '\\' ORDER BY MAX(u.seen, COALESCE(f.pt, 0)) DESC LIMIT 12`).bind(u.id, q).all();
+    return { users: (r.results || []).map(x => ({ name: x.name, av: x.av || '', vf: vfOf(x), on: x.pt > T - 60 })) };
+  },
+  async 'dm/list'(req, env) {
+    const u = await who(req, env), T = now();
+    const r = await env.DB.prepare(`SELECT x.pid, x.lid, x.un, m.txt, m.t, m.s, ${CARD}, COALESCE(f.pt, 0) pt FROM (SELECT CASE WHEN a = ?1 THEN b ELSE a END pid, MAX(id) lid, SUM(CASE WHEN s <> ?1 AND r = 0 THEN 1 ELSE 0 END) un FROM dms WHERE a = ?1 OR b = ?1 GROUP BY pid) x JOIN dms m ON m.id = x.lid JOIN users u ON u.id = x.pid AND u.ban = 0 LEFT JOIN fx f ON f.uid = u.id ORDER BY m.id DESC LIMIT 40`).bind(u.id).all();
+    return { chats: (r.results || []).map(x => ({ name: x.name, av: x.av || '', vf: vfOf(x), on: x.pt > T - 60, txt: x.txt, t: x.t, mine: x.s === u.id, un: x.un || 0 })) };
+  },
+  async 'dm/get'(req, env, d) {
+    const u = await who(req, env), T = now();
+    const peer = await env.DB.prepare(`SELECT ${CARD}, u.ban, COALESCE(f.pt, 0) pt FROM users u LEFT JOIN fx f ON f.uid = u.id WHERE u.lname = ?`).bind(lower(String(d.name || '').slice(0, 20))).first();
+    if (!peer || peer.ban) throw new Bad('Böyle bir üye yok.', 404);
+    if (peer.uid === u.id) throw new Bad('Kendine mesaj gönderemezsin.');
+    const a = Math.min(u.id, peer.uid), b = Math.max(u.id, peer.uid), bef = int(d.before, 0, 1e12) || 1e12;
+    if (!d.before) await env.DB.prepare('UPDATE dms SET r = 1 WHERE a = ?1 AND b = ?2 AND s = ?3 AND r = 0').bind(a, b, peer.uid).run();
+    const r = await env.DB.prepare('SELECT id, s, txt, t, r FROM dms WHERE a = ?1 AND b = ?2 AND id < ?3 ORDER BY id DESC LIMIT 40').bind(a, b, bef).all();
+    const rows = r.results || [];
+    return { peer: { name: peer.name, av: peer.av || '', vf: vfOf(peer), on: peer.pt > T - 60 }, msgs: rows.slice().reverse().map(x => ({ id: x.id, mine: x.s === u.id, txt: x.txt, t: x.t, r: !!x.r, own: x.s === u.id || u.role === 'admin' })), more: rows.length === 40 };
+  },
+  async 'dm/send'(req, env, d) {
+    const u = await talker(req, env); await limit(env, 'dm:' + u.id, 60, 600);
+    const peer = await env.DB.prepare('SELECT id, name, ban FROM users WHERE lname = ?').bind(lower(String(d.name || '').slice(0, 20))).first();
+    if (!peer || peer.ban) throw new Bad('Böyle bir üye yok.', 404);
+    if (peer.id === u.id) throw new Bad('Kendine mesaj gönderemezsin.');
+    const txt = lines(d.txt, 500); if (!txt) throw new Bad('Mesajını yaz.');
+    const a = Math.min(u.id, peer.id), b = Math.max(u.id, peer.id), t = now();
+    const m = await env.DB.prepare('INSERT INTO dms (a, b, s, txt, t, r) VALUES (?, ?, ?, ?, ?, 0) RETURNING id').bind(a, b, u.id, txt, t).first();
+    return { msg: { id: m.id, mine: true, txt, t, r: false, own: true } };
+  },
+  async 'dm/del'(req, env, d) {
+    const u = await who(req, env);
+    await env.DB.prepare('DELETE FROM dms WHERE id = ?1 AND (s = ?2 OR ?3 = 1)').bind(int(d.id, 0, 1e12), u.id, u.role === 'admin' ? 1 : 0).run();
+    return { ok: 1 };
+  },
+  // ---------- mayın tarlası (FlixCoin) ----------
+  async 'mines/state'(req, env) {
+    const u = await who(req, env), r = await env.DB.prepare('SELECT bet, n, open FROM mines WHERE uid = ?').bind(u.id).first();
+    if (!r) return { active: null };
+    const open = parse(r.open, []), mult = minesMult(r.n, open.length), nextMult = open.length < 25 - r.n ? minesMult(r.n, open.length + 1) : mult;
+    return { active: { bet: r.bet, n: r.n, open, mult, nextMult, win: open.length ? Math.min(MAX_PAY, Math.floor(r.bet * mult)) : 0 } };
+  },
+  async 'mines/start'(req, env, d) {
+    const u = await who(req, env); await limit(env, 'mines:' + u.id, 120, 600);
+    const rawBet = Math.floor(Number(d.bet)); if (!Number.isFinite(rawBet) || rawBet < MIN_BET) throw new Bad('En az 5 FlixCoin yatırabilirsin.');
+    const bet = Math.min(MAX_BET, rawBet), n = int(d.n, 1, 24);
+    if (await env.DB.prepare('SELECT uid FROM mines WHERE uid = ?').bind(u.id).first()) throw new Bad('Devam eden bir oyun var, önce onu bitir.', 409);
+    const r = await env.DB.prepare('UPDATE users SET coins = coins - ?1, seen = ?2 WHERE id = ?3 AND coins >= ?1 RETURNING *').bind(bet, now(), u.id).first();
+    if (!r) throw new Bad('FlixCoin yetmiyor.', 409);
+    const pool = Array.from({ length: 25 }, (_, i) => i);
+    for (let i = 24; i > 0; i--) { const j = randInt(i + 1); const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp; }
+    const bombs = pool.slice(0, n);
+    const ins = await env.DB.prepare("INSERT INTO mines (uid, bet, n, bombs, open, t) VALUES (?, ?, ?, ?, '[]', ?) ON CONFLICT(uid) DO NOTHING RETURNING uid").bind(u.id, bet, n, JSON.stringify(bombs), now()).first();
+    if (!ins) {
+      await env.DB.prepare('UPDATE users SET coins = coins + ?1 WHERE id = ?2').bind(bet, u.id).run();
+      throw new Bad('Devam eden bir oyun var, önce onu bitir.', 409);
+    }
+    return { me: pub(r), active: { bet, n, open: [], mult: 1, nextMult: minesMult(n, 1), win: 0 } };
+  },
+  async 'mines/pick'(req, env, d) {
+    const u = await who(req, env), idx = Math.floor(Number(d.idx));
+    if (!Number.isInteger(idx) || idx < 0 || idx > 24) throw new Bad('Geçersiz kare.');
+    const row = await env.DB.prepare('SELECT * FROM mines WHERE uid = ?').bind(u.id).first();
+    if (!row) throw new Bad('Aktif oyun yok.', 404);
+    const bombs = parse(row.bombs, []), open = parse(row.open, []);
+    if (open.includes(idx)) {
+      const mult = minesMult(row.n, open.length);
+      return { status: 'safe', idx, open, mult, nextMult: open.length < 25 - row.n ? minesMult(row.n, open.length + 1) : mult, win: Math.min(MAX_PAY, Math.floor(row.bet * mult)) };
+    }
+    if (bombs.includes(idx)) {
+      const del = await env.DB.prepare('DELETE FROM mines WHERE uid = ?1 AND open = ?2 RETURNING uid').bind(u.id, row.open).first();
+      if (!del) throw new Bad('Tekrar dene.', 409);
+      const u2 = await env.DB.prepare('UPDATE users SET stats = ?1, seen = ?2 WHERE id = ?3 RETURNING *').bind(JSON.stringify(addStat(parse(u.stats, {}), 'mayin', false, 0)), now(), u.id).first();
+      return { status: 'boom', idx, bombs, open, me: pub(u2) };
+    }
+    const nextOpen = [...open, idx], mult = minesMult(row.n, nextOpen.length), winAmt = Math.min(MAX_PAY, Math.floor(row.bet * mult));
+    if (nextOpen.length >= 25 - row.n) {
+      const del = await env.DB.prepare('DELETE FROM mines WHERE uid = ?1 AND open = ?2 RETURNING uid').bind(u.id, row.open).first();
+      if (!del) throw new Bad('Tekrar dene.', 409);
+      const u2 = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2, seen = ?3 WHERE id = ?4 RETURNING *').bind(winAmt, JSON.stringify(addStat(parse(u.stats, {}), 'mayin', true, Math.max(0, winAmt - row.bet))), now(), u.id).first();
+      return { status: 'won', idx, open: nextOpen, bombs, mult, win: winAmt, me: pub(u2) };
+    }
+    const upd = await env.DB.prepare('UPDATE mines SET open = ?1, t = ?2 WHERE uid = ?3 AND open = ?4 RETURNING uid').bind(JSON.stringify(nextOpen), now(), u.id, row.open).first();
+    if (!upd) throw new Bad('Tekrar dene.', 409);
+    return { status: 'safe', idx, open: nextOpen, mult, nextMult: minesMult(row.n, nextOpen.length + 1), win: winAmt };
+  },
+  async 'mines/cashout'(req, env) {
+    const u = await who(req, env), row = await env.DB.prepare('SELECT * FROM mines WHERE uid = ?').bind(u.id).first();
+    if (!row) throw new Bad('Aktif oyun yok.', 404);
+    const bombs = parse(row.bombs, []), open = parse(row.open, []);
+    if (open.length < 1) throw new Bad('Parayı çekmek için en az 1 güvenli kare aç.');
+    const mult = minesMult(row.n, open.length), winAmt = Math.min(MAX_PAY, Math.floor(row.bet * mult));
+    const del = await env.DB.prepare('DELETE FROM mines WHERE uid = ?1 AND open = ?2 RETURNING uid').bind(u.id, row.open).first();
+    if (!del) throw new Bad('Tekrar dene.', 409);
+    const u2 = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2, seen = ?3 WHERE id = ?4 RETURNING *').bind(winAmt, JSON.stringify(addStat(parse(u.stats, {}), 'mayin', true, Math.max(0, winAmt - row.bet))), now(), u.id).first();
+    return { status: 'cashout', bombs, open, mult, win: winAmt, me: pub(u2) };
+  },
+  // ---------- rulet (FlixCoin) ----------
+  async 'roulette/spin'(req, env, d) {
+    const u = await who(req, env); await limit(env, 'rul:' + u.id, 120, 600);
+    const rawBet = Math.floor(Number(d.bet)); if (!Number.isFinite(rawBet) || rawBet < MIN_BET) throw new Bad('En az 5 FlixCoin yatırabilirsin.');
+    const bet = Math.min(MAX_BET, rawBet), kind = String(d.kind || '');
+    if (!['red', 'black', 'green', 'even', 'odd', 'low', 'high', 'd1', 'd2', 'd3', 'num'].includes(kind)) throw new Bad('Geçersiz bahis türü.');
+    let pickNum = -1;
+    if (kind === 'num') {
+      pickNum = Math.floor(Number(d.num));
+      if (!Number.isInteger(pickNum) || pickNum < 0 || pickNum > 36) throw new Bad('0–36 arası bir sayı seç.');
+    }
+    const r = await env.DB.prepare('UPDATE users SET coins = coins - ?1, seen = ?2 WHERE id = ?3 AND coins >= ?1 RETURNING *').bind(bet, now(), u.id).first();
+    if (!r) throw new Bad('FlixCoin yetmiyor.', 409);
+    const num = randInt(37), color = num === 0 ? 'green' : RUL_RED.has(num) ? 'red' : 'black';
+    let mult = 0;
+    if (kind === 'red') mult = color === 'red' ? 2 : 0;
+    else if (kind === 'black') mult = color === 'black' ? 2 : 0;
+    else if (kind === 'green') mult = num === 0 ? 36 : 0;
+    else if (kind === 'even') mult = num > 0 && num % 2 === 0 ? 2 : 0;
+    else if (kind === 'odd') mult = num % 2 === 1 ? 2 : 0;
+    else if (kind === 'low') mult = num >= 1 && num <= 18 ? 2 : 0;
+    else if (kind === 'high') mult = num >= 19 && num <= 36 ? 2 : 0;
+    else if (kind === 'd1') mult = num >= 1 && num <= 12 ? 3 : 0;
+    else if (kind === 'd2') mult = num >= 13 && num <= 24 ? 3 : 0;
+    else if (kind === 'd3') mult = num >= 25 && num <= 36 ? 3 : 0;
+    else if (kind === 'num') mult = num === pickNum ? 36 : 0;
+    const winAmt = Math.min(MAX_PAY, bet * mult);
+    const nextStats = JSON.stringify(addStat(parse(r.stats, {}), 'rulet', winAmt > 0, Math.max(0, winAmt - bet)));
+    const u2 = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2 WHERE id = ?3 RETURNING *').bind(winAmt, nextStats, u.id).first();
+    return { num, color, mult, win: winAmt, bet, me: pub(u2) };
+  },
+  // ---------- slot makinesi (FlixCoin) ----------
+  async 'slot/spin'(req, env, d) {
+    const u = await who(req, env); await limit(env, 'slot:' + u.id, 150, 600);
+    const rawBet = Math.floor(Number(d.bet)); if (!Number.isFinite(rawBet) || rawBet < MIN_BET) throw new Bad('En az 5 FlixCoin yatırabilirsin.');
+    const bet = Math.min(MAX_BET, rawBet);
+    const r = await env.DB.prepare('UPDATE users SET coins = coins - ?1, seen = ?2 WHERE id = ?3 AND coins >= ?1 RETURNING *').bind(bet, now(), u.id).first();
+    if (!r) throw new Bad('FlixCoin yetmiyor.', 409);
+    const reels = [SLOT_STRIP[randInt(SLOT_STRIP.length)], SLOT_STRIP[randInt(SLOT_STRIP.length)], SLOT_STRIP[randInt(SLOT_STRIP.length)]];
+    const mult = slotPayout(reels);
+    const winAmt = Math.min(MAX_PAY, Math.floor(bet * mult));
+    const nextStats = JSON.stringify(addStat(parse(r.stats, {}), 'slot', winAmt > 0, Math.max(0, winAmt - bet)));
+    const u2 = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2 WHERE id = ?3 RETURNING *').bind(winAmt, nextStats, u.id).first();
+    return { reels, mult, win: winAmt, bet, me: pub(u2) };
+  },
   async 'admin/photo'(req, env, d) { admin(await who(req, env)); await env.DB.prepare('DELETE FROM photos WHERE uid = ?').bind(int(d.id, 0, 1e12)).run(); return { ok: 1 }; },
   async 'admin/reset'(req, env, d) { admin(await who(req, env)); goodPass(d.pass); const salt = rnd(16), r = await env.DB.prepare(`UPDATE users SET hash = ?, salt = ? WHERE id = ? AND role <> 'admin' RETURNING id`).bind(await passHash(env, d.pass, salt), salt, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Yönetici şifresi buradan değişmez.', 403); await env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(r.id).run(); return { ok: 1 }; }
 };
@@ -274,7 +478,7 @@ export default {
     const env = ayar(), U = new URL(req.url), host = (req.headers.get('host') || '').split(':')[0], isLocalHost = host === 'localhost' || host === '127.0.0.1', o = req.headers.get('Origin') || '', ok = SITES.includes(o) || (!!o && o === 'https://' + req.headers.get('host')) || (isLocalHost && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)), H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400' } : {}) }, out = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H }); const path = (U.searchParams.get('p') || '').replace(/^\/(api\/)?/, '');
     const f = new URL(req.url).searchParams.get('foto'); if (req.method === 'GET' && f !== null) { const no = () => new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } }); if (!/^[0-9a-f]{20}$/.test(f) || !env.DB) return no(); try { await setup(env); const x = await env.DB.prepare('SELECT img FROM photos WHERE id = ?1 UNION ALL SELECT img FROM pimgs WHERE id = ?1').bind(f).first(); if (!x) return no(); return new Response(Uint8Array.from(atob(x.img), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=3600', 'X-Content-Type-Options': 'nosniff' } }); } catch (e) { console.error(e); return no(); } }
-    if (req.method === 'GET' && new URL(req.url).searchParams.get('durum') !== null) { try { if (!env.DB) return out({ off: [] }); await setup(env); return out({ off: await closed(env) }); } catch (e) { console.error(e); return out({ off: [] }); } }
+    if (req.method === 'GET' && new URL(req.url).searchParams.get('durum') !== null) { try { if (!env.DB) return out({ off: [], ann: 0 }); await setup(env); const an = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) n FROM duyurular').first(); return out({ off: await closed(env), ann: an ? an.n : 0 }); } catch (e) { console.error(e); return out({ off: [], ann: 0 }); } }
     if (req.method === 'GET') { let db = !!env.DB; if (db) try { await setup(env); } catch (e) { console.error(e); db = false; } return out({ ok: 1, hazir: !!(db && env.PEPPER && env.ADMIN_PASS) }); }
     if (req.method !== 'POST' || !Object.hasOwn(API, path)) return out({ err: 'Bulunamadı.' }, 404); if (!ok) return out({ err: 'Bu adresten kullanılamaz.' }, 403); if (!env.DB || !env.PEPPER) return out({ err: 'Sunucu kurulumu eksik.' }, 503);
     try { const body = await req.text(); if (body.length > (path === 'post' ? 290000 : path === 'photo' ? 60000 : path === 'dnd/save' ? 240000 : 20000)) throw new Bad('İstek çok büyük.', 413); await setup(env); const ip = (req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || '').trim() || 'yerel'; return out(await API[path](req, env, parse(body, {}), ip)); }

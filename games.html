@@ -494,6 +494,7 @@
       <button type="button" class="filter-pill" data-cat="card">Kart</button>
       <button type="button" class="filter-pill" data-cat="party">Parti</button>
       <button type="button" class="filter-pill" data-cat="word">Kelime ve Çizim</button>
+      <button type="button" class="filter-pill" data-cat="chance">Şans</button>
       <button type="button" class="filter-pill" data-cat="3d">3D</button>
     </div>
   </section>
@@ -586,7 +587,7 @@
     </article>
 
     <!-- Blackjack -->
-    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.2s;" data-tags="card 3d">
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.2s;" data-tags="card chance 3d">
       <div>
         <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.4), rgba(var(--bg-rgb), 0.93));">
           <svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true" font-family="Inter,sans-serif" font-weight="800"><g transform="translate(84 55) rotate(-8)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#1c2333">A</text><text y="22" font-size="17" text-anchor="middle" fill="#1c2333">♠</text></g><g transform="translate(120 55) rotate(8)"><rect x="-23" y="-33" width="46" height="66" rx="6" fill="#fff" stroke="#0004"/><text y="2" font-size="23" text-anchor="middle" fill="#d0213c">K</text><text y="22" font-size="17" text-anchor="middle" fill="#d0213c">♥</text></g><g transform="translate(158 78)"><circle r="17" fill="#7c3aed" stroke="#fff" stroke-width="4" stroke-dasharray="7 6.300"/><text y="5" font-size="13" text-anchor="middle" fill="#fff">21</text></g></svg>
@@ -761,6 +762,114 @@
         </div>
       </div>
       <a href="satranc.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
+    <!-- Mayın Tarlası -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.375s;" data-tags="chance">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 35% 30%, rgba(16,185,129,0.34), rgba(var(--bg-rgb), 0.94));">
+          <svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true">
+            <g transform="translate(56 58) rotate(-10)">
+              <rect x="-24" y="-24" width="48" height="48" rx="11" fill="#064e3b" stroke="#6ee7b7" stroke-width="2.5"/>
+              <path d="M-9-10h18l7 9-16 15-16-15Z" fill="#34d399" stroke="#ecfdf5" stroke-width="1.5" stroke-linejoin="round"/>
+            </g>
+            <g transform="translate(106 52) rotate(8)">
+              <rect x="-24" y="-24" width="48" height="48" rx="11" fill="#450a0a" stroke="#fda4af" stroke-width="2.5"/>
+              <circle cx="-1" cy="3" r="12" fill="#18181b" stroke="#fda4af" stroke-width="2"/>
+              <path d="M-1-9v-5c0-2 3-4 6-3" stroke="#fde68a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <circle cx="8" cy="-13" r="3.5" fill="#fb7185"/>
+            </g>
+            <g transform="translate(149 74) rotate(-6)">
+              <rect x="-22" y="-12" width="44" height="24" rx="99" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>
+              <text y="5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="13" fill="#18181b">2.5x</text>
+            </g>
+          </svg>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Mayın Tarlası</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">FlixCoin</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çarpan</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Strateji</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Anında Ödül</span>
+        </div>
+      </div>
+      <a href="mayin.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
+    <!-- Rulet -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.376s;" data-tags="chance 3d">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 50% 35%, rgba(220,38,38,0.34), rgba(var(--bg-rgb), 0.94));">
+          <svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true">
+            <circle cx="100" cy="56" r="46" fill="#18181b" stroke="#eab308" stroke-width="4"/>
+            <g stroke="#27272a" stroke-width="1">
+              <path d="M100 56L100 14A42 42 0 0 1 121 20Z" fill="#059669"/>
+              <path d="M100 56L121 20A42 42 0 0 1 136 35Z" fill="#dc2626"/>
+              <path d="M100 56L136 35A42 42 0 0 1 142 56Z" fill="#18181b"/>
+              <path d="M100 56L142 56A42 42 0 0 1 136 77Z" fill="#dc2626"/>
+              <path d="M100 56L136 77A42 42 0 0 1 121 92Z" fill="#18181b"/>
+              <path d="M100 56L121 92A42 42 0 0 1 100 98Z" fill="#dc2626"/>
+              <path d="M100 56L100 98A42 42 0 0 1 79 92Z" fill="#18181b"/>
+              <path d="M100 56L79 92A42 42 0 0 1 64 77Z" fill="#dc2626"/>
+              <path d="M100 56L64 77A42 42 0 0 1 58 56Z" fill="#18181b"/>
+              <path d="M100 56L58 56A42 42 0 0 1 64 35Z" fill="#dc2626"/>
+              <path d="M100 56L64 35A42 42 0 0 1 79 20Z" fill="#18181b"/>
+              <path d="M100 56L79 20A42 42 0 0 1 100 14Z" fill="#dc2626"/>
+            </g>
+            <circle cx="100" cy="56" r="22" fill="#0f0f13" stroke="#fde68a" stroke-width="2.5"/>
+            <path d="M88 56h24M100 44v24" stroke="#eab308" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="100" cy="56" r="6" fill="#fde68a"/>
+            <circle cx="122" cy="30" r="4.5" fill="#fff"/>
+          </svg>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Rulet</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">FlixCoin</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D ve 3D</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Avrupa Rulet</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">36x Ödül</span>
+        </div>
+      </div>
+      <a href="rulet.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
+    <!-- Slot Makinesi -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.378s;" data-tags="chance 3d">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 60% 30%, rgba(245,158,11,0.34), rgba(var(--bg-rgb), 0.94));">
+          <svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true">
+            <rect x="30" y="18" width="128" height="74" rx="14" fill="#18181b" stroke="#eab308" stroke-width="3.5"/>
+            <rect x="40" y="28" width="32" height="54" rx="7" fill="#fff"/>
+            <rect x="78" y="28" width="32" height="54" rx="7" fill="#fff"/>
+            <rect x="116" y="28" width="32" height="54" rx="7" fill="#fff"/>
+            <text x="56" y="64" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="28" fill="#dc2626">7</text>
+            <text x="94" y="63" text-anchor="middle" font-size="23">👑</text>
+            <text x="132" y="63" text-anchor="middle" font-size="23">💎</text>
+            <path d="M158 54h12v-24" stroke="#d4d4d8" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="170" cy="26" r="8" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+          </svg>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">1 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Slot Makinesi</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">FlixCoin</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D ve 3D</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Jackpot 50x</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Anında Ödül</span>
+        </div>
+      </div>
+      <a href="slot.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
         <i class="fa-solid fa-play"></i> Oyna
       </a>
     </article>

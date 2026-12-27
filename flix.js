@@ -101,9 +101,90 @@ const FLIX_API = '/api/hesap?p=';
   .fxz img { object-fit: contain; }
   /* eski sayfalardaki pencerelere aynı cam */
   .fx-g :is(.modal-box, .popover:not(#chatDrawer), #weatherPopover, #themePopover, #soundPopover) { background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 32%, rgba(var(--accent-rgb), 0.1) 100%), rgba(var(--bg-rgb), 0.66) !important; backdrop-filter: blur(24px) saturate(175%) brightness(0.8) !important; -webkit-backdrop-filter: blur(24px) saturate(175%) brightness(0.8) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px -20px rgba(var(--accent2-rgb), 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -14px 30px -18px rgba(var(--accent2-rgb), 0.5) !important; } .fx-g #chatDrawer { background: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%), rgba(var(--bg-rgb), 0.9) !important; }
+  .fx-bdg { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: #e11d48; color: #fff; font-size: 0.65rem; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px rgb(var(--bg-rgb)); pointer-events: none; font-variant-numeric: tabular-nums; }
+  .fx-bdg.dot { min-width: 9px; width: 9px; height: 9px; padding: 0; top: -1px; right: -1px; }
+  .fx-bdg[hidden] { display: none !important; }
+  .fx-more > * .fx-bdg { position: static; margin-left: auto; box-shadow: none; }
+  .fxa { display: grid; gap: 12px; }
+  .fxa-f { display: grid; gap: 9px; padding: 15px; border-radius: 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); }
+  .fxa-f textarea { resize: vertical; min-height: 76px; font-family: inherit; }
+  .fxa-frow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .fxa-chk { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 700; color: #e2e8f0; cursor: pointer; }
+  .fxa-chk input { width: 16px; height: 16px; accent-color: var(--accent2); }
+  .fxa-note { margin: 0; font-size: 0.74rem; color: #94a3b8; line-height: 1.4; }
+  .fxa-ls { display: grid; gap: 11px; }
+  .fxa-it { padding: 15px 16px; border-radius: 18px; background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025) 45%), rgba(var(--bg-rgb), 0.74); border: 1px solid rgba(255, 255, 255, 0.13); }
+  .fxa-it.pin { border-color: rgba(252, 211, 77, 0.5); box-shadow: inset 0 0 0 1px rgba(252, 211, 77, 0.12); }
+  .fxa-hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fxa-hd .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(var(--accent-rgb), 0.26); font-size: 1.05rem; cursor: pointer; padding: 0; }
+  .fxa-hd .nm { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; font-size: 0.86rem; font-weight: 800; color: #fff; }
+  .fxa-hd .nm [data-u] { cursor: pointer; }
+  .fxa-hd .nm small { flex: 0 0 100%; font-size: 0.72rem; font-weight: 500; color: #9aa6b8; }
+  .fxa-pin { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 0.7rem; font-weight: 800; color: #fde68a; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(252, 211, 77, 0.45); }
+  .fxa-act { display: flex; gap: 5px; }
+  .fxa-act button { border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #cbd5e1; border-radius: 9px; padding: 5px 8px; font-size: 0.72rem; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .fxa-act button:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .fxa-act button.d:hover { color: #fda4af; border-color: rgba(251, 113, 133, 0.5); }
+  .fxa-title { margin: 11px 0 0; font-size: 1.02rem; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+  .fxa-body { margin: 7px 0 0; font-size: 0.9rem; line-height: 1.55; color: #e2e8f0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fxdm { display: grid; grid-template-columns: 245px minmax(0, 1fr); height: min(560px, calc(100dvh - 150px)); min-height: 360px; border-radius: 20px; overflow: hidden; background: rgba(var(--bg-rgb), 0.76); border: 1px solid rgba(255, 255, 255, 0.14); color: #f8fafc; }
+  .fxdm-s { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.025); }
+  .fxdm-q { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; }
+  .fxdm-q input { width: 100%; padding: 8px 11px; font-size: 0.8rem; }
+  .fxdm-ls { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .fxdm-sec { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; padding: 6px 8px 2px; }
+  .fxdm-row { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; transition: background 0.16s, border-color 0.16s; }
+  .fxdm-row:hover { background: rgba(255, 255, 255, 0.07); }
+  .fxdm-row.on { background: rgba(var(--accent-rgb), 0.28); border-color: rgba(var(--accent2-rgb), 0.45); }
+  .fxdm-av { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: rgba(var(--accent-rgb), 0.26); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 1.15rem; }
+  .fxdm-av .fx-ph { width: 100%; height: 100%; }
+  .fxdm-av u { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #34d399; border: 2px solid rgb(var(--bg-rgb)); }
+  .fxdm-meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .fxdm-meta b { display: flex; align-items: center; font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fxdm-meta small { font-size: 0.72rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fxdm-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .fxdm-side time { font-size: 0.66rem; color: #94a3b8; }
+  .fxdm-un { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #e11d48; color: #fff; font-size: 0.66rem; font-weight: 800; line-height: 18px; text-align: center; }
+  .fxdm-r { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .fxdm-hd { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); flex-shrink: 0; }
+  .fxdm-hd .fxdm-av { width: 34px; height: 34px; font-size: 1rem; }
+  .fxdm-hd .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
+  .fxdm-hd .nm b { display: flex; align-items: center; font-size: 0.9rem; font-weight: 800; color: #fff; }
+  .fxdm-hd .nm small { font-size: 0.71rem; color: #94a3b8; }
+  .fxdm-back { display: none; width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
+  .fxdm-ms { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .fxdm-old { align-self: center; padding: 6px 12px; font-size: 0.74rem; margin-bottom: 4px; }
+  .fxdm-b { max-width: 78%; padding: 9px 12px; border-radius: 16px; display: grid; gap: 3px; word-break: break-word; }
+  .fxdm-b p { margin: 0; font-size: 0.87rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fxdm-b .ft { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; opacity: 0.72; }
+  .fxdm-b .ft button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 3px; text-decoration: underline; }
+  .fxdm-b.th { align-self: flex-start; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.1); border-bottom-left-radius: 5px; color: #f1f5f9; }
+  .fxdm-b.me { align-self: flex-end; background: linear-gradient(135deg, var(--accent), var(--fill2, var(--accent2))); color: var(--on-accent, #fff); border-bottom-right-radius: 5px; }
+  .fxdm-b.me .ft { justify-content: flex-end; }
+  .fxdm-cf { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(255, 255, 255, 0.09); flex-shrink: 0; }
+  .fxdm-cf textarea { flex: 1; min-width: 0; min-height: 38px; max-height: 120px; resize: none; font-family: inherit; font-size: 0.86rem; line-height: 1.35; }
+  .fxdm-cf .fx-b { height: 38px; padding: 0 14px; flex-shrink: 0; }
+  .fxdm-empty { margin: auto; text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 24px 18px; line-height: 1.5; }
+  .fxdm-gs { padding: 26px 20px; border-radius: 20px; text-align: center; background: rgba(var(--bg-rgb), 0.72); border: 1px solid rgba(255, 255, 255, 0.13); display: grid; gap: 12px; justify-items: center; }
+  .fxdm-gs p { margin: 0; color: #cbd5e1; font-size: 0.9rem; max-width: 340px; }
+  #fxAnnM, #fxDmM { position: fixed; inset: 0; z-index: 9550; display: grid; place-items: center; padding: 14px; background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0.18s; }
+  #fxAnnM.open, #fxDmM.open { opacity: 1; visibility: visible; }
+  #fxAnnM > div, #fxDmM > div { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); max-height: calc(100dvh - 28px); border-radius: 24px; overflow: hidden; color: #fff; background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.95); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.68); transform: scale(0.92) translateY(12px); transition: transform 0.34s cubic-bezier(0.3, 1.3, 0.45, 1); }
+  #fxDmM > div { width: min(760px, 100%); height: min(620px, calc(100dvh - 28px)); }
+  #fxAnnM.open > div, #fxDmM.open > div { transform: none; }
+  .fxm-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); flex-shrink: 0; }
+  .fxm-hd h2 { margin: 0; font-size: 1.04rem; font-weight: 800; }
+  .fxm-hd button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; font-size: 0.78rem; }
+  .fxm-bd { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 16px; }
+  #fxDmM .fxm-bd { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  #fxDmM .fxdm { border: 0; border-radius: 0; height: 100%; min-height: 0; flex: 1; background: transparent; }
+  body:has(#fxDmM.open, #fxAnnM.open) #fxActive, body.soc-dm #fxActive { opacity: 0 !important; pointer-events: none !important; }
+  @media (max-width: 960px) { #fxAnnBtn .fx-lbl, #fxDmBtn .fx-lbl { display: none; } }
+  @media (max-width: 640px) { .fxdm { grid-template-columns: 1fr; height: min(560px, calc(100dvh - 170px)); } .fxdm-s { border-right: 0; } .fxdm-r { display: none; } .fxdm.open-chat .fxdm-s { display: none; } .fxdm.open-chat .fxdm-r { display: flex; } .fxdm.open-chat .fxdm-back { display: grid; place-items: center; } .fxdm-b { max-width: 88%; } }
   @media (max-width: 860px) { #themeBtn .fx-lbl { display: none; } .fx-prof:not(.fx-login) .fx-lbl { display: none; } }
-  @media (max-width: 640px) { .fx-morebtn { display: inline-flex !important; } .fx-more { position: fixed; right: 8px; z-index: 398; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 158px; padding: 9px; border-radius: 16px; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(0.82); transform-origin: 85% -8px; transition: opacity 0.15s, transform 0.18s ease-in, visibility 0.18s; background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.95); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); } .fx-more.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.16s, transform 0.45s cubic-bezier(0.3, 1.35, 0.45, 1), visibility 0s; } .fx-more > * { width: 100% !important; height: 38px !important; padding: 0 12px !important; justify-content: flex-start !important; gap: 9px; border-radius: 11px !important; } .fx-more > * .fx-lbl { display: inline !important; } .fx-more > :not(:has(.fx-lbl))[aria-label]::after { content: attr(aria-label); font-size: 0.76rem; font-weight: 700; white-space: nowrap; } .fx-coin { height: 34px; padding: 0 9px 0 4px; font-size: 0.76rem; gap: 5px; } .fx-coin .fxc { --s: 23px; } .fx-pill { height: 34px !important; padding: 0 10px !important; } .fx-quick button { padding: 5px 9px; font-size: 0.69rem; } }
+  @media (max-width: 640px) { .fx-morebtn { display: inline-flex !important; } .fx-more { position: fixed; top: 58px; right: 8px; z-index: 398; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 178px; max-height: calc(100dvh - 72px); overflow-y: auto; padding: 9px; border-radius: 16px; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(0.82); transform-origin: 85% -8px; transition: opacity 0.15s, transform 0.18s ease-in, visibility 0.18s; background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.96); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); } .fx-more.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.16s, transform 0.45s cubic-bezier(0.3, 1.35, 0.45, 1), visibility 0s; } .fx-more > * { width: 100% !important; height: 38px !important; padding: 0 12px !important; justify-content: flex-start !important; gap: 9px; border-radius: 11px !important; } .fx-more > * .fx-lbl { display: inline !important; } .fx-more > :not(:has(.fx-lbl))[aria-label]::after { content: attr(aria-label); font-size: 0.76rem; font-weight: 700; white-space: nowrap; } .fx-nav-a { padding: 5px 7px !important; font-size: 0.7rem !important; } header > div { padding-left: 8px !important; padding-right: 8px !important; gap: 5px !important; } header > div > div { gap: 4px !important; } .fx-coin { height: 32px; padding: 0 7px 0 3px; font-size: 0.72rem; gap: 4px; } .fx-coin .fxc { --s: 21px; } .fx-pill { height: 32px !important; padding: 0 7px !important; min-width: 32px !important; } .fx-prof:not(.fx-login) { padding: 0 4px !important; gap: 3px !important; } .fx-prof .fxt { width: 13px; height: 13px; } .fx-quick button { padding: 5px 9px; font-size: 0.69rem; } }
   @media (max-width: 460px) { #fxFeed .fx-lbl { display: none; } }
+  @media (max-width: 420px) { .fx-nav-a { padding: 4px 6px !important; font-size: 0.68rem !important; } .fx-prof.fx-login { padding: 0 7px !important; font-size: 0.7rem !important; gap: 3px !important; } .fx-prof.fx-login svg { width: 14px; height: 14px; } }
   @media (max-height: 500px) and (min-width: 560px) { .fx-coin { height: 29px; } .fx-coin .fxc { --s: 21px; } }`; D.head.append(css);
 
   // ==================== TEMA ====================
@@ -134,7 +215,7 @@ const FLIX_API = '/api/hesap?p=';
   function drawThemes() { const g = id('fxThemes'); if (!g) return; g.innerHTML = [...SETS, ...mine].map((t, i) => `<button type="button" class="fx-t ${same(norm(t), theme) ? 'on' : ''}" data-th="${i}" title="${esc(t.name)}"><i style="background:linear-gradient(135deg, ${norm(t).accent} 45%, ${norm(t).accent2 === norm(t).accent ? norm(t).bg : norm(t).accent2} 55%)"></i><span>${esc(t.name)}</span>${i >= SETS.length ? `<em data-del="${i - SETS.length}" role="button" aria-label="${esc(t.name)} temasını sil">✕</em>` : ''}</button>`).join(''); }
 
   // ==================== HESAP VE FLIXCOIN ====================
-  const GN = { okey: 'Flix 101 Okey', flixpoly: 'FlixPoly', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD', satranc: 'Satranç' };
+  const GN = { okey: 'Flix 101 Okey', flixpoly: 'FlixPoly', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD', satranc: 'Satranç', mayin: 'Mayın Tarlası', rulet: 'Rulet', slot: 'Slot Makinesi' };
   const ITEM = W.SKIN ? W.SKIN.items : {}; // adlar ve fiyatlar skin.js'te
   const DAILY = 25, CAP = 300, GAP = 40; let token = get('flix_token_v1', null), acc = token ? get('flix_acc_v1', null) : null, guest = get('flix_guest_v1', null); const subs = [];
   if (!guest || !Number.isFinite(guest.coins)) { const w = get('flix_okey101_wallet_v2', {}) || {}; guest = { coins: 100 + Math.min(400, Math.max(0, Math.floor(+w.tokens || 0))), owned: Array.isArray(w.owned) ? w.owned : [], stats: {}, gift: '', day: '', dayc: 0, last: 0, since: Math.floor(Date.now() / 1000) }; set('flix_guest_v1', guest); } // okeydeki eski tokenlar taşınır
@@ -180,7 +261,20 @@ const FLIX_API = '/api/hesap?p=';
     async setPhoto(img) { const r = await call('photo', { img }); take(acc, r.look); }, items: ITEM,
     async drop(item) { if (acc) { const r = await call('drop', item ? { item } : { all: 1 }); take(r.me); return r.back; } guest.owned = item ? guest.owned.filter(k => k !== item) : []; set('flix_guest_v1', guest); changed(); return 0; }, get logged() { return !!acc; }, owns: k => me().owned.includes(k),
     login: (name, pass) => enter('login', { name, pass }), register: (name, pass) => enter('register', { name, pass, guest: { coins: guest.coins, stats: guest.stats, owned: guest.owned, xp: guest.xp || 0, giftToday: guest.gift === today(), dayc: guest.day === today() ? guest.dayc : 0, prefs: { ...prefs(), nick: name } } }).then(m => { guest = { ...guest, xp: 0, coins: 0, stats: {}, owned: [], gift: today() }; set('flix_guest_v1', guest); return m; }),
-    async logout() { try { await call('logout'); } catch (e) {} token = acc = null; set('flix_token_v1', null); set('flix_acc_v1', null); changed(); }, call,
+    async logout() { try { await call('logout'); } catch (e) {} token = acc = null; dmUnread = 0; set('flix_token_v1', null); set('flix_acc_v1', null); updateBadges(); changed(); }, call,
+    badges: () => ({ dm: dmUnread, ann: hasNewAnn() }),
+    duyurular: box => mountAnn(box), openAnn: () => openAnnModal(),
+    dmBox: (box, peer) => mountDm(box, peer), dm: peer => openDmModal(peer),
+    syncMe(m) { if (acc && m) take(m); },
+    guestDelta(delta, game, winFlag) {
+      guest.coins = Math.max(0, Math.round(guest.coins + delta));
+      if (game) {
+        const s = guest.stats[game] || (guest.stats[game] = { p: 0, w: 0, c: 0 });
+        s.p++; if (winFlag) { s.w++; if (delta > 0) s.c += Math.round(delta); } s.t = Math.floor(Date.now() / 1000);
+      }
+      set('flix_guest_v1', guest); changed(); return me();
+    },
+    winFX: (n, why) => win(n, why),
     async daily() { const from = me().coins; if (acc) take((await call('daily')).me); else { if (guest.gift === today()) throw new Error('Bugünkü hediyeni aldın, yarın yine gel.'); guest.gift = today(); guest.coins += DAILY; set('flix_guest_v1', guest); changed(); } win(me().coins - from || DAILY, 'Günlük hediye'); },
     async buy(k, price) { if (FX.owns(k)) return true; if (acc) take((await call('buy', { item: k })).me); else { if (guest.coins < price) throw new Error('FlixCoin yetmiyor.'); guest.coins -= price; guest.owned = [...guest.owned, k]; set('flix_guest_v1', guest); changed(); } return true; },
     // Oyun bitince: kazanana 25, oynayana 10; masada başka insan varsa iki katı. Günlük sınır 300.
@@ -230,11 +324,16 @@ const FLIX_API = '/api/hesap?p=';
     const tb = id('themeBtn'); if (!tb) return; const box = tb.parentElement, cls = tb.className.replace(/\bactive\b/, '').trim(), more = D.createElement('div'); more.className = 'fx-more'; more.id = 'fxMore';
     if (!tb.querySelector('.fx-lbl')) { tb.classList.add('fx-pill'); tb.insertAdjacentHTML('beforeend', '<span class="fx-lbl">Tema</span>'); }
     const pick = [...box.children].filter(e => !['chatBtn', 'chatToggleBtn', 'panelToggle'].includes(e.id)), ord = ['weatherBtn', 'tableCustBtn', 'themeBtn', 'marketBtn', 'soundBtn', 'muteBtn', 'rulesBtn']; pick.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id)).forEach(e => more.append(e));
-    const c = D.createElement('button'); c.type = 'button'; c.className = 'fx-coin'; c.id = 'fxCoin'; c.title = 'FlixCoin'; c.innerHTML = coinHTML() + '<b>0</b>'; const p = D.createElement('a'); p.className = cls + ' fx-btn fx-prof fx-pill'; p.id = 'fxProf'; p.style.textDecoration = 'none'; p.href = 'profil.html' + (PAGE === 'profil.html' ? '' : '?geri=' + encodeURIComponent(PAGE)); p.setAttribute('aria-label', 'Profil ve oturum aç'); const m = D.createElement('button'); m.type = 'button'; m.className = cls + ' fx-btn fx-morebtn'; m.id = 'fxMoreBtn'; m.title = 'Diğer ayarlar'; m.setAttribute('aria-label', 'Diğer ayarlar'); m.textContent = '⋯';
-    box.prepend(c); if (PAGE === 'index.html') { const s = D.createElement('a'); s.className = cls + ' fx-btn fx-pill'; s.id = 'fxFeed'; s.href = 'sosyal.html'; s.title = 'Topluluk Akışı'; s.setAttribute('aria-label', 'Akış'); s.style.textDecoration = 'none'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H12l-4.500 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span class="fx-lbl">Akış</span>'; c.after(s); } box.append(more, p, m); if (PAGE === 'profil.html') p.hidden = true; const cp = D.createElement('div'); cp.className = 'fx-pop'; cp.id = 'fxCoinPop'; D.body.append(cp);
-    m.onclick = e => { e.stopPropagation(); const r = m.getBoundingClientRect(); more.style.right = Math.max(8, innerWidth - r.right) + 'px'; more.style.top = r.bottom + 9 + 'px'; more.classList.toggle('open'); }; more.addEventListener('click', () => setTimeout(() => more.classList.remove('open'), 0), true); /* alt düğmeler tıklamayı durdursa da kapanır */
+    const c = D.createElement('button'); c.type = 'button'; c.className = 'fx-coin'; c.id = 'fxCoin'; c.title = 'FlixCoin'; c.innerHTML = coinHTML() + '<b>0</b>'; const p = D.createElement('a'); p.className = cls + ' fx-btn fx-prof fx-pill'; p.id = 'fxProf'; p.style.textDecoration = 'none'; p.href = 'profil.html' + (PAGE === 'profil.html' ? '' : '?geri=' + encodeURIComponent(PAGE)); p.setAttribute('aria-label', 'Profil ve oturum aç'); const m = D.createElement('button'); m.type = 'button'; m.className = cls + ' fx-btn fx-morebtn'; m.id = 'fxMoreBtn'; m.title = 'Diğer ayarlar'; m.setAttribute('aria-label', 'Diğer ayarlar'); m.innerHTML = '⋯<span class="fx-bdg dot" hidden></span>';
+    const isHub = ['index.html', 'games.html', 'sosyal.html', 'profil.html'].includes(PAGE);
+    const annB = D.createElement('button'); annB.type = 'button'; annB.className = cls + ' fx-btn' + (isHub ? ' fx-pill' : ''); annB.id = 'fxAnnBtn'; annB.title = 'Site Duyuruları'; annB.setAttribute('aria-label', 'Site Duyuruları'); annB.innerHTML = '📢' + (isHub ? '<span class="fx-lbl">Duyurular</span>' : '') + '<span class="fx-bdg dot" hidden></span>'; annB.onclick = e => { e.stopPropagation(); tap(); openAnnModal(); };
+    const dmB = D.createElement('button'); dmB.type = 'button'; dmB.className = cls + ' fx-btn' + (isHub ? ' fx-pill' : ''); dmB.id = 'fxDmBtn'; dmB.title = 'Özel Sohbet'; dmB.setAttribute('aria-label', 'Özel Sohbet'); dmB.innerHTML = '💬' + (isHub ? '<span class="fx-lbl">Mesajlar</span>' : '') + '<span class="fx-bdg" hidden></span>'; dmB.onclick = e => { e.stopPropagation(); tap(); openDmModal(); };
+    box.prepend(c); if (PAGE === 'index.html') { const s = D.createElement('a'); s.className = cls + ' fx-btn fx-pill'; s.id = 'fxFeed'; s.href = 'sosyal.html'; s.title = 'Topluluk Akışı'; s.setAttribute('aria-label', 'Akış'); s.style.textDecoration = 'none'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H12l-4.500 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span class="fx-lbl">Akış</span>'; c.after(s); }
+    more.prepend(annB, dmB);
+    box.append(more, p, m); if (PAGE === 'profil.html') p.hidden = true; const cp = D.createElement('div'); cp.className = 'fx-pop'; cp.id = 'fxCoinPop'; D.body.append(cp);
+    m.onclick = e => { e.stopPropagation(); const r = m.getBoundingClientRect(); more.style.right = Math.max(8, innerWidth - r.right) + 'px'; more.style.top = Math.max(58, Math.round(r.bottom + 8)) + 'px'; more.classList.toggle('open'); }; more.addEventListener('click', () => setTimeout(() => more.classList.remove('open'), 0), true); /* alt düğmeler tıklamayı durdursa da kapanır */
     c.onclick = e => { e.stopPropagation(); tap(); if (cp.classList.contains('open')) return cp.classList.remove('open'); drawPop(true); const r = c.getBoundingClientRect(), w = 292, x = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)); cp.style.left = x + 'px'; cp.style.top = r.bottom + 10 + 'px'; cp.style.setProperty('--ox', r.left + r.width / 2 - x + 'px'); cp.classList.add('open'); };
-    D.addEventListener('pointerdown', e => { if (!e.target.closest('#fxCoinPop,#fxCoin')) cp.classList.remove('open'); if (!e.target.closest('#fxMore,#fxMoreBtn')) more.classList.remove('open'); }); D.addEventListener('keydown', e => { if (e.key === 'Escape') { cp.classList.remove('open'); more.classList.remove('open'); quickEdit(false); dd(false); } }); drawHud();
+    D.addEventListener('pointerdown', e => { if (!e.target.closest('#fxCoinPop,#fxCoin')) cp.classList.remove('open'); if (!e.target.closest('#fxMore,#fxMoreBtn')) more.classList.remove('open'); }); D.addEventListener('keydown', e => { if (e.key === 'Escape') { cp.classList.remove('open'); more.classList.remove('open'); quickEdit(false); dd(false); } }); drawHud(); updateBadges();
   }
   function drawPop(force) {
     const p = id('fxCoinPop'); if (!p || (!force && !p.classList.contains('open'))) return; const m = me();
@@ -262,14 +361,261 @@ const FLIX_API = '/api/hesap?p=';
     p.oninput = e => { if (e.target.dataset.i) L[+e.target.dataset.i] = e.target.value; }; p.onkeydown = e => e.stopPropagation(); p.onclick = e => { const b = e.target.closest('button'); if (!b) return; tap(); if (b.dataset.x) { L.splice(+b.dataset.x, 1); draw(); } else if ('add' in b.dataset) { L.push(''); draw(); [...p.querySelectorAll('.fx-in')].pop().focus(); } else if ('def' in b.dataset) { L = [...QD]; draw(); } else if ('ok' in b.dataset) { quick = L.map(t => t.trim()).filter(Boolean); set('flix_quick_v1', quick); drawQuick(); push(); quickEdit(false); toast('Hazır mesajların kaydedildi.'); } };
   }
 
-  // ==================== DUYURU ====================
+  // ==================== DUYURU & ROZETLER ====================
+  let dmUnread = 0, annLatest = +get('flix_ann_latest', 0) || 0;
+  const annSeen = () => +get('flix_ann_seen', 0) || 0;
+  const hasNewAnn = () => annLatest > annSeen();
+  function markAnnSeen(idv) { if (idv > annSeen()) { set('flix_ann_seen', idv); updateBadges(); } }
+  function updateBadges() {
+    const db = D.querySelector('#fxDmBtn .fx-bdg'), ab = D.querySelector('#fxAnnBtn .fx-bdg'), mb = D.querySelector('#fxMoreBtn .fx-bdg');
+    if (db) { db.hidden = dmUnread <= 0; db.textContent = dmUnread > 99 ? '99+' : dmUnread > 0 ? String(dmUnread) : ''; }
+    if (ab) ab.hidden = !hasNewAnn();
+    if (mb) mb.hidden = !(dmUnread > 0 || hasNewAnn());
+    dispatchEvent(new CustomEvent('flixbadges', { detail: { dm: dmUnread, ann: hasNewAnn() } }));
+  }
   function say(x) { set('flix_say_v1', x.t); const e = D.createElement('div'); e.className = 'fx-say fx-glass'; e.setAttribute('role', 'status'); e.innerHTML = '<i>📢</i><div><small>Yöneticiden duyuru</small><b></b></div><button type="button" aria-label="Kapat">✕</button>'; e.querySelector('b').textContent = x.v; D.querySelectorAll('.fx-say').forEach(o => o.remove()); D.body.append(e); e.querySelector('button').onclick = () => e.remove(); snd([660, 0.12, 0.07, 0], [880, 0.24, 0.07, 0.12]); fall(e, [{ opacity: 0, transform: 'translate(-50%,-40px) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.45,1)' }); setTimeout(() => e.remove(), 12000); }
   // Üyeler arada bir sorar: sekme açıkken 10 saniyede bir, yönetici paneli açıksa saniyede bir
   let lt = 0, asking = false; function lookSoon(ms = 1200) { clearTimeout(lt); if (token && api && !D.hidden) lt = setTimeout(pull, ms); }
   async function pull() {
-    if (asking || !token || !api) return; asking = true; let next = 10000; try { const r = await call('pull', { page: PAGE.replace('.html', ''), since: get('flix_say_v1', 0) }); if (!token) return; const a = JSON.stringify([{ ...acc, look: 0 }, acc && acc.look]), b = JSON.stringify([{ ...r.me, look: 0 }, r.look]); if (a !== b) take(r.me, r.look); if (r.say) say(r.say); if (r.off) setOff(r.off); } catch (e) { next = 45000; } finally { asking = false; lookSoon(next); }
+    if (asking || !token || !api) return; asking = true; let next = 10000; try { const r = await call('pull', { page: PAGE.replace('.html', ''), since: get('flix_say_v1', 0) }); if (!token) return; const a = JSON.stringify([{ ...acc, look: 0 }, acc && acc.look]), b = JSON.stringify([{ ...r.me, look: 0 }, r.look]); if (a !== b) take(r.me, r.look); if (r.say) say(r.say); if (r.off) setOff(r.off); if (typeof r.dm === 'number') dmUnread = r.dm; if (typeof r.ann === 'number' && r.ann > annLatest) { annLatest = r.ann; set('flix_ann_latest', annLatest); } updateBadges(); } catch (e) { next = 45000; } finally { asking = false; lookSoon(next); }
   }
   D.addEventListener('visibilitychange', () => (D.hidden ? clearTimeout(lt) : lookSoon(600)));
+
+  // ==================== KALICI SİTE DUYURULARI ====================
+  function mountAnn(box) {
+    let items = [], busy = false;
+    const el = D.createElement('div'); el.className = 'fxa'; box.replaceChildren(el);
+    const formHTML = () => (isAdm() ? `<form class="fxa-f"><input class="fx-in" maxlength="80" placeholder="Başlık (isteğe bağlı)" aria-label="Duyuru başlığı"><textarea class="fx-in" maxlength="1200" rows="3" placeholder="Kalıcı site duyurusu yaz..." aria-label="Duyuru metni"></textarea><div class="fxa-frow"><label class="fxa-chk"><input type="checkbox" data-pin> 📌 Sabitle</label><button class="fx-b p">Yayınla</button></div><p class="fxa-note">Kalıcı duyurular silinene kadar burada durur. Anlık geçici bildirim için 🛡️ Yönetici menüsünü kullan.</p></form>` : '');
+    const rowHTML = x => `<article class="fxa-it${x.pin ? ' pin' : ''}" data-id="${x.id}"><div class="fxa-hd"><button type="button" class="av" data-u="${esc(x.name)}" aria-label="${esc(x.name)} profili">${FX.face(x.vf, x.av || '😎')}</button><div class="nm"><span data-u="${esc(x.name)}">${esc(x.name)}</span>${FX.tick(x.vf)}<small>${ago(x.t)}</small></div>${x.pin ? '<span class="fxa-pin">📌 Sabit</span>' : ''}${isAdm() ? `<div class="fxa-act"><button type="button" data-pin-t="${x.pin ? 0 : 1}">${x.pin ? 'Kaldır' : 'Sabitle'}</button><button type="button" class="d" data-del-a>Sil</button></div>` : ''}</div>${x.title ? `<h3 class="fxa-title">${esc(x.title)}</h3>` : ''}<p class="fxa-body">${esc(x.txt)}</p></article>`;
+    const render = () => { el.innerHTML = `${formHTML()}<div class="fxa-ls">${items.length ? items.map(rowHTML).join('') : '<p class="em" style="text-align:center;color:#94a3b8;padding:24px 10px;margin:0">Henüz kalıcı site duyurusu yok.</p>'}</div>`; };
+    const load = async () => {
+      if (busy) return; busy = true;
+      el.innerHTML = `${formHTML()}<div class="fxa-ls"><p class="em" style="text-align:center;color:#94a3b8;padding:20px 10px;margin:0">Yükleniyor...</p></div>`;
+      try {
+        const r = await call('duyuru/list');
+        items = Array.isArray(r.items) ? r.items : [];
+        const maxId = items.reduce((m, x) => Math.max(m, +x.id || 0), 0);
+        if (maxId > annLatest) { annLatest = maxId; set('flix_ann_latest', annLatest); }
+        markAnnSeen(Math.max(maxId, annLatest));
+        render();
+      } catch (e) { el.innerHTML = `${formHTML()}<div class="fxa-ls"><p class="em" style="text-align:center;color:#94a3b8;padding:20px 10px;margin:0">${esc(e.message)}</p></div>`; }
+      finally { busy = false; }
+    };
+    el.addEventListener('keydown', e => e.stopPropagation());
+    el.addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const f = e.target, ti = f.querySelector('input[type=text],input:not([type])'), tx = f.querySelector('textarea'), pk = f.querySelector('[data-pin]'), bt = f.querySelector('button.p');
+      if (!tx.value.trim()) return tx.focus();
+      bt.disabled = true;
+      try {
+        const r = await call('admin/duyuru', { title: ti.value, txt: tx.value, pin: pk.checked ? 1 : 0 });
+        const it = r.item;
+        if (it && it.id) { if (it.id > annLatest) { annLatest = it.id; set('flix_ann_latest', annLatest); } markAnnSeen(it.id); }
+        items.unshift(it); items.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.id - a.id);
+        render(); toast('Kalıcı duyuru yayınlandı.'); snd([660, 0.1, 0.06, 0], [990, 0.16, 0.06, 0.08]);
+      } catch (er) { toast(er.message); bt.disabled = false; }
+    });
+    el.addEventListener('click', async e => {
+      const q = s => e.target.closest(s), art = q('.fxa-it'), did = art && +art.dataset.id; let b;
+      if ((b = q('[data-pin-t]'))) {
+        const p = +b.dataset.pinT; b.disabled = true;
+        try { await call('admin/duyuru/pin', { id: did, pin: p }); const x = items.find(i => i.id === did); if (x) x.pin = !!p; items.sort((a, c) => (c.pin ? 1 : 0) - (a.pin ? 1 : 0) || c.id - a.id); render(); toast(p ? 'Duyuru sabitlendi.' : 'Sabitleme kaldırıldı.'); }
+        catch (er) { toast(er.message); b.disabled = false; }
+      } else if ((b = q('[data-del-a]'))) {
+        if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.s; b.textContent = 'Sil'; }, 3000); return; }
+        b.disabled = true;
+        try { await call('admin/duyuru/del', { id: did }); items = items.filter(i => i.id !== did); render(); toast('Duyuru silindi.'); }
+        catch (er) { toast(er.message); b.disabled = false; }
+      }
+    });
+    load();
+    return { reload: load };
+  }
+  function openAnnModal() {
+    let v = id('fxAnnM');
+    const shut = () => { if (v) v.classList.remove('open'); };
+    if (!v) {
+      v = D.createElement('div'); v.id = 'fxAnnM';
+      v.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Site Duyuruları"><div class="fxm-hd"><h2>📢 Site Duyuruları</h2><button type="button" data-shut aria-label="Kapat">✕</button></div><div class="fxm-bd"></div></div>';
+      D.body.append(v);
+      v.addEventListener('pointerdown', e => { if (e.target === v) shut(); });
+      v.querySelector('[data-shut]').onclick = shut;
+      D.addEventListener('keydown', e => { if (e.key === 'Escape' && v.classList.contains('open')) shut(); });
+    }
+    v.classList.add('open');
+    mountAnn(v.querySelector('.fxm-bd'));
+  }
+
+  // ==================== ÖZEL SOHBET (DM) ====================
+  function mountDm(box, initPeer) {
+    let alive = true, peer = null, chats = [], found = [], msgs = [], more = false, qText = '', qT = 0, pollT = 0, busySend = false, curSig = '';
+    const el = D.createElement('div'); box.replaceChildren(el);
+    if (me().guest) {
+      el.className = 'fxdm-gs';
+      el.innerHTML = `<p>Diğer üyelerle özel mesajlaşmak için oturum açmalısın.</p><a class="fx-b p" href="profil${CLEAN ? '' : '.html'}?geri=${encodeURIComponent(PAGE)}">Oturum aç</a>`;
+      return { open() {}, reload() {}, destroy() { alive = false; } };
+    }
+    el.className = 'fxdm';
+    el.innerHTML = `<div class="fxdm-s"><div class="fxdm-q"><input class="fx-in" maxlength="20" placeholder="Üye ara..." aria-label="Üye ara"></div><div class="fxdm-ls"><div class="fxdm-empty">Yükleniyor...</div></div></div><div class="fxdm-r"><div class="fxdm-empty">Sol listeden bir sohbet seç veya üye arayıp yeni mesaj başlat.</div></div>`;
+    const lsEl = el.querySelector('.fxdm-ls'), rEl = el.querySelector('.fxdm-r'), qIn = el.querySelector('.fxdm-q input');
+    const avHTML = (x) => `<span class="fxdm-av">${FX.face(x.vf, x.av || '😎')}${x.on ? '<u></u>' : ''}</span>`;
+    const drawList = () => {
+      const activeName = peer ? peer.name.toLowerCase() : '';
+      const row = (x, isChat) => `<button type="button" class="fxdm-row${x.name.toLowerCase() === activeName ? ' on' : ''}" data-peer="${esc(x.name)}">${avHTML(x)}<span class="fxdm-meta"><b>${esc(x.name)}${FX.tick(x.vf)}</b><small>${isChat ? esc((x.mine ? 'Sen: ' : '') + x.txt.replace(/\s+/g, ' ')) : (x.on ? 'Çevrimiçi' : 'Sohbet başlat')}</small></span>${isChat ? `<span class="fxdm-side"><time>${ago(x.t)}</time>${x.un ? `<span class="fxdm-un">${x.un > 99 ? '99+' : x.un}</span>` : ''}</span>` : ''}</button>`;
+      let html = '';
+      if (qText) {
+        html += `<div class="fxdm-sec">Arama sonuçları</div>` + (found.length ? found.map(u => row(u, false)).join('') : '<div class="fxdm-empty" style="padding:14px 8px">Üye bulunamadı.</div>');
+      } else {
+        html += chats.length ? chats.map(c => row(c, true)).join('') : '<div class="fxdm-empty" style="padding:18px 10px">Henüz özel sohbetin yok.<br>Yukarıdan üye ara.</div>';
+      }
+      lsEl.innerHTML = html;
+    };
+    const msgHTML = m => `<div class="fxdm-b ${m.mine ? 'me' : 'th'}" data-mid="${m.id}"><p>${esc(m.txt)}</p><div class="ft"><span>${ago(m.t)}</span>${m.mine ? `<span>${m.r ? '✓✓' : '✓'}</span>` : ''}${m.own ? '<button type="button" data-delm>Sil</button>' : ''}</div></div>`;
+    const drawThread = (scrollMode) => {
+      if (!peer) { el.classList.remove('open-chat'); rEl.innerHTML = '<div class="fxdm-empty">Sol listeden bir sohbet seç veya üye arayıp yeni mesaj başlat.</div>'; return; }
+      el.classList.add('open-chat');
+      const oldMs = rEl.querySelector('.fxdm-ms');
+      const nearBot = !oldMs || oldMs.scrollHeight - oldMs.scrollTop - oldMs.clientHeight < 90;
+      const prevH = oldMs ? oldMs.scrollHeight : 0, prevTop = oldMs ? oldMs.scrollTop : 0;
+      const sig = JSON.stringify([peer.name, peer.on, more, msgs.map(m => [m.id, m.r, m.txt])]);
+      if (sig === curSig && scrollMode === 'poll') return;
+      curSig = sig;
+      if (!rEl.querySelector('.fxdm-hd') || rEl.dataset.p !== peer.name) {
+        rEl.dataset.p = peer.name;
+        rEl.innerHTML = `<div class="fxdm-hd"><button type="button" class="fxdm-back" data-back aria-label="Listeye dön">←</button>${avHTML(peer)}<div class="nm" data-u="${esc(peer.name)}"><b>${esc(peer.name)}${FX.tick(peer.vf)}</b><small>${peer.on ? 'Çevrimiçi' : 'Üye'}</small></div></div><div class="fxdm-ms"></div><form class="fxdm-cf"><textarea class="fx-in" maxlength="500" rows="1" placeholder="Mesaj yaz..." aria-label="Özel mesaj"></textarea><button class="fx-b p">Gönder</button></form>`;
+      } else {
+        rEl.querySelector('.fxdm-hd small').textContent = peer.on ? 'Çevrimiçi' : 'Üye';
+        const dot = rEl.querySelector('.fxdm-hd .fxdm-av u');
+        if (peer.on && !dot) rEl.querySelector('.fxdm-hd .fxdm-av').insertAdjacentHTML('beforeend', '<u></u>');
+        else if (!peer.on && dot) dot.remove();
+      }
+      const ms = rEl.querySelector('.fxdm-ms');
+      ms.innerHTML = (more ? '<button type="button" class="fx-b fxdm-old" data-old>Daha eski mesajlar</button>' : '') + (msgs.length ? msgs.map(msgHTML).join('') : `<div class="fxdm-empty">Henüz mesaj yok. İlk mesajı gönder!</div>`);
+      if (scrollMode === 'top') ms.scrollTop = ms.scrollHeight - prevH + prevTop;
+      else if (scrollMode === 'force' || nearBot) ms.scrollTop = ms.scrollHeight;
+    };
+    const loadList = async () => {
+      try {
+        const r = await call('dm/list');
+        if (!alive) return;
+        chats = Array.isArray(r.chats) ? r.chats : [];
+        dmUnread = chats.reduce((s, c) => s + (+c.un || 0), 0);
+        updateBadges();
+        drawList();
+      } catch (e) {}
+    };
+    const search = async q => {
+      try {
+        const r = await call('dm/find', { q });
+        if (!alive || qText !== q) return;
+        found = Array.isArray(r.users) ? r.users : [];
+        drawList();
+      } catch (e) { toast(e.message); }
+    };
+    const openPeer = async (name, mode = 'force') => {
+      if (!name) return;
+      try {
+        const r = await call('dm/get', { name });
+        if (!alive) return;
+        const switched = !peer || peer.name.toLowerCase() !== r.peer.name.toLowerCase();
+        peer = r.peer;
+        msgs = Array.isArray(r.msgs) ? r.msgs : [];
+        more = !!r.more;
+        drawThread(switched ? 'force' : mode);
+        if (switched) { qText = ''; qIn.value = ''; loadList(); const tx = rEl.querySelector('textarea'); if (tx && innerWidth > 640) tx.focus(); }
+        else drawList();
+      } catch (e) { toast(e.message); }
+    };
+    const loadOld = async () => {
+      if (!peer || !msgs.length) return;
+      try {
+        const r = await call('dm/get', { name: peer.name, before: msgs[0].id });
+        if (!alive) return;
+        msgs = [...(r.msgs || []), ...msgs];
+        more = !!r.more;
+        drawThread('top');
+      } catch (e) { toast(e.message); }
+    };
+    qIn.addEventListener('input', () => {
+      qText = qIn.value.trim();
+      clearTimeout(qT);
+      if (!qText) { found = []; drawList(); return; }
+      qT = setTimeout(() => search(qText), 250);
+    });
+    el.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.target.tagName === 'TEXTAREA' && e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        e.target.form.requestSubmit();
+      }
+    });
+    el.addEventListener('input', e => {
+      if (e.target.tagName === 'TEXTAREA') {
+        e.target.style.height = 'auto';
+        e.target.style.height = Math.min(120, e.target.scrollHeight + 2) + 'px';
+      }
+    });
+    el.addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!peer || busySend) return;
+      const tx = rEl.querySelector('textarea'), bt = rEl.querySelector('.fxdm-cf button'), val = tx.value.trim();
+      if (!val) return tx.focus();
+      busySend = true; bt.disabled = true;
+      try {
+        const r = await call('dm/send', { name: peer.name, txt: val });
+        if (!alive) return;
+        msgs.push(r.msg);
+        tx.value = ''; tx.style.height = 'auto';
+        curSig = '';
+        drawThread('force');
+        loadList();
+      } catch (er) { toast(er.message); }
+      finally { busySend = false; bt.disabled = false; tx.focus(); }
+    });
+    el.addEventListener('click', async e => {
+      const q = s => e.target.closest(s); let b;
+      if ((b = q('[data-peer]'))) { tap(); openPeer(b.dataset.peer, 'force'); }
+      else if (q('[data-back]')) { peer = null; curSig = ''; rEl.dataset.p = ''; el.classList.remove('open-chat'); drawList(); }
+      else if (q('[data-old]')) loadOld();
+      else if ((b = q('[data-delm]'))) {
+        if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.s; b.textContent = 'Sil'; }, 3000); return; }
+        const mid = +b.closest('[data-mid]').dataset.mid;
+        try { await call('dm/del', { id: mid }); msgs = msgs.filter(m => m.id !== mid); curSig = ''; drawThread('poll'); loadList(); }
+        catch (er) { toast(er.message); }
+      }
+    });
+    pollT = setInterval(() => {
+      if (!alive || !el.isConnected || D.hidden) return;
+      if (peer) openPeer(peer.name, 'poll');
+      loadList();
+    }, 3500);
+    loadList();
+    if (initPeer) openPeer(initPeer, 'force');
+    return {
+      open: name => openPeer(name, 'force'),
+      reload: () => { loadList(); if (peer) openPeer(peer.name, 'poll'); },
+      destroy: () => { alive = false; clearInterval(pollT); clearTimeout(qT); }
+    };
+  }
+  let activeDmModalCtrl = null;
+  function openDmModal(peerName) {
+    let v = id('fxDmM');
+    const shut = () => {
+      if (v) v.classList.remove('open');
+      if (activeDmModalCtrl) { activeDmModalCtrl.destroy(); activeDmModalCtrl = null; }
+    };
+    if (!v) {
+      v = D.createElement('div'); v.id = 'fxDmM';
+      v.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Özel Sohbet"><div class="fxm-hd"><h2>💬 Özel Sohbet</h2><button type="button" data-shut aria-label="Kapat">✕</button></div><div class="fxm-bd"></div></div>';
+      D.body.append(v);
+      v.addEventListener('pointerdown', e => { if (e.target === v) shut(); });
+      v.querySelector('[data-shut]').onclick = shut;
+      D.addEventListener('keydown', e => { if (e.key === 'Escape' && v.classList.contains('open')) shut(); });
+    }
+    if (activeDmModalCtrl) activeDmModalCtrl.destroy();
+    v.classList.add('open');
+    activeDmModalCtrl = mountDm(v.querySelector('.fxm-bd'), peerName);
+  }
 
   // ==================== AÇIK / KAPALI OYUNLAR ====================
   let off = get('flix_off_v1', []); if (!Array.isArray(off)) off = []; const isAdm = () => !!acc && acc.role === 'admin'; let warned = false;
@@ -285,19 +631,21 @@ const FLIX_API = '/api/hesap?p=';
     if (here && !isAdm() && !play) { if (!w) { const e = D.createElement('div'); e.id = 'fxClosed'; e.innerHTML = '<div class="fx-glass"><i>🔒</i><h2>Bu oyun şu an kapalı</h2><a class="fx-b p" href="games.html">Diğer oyunlar</a></div>'; tidy(e.querySelector('a')); D.body.append(e); } } else if (w) w.remove();
   }
   async function flip(k, b) { b.disabled = true; try { setOff((await call('admin/game', { k, on: off.includes(k) ? 1 : 0 })).off); toast(off.includes(k) ? 'Oyun pasif oldu.' : 'Oyun aktif oldu.'); tap(); } catch (e) { toast(e.message); drawOff(); } }
-  const askOff = () => { if (!api || D.hidden) return; fetch(photo('').replace('foto=', 'durum=1')).then(r => r.json()).then(r => Array.isArray(r.off) && setOff(r.off)).catch(() => {}); };
+  const askOff = () => { if (!api || D.hidden) return; fetch(photo('').replace('foto=', 'durum=1')).then(r => r.json()).then(r => { if (Array.isArray(r.off)) setOff(r.off); if (typeof r.ann === 'number' && r.ann > annLatest) { annLatest = r.ann; set('flix_ann_latest', annLatest); updateBadges(); } }).catch(() => {}); };
 
   function levelUp(L) { const e = D.createElement('div'); e.className = 'fx-up'; e.setAttribute('role', 'status'); e.innerHTML = `<div style="--h:${lvHue(L)}"><small>Seviye atladın</small><b>${L}</b><span>+25 FlixCoin</span></div>`; D.body.append(e); snd([523, 0.14, 0.07, 0], [659, 0.14, 0.07, 0.11], [784, 0.14, 0.07, 0.22], [1047, 0.4, 0.08, 0.33]); fall(e.firstChild, [{ opacity: 0, transform: 'scale(.4) rotate(-9deg)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,1.5,.45,1)' }); setTimeout(() => { const q = fall(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); q ? (q.onfinish = q.oncancel = () => e.remove()) : e.remove(); }, 3000); }
 
   // ==================== MİNİ PROFİL ====================
-  const PNM = { index: 'Ana sayfada', games: 'Oyun merkezinde', profil: 'Profilde', sosyal: 'Akışta', oyun: 'FlixPoly oynuyor', okey: 'Okey oynuyor', pisti: 'Pişti oynuyor', uno: 'Tek oynuyor', blackjack: 'Blackjack oynuyor', kizmabirader: 'Kızma Birader oynuyor', adamasmaca: 'Adam Asmaca oynuyor', ciz: 'Çiz oynuyor', vampirkoylu: 'Vampir Köylü oynuyor', dnd: 'DnD oynuyor', satranc: 'Satranç oynuyor' };
+  const PNM = { index: 'Ana sayfada', games: 'Oyun merkezinde', profil: 'Profilde', sosyal: 'Akışta', oyun: 'FlixPoly oynuyor', okey: 'Okey oynuyor', pisti: 'Pişti oynuyor', uno: 'Tek oynuyor', blackjack: 'Blackjack oynuyor', kizmabirader: 'Kızma Birader oynuyor', adamasmaca: 'Adam Asmaca oynuyor', ciz: 'Çiz oynuyor', vampirkoylu: 'Vampir Köylü oynuyor', dnd: 'DnD oynuyor', satranc: 'Satranç oynuyor', mayin: 'Mayın Tarlası oynuyor', rulet: 'Rulet oynuyor', slot: 'Slot Makinesi oynuyor' };
   const proUrl = n => 'profil' + (CLEAN ? '' : '.html') + '?u=' + encodeURIComponent(n);
   async function card(n) {
-    let v = id('fxCard'); if (!v) { v = D.createElement('div'); v.id = 'fxCard'; v.innerHTML = '<div role="dialog" aria-label="Mini profil"></div>'; D.body.append(v); v.addEventListener('pointerdown', e => { if (e.target === v) { e.stopPropagation(); close(); } }); D.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); }
-    const b = v.firstChild, close = () => { v.classList.remove('open'); v.n = ''; }; v.n = n; b.innerHTML = `<button type="button" class="x" aria-label="Kapat">✕</button><div class="ld">${esc(n)}</div>`; v.classList.add('open'); b.onclick = null; b.querySelector('.x').onclick = close; let p; try { p = await call('profile', { name: n }); } catch (e) { if (v.n === n) b.querySelector('.ld').textContent = e.message; return; } if (v.n !== n) return;
+    let v = id('fxCard'); if (!v) { v = D.createElement('div'); v.id = 'fxCard'; v.innerHTML = '<div role="dialog" aria-label="Mini profil"></div>'; D.body.append(v); v.addEventListener('pointerdown', e => { if (e.target === v) { e.stopPropagation(); close(); } }); D.addEventListener('keydown', e => { if (e.key === 'Escape' && v.classList.contains('open')) close(); }); }
+    const b = v.firstChild, close = () => { v.classList.remove('open'); v.n = ''; const pd = v._prevDlg; v._prevDlg = null; if (pd && pd.isConnected && !pd.open) try { pd.showModal(); } catch (e) {} };
+    if (!v.classList.contains('open')) { const openDlg = D.querySelector('dialog[open]'); if (openDlg) { v._prevDlg = openDlg; openDlg.close(); } }
+    v.n = n; b.innerHTML = `<button type="button" class="x" aria-label="Kapat">✕</button><div class="ld">${esc(n)}</div>`; v.classList.add('open'); b.onclick = null; b.querySelector('.x').onclick = close; let p; try { p = await call('profile', { name: n }); } catch (e) { if (v.n === n) b.querySelector('.ld').textContent = e.message; return; } if (v.n !== n) return;
     const S = Object.entries(p.stats), T = S.reduce((a, [, s]) => { a.p += s.p; a.w += s.w; return a; }, { p: 0, w: 0 }), fav = S.sort((a, c) => c[1].p - a[1].p)[0], pc = Math.round((p.xp - p.from) / (p.to - p.from) * 100);
-    b.innerHTML = `<button type="button" class="x" aria-label="Kapat">✕</button><div class="tp"><span class="pf">${FX.face(p.vf, p.av || '😎')}${p.on ? '<u></u>' : ''}</span><div><b>${esc(p.name)}${tickSVG(p.role)}</b><small>${p.on ? PNM[p.page] || 'Sitede' : p.role === 'admin' ? 'Yönetici' : 'Üye'}</small></div></div>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="lb" style="--h:${lvHue(p.level)}"><b>Seviye ${p.level}</b><small>${nf(p.xp - p.from)} / ${nf(p.to - p.from)}</small><i><u style="width:${pc}%"></u></i></div><div class="st"><div><b>${nf(T.p)}</b><small>Oyun</small></div><div><b>${nf(T.w)}</b><small>Galibiyet</small></div><div><b>${nf(p.posts)}</b><small>Gönderi</small></div></div>${fav && fav[1].p ? `<small class="fv">En çok ${GN[fav[0]] || ''} oynuyor</small>` : ''}<a class="fx-b p" target="_blank" rel="noopener" href="${proUrl(p.name)}">Profili büyüt ↗</a>${isAdm() && p.role !== 'admin' ? `<div class="fx-two"><button type="button" class="fx-b" data-m>${p.mute ? 'Sesini aç' : 'Sustur'}</button><button type="button" class="fx-b" data-b>${p.ban ? 'Yasağı kaldır' : 'Yasakla'}</button></div>` : ''}`;
-    b.querySelector('.x').onclick = close; const M = b.querySelector('[data-m]'), B = b.querySelector('[data-b]'); if (M) M.onclick = async () => { try { await call('admin/mute', { id: p.id, min: p.mute ? 0 : -1 }); toast(p.name + (p.mute ? ' yeniden yazabilir.' : ' susturuldu.')); card(n); } catch (e) { toast(e.message); } }; if (B) B.onclick = async () => { try { await call('admin/ban', { id: p.id, ban: p.ban ? 0 : 1 }); toast(p.name + (p.ban ? ' için yasak kalktı.' : ' yasaklandı.')); card(n); } catch (e) { toast(e.message); } };
+    b.innerHTML = `<button type="button" class="x" aria-label="Kapat">✕</button><div class="tp"><span class="pf">${FX.face(p.vf, p.av || '😎')}${p.on ? '<u></u>' : ''}</span><div><b>${esc(p.name)}${tickSVG(p.role)}</b><small>${p.on ? PNM[p.page] || 'Sitede' : p.role === 'admin' ? 'Yönetici' : 'Üye'}</small></div></div>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="lb" style="--h:${lvHue(p.level)}"><b>Seviye ${p.level}</b><small>${nf(p.xp - p.from)} / ${nf(p.to - p.from)}</small><i><u style="width:${pc}%"></u></i></div><div class="st"><div><b>${nf(T.p)}</b><small>Oyun</small></div><div><b>${nf(T.w)}</b><small>Galibiyet</small></div><div><b>${nf(p.posts)}</b><small>Gönderi</small></div></div>${fav && fav[1].p ? `<small class="fv">En çok ${GN[fav[0]] || ''} oynuyor</small>` : ''}${acc && p.name.toLowerCase() !== acc.name.toLowerCase() ? `<button type="button" class="fx-b p" data-dm="${esc(p.name)}" style="width:100%;margin-bottom:6px">💬 Mesaj gönder</button>` : ''}<a class="fx-b p" target="_blank" rel="noopener" href="${proUrl(p.name)}">Profili büyüt ↗</a>${isAdm() && p.role !== 'admin' ? `<div class="fx-two"><button type="button" class="fx-b" data-m>${p.mute ? 'Sesini aç' : 'Sustur'}</button><button type="button" class="fx-b" data-b>${p.ban ? 'Yasağı kaldır' : 'Yasakla'}</button></div>` : ''}`;
+    b.querySelector('.x').onclick = close; const DM = b.querySelector('[data-dm]'), M = b.querySelector('[data-m]'), B = b.querySelector('[data-b]'); if (DM) DM.onclick = () => { v._prevDlg = null; close(); openDmModal(p.name); }; if (M) M.onclick = async () => { try { await call('admin/mute', { id: p.id, min: p.mute ? 0 : -1 }); toast(p.name + (p.mute ? ' yeniden yazabilir.' : ' susturuldu.')); card(n); } catch (e) { toast(e.message); } }; if (B) B.onclick = async () => { try { await call('admin/ban', { id: p.id, ban: p.ban ? 0 : 1 }); toast(p.name + (p.ban ? ' için yasak kalktı.' : ' yasaklandı.')); card(n); } catch (e) { toast(e.message); } };
   }
   // Oyunda, sohbette ya da akışta bir üyenin adına ya da fotoğrafına dokununca açılır
   D.addEventListener('click', e => {
@@ -338,7 +686,7 @@ const FLIX_API = '/api/hesap?p=';
 
   // ==================== DEVAM EDEN OYUNLARIM ====================
   // Sayfalar FX.active.save(...) ile yazar; yarım kalan oyun sağ altta görünür, "Dön" kaldığı yerden açar
-  const AK = 'flix_active_v1', AT = 43200, ALLOW_GAMES = new Set(['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc']), acts = () => { const o = get(AK, {}); const n = Date.now() / 1000; return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ALLOW_GAMES.has(k) && v && n - v.t < AT)) : {}; };
+  const AK = 'flix_active_v1', AT = 43200, ALLOW_GAMES = new Set(['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc', 'mayin', 'rulet', 'slot']), acts = () => { const o = get(AK, {}); const n = Date.now() / 1000; return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ALLOW_GAMES.has(k) && v && n - v.t < AT)) : {}; };
   const tab = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   FX.active = {
     // Aynı tarayıcıda iki sekme açıksa her sekme kendi koltuğunu hatırlar
@@ -460,9 +808,9 @@ const FLIX_API = '/api/hesap?p=';
     const b = v.firstChild, L = () => { const r = W.flixRoom; return r && busyHere() ? r.people().filter(p => !p.bot) : null; }; let key = '';
     const draw = f => {
       const P = L(), k = P && JSON.stringify([P.map(p => [p.id, p.n, p.vf]), selTo, selSec]); if (!f && k === key) return; key = k; if (P && selTo !== -1 && !P.some(p => p.id === selTo)) selTo = -1; const T = [[5, '5 sn'], [10, '10 sn'], [30, '30 sn'], [60, '1 dk'], [300, '5 dk'], [-1, 'Süresiz']], own = !T.some(t => t[0] === selSec), old = b.querySelector('textarea'), txt = old ? old.value : '';
-      b.innerHTML = `<button type="button" class="x" data-shut aria-label="Kapat">✕</button><h2>🛡️ Yönetici menüsü</h2>${P ? `<h3>Odadakiler</h3>${P.length > 1 || P.some(p => p.me) ? `<div class="pp"><button type="button" data-to="-1" class="${selTo === -1 ? 'on' : ''}">Herkes (ben hariç)</button>${P.map(p => `<button type="button" data-to="${p.id}" class="${selTo === p.id ? 'on' : ''}"><span class="fx-phs">${FX.face(p.vf, '')}</span>${esc(p.n)}${p.me ? ' (sen)' : ''}</button>`).join('')}</div><h3>Ne kadar sürsün?</h3><div class="pp">${T.map(([s, n]) => `<button type="button" data-s="${s}" class="${selSec === s ? 'on' : ''}">${n}</button>`).join('')}<label class="${own ? 'on' : ''}"><input type="number" min="1" max="3600" value="${own ? selSec : ''}" placeholder="Kendin yaz" aria-label="Saniye"> sn</label></div><h3>Ne olsun?</h3><div class="ac">${Object.keys(KN).map(k => `<button type="button" class="fx-b" data-k="${k}"><i>${KI[k]}</i>${KN[k]}</button>`).join('')}</div><button type="button" class="fx-b st" data-k="dur">⏹ Hepsini durdur</button>` : '<p>Odada başka kimse yok.</p>'}` : '<p>Bir oyun odasına girince odadakileri burada görürsün.</p>'}<h3>Duyuru</h3><form><textarea class="fx-in" maxlength="140" rows="2" placeholder="Sitedeki bütün üyelere..." aria-label="Duyuru"></textarea><button class="fx-b p">Yayınla</button></form><a class="fx-b" href="profil${CLEAN ? '' : '.html'}#yonetim">Üyeleri yönet</a>`; b.querySelector('textarea').value = txt;
+      b.innerHTML = `<button type="button" class="x" data-shut aria-label="Kapat">✕</button><h2>🛡️ Yönetici menüsü</h2>${P ? `<h3>Odadakiler</h3>${P.length > 1 || P.some(p => p.me) ? `<div class="pp"><button type="button" data-to="-1" class="${selTo === -1 ? 'on' : ''}">Herkes (ben hariç)</button>${P.map(p => `<button type="button" data-to="${p.id}" class="${selTo === p.id ? 'on' : ''}"><span class="fx-phs">${FX.face(p.vf, '')}</span>${esc(p.n)}${p.me ? ' (sen)' : ''}</button>`).join('')}</div><h3>Ne kadar sürsün?</h3><div class="pp">${T.map(([s, n]) => `<button type="button" data-s="${s}" class="${selSec === s ? 'on' : ''}">${n}</button>`).join('')}<label class="${own ? 'on' : ''}"><input type="number" min="1" max="3600" value="${own ? selSec : ''}" placeholder="Kendin yaz" aria-label="Saniye"> sn</label></div><h3>Ne olsun?</h3><div class="ac">${Object.keys(KN).map(k => `<button type="button" class="fx-b" data-k="${k}"><i>${KI[k]}</i>${KN[k]}</button>`).join('')}</div><button type="button" class="fx-b st" data-k="dur">⏹ Hepsini durdur</button>` : '<p>Odada başka kimse yok.</p>'}` : '<p>Bir oyun odasına girince odadakileri burada görürsün.</p>'}<h3>Anlık Duyuru (Geçici · 5 dk)</h3><form><textarea class="fx-in" maxlength="140" rows="2" placeholder="Sitedekilere anlık bildirim (geçici)..." aria-label="Anlık duyuru"></textarea><button class="fx-b p">Yayınla</button></form><button type="button" class="fx-b" data-open-ann style="width:100%;margin-top:8px">📢 Kalıcı Site Duyuruları</button><a class="fx-b" href="profil${CLEAN ? '' : '.html'}#yonetim">Üyeleri yönet</a>`; b.querySelector('textarea').value = txt;
     };
-    b.onclick = async e => { const q = s => e.target.closest(s); let x; if (q('[data-shut]')) return shut(); if ((x = q('[data-to]'))) { selTo = +x.dataset.to; return draw(true); } if ((x = q('[data-s]'))) { selSec = +x.dataset.s; return draw(true); } if ((x = q('[data-k]'))) { tap(); try { await sendFx(selTo, x.dataset.k, x.dataset.k === 'dur' ? 0 : selSec); toast(x.dataset.k === 'dur' ? 'Durduruldu.' : KN[x.dataset.k] + ': gönderildi.'); if (selTo !== -1 && (L() || []).some(p => p.me && p.id === selTo) && x.dataset.k !== 'dur') shut(); } catch (er) { toast(er.message); } } };
+    b.onclick = async e => { const q = s => e.target.closest(s); let x; if (q('[data-shut]')) return shut(); if (q('[data-open-ann]')) { shut(); return openAnnModal(); } if ((x = q('[data-to]'))) { selTo = +x.dataset.to; return draw(true); } if ((x = q('[data-s]'))) { selSec = +x.dataset.s; return draw(true); } if ((x = q('[data-k]'))) { tap(); try { await sendFx(selTo, x.dataset.k, x.dataset.k === 'dur' ? 0 : selSec); toast(x.dataset.k === 'dur' ? 'Durduruldu.' : KN[x.dataset.k] + ': gönderildi.'); if (selTo !== -1 && (L() || []).some(p => p.me && p.id === selTo) && x.dataset.k !== 'dur') shut(); } catch (er) { toast(er.message); } } };
     b.oninput = e => { if (e.target.type === 'number') { const n = Math.max(1, Math.min(3600, Math.floor(+e.target.value) || 1)); selSec = n; key = JSON.stringify([(L() || []).map(p => [p.id, p.n, p.vf]), selTo, selSec]); b.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', +x.dataset.s === n)); e.target.parentElement.classList.add('on'); } };
     b.onsubmit = async e => { e.preventDefault(); e.stopPropagation(); const x = b.querySelector('textarea'), t = x.value.trim(); if (!t) return x.focus(); try { await call('admin/say', { v: t }); x.value = ''; toast('Duyuru yayınlandı.'); } catch (er) { toast(er.message); } };
     draw(true); v.classList.add('open'); clearInterval(v.t); v.t = setInterval(() => { if (!b.contains(D.activeElement) || D.activeElement.tagName === 'BUTTON') draw(); }, 1000);
@@ -662,7 +1010,7 @@ const FLIX_API = '/api/hesap?p=';
 
   // ==================== BAŞLAT ====================
   if (typeof MV === 'undefined') R.classList.add('fx-g'); themeUI(); hud(); chat(); if (!W.flixRun) lobiUI(), VC.ui(); applyAll(get('hakanastily_theme_v1', DEF), false); fillName(); D.querySelectorAll('a[href]').forEach(tidy); D.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tidy(a); }, true); drawOff(); askOff(); subs.push(drawOff); announcer(); subs.push(announcer); setTimeout(() => { if (/[?&]don=1/.test(location.search)) { history.replaceState(null, '', location.pathname); resume(); } else dropEnded(); drawAct(); }, 60); if (token && get('flix_ban_v1', 0)) banned(true); if (PAGE === 'games.html') setInterval(askOff, 30000);
-  addEventListener('storage', e => { if (e.key === 'hakanastily_theme_v1' && e.newValue) applyAll(get('hakanastily_theme_v1', DEF)); if (e.key === 'flix_guest_v1' && e.newValue) { guest = get('flix_guest_v1', guest); changed(); } if (e.key === 'flix_acc_v1' || e.key === 'flix_token_v1') { token = get('flix_token_v1', null); acc = token ? get('flix_acc_v1', null) : null; fillName(); changed(); } });
+  addEventListener('storage', e => { if (e.key === 'hakanastily_theme_v1' && e.newValue) applyAll(get('hakanastily_theme_v1', DEF)); if (e.key === 'flix_guest_v1' && e.newValue) { guest = get('flix_guest_v1', guest); changed(); } if (e.key === 'flix_acc_v1' || e.key === 'flix_token_v1') { token = get('flix_token_v1', null); acc = token ? get('flix_acc_v1', null) : null; if (!token) dmUnread = 0; updateBadges(); fillName(); changed(); } if (e.key === 'flix_ann_seen' || e.key === 'flix_ann_latest') { annLatest = +get('flix_ann_latest', 0) || 0; updateBadges(); } });
   const pn = id('playerName'); if (pn) pn.addEventListener('change', () => { const n = pn.value.trim().slice(0, 14); if (n) { set('flix_player_name', n); push(); } });
   if (token && api) call('me').then(r => { take(r.me, r.look); lookSoon(); const L = get('flix_pend_v1', []); if (Array.isArray(L) && L.length) { set('flix_pend_v1', L.slice(1)); FX.result(L[0].game, { ...L[0], late: 1 }); } /* bağlantı yüzünden yazılamayan sonuç */ if (!get('flix_dirty_v1', 0)) usePrefs(r.me.prefs); else flush(); }).catch(() => {}); setTimeout(() => dispatchEvent(new Event('flix')), 0);
 })();
@@ -677,8 +1025,8 @@ const FLIX_API = '/api/hesap?p=';
   cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${css.zIndex}`;
   base.after(cv);
   // Kar her şeyin üstünde görünür; oyun masalarında kartları kapatmasın diye lobi açıkken üstte, oyunda arkada kalır
-  const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd|satranc)(\.html)?$/.test(location.pathname), under = css.zIndex;
-  const LEDGE_SEL = '.dugme .dg, .game-card, .lobby-card, .room-card', LC = 6;
+  const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd|satranc|mayin|rulet|slot)(\.html)?$/.test(location.pathname), under = css.zIndex;
+  const LEDGE_SEL = '.dugme .dg, .game-card, .lobby-card, .room-card', MODAL_SEL = '#fxDmM.open > div, #fxAnnM.open > div, #fxAM.open > div, #fxCard.open > div, #fxQM.open, dialog[open]', LC = 6;
   const lobbyOpen = () => table && Array.from(document.querySelectorAll('.lobby-card, .room-card')).some(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
   let curZ = '';
   const layer = () => {
@@ -780,7 +1128,11 @@ const FLIX_API = '/api/hesap?p=';
       if (rnd() < 0.5) puffAt(b.x - dir * b.r * 0.6, h - Math.max(2, H[col(b.x)]), -dir * (0.8 + rnd() * 1.8), -(1 + rnd() * 1.8), 1.4 + rnd() * 2, 0.72, 0.036);
     }
     const i = col(M.x);
-    if (!hit && H[i] > 1.5 && M.y > h - H[i] - 10) {
+    if (!hit && H[i] > 1.5 && M.y > h - H[i] - 18) {
+      const i0 = col(lo - 10), i1 = col(hi + 10);
+      for (let j = i0; j <= i1; j++) {
+        if (H[j] > 1.2) H[j] = Math.max(0.9, H[j] * (0.9 - Math.min(0.16, Math.abs(dx) * 0.008)));
+      }
       const cnt = Math.min(2, Math.ceil(Math.abs(dx) / 8));
       for (let q = 0; q < cnt; q++) puffAt(M.x + (rnd() - 0.5) * 8, h - H[i] - rnd() * 3, dir * (0.4 + rnd() * 1.6), -(1 + rnd() * 2), 1.4 + rnd() * 1.8, 0.7, 0.038);
     }
@@ -810,24 +1162,28 @@ const FLIX_API = '/api/hesap?p=';
 
   // ---------- Buton ve Kart Üstü İnce Kar ----------
   function syncLedges(now) {
-    if (!ledgeDirty && now - ledgeAt < 150) return;
+    if (!ledgeDirty && now - ledgeAt < 100) return;
     ledgeDirty = false; ledgeAt = now;
     if (table) layer();
+    const openModals = [...document.querySelectorAll(MODAL_SEL)].filter(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && parseFloat(getComputedStyle(el).opacity) > 0.1);
     let clip = 0;
-    document.querySelectorAll('.topnav, .site-top, header').forEach(el => {
-      const cs = getComputedStyle(el);
-      if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
-      const r = el.getBoundingClientRect();
-      if (r.top < 20 && r.bottom > clip && r.bottom < 160 && el.offsetParent !== null) clip = r.bottom;
-    });
+    if (!openModals.length) {
+      document.querySelectorAll('.topnav, .site-top, header').forEach(el => {
+        const cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
+        const r = el.getBoundingClientRect();
+        if (r.top < 20 && r.bottom > clip && r.bottom < 160 && el.offsetParent !== null) clip = r.bottom;
+      });
+    }
     topClip = clip;
+    const targets = openModals.length ? [openModals[openModals.length - 1]] : document.querySelectorAll(LEDGE_SEL);
     const ledgeBaseY = (L, x) => {
       if (L.rL > 0 && x < L.left + L.rL) { const d = L.left + L.rL - x; return L.y + L.rL - Math.sqrt(Math.max(0, L.rL * L.rL - d * d)); }
       if (L.rR > 0 && x > L.right - L.rR) { const d = x - (L.right - L.rR); return L.y + L.rR - Math.sqrt(Math.max(0, L.rR * L.rR - d * d)); }
       return L.y;
     };
     const seen = new Set();
-    document.querySelectorAll(LEDGE_SEL).forEach(el => {
+    targets.forEach(el => {
       if (el.offsetParent === null) return;
       const r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 20 || r.bottom < 0 || r.top > h) return;
@@ -900,15 +1256,19 @@ const FLIX_API = '/api/hesap?p=';
         for (let n = rate; n > 0; n--) if (n >= 1 || rnd() < n) depositLedge(L, L.x0 + rnd() * L.sw, 0.55 + rnd() * 0.35);
       }
     }
+    const dy = M.y - M.py, sp = Math.hypot(dx, dy);
+    const yLo = Math.min(M.py, M.y), yHi = Math.max(M.py, M.y);
+    const xLo = Math.min(M.px, M.x), xHi = Math.max(M.px, M.x);
     for (const L of active) {
-      if (Math.abs(dx) > 2 && Math.abs(M.y - L.y) < 16 && M.x >= L.x0 - 8 && M.x <= L.x1 + 8) {
-        const ci = Math.round((M.x - L.x0) / L.step);
-        for (let j = -3; j <= 3; j++) {
-          const i = ci + j;
-          if (i < 0 || i > L.n || L.pts[i] < 0.6) continue;
-          const take = L.pts[i] * 0.35;
-          L.pts[i] -= take;
-          if (rnd() < 0.45) puffAt(L.x0 + i * L.step, L.y - L.pts[i], Math.sign(dx) * (0.8 + rnd() * 1.8), -(0.6 + rnd() * 1.8), 1.3 + rnd() * 1.6, 0.78, 0.036);
+      if (M.on && sp > 0.3 && yHi >= L.y - 24 && yLo <= L.y + 28 && xHi >= L.x0 - 18 && xLo <= L.x1 + 18) {
+        const i0 = Math.max(0, Math.round((xLo - L.x0) / L.step) - 5);
+        const i1 = Math.min(L.n, Math.round((xHi - L.x0) / L.step) + 5);
+        for (let i = i0; i <= i1; i++) {
+          if (L.pts[i] < 0.35) continue;
+          const prev = L.pts[i];
+          L.pts[i] *= 0.2;
+          if (L.pts[i] < 0.45) L.pts[i] = 0;
+          if (prev > 0.7 && rnd() < 0.5) puffAt(L.x0 + i * L.step, L.y - prev, (Math.sign(dx) || (rnd() < 0.5 ? -1 : 1)) * (0.8 + rnd() * 2), -(0.8 + rnd() * 2), 1.3 + rnd() * 1.8, 0.82, 0.036);
         }
       }
       for (let i = 1; i < L.n; i++) {
@@ -972,11 +1332,11 @@ const FLIX_API = '/api/hesap?p=';
       b.x += b.vx * k; b.vx *= Math.pow(0.962, k);
       if (b.x - b.r < 0) {
         b.x = b.r;
-        if (b.stress > 0.78 && Math.abs(b.vx) > 8) { burst(b, true); continue; }
+        if (Math.abs(b.vx) > 1.2) { burst(b, b.stress > 0.5); continue; }
         b.vx = Math.abs(b.vx) * 0.45;
       } else if (b.x + b.r > w) {
         b.x = w - b.r;
-        if (b.stress > 0.78 && Math.abs(b.vx) > 8) { burst(b, true); continue; }
+        if (Math.abs(b.vx) > 1.2) { burst(b, b.stress > 0.5); continue; }
         b.vx = -Math.abs(b.vx) * 0.45;
       }
       b.r += (b.tr - b.r) * Math.min(1, 0.2 * k);
@@ -1137,6 +1497,8 @@ const FLIX_API = '/api/hesap?p=';
     if (!M.on) { M.on = true; M.px = M.x; M.py = M.y; }
   }, { passive: true, capture: true });
   addEventListener('pointerdown', e => { M.x = M.px = e.clientX; M.y = M.py = e.clientY; M.on = true; }, { passive: true, capture: true });
+  document.addEventListener('click', () => { ledgeDirty = true; setTimeout(() => { ledgeDirty = true; }, 60); setTimeout(() => { ledgeDirty = true; }, 220); }, true);
+  document.addEventListener('keydown', () => { ledgeDirty = true; setTimeout(() => { ledgeDirty = true; }, 80); }, true);
   addEventListener('scroll', () => { ledgeDirty = true; }, { passive: true, capture: true });
   addEventListener('resize', () => { ledgeDirty = true; styleVer++; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { M.on = false; });

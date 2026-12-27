@@ -345,10 +345,17 @@
   #weatherPopover :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
   /* ==================== PROFİL ==================== */
   html, body { overflow-x: clip; }
-  #prof { grid-template-columns: minmax(0, 1fr); max-width: 680px; display: grid; gap: 16px; align-content: start; }
-  .feed-head { max-width: 680px; margin: 0 auto 4px; padding: 18px 20px 6px; width: 100%; }
+  #prof { grid-template-columns: minmax(0, 1fr); max-width: 680px; display: grid; gap: 16px; align-content: start; transition: max-width 0.2s; }
+  #prof.wide { max-width: 860px; }
+  .feed-head { max-width: 680px; margin: 0 auto 4px; padding: 18px 20px 6px; width: 100%; transition: max-width 0.2s; }
+  .feed-head.wide { max-width: 860px; }
   .feed-head h1 { margin: 0 0 4px; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.025em; color: #fff; }
-  .feed-head p { margin: 0; font-size: 0.88rem; color: #94a3b8; } #prof > * { animation: pin 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; } #prof > :nth-child(2) { animation-delay: 0.07s; } #prof > :nth-child(3) { animation-delay: 0.14s; } #prof > :nth-child(4) { animation-delay: 0.2s; } @keyframes pin { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
+  .feed-head p { margin: 0; font-size: 0.88rem; color: #94a3b8; }
+  .soc-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .soc-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: #cbd5e1; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: background 0.16s, border-color 0.16s; }
+  .soc-tab:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.1); }
+  .soc-tab.on { background: var(--accent); color: var(--on-accent, #0b0b0e); border-color: transparent; }
+  .soc-tab .fx-bdg { position: static; margin-left: 2px; box-shadow: none; } #prof > * { animation: pin 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; } #prof > :nth-child(2) { animation-delay: 0.07s; } #prof > :nth-child(3) { animation-delay: 0.14s; } #prof > :nth-child(4) { animation-delay: 0.2s; } @keyframes pin { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
   .pc { padding: 22px; border-radius: 24px; } .pc h2 { margin: 0 0 14px; font-size: 1.08rem; font-weight: 800; } .muted { color: #a8b3c5; font-size: 0.82rem; line-height: 1.5; }
   .hd { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; } .bigav { position: relative; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; font-size: 2.7rem; background: rgba(var(--accent-rgb), 0.28); border: 2px solid var(--accent2); box-shadow: 0 0 26px rgba(var(--accent2-rgb), 0.4); cursor: pointer; } .bigav small { position: absolute; right: -2px; bottom: -2px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; font-size: 0.75rem; background: rgb(var(--bg-rgb)); border: 1px solid rgba(255, 255, 255, 0.35); } .nm { display: flex; align-items: center; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; } .hd .co { margin-left: auto; display: flex; align-items: center; gap: 13px; } .hd .co b { display: block; font-size: 1.9rem; font-weight: 900; color: #fde68a; line-height: 1; font-variant-numeric: tabular-nums; } .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .avs { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 7px; margin-top: 16px; } #avs[hidden] { display: none; } .avs button { aspect-ratio: 1; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); font-size: 1.4rem; cursor: pointer; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.45, 1); } .avs button:hover { transform: scale(1.12); } .avs button.on { border-color: var(--accent2); background: rgba(var(--accent-rgb), 0.45); }
@@ -502,9 +509,14 @@
 </div>
 
 <!-- Main Games Hub Content -->
-<div class="relative z-10 feed-head">
-  <h1>Topluluk Akışı</h1>
-  <p>Oyun anlarını, skorlarını ve fotoğraflarını paylaş. Kompakt görünümle akışı daraltabilirsin.</p>
+<div class="relative z-10 feed-head" id="socHead">
+  <h1 id="socTitle">Topluluk Akışı</h1>
+  <p id="socDesc">Oyun anlarını, skorlarını ve fotoğraflarını paylaş. Kompakt görünümle akışı daraltabilirsin.</p>
+  <div class="soc-tabs" id="socTabs" role="tablist" aria-label="Topluluk bölümleri">
+    <button type="button" class="soc-tab on" role="tab" data-st="feed" aria-selected="true">📰 Akış</button>
+    <button type="button" class="soc-tab" role="tab" data-st="ann" aria-selected="false">📢 Site Duyuruları<span class="fx-bdg dot" id="stAnnBdg" hidden></span></button>
+    <button type="button" class="soc-tab" role="tab" data-st="dm" aria-selected="false">💬 Özel Sohbet<span class="fx-bdg" id="stDmBdg" hidden></span></button>
+  </div>
 </div>
 <main class="relative z-10 w-full mx-auto px-4 py-4 flex-1" id="prof"></main>
 
@@ -1055,7 +1067,51 @@ window.addEventListener('storage', e => {
 <script>
 (() => {
   if (!window.FX) { $('prof').innerHTML = '<div class="liquid-glass pc"><h2>flix.js bulunamadı</h2></div>'; return; }
-  const w = FX.wall($('prof'), {}); let k = FX.me().name + FX.vf(); FX.on(m => { const n = m.name + FX.vf(); if (n !== k) { k = n; w.reload(); } });
+  const META = {
+    feed: ['Topluluk Akışı', 'Oyun anlarını, skorlarını ve fotoğraflarını paylaş. Kompakt görünümle akışı daraltabilirsin.'],
+    ann: ['Site Duyuruları', 'Yöneticilerin paylaştığı kalıcı site duyuruları burada saklanır.'],
+    dm: ['Özel Sohbet', 'Diğer üyelerle birebir kalıcı mesajlaş.']
+  };
+  const qs = new URLSearchParams(location.search), ht = (location.hash || '').slice(1), qt = qs.get('tab') || '';
+  const mapTab = v => (/^(ann|duyuru|duyurular)$/.test(v) ? 'ann' : /^(dm|sohbet|mesaj|mesajlar)$/.test(v) ? 'dm' : 'feed');
+  let cur = mapTab(qt || ht), ctrl = null, k = FX.me().name + FX.vf();
+  const syncBadges = (d) => {
+    const b = d || FX.badges();
+    const ab = $('stAnnBdg'), db = $('stDmBdg');
+    if (ab) ab.hidden = !b.ann;
+    if (db) { db.hidden = !(b.dm > 0); db.textContent = b.dm > 99 ? '99+' : b.dm > 0 ? String(b.dm) : ''; }
+  };
+  function mount(tab, pushHash) {
+    if (ctrl && ctrl.destroy) ctrl.destroy();
+    ctrl = null; cur = tab;
+    $('socTitle').textContent = META[tab][0];
+    $('socDesc').textContent = META[tab][1];
+    $('socHead').classList.toggle('wide', tab === 'dm');
+    $('prof').classList.toggle('wide', tab === 'dm');
+    document.body.classList.toggle('soc-dm', tab === 'dm');
+    $('socTabs').querySelectorAll('[data-st]').forEach(b => {
+      const on = b.dataset.st === tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+    if (pushHash) history.replaceState(null, '', tab === 'ann' ? '#duyurular' : tab === 'dm' ? '#sohbet' : location.pathname);
+    if (tab === 'feed') ctrl = FX.wall($('prof'), {});
+    else if (tab === 'ann') ctrl = FX.duyurular($('prof'));
+    else ctrl = FX.dmBox($('prof'), qs.get('u') || '');
+  }
+  $('socTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-st]');
+    if (!b || b.dataset.st === cur) return;
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    mount(b.dataset.st, true);
+  });
+  addEventListener('flixbadges', e => syncBadges(e.detail));
+  FX.on(m => {
+    const n = m.name + FX.vf();
+    if (n !== k) { k = n; if (ctrl && ctrl.reload && cur !== 'dm') ctrl.reload(); else mount(cur, false); }
+  });
+  syncBadges();
+  mount(cur, false);
 })();
 </script>
 </body>
