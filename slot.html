@@ -113,6 +113,12 @@
   #fxActive { opacity: 0 !important; pointer-events: none !important; }
   @media (max-width: 880px) { .arena { grid-template-columns: 1fr; } .stage { aspect-ratio: 4 / 3; } }
   @media (max-width: 480px) { main { padding: 14px 12px 28px; } .stage-card, .ctrl-card { padding: 13px; border-radius: 18px; } .reel2d { height: 104px; font-size: 2.6rem; } .hero h1 { font-size: 1.4rem; } }
+  .fx-nav-a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; color: #94a3b8; text-decoration: none; border: 0; transition: color 0.18s, background-color 0.18s; white-space: nowrap; }
+  .fx-nav-a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .fx-nav-a.on { color: var(--on-accent, #0b0b0e); background: var(--accent); }
+  .u3seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; height: 34px; border-radius: 99px; border: 1.5px solid rgba(var(--accent2-rgb), 0.5); background: rgba(0, 0, 0, 0.8); cursor: pointer; }
+  .u3seg .u3s { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; color: #94a3b8; line-height: 1; white-space: nowrap; }
+  .u3seg .u3s.on { background: var(--accent); color: var(--on-accent, #0b0b0e); }
 </style>
 </head>
 <body>
@@ -176,7 +182,7 @@
   <div class="hero">
     <div>
       <h1>🍒 Slot Makinesi</h1>
-      <p>Kolu çek veya Space tuşuna bas, 3 sembolü tutturup 50x jackpotu yakala.</p>
+      <p>Sağdaki kolu aşağı çek, tıkla veya Space tuşuna bas — 50x jackpotu yakala.</p>
     </div>
     <div class="hero-r">
       <button type="button" class="u3seg" id="viewBtn" aria-label="Görünüm modu">
@@ -190,7 +196,7 @@
   <section class="arena">
     <div class="stage-card liquid-glass">
       <div class="stage" id="stage">
-        <canvas id="cv3d" title="Çevirmek için tıkla"></canvas>
+        <canvas id="cv3d" title="Kolu aşağı çek veya tıkla"></canvas>
         <div class="slot2d hidden" id="slot2d">
           <div class="slot2d-win">
             <div class="reel2d" id="r2_0"><span>7️⃣</span></div>
@@ -324,6 +330,7 @@ loadTheme(); loadSoundSettings(); bindWeather();
 
   let view = (() => { try { return localStorage.getItem('flix_slot_view') === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } })();
   let spinning = false, curReels = [5, 6, 4], reelRot = [0, 0, 0], leverAng = 0;
+  let leverDrag = null, leverSpringRaf = 0;
   let hist = []; try { hist = JSON.parse(localStorage.getItem('flix_slot_hist') || '[]'); if (!Array.isArray(hist)) hist = []; } catch (e) { hist = []; }
 
   // ---------- 3D Three.js Slot Cabinet ----------
@@ -337,6 +344,39 @@ loadTheme(); loadSoundSettings(); bindWeather();
   }
   const symToAngle = s => ((s + 0.5) / 7) * Math.PI * 2; // CylinderGeometry side UV mapping -> face front
 
+  function makeMarqueeTex(THREE) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
+    const x = c.getContext('2d');
+    const bg = x.createLinearGradient(0, 0, 0, 192);
+    bg.addColorStop(0, '#3b0712'); bg.addColorStop(0.5, '#7f1d1d'); bg.addColorStop(1, '#2a050b');
+    x.fillStyle = bg; x.fillRect(0, 0, 1024, 192);
+    x.strokeStyle = '#fde68a'; x.lineWidth = 8; x.strokeRect(10, 10, 1004, 172);
+    x.strokeStyle = '#f59e0b'; x.lineWidth = 3; x.strokeRect(22, 22, 980, 148);
+    x.font = '900 84px Inter, system-ui, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.shadowColor = '#f59e0b'; x.shadowBlur = 22;
+    const tg = x.createLinearGradient(0, 50, 0, 145);
+    tg.addColorStop(0, '#fef9c3'); tg.addColorStop(0.5, '#facc15'); tg.addColorStop(1, '#d97706');
+    x.fillStyle = tg; x.fillText('★  FLIX  777  ★', 512, 100);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function springLeverBack(fromAng) {
+    if (leverSpringRaf) cancelAnimationFrame(leverSpringRaf);
+    const t0 = performance.now(), start = fromAng;
+    const step = now => {
+      if (leverDrag) { leverSpringRaf = 0; return; }
+      const p = Math.min(1, (now - t0) / 420);
+      leverAng = start * Math.exp(-5.2 * p) * Math.cos(p * Math.PI * 2.6);
+      if (p >= 1) leverAng = 0;
+      if (view === '3d' && T3) T3.render();
+      leverSpringRaf = p < 1 ? requestAnimationFrame(step) : 0;
+    };
+    leverSpringRaf = requestAnimationFrame(step);
+  }
+
   async function init3D() {
     if (T3) return true;
     try {
@@ -344,82 +384,184 @@ loadTheme(); loadSoundSettings(); bindWeather();
       const THREE = window.THREE, box = $('stage'), cv = $('cv3d');
       const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
       const scene = new THREE.Scene();
-      const cam = new THREE.PerspectiveCamera(38, 16 / 11, 0.1, 100);
-      cam.position.set(0, 0.4, 7.6); cam.lookAt(0, 0.05, 0);
+      const cam = new THREE.PerspectiveCamera(36, 16 / 11, 0.1, 100);
+      cam.position.set(0.22, 0.32, 8.9); cam.lookAt(0.15, -0.02, 0);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.78));
-      const key = new THREE.DirectionalLight(0xfff6dc, 1.0); key.position.set(4, 6, 8); scene.add(key);
-      const rim = new THREE.PointLight(0xfde68a, 0.7, 16); rim.position.set(-4, 2, 4); scene.add(rim);
+      scene.add(new THREE.AmbientLight(0xf1f5f9, 0.68));
+      const key = new THREE.DirectionalLight(0xfff6dc, 1.35); key.position.set(4.5, 6.5, 8); scene.add(key);
+      const fill = new THREE.DirectionalLight(0x93c5fd, 0.45); fill.position.set(-5, 2.5, 5); scene.add(fill);
+      const rim = new THREE.PointLight(0xfbbf24, 1.1, 18); rim.position.set(-3.8, 2.6, 4.2); scene.add(rim);
+      const sideRim = new THREE.PointLight(0xf87171, 0.65, 14); sideRim.position.set(4.6, 1.2, 3.5); scene.add(sideRim);
 
-      const chrome = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.88, roughness: 0.22 });
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.45, roughness: 0.35 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.22 });
+      const chrome = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, metalness: 0.92, roughness: 0.16 });
+      const darkChrome = new THREE.MeshStandardMaterial({ color: 0x52525b, metalness: 0.85, roughness: 0.28 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x111115, metalness: 0.55, roughness: 0.24 });
+      const lacquerRed = new THREE.MeshStandardMaterial({ color: 0x450a0a, metalness: 0.42, roughness: 0.26 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.88, roughness: 0.18 });
+      const bayMat = new THREE.MeshStandardMaterial({ color: 0x09090b, metalness: 0.2, roughness: 0.65 });
 
-      // Kabin gövdesi
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(5.1, 3.6, 2.2), bodyMat); cab.position.set(0, 0, -0.6); scene.add(cab);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.65, 2.35), goldMat); topBar.position.set(0, 1.9, -0.55); scene.add(topBar);
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.45, 2.45), chrome); botBar.position.set(0, -1.8, -0.5); scene.add(botBar);
+      const root = new THREE.Group(); scene.add(root);
 
-      // Marquee ışıkları
+      // Ana kabin gövdesi + lake yan paneller
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(5.15, 3.8, 2.1), bodyMat); cab.position.set(0, 0.08, -0.78); root.add(cab);
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.7, 2.0), lacquerRed); sideL.position.set(-2.62, 0.08, -0.74); root.add(sideL);
+      const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.7, 2.0), lacquerRed); sideR.position.set(2.62, 0.08, -0.74); root.add(sideR);
+      const sideTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.55, 0.14), goldMat); sideTrimL.position.set(-2.68, 0.08, 0.28); root.add(sideTrimL);
+      const sideTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.55, 0.14), goldMat); sideTrimR.position.set(2.68, 0.08, 0.28); root.add(sideTrimR);
+
+      // Makara arka boşluğu
+      const bay = new THREE.Mesh(new THREE.BoxGeometry(4.65, 2.38, 0.2), bayMat); bay.position.set(0, 0.1, -0.35); root.add(bay);
+
+      // Kavisli kemer topper + ışıklı FLIX 777 marquee tabelası
+      const topperBase = new THREE.Mesh(new THREE.BoxGeometry(5.46, 0.9, 2.18), goldMat); topperBase.position.set(0, 2.15, -0.7); root.add(topperBase);
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(2.66, 2.66, 2.1, 36, 1, false, 0, Math.PI), lacquerRed);
+      arch.rotation.z = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.22, 1); arch.position.set(0, 2.58, -0.7); root.add(arch);
+      const mqTex = makeMarqueeTex(THREE);
+      const marquee = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.82, 0.72),
+        new THREE.MeshStandardMaterial({ map: mqTex, emissive: 0xffffff, emissiveMap: mqTex, emissiveIntensity: 0.72, roughness: 0.22 })
+      );
+      marquee.position.set(0, 2.14, 0.42); root.add(marquee);
+
+      // 9 adet soketli sıralı LED ampul
       const bulbs = [];
-      for (let i = 0; i < 7; i++) {
-        const bm = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.7 });
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), bm);
-        b.position.set(-2.1 + i * 0.7, 1.9, 0.66); scene.add(b); bulbs.push(bm);
+      const sockGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.08, 12);
+      const bulbGeo = new THREE.SphereGeometry(0.088, 14, 12);
+      for (let i = 0; i < 9; i++) {
+        const bx = -2.24 + i * 0.56;
+        const sock = new THREE.Mesh(sockGeo, chrome); sock.rotation.x = Math.PI / 2; sock.position.set(bx, 1.56, 0.52); root.add(sock);
+        const bm = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.8 });
+        const b = new THREE.Mesh(bulbGeo, bm); b.position.set(bx, 1.56, 0.58); root.add(b); bulbs.push(bm);
       }
 
-      // 3 çerçeve sütunu (sol, orta ayraçlar, sağ)
+      // Fırçalanmış altın & krom makara penceresi çerçevesi
+      const outerGold = [
+        [0, 1.38, 0.52, 5.18, 0.16, 0.34], [0, -1.16, 0.52, 5.18, 0.16, 0.34],
+        [-2.5, 0.11, 0.52, 0.18, 2.7, 0.34], [2.5, 0.11, 0.52, 0.18, 2.7, 0.34]
+      ];
+      outerGold.forEach(([px, py, pz, w, h, d]) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), goldMat); m.position.set(px, py, pz); root.add(m);
+      });
       const frameParts = [
-        [-2.25, 0, 0.58, 0.28, 2.55, 0.32], [2.25, 0, 0.58, 0.28, 2.55, 0.32],
-        [-0.75, 0, 0.58, 0.14, 2.45, 0.28], [0.75, 0, 0.58, 0.14, 2.45, 0.28],
-        [0, 1.24, 0.58, 4.78, 0.26, 0.34], [0, -1.24, 0.58, 4.78, 0.26, 0.34]
+        [-2.28, 0.11, 0.62, 0.2, 2.48, 0.26], [2.28, 0.11, 0.62, 0.2, 2.48, 0.26],
+        [-0.76, 0.11, 0.6, 0.14, 2.38, 0.24], [0.76, 0.11, 0.6, 0.14, 2.38, 0.24],
+        [0, 1.24, 0.62, 4.76, 0.2, 0.28], [0, -1.02, 0.62, 4.76, 0.2, 0.28]
       ];
       frameParts.forEach(([px, py, pz, w, h, d]) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chrome); m.position.set(px, py, pz); scene.add(m);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), chrome); m.position.set(px, py, pz); root.add(m);
       });
 
-      // Kazanç çizgisi göstergeleri (sol/sağ ok)
-      const indGeo = new THREE.ConeGeometry(0.16, 0.34, 3);
-      const indMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.6 });
-      const indL = new THREE.Mesh(indGeo, indMat); indL.rotation.z = -Math.PI / 2; indL.position.set(-2.5, 0, 0.68); scene.add(indL);
-      const indR = new THREE.Mesh(indGeo, indMat); indR.rotation.z = Math.PI / 2; indR.position.set(2.5, 0, 0.68); scene.add(indR);
+      // Kazanç çizgisi okları (parlayan yakut) + ince yarı saydam orta çizgi
+      const indGeo = new THREE.ConeGeometry(0.16, 0.38, 4);
+      const indMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.9, roughness: 0.18, metalness: 0.35 });
+      const indL = new THREE.Mesh(indGeo, indMat); indL.rotation.z = -Math.PI / 2; indL.position.set(-2.36, 0.11, 0.78); root.add(indL);
+      const indR = new THREE.Mesh(indGeo, indMat); indR.rotation.z = Math.PI / 2; indR.position.set(2.36, 0.11, 0.78); root.add(indR);
+      const payline = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.42, 0.045),
+        new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.42, depthWrite: false })
+      );
+      payline.position.set(0, 0.11, 0.74); root.add(payline);
 
-      // 3 dönen silindir makara
+      // Eğimli saydam cam parlama katmanı
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.48, 2.12),
+        new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.11, roughness: 0.08, metalness: 0.15, depthWrite: false })
+      );
+      glass.position.set(0, 0.11, 0.76); glass.rotation.x = -0.025; root.add(glass);
+
+      // Öne eğimli 3D kontrol konsolu (renkli arcade tuşları + jeton girişi)
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(5.28, 0.48, 1.38), bodyMat);
+      deck.position.set(0, -1.52, 0.78); deck.rotation.x = 0.24; root.add(deck);
+      const deckRim = new THREE.Mesh(new THREE.BoxGeometry(5.36, 0.1, 0.14), goldMat);
+      deckRim.position.set(0, -1.46, 1.47); root.add(deckRim);
+      const btnColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15];
+      btnColors.forEach((col, i) => {
+        const bm = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.48, roughness: 0.2 });
+        const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.12, 18), bm);
+        bt.position.set(-1.65 + i * 0.65, -1.27, 0.92); bt.rotation.x = 0.24; root.add(bt);
+      });
+      // Sağ konsol jeton girişi
+      const slotPlate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.56), chrome);
+      slotPlate.position.set(1.85, -1.32, 0.86); slotPlate.rotation.x = 0.24; root.add(slotPlate);
+      const slotSlit = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.3), darkChrome);
+      slotSlit.position.set(1.85, -1.31, 0.86); slotSlit.rotation.x = 0.24; root.add(slotSlit);
+
+      // Alt krom jeton tepsisi / hazne
+      const trayBase = new THREE.Mesh(new THREE.BoxGeometry(5.36, 0.52, 1.48), chrome);
+      trayBase.position.set(0, -2.14, 0.48); root.add(trayBase);
+      const trayWell = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 0.92), darkChrome);
+      trayWell.position.set(0, -2.02, 0.62); root.add(trayWell);
+
+      // 3 dönen silindir makara (doğrulanmış symToAngle hizası korunur)
       const reels = [];
       for (let i = 0; i < 3; i++) {
-        const g = new THREE.Group(); g.position.set(-1.5 + i * 1.5, 0, -0.35);
-        // Cylinder sideways: use horizontal strip wrapped along circumference
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 1.32, 42, 1, false), [
-          new THREE.MeshStandardMaterial({ map: makeSideTex(THREE), roughness: 0.28, metalness: 0.08 }),
+        const g = new THREE.Group(); g.position.set(-1.52 + i * 1.52, 0.11, -0.34);
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 1.34, 48, 1, false), [
+          new THREE.MeshStandardMaterial({ map: makeSideTex(THREE), roughness: 0.24, metalness: 0.06 }),
           chrome, chrome
         ]);
         m.rotation.z = Math.PI / 2;
-        g.add(m); scene.add(g); reels.push(g);
+        g.add(m); root.add(g); reels.push(g);
         reelRot[i] = symToAngle(curReels[i]);
         g.rotation.x = reelRot[i];
       }
 
-      // Sağ kol (Lever)
-      const leverPivot = new THREE.Group(); leverPivot.position.set(2.75, -0.4, 0);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.1, 14), chrome); arm.position.set(0, 1.05, 0); leverPivot.add(arm);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 18), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.2, metalness: 0.3 })); knob.position.set(0, 2.15, 0); leverPivot.add(knob);
-      scene.add(leverPivot);
+      // Sağ mekanik kol düzeneği (flanş, mafsal, kavisli kol, yakut topuz + geniş hitbox)
+      const mountFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.22, 22), chrome);
+      mountFlange.rotation.z = Math.PI / 2; mountFlange.position.set(2.74, -0.45, -0.05); root.add(mountFlange);
+      const mountCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.32, 18), goldMat);
+      mountCollar.rotation.z = Math.PI / 2; mountCollar.position.set(2.92, -0.45, -0.05); root.add(mountCollar);
+
+      const leverPivot = new THREE.Group(); leverPivot.position.set(3.12, -0.45, -0.05);
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), chrome); leverPivot.add(hub);
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0.08, 0.95, 0.08),
+        new THREE.Vector3(0.02, 1.95, 0.0),
+        new THREE.Vector3(0.0, 2.38, -0.06)
+      ]);
+      const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 22, 0.09, 14, false), chrome); leverPivot.add(arm);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.22, 16), goldMat);
+      neck.position.set(0, 2.26, -0.04); leverPivot.add(neck);
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.25 });
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 20), knobMat);
+      knob.position.set(0, 2.55, -0.07); leverPivot.add(knob);
+      // Rahat yakalama için görünmez geniş hitbox
+      const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+      const leverHit = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 3.2, 10), hitMat);
+      leverHit.position.set(0, 1.35, 0); leverPivot.add(leverHit);
+      const knobHit = new THREE.Mesh(new THREE.SphereGeometry(0.76, 10, 8), hitMat);
+      knobHit.position.set(0, 2.55, -0.05); leverPivot.add(knobHit);
+      root.add(leverPivot);
+
+      const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+      const hitMeshes = [leverHit, knobHit, arm, knob, hub];
+      const setPtr = e => {
+        const r = cv.getBoundingClientRect();
+        pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+        pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, cam);
+        return raycaster.intersectObjects(hitMeshes, false).length > 0;
+      };
 
       const resize = () => {
         const w = Math.max(200, box.clientWidth), h = Math.max(180, box.clientHeight);
         renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
       };
       addEventListener('resize', resize);
-      T3 = { renderer, scene, cam, reels, leverPivot, bulbs, resize, winFlash: 0, render() {
+      T3 = { renderer, scene, cam, reels, leverPivot, bulbs, knobMat, payline, resize, hitTest: setPtr, winFlash: 0, render() {
         for (let i = 0; i < 3; i++) reels[i].rotation.x = reelRot[i];
         leverPivot.rotation.x = leverAng;
         const t = performance.now() * 0.008;
         bulbs.forEach((bm, i) => {
           bm.emissiveIntensity = T3.winFlash > 0
-            ? (Math.sin(t * 2.8 + i) > 0 ? 1.8 : 0.2)
-            : (0.45 + 0.45 * Math.sin(t + i * 0.9));
+            ? (Math.sin(t * 2.8 + i) > 0 ? 2.1 : 0.2)
+            : (0.45 + 0.5 * Math.sin(t + i * 0.72));
         });
+        knobMat.emissiveIntensity = leverDrag ? 0.65 : (T3.winFlash > 0 ? 0.85 : 0.28);
         if (T3.winFlash > 0) T3.winFlash -= 1;
         renderer.render(scene, cam);
       } };
@@ -507,12 +649,20 @@ loadTheme(); loadSoundSettings(); bindWeather();
     });
     const durs = [1100, 1550, 2000], stopped = [false, false, false];
     if (view === '2d') [0,1,2].forEach(i => $('r2_' + i).classList.add('spin'));
-    const t0 = performance.now();
+    const t0 = performance.now(), startLever = leverAng;
 
     function frame(now) {
       const el = now - t0;
-      // Lever pull & return
-      leverAng = el < 260 ? Math.sin((el / 260) * Math.PI) * 0.95 : 0;
+      // Lever pull & return (if already pulled manually, bounce back cleanly)
+      if (!leverDrag) {
+        if (startLever > 0.25) {
+          const p = Math.min(1, el / 380);
+          leverAng = startLever * Math.exp(-5 * p) * Math.cos(p * Math.PI * 2.4);
+          if (p >= 1) leverAng = 0;
+        } else {
+          leverAng = el < 320 ? Math.sin((el / 320) * Math.PI) * 0.98 : 0;
+        }
+      }
       let allDone = true;
       for (let i = 0; i < 3; i++) {
         const k = Math.min(1, el / durs[i]);
@@ -557,7 +707,55 @@ loadTheme(); loadSoundSettings(); bindWeather();
   }
 
   $('viewBtn').onclick = () => setView(view === '3d' ? '2d' : '3d');
-  $('cv3d').onclick = spin;
+  const cv3 = $('cv3d');
+  cv3.style.touchAction = 'none';
+  cv3.addEventListener('pointerdown', e => {
+    if (view !== '3d' || !T3 || spinning) return;
+    if (T3.hitTest(e)) {
+      e.preventDefault();
+      if (leverSpringRaf) { cancelAnimationFrame(leverSpringRaf); leverSpringRaf = 0; }
+      leverDrag = { id: e.pointerId, startY: e.clientY, startAng: leverAng, fired: false, moved: 0 };
+      cv3.setPointerCapture(e.pointerId);
+      cv3.style.cursor = 'grabbing';
+      T3.render();
+    }
+  });
+  cv3.addEventListener('pointermove', e => {
+    if (view !== '3d' || !T3) return;
+    if (leverDrag && e.pointerId === leverDrag.id) {
+      const dy = e.clientY - leverDrag.startY;
+      leverDrag.moved = Math.max(leverDrag.moved, Math.abs(dy));
+      leverAng = Math.max(0, Math.min(1.18, leverDrag.startAng + dy / 120));
+      T3.render();
+      if (!leverDrag.fired && leverAng >= 0.78) {
+        leverDrag.fired = true;
+        SFX.tone(240, 0.06, 'square', 0.045, 0);
+        const d = leverDrag; leverDrag = null;
+        try { cv3.releasePointerCapture(d.id); } catch (_) {}
+        cv3.style.cursor = 'grab';
+        spin();
+      }
+      return;
+    }
+    cv3.style.cursor = !spinning && T3.hitTest(e) ? 'grab' : 'pointer';
+  });
+  const endLever = e => {
+    if (!leverDrag || e.pointerId !== leverDrag.id) return;
+    const d = leverDrag; leverDrag = null;
+    try { cv3.releasePointerCapture(d.id); } catch (_) {}
+    cv3.style.cursor = 'grab';
+    if (!d.fired && (leverAng >= 0.52 || d.moved < 8)) {
+      SFX.tone(240, 0.05, 'square', 0.04, 0);
+      spin();
+    } else if (!d.fired) {
+      springLeverBack(leverAng);
+    }
+  };
+  cv3.addEventListener('pointerup', endLever);
+  cv3.addEventListener('pointercancel', endLever);
+  cv3.addEventListener('click', e => {
+    if (view === '3d' && T3 && !T3.hitTest(e) && !spinning) spin();
+  });
   $('spinBtn').onclick = spin;
   addEventListener('keydown', e => {
     if (e.code === 'Space' && !['INPUT','TEXTAREA'].includes((document.activeElement || {}).tagName)) { e.preventDefault(); spin(); }

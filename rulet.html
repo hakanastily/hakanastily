@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rulet | hakanastily</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23dc2626%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2318181b%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%2220%22%20fill=%22none%22%20stroke=%22%23fde68a%22%20stroke-width=%224%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%226%22%20fill=%22%23fff%22/%3E%3C/svg%3E" type="image/svg+xml">
-<meta name="description" content="2D ve 3D Avrupa rulet masası: FlixCoin ile kırmızı, siyah, yeşil 0, düzine veya sayı bahsi yap.">
+<meta name="description" content="Avrupa rulet masası: FlixCoin ile kırmızı, siyah, yeşil 0, düzine veya sayı bahsi yap.">
 <meta property="og:title" content="Rulet | hakanastily">
 <meta property="og:image" content="https://hakanastily.com/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,8 +72,7 @@
   .arena { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .stage-card { border-radius: 24px; padding: 16px; display: grid; gap: 12px; }
   .stage { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 42%, #18231d, #090b0b 78%); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; }
-  #cv3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #cv2d { width: min(90%, 340px); height: auto; aspect-ratio: 1; display: block; }
+  #cv2d { width: min(92%, 400px); height: auto; aspect-ratio: 1; display: block; filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55)); }
   .stage-res { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(8px); font-size: 0.8rem; font-weight: 800; pointer-events: none; }
   .stage-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 0.82rem; font-weight: 900; background: #27272a; color: #fff; font-variant-numeric: tabular-nums; border: 2px solid rgba(255,255,255,0.35); }
   .stage-dot.red { background: #dc2626; border-color: #fca5a5; }
@@ -123,6 +122,9 @@
   #fxActive { opacity: 0 !important; pointer-events: none !important; }
   @media (max-width: 900px) { .arena { grid-template-columns: 1fr; } .stage { aspect-ratio: 16 / 11; } }
   @media (max-width: 480px) { main { padding: 14px 12px 28px; } .stage-card, .bet-card { padding: 13px; border-radius: 18px; } .outer-grid, .doz-grid { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 1.4rem; } }
+  .fx-nav-a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; color: #94a3b8; text-decoration: none; border: 0; transition: color 0.18s, background-color 0.18s; white-space: nowrap; }
+  .fx-nav-a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .fx-nav-a.on { color: var(--on-accent, #0b0b0e); background: var(--accent); }
 </style>
 </head>
 <body>
@@ -186,13 +188,9 @@
   <div class="hero">
     <div>
       <h1>🎰 Avrupa Rulet</h1>
-      <p>2D veya 3D çarkta FlixCoin bahsini seç, şansını çevir.</p>
+      <p>Avrupa rulet çarkında FlixCoin bahsini seç, şansını çevir.</p>
     </div>
     <div class="hero-r">
-      <button type="button" class="u3seg" id="viewBtn" aria-label="Görünüm modu">
-        <span class="u3s on" data-v="3d">3D</span>
-        <span class="u3s" data-v="2d">2D</span>
-      </button>
       <div class="bal-pill"><span id="balVal">0</span><small>FlixCoin</small></div>
     </div>
   </div>
@@ -200,8 +198,7 @@
   <section class="arena">
     <div class="stage-card liquid-glass">
       <div class="stage" id="stage">
-        <canvas id="cv3d"></canvas>
-        <canvas id="cv2d" width="520" height="520" class="hidden"></canvas>
+        <canvas id="cv2d" width="600" height="600"></canvas>
         <div class="stage-res"><span class="stage-dot" id="resDot">?</span><span id="resLbl">Hazır</span></div>
       </div>
       <div class="status-bar" id="statusBar">
@@ -337,7 +334,6 @@ loadTheme(); loadSoundSettings(); bindWeather();
   const hexOf = c => (c === 'green' ? '#059669' : c === 'red' ? '#dc2626' : '#18181b');
   function randInt(max) { const lim = Math.floor(0x100000000 / max) * max, buf = new Uint32Array(1); do { crypto.getRandomValues(buf); } while (buf[0] >= lim); return buf[0] % max; }
 
-  let view = (() => { try { return localStorage.getItem('flix_rulet_view') === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } })();
   let kind = 'red', pickNum = 7, spinning = false, wheelAng = 0, ballAng = -Math.PI / 2, ballR = 0.78;
   let hist = []; try { hist = JSON.parse(localStorage.getItem('flix_rul_hist') || '[]'); if (!Array.isArray(hist)) hist = []; } catch (e) { hist = []; }
 
@@ -352,134 +348,36 @@ loadTheme(); loadSoundSettings(); bindWeather();
   function draw2D() {
     x2.clearRect(0, 0, cv2.width, cv2.height);
     x2.save(); x2.translate(R2, R2);
-    x2.beginPath(); x2.arc(0, 0, R2 - 6, 0, Math.PI * 2); x2.fillStyle = '#3b1e0f'; x2.fill(); x2.lineWidth = 8; x2.strokeStyle = '#d4af37'; x2.stroke();
+    // Dış ahşap gövde ve altın çerçeve
+    const woodG = x2.createRadialGradient(-R2 * 0.2, -R2 * 0.2, R2 * 0.5, 0, 0, R2 - 4);
+    woodG.addColorStop(0, '#6a381d'); woodG.addColorStop(0.7, '#3b1e0f'); woodG.addColorStop(1, '#221007');
+    x2.beginPath(); x2.arc(0, 0, R2 - 8, 0, Math.PI * 2); x2.fillStyle = woodG; x2.fill(); x2.lineWidth = 8; x2.strokeStyle = '#d4af37'; x2.stroke();
+    x2.beginPath(); x2.arc(0, 0, R2 - 22, 0, Math.PI * 2); x2.strokeStyle = 'rgba(253,230,138,0.35)'; x2.lineWidth = 2; x2.stroke();
     for (let i = 0; i < ORDER.length; i++) {
       const n = ORDER[i], a0 = wheelAng - Math.PI / 2 + i * STEP - STEP / 2, a1 = a0 + STEP;
-      x2.beginPath(); x2.moveTo(0, 0); x2.arc(0, 0, R2 - 26, a0, a1); x2.closePath();
-      x2.fillStyle = hexOf(colOf(n)); x2.fill(); x2.strokeStyle = 'rgba(255,255,255,0.24)'; x2.lineWidth = 1.6; x2.stroke();
-      x2.save(); x2.rotate(a0 + STEP / 2); x2.translate(R2 - 54, 0); x2.rotate(Math.PI / 2);
-      x2.fillStyle = '#fff'; x2.font = '800 19px Inter, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(String(n), 0, 0); x2.restore();
+      x2.beginPath(); x2.moveTo(0, 0); x2.arc(0, 0, R2 - 30, a0, a1); x2.closePath();
+      x2.fillStyle = hexOf(colOf(n)); x2.fill(); x2.strokeStyle = 'rgba(253,230,138,0.32)'; x2.lineWidth = 1.6; x2.stroke();
+      x2.save(); x2.rotate(a0 + STEP / 2); x2.translate(R2 - 62, 0); x2.rotate(Math.PI / 2);
+      x2.fillStyle = '#fff'; x2.font = '800 22px Inter, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(String(n), 0, 0); x2.restore();
     }
-    x2.beginPath(); x2.arc(0, 0, R2 * 0.52, 0, Math.PI * 2); x2.fillStyle = '#141418'; x2.fill(); x2.strokeStyle = '#eab308'; x2.lineWidth = 5; x2.stroke();
-    x2.save(); x2.rotate(wheelAng); x2.strokeStyle = '#facc15'; x2.lineWidth = 8; x2.lineCap = 'round';
-    x2.beginPath(); x2.moveTo(-46, 0); x2.lineTo(46, 0); x2.moveTo(0, -46); x2.lineTo(0, 46); x2.stroke(); x2.restore();
-    x2.beginPath(); x2.arc(0, 0, 16, 0, Math.PI * 2); x2.fillStyle = '#fde68a'; x2.fill();
-    const br = ballR * (R2 - 18), bx = Math.cos(ballAng) * br, by = Math.sin(ballAng) * br;
-    x2.beginPath(); x2.arc(bx + 2, by + 3, 12, 0, Math.PI * 2); x2.fillStyle = 'rgba(0,0,0,0.45)'; x2.fill();
-    const g = x2.createRadialGradient(bx - 4, by - 4, 1, bx, by, 12); g.addColorStop(0, '#fff'); g.addColorStop(1, '#cbd5e1');
-    x2.beginPath(); x2.arc(bx, by, 11.5, 0, Math.PI * 2); x2.fillStyle = g; x2.fill();
+    x2.beginPath(); x2.arc(0, 0, R2 * 0.54, 0, Math.PI * 2); x2.fillStyle = '#18100c'; x2.fill(); x2.strokeStyle = '#eab308'; x2.lineWidth = 5; x2.stroke();
+    x2.beginPath(); x2.arc(0, 0, R2 * 0.43, 0, Math.PI * 2); x2.strokeStyle = 'rgba(253,230,138,0.28)'; x2.lineWidth = 2; x2.stroke();
+    x2.save(); x2.rotate(wheelAng); x2.strokeStyle = '#facc15'; x2.lineWidth = 10; x2.lineCap = 'round';
+    x2.beginPath(); x2.moveTo(-58, 0); x2.lineTo(58, 0); x2.moveTo(0, -58); x2.lineTo(0, 58); x2.stroke();
+    [-58, 58].forEach(p => { x2.beginPath(); x2.arc(p, 0, 7, 0, Math.PI * 2); x2.fillStyle = '#fde68a'; x2.fill(); x2.beginPath(); x2.arc(0, p, 7, 0, Math.PI * 2); x2.fill(); });
+    x2.restore();
+    x2.beginPath(); x2.arc(0, 0, 22, 0, Math.PI * 2); x2.fillStyle = '#fde68a'; x2.fill(); x2.strokeStyle = '#a16207'; x2.lineWidth = 3; x2.stroke();
+    // Fildişi top
+    const br = ballR * (R2 - 20), bx = Math.cos(ballAng) * br, by = Math.sin(ballAng) * br;
+    x2.beginPath(); x2.arc(bx + 2, by + 3, 13, 0, Math.PI * 2); x2.fillStyle = 'rgba(0,0,0,0.45)'; x2.fill();
+    const g = x2.createRadialGradient(bx - 4, by - 4, 1, bx, by, 13); g.addColorStop(0, '#fff'); g.addColorStop(1, '#cbd5e1');
+    x2.beginPath(); x2.arc(bx, by, 12.5, 0, Math.PI * 2); x2.fillStyle = g; x2.fill();
+    // Üst altın işaretçi üçgeni
+    x2.beginPath(); x2.moveTo(0, -R2 + 34); x2.lineTo(-14, -R2 + 4); x2.lineTo(14, -R2 + 4); x2.closePath();
+    x2.fillStyle = '#fde68a'; x2.fill(); x2.strokeStyle = '#713f12'; x2.lineWidth = 2.5; x2.stroke();
     x2.restore();
   }
-
-  // ---------- 3D Three.js Wheel ----------
-  let T3 = null, threeLoad = null;
-  function loadThree() {
-    if (window.THREE) return Promise.resolve();
-    return threeLoad || (threeLoad = new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-      s.onload = ok; s.onerror = () => { threeLoad = null; no(new Error('Three.js yüklenemedi')); }; document.head.append(s);
-    }));
-  }
-  function makeWheelTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
-    const x = c.getContext('2d'), R = 512; x.translate(R, R);
-    x.fillStyle = '#18181b'; x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();
-    for (let i = 0; i < ORDER.length; i++) {
-      const n = ORDER[i], a0 = -Math.PI / 2 + i * STEP - STEP / 2, a1 = a0 + STEP;
-      x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 10, a0, a1); x.closePath();
-      x.fillStyle = hexOf(colOf(n)); x.fill(); x.strokeStyle = 'rgba(255,215,100,0.5)'; x.lineWidth = 3; x.stroke();
-      x.save(); x.rotate(a0 + STEP / 2); x.translate(R - 66, 0); x.rotate(Math.PI / 2);
-      x.fillStyle = '#fff'; x.font = '900 34px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 0, 0); x.restore();
-    }
-    x.beginPath(); x.arc(0, 0, R * 0.56, 0, Math.PI * 2); x.fillStyle = '#26140c'; x.fill();
-    x.lineWidth = 10; x.strokeStyle = '#d4af37'; x.stroke();
-    x.beginPath(); x.arc(0, 0, R * 0.44, 0, Math.PI * 2); x.strokeStyle = 'rgba(255,230,138,0.35)'; x.lineWidth = 4; x.stroke();
-    return c;
-  }
-  async function init3D() {
-    if (T3) return true;
-    try {
-      await loadThree();
-      const THREE = window.THREE, box = $('stage'), cv = $('cv3d');
-      const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' });
-      renderer.setClearColor(0x0d1712, 1);
-      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-      const scene = new THREE.Scene();
-      const cam = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 100);
-      cam.position.set(0, 6.2, 5.2); cam.lookAt(0, 0, 0.15);
-
-      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-      const dl = new THREE.DirectionalLight(0xfff4d6, 1.05); dl.position.set(4, 10, 5); scene.add(dl);
-      const pl = new THREE.PointLight(0xffffff, 0.55, 22); pl.position.set(-4, 5, -3); scene.add(pl);
-
-      // Çuha masa
-      const felt = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshStandardMaterial({ color: 0x0f3b28, roughness: 0.92 }));
-      felt.rotation.x = -Math.PI / 2; felt.position.y = -0.35; scene.add(felt);
-
-      // Ahşap dış hazne
-      const bowl = new THREE.Mesh(new THREE.TorusGeometry(3.22, 0.34, 18, 64), new THREE.MeshStandardMaterial({ color: 0x4b2615, roughness: 0.35, metalness: 0.15 }));
-      bowl.rotation.x = Math.PI / 2; bowl.position.y = 0.08; scene.add(bowl);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.06, 12, 64), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 }));
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.3; scene.add(rim);
-
-      // Dönen rotor + doku
-      const wheelGroup = new THREE.Group(); scene.add(wheelGroup);
-      const tex = new THREE.CanvasTexture(makeWheelTex()); tex.anisotropy = 4;
-      const disk = new THREE.Mesh(new THREE.CylinderGeometry(2.96, 2.96, 0.24, 64), [
-        new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.8 }),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.36, metalness: 0.12 }),
-        new THREE.MeshStandardMaterial({ color: 0x111115 })
-      ]);
-      wheelGroup.add(disk);
-
-      // Altın göbek & haç kollar
-      const turret = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.9 }));
-      turret.position.y = 0.42; wheelGroup.add(turret);
-      for (let i = 0; i < 4; i++) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.4, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.24, metalness: 0.9 }));
-        arm.rotation.z = Math.PI / 2; arm.rotation.y = i * Math.PI / 2; arm.position.y = 0.28;
-        wheelGroup.add(arm);
-      }
-
-      // Fildişi 3D top
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.1 }));
-      ball.position.set(0, 0.34, -2.5); scene.add(ball);
-
-      // Altın işaretçi (üst)
-      const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 4), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.2, metalness: 0.9 }));
-      ptr.rotation.x = Math.PI / 2; ptr.position.set(0, 0.42, -3.12); scene.add(ptr);
-
-      const resize = () => {
-        const w = Math.max(200, box.clientWidth), h = Math.max(180, box.clientHeight);
-        renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-      };
-      addEventListener('resize', resize);
-      T3 = { renderer, scene, cam, wheelGroup, ball, resize, render() {
-        wheelGroup.rotation.y = Math.PI / 2 - wheelAng;
-        const br = ballR * 2.86;
-        ball.position.set(Math.cos(ballAng) * br, 0.28 + Math.max(0, (ballR - 0.72) * 0.55), Math.sin(ballAng) * br);
-        renderer.render(scene, cam);
-      } };
-      resize(); T3.render();
-      requestAnimationFrame(() => T3 && T3.render());
-      return true;
-    } catch (e) { console.warn('Rulet 3D fallback -> 2D', e); return false; }
-  }
-
-  async function setView(v, save = true) {
-    view = v === '2d' ? '2d' : '3d';
-    if (view === '3d') {
-      const ok = await init3D();
-      if (!ok) { view = '2d'; showToast('3D açılamadı, 2D görünüme geçildi.'); }
-    }
-    $('cv3d').classList.toggle('hidden', view !== '3d');
-    $('cv2d').classList.toggle('hidden', view !== '2d');
-    $('viewBtn').querySelectorAll('.u3s').forEach(s => s.classList.toggle('on', s.dataset.v === view));
-    if (save) try { localStorage.setItem('flix_rulet_view', view); } catch (e) {}
-    if (view === '3d' && T3) { T3.resize(); T3.render(); requestAnimationFrame(() => T3 && T3.render()); }
-    else draw2D();
-  }
-  function renderWheel() { if (view === '3d' && T3) T3.render(); else draw2D(); }
+  const renderWheel = draw2D;
 
   function updateUI() {
     $('balVal').textContent = FX.nf(FX.me().coins);
@@ -563,7 +461,6 @@ loadTheme(); loadSoundSettings(); bindWeather();
     requestAnimationFrame(frame);
   }
 
-  $('viewBtn').onclick = () => setView(view === '3d' ? '2d' : '3d');
   $('outerGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (b && !spinning) { kind = b.dataset.k; updateUI(); } };
   $('numGrid').onclick = e => { const b = e.target.closest('[data-n]'); if (b && !spinning) { kind = 'num'; pickNum = +b.dataset.n; updateUI(); } };
   $('betChips').onclick = e => {
@@ -577,7 +474,7 @@ loadTheme(); loadSoundSettings(); bindWeather();
   };
   $('spinBtn').onclick = spin;
   FX.on(updateUI);
-  drawHist(); updateUI(); setView(view, false);
+  drawHist(); updateUI(); draw2D();
 })();
 </script>
 </body>

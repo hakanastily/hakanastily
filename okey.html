@@ -149,6 +149,13 @@
     cursor: pointer;
     transition: all 0.18s;
   }
+  #camBar {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 29;
+  }
   .cam-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
   .cam-btn.active {
     color: #fff;
@@ -7781,8 +7788,8 @@ function rackToScreen(rel, y) {
 let seatUiKey = '';
 function placeSeatUi() {
   if (!S || !camera || !rackGroups3D[3]) return;
-  const c = camera.position, W = window.innerWidth;
-  const key = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${W},${window.innerHeight},${seatUiVer}`;
+  const c = camera.position, W = window.innerWidth, t = (typeof controls !== 'undefined' && controls && controls.target) ? controls.target : null;
+  const key = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${t ? `${t.x.toFixed(2)},${t.y.toFixed(2)},${t.z.toFixed(2)},` : ''}${W},${window.innerHeight},${seatUiVer}`;
   if (key === seatUiKey) return;
   seatUiKey = key;
   camera.updateMatrixWorld();

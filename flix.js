@@ -73,9 +73,9 @@ const FLIX_API = '/api/hesap?p=';
   .fx-prof:not(.fx-login) { padding-left: 6px !important; }
   .fx-prof:not(.fx-login) .fx-lbl { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
   .fx-prof:not(.fx-login) .d { position: static; margin-left: 1px; }
-  .fx-nav-a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; color: #94a3b8; text-decoration: none; border: 1px solid transparent; transition: all 0.18s; white-space: nowrap; }
+  .fx-nav-a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; color: #94a3b8; text-decoration: none; border: 0; transition: color 0.18s, background-color 0.18s; white-space: nowrap; }
   .fx-nav-a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
-  .fx-nav-a.on { color: var(--on-accent, #0b0b0e); background: var(--accent); border-color: transparent; }
+  .fx-nav-a.on { color: var(--on-accent, #0b0b0e); background: var(--accent); }
   /* ortak 3D | 2D seçici */
   .u3seg { display: inline-flex !important; align-items: center; gap: 2px; padding: 3px !important; height: 34px; border-radius: 99px !important; border: 1.5px solid rgba(var(--accent2-rgb), 0.5) !important; background: rgba(0, 0, 0, 0.8) !important; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; width: auto !important; }
   .u3seg .u3s { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; color: #94a3b8; transition: background 0.18s, color 0.18s; line-height: 1; white-space: nowrap; }
@@ -83,7 +83,7 @@ const FLIX_API = '/api/hesap?p=';
   /* akış filtre & kompakt fotoğraf düzeni */
   .fxw-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 4px 2px; }
   .fxw-tabs { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .fxw-f { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+  .fxw-f { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; transition: color 0.18s, background-color 0.18s, border-color 0.18s; }
   .fxw-f:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
   .fxw-f.on { background: var(--accent); color: var(--on-accent, #0b0b0e); border-color: transparent; }
   .fxw-f b { font-size: 0.68rem; opacity: 0.78; font-variant-numeric: tabular-nums; }
@@ -1027,7 +1027,11 @@ const FLIX_API = '/api/hesap?p=';
   // Kar her şeyin üstünde görünür; oyun masalarında kartları kapatmasın diye lobi açıkken üstte, oyunda arkada kalır
   const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd|satranc|mayin|rulet|slot)(\.html)?$/.test(location.pathname), under = css.zIndex;
   const LEDGE_SEL = '.dugme .dg, .game-card, .lobby-card, .room-card', MODAL_SEL = '#fxDmM.open > div, #fxAnnM.open > div, #fxAM.open > div, #fxCard.open > div, #fxQM.open, dialog[open]', LC = 6;
-  const lobbyOpen = () => table && Array.from(document.querySelectorAll('.lobby-card, .room-card')).some(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
+  const lobbyOpen = () => table && Array.from(document.querySelectorAll('.lobby-card, .room-card')).some(el => {
+    if (el.offsetParent === null) return false;
+    const cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.1;
+  });
   let curZ = '';
   const layer = () => {
     const z = mode === 'snow' ? (table ? (lobbyOpen() ? 5 : under) : 9990) : under;
@@ -1176,7 +1180,7 @@ const FLIX_API = '/api/hesap?p=';
       });
     }
     topClip = clip;
-    const targets = openModals.length ? [openModals[openModals.length - 1]] : document.querySelectorAll(LEDGE_SEL);
+    const targets = openModals.length ? [openModals[openModals.length - 1]] : (table && !lobbyOpen() ? [] : document.querySelectorAll(LEDGE_SEL));
     const ledgeBaseY = (L, x) => {
       if (L.rL > 0 && x < L.left + L.rL) { const d = L.left + L.rL - x; return L.y + L.rL - Math.sqrt(Math.max(0, L.rL * L.rL - d * d)); }
       if (L.rR > 0 && x > L.right - L.rR) { const d = x - (L.right - L.rR); return L.y + L.rR - Math.sqrt(Math.max(0, L.rR * L.rR - d * d)); }
@@ -1187,12 +1191,12 @@ const FLIX_API = '/api/hesap?p=';
       if (el.offsetParent === null) return;
       const r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 20 || r.bottom < 0 || r.top > h) return;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) return;
       let L = ledges.get(el);
       const needStyle = !L || L.sv !== styleVer || Math.abs(L.w0 - r.width) > 2;
       let rL, rR;
       if (needStyle) {
-        const cs = getComputedStyle(el);
-        if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) return;
         rL = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.height * 0.5, r.width * 0.45);
         rR = Math.min(parseFloat(cs.borderTopRightRadius) || 0, r.height * 0.5, r.width * 0.45);
       } else {
@@ -1503,4 +1507,62 @@ const FLIX_API = '/api/hesap?p=';
   addEventListener('resize', () => { ledgeDirty = true; styleVer++; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { M.on = false; });
   setInterval(() => { if (!raf && want()) { last = performance.now(); raf = requestAnimationFrame(frame); } }, 400);
+})();
+
+// Popup/modal içinden metin seçip dışarıda bırakınca oluşan sahte backdrop tıklamasını engelle
+(() => {
+  const POP_SEL = 'dialog[open], .modal.open, .popover.open, #weatherPopover.open';
+  const inside = (el, e) => {
+    if (el.tagName === 'DIALOG') {
+      const r = el.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    }
+    return el.classList.contains('modal') ? e.target !== el : true;
+  };
+  let downPop = null;
+  window.addEventListener('pointerdown', e => {
+    const p = e.target && e.target.closest ? e.target.closest(POP_SEL) : null;
+    downPop = p && inside(p, e) ? p : null;
+  }, true);
+  window.addEventListener('pointerup', () => { if (downPop) setTimeout(() => { downPop = null; }, 0); }, true);
+  window.addEventListener('pointercancel', () => { downPop = null; }, true);
+  window.addEventListener('click', e => {
+    if (!downPop) return;
+    const p = downPop; downPop = null;
+    if (!p.isConnected) return;
+    const escaped = p.tagName === 'DIALOG'
+      ? (e.target === p && !inside(p, e)) || !p.contains(e.target)
+      : p.classList.contains('modal')
+        ? (e.target === p || !p.contains(e.target))
+        : !p.contains(e.target);
+    if (escaped) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+})();
+
+// 3D kamera hareket ederken oyunlardaki bot konuşma balonlarını (.bubble[data-b]) koltuğa kilitli tut
+(() => {
+  let raf = 0;
+  function tick() {
+    raf = 0;
+    const list = document.querySelectorAll('.bubble[data-b]');
+    if (!list.length) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    list.forEach(b => {
+      const a = document.querySelector('#stage [data-seat="' + b.dataset.b + '"]');
+      if (!a) return;
+      const r = a.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      const w = b.offsetWidth, h = b.offsetHeight, below = r.top < vh * 0.45;
+      b.style.left = Math.max(6, Math.min(vw - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+      b.style.top = (below ? Math.min(vh - h - 6, r.bottom + 6) : Math.max(60, r.top - h - 8)) + 'px';
+    });
+    raf = requestAnimationFrame(tick);
+  }
+  const kick = () => { if (!raf && document.querySelector('.bubble[data-b]')) raf = requestAnimationFrame(tick); };
+  const start = () => {
+    if (!document.body) return;
+    new MutationObserver(kick).observe(document.body, { childList: true });
+    kick();
+  };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start, { once: true });
 })();
