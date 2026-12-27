@@ -10,7 +10,7 @@ import {
   isSeedId,
   getSeedId,
 } from '../core/Constants.js';
-import { getItem } from '../data/ItemDatabase.js';
+import { getItem, isWearable } from '../data/ItemDatabase.js';
 import { findSpliceResult } from '../data/SplicingRecipes.js';
 import { cleanName, lockArea, lockPlaceError, perksOf, worldLockOf } from '../systems/Locks.js';
 import { WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities/WorldDrop.js';
@@ -18,6 +18,11 @@ import { WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities
 /** Toprak, içine gömülü kaya ve lavla kontursuz birleşir. */
 /** Yalnız moderatörün kırıp koyabildiği bloklar. Sunucu da denetler (server.js applyCell). */
 export const MOD_ONLY = new Set([ITEM_ID.BEDROCK, ITEM_ID.WHITE_DOOR]);
+/** Kodeksi yalnız moderatöre açık eşya: bedrock, beyaz kapı ve bunların, kilitlerin, giyilebilirlerin tohumu. */
+export const hiddenInCodex = (item) => {
+  const base = item.isSeed ? getItem(item.blockId) : item;
+  return MOD_ONLY.has(base.id) || Boolean(item.isSeed && (base.isLock || isWearable(base)));
+};
 const breakHardness = (item) => Math.min(item.hardness, 12); // bedrock ve kapı moderatörde makul sürede kırılsın
 
 function blocksJoin(id, n) {
@@ -797,9 +802,9 @@ export class World {
 
   growAllTrees() {
     let count = 0;
-    const past = Date.now() - 3600 * 1000;
+    const now = Date.now();
     for (const tree of this.trees.values()) {
-      tree.plantedAtMs = past;
+      tree.plantedAtMs = now - tree.growTimeSec * 1000; // pahalı kilitler saatlerce büyür
       count++;
     }
     return count;

@@ -1,5 +1,5 @@
 // Oyuncular penceresi: arkadaşlar, bu dünyadakiler ve ses ayarları. Kurallar server/arkadas.js içinde.
-import { cleanName } from './Locks.js';
+import { cleanName, worldLockOf } from './Locks.js';
 
 const POLL_MS = 5000; // pencere açıkken çevrimiçi bilgisi tazelenir
 const $ = (id) => document.getElementById(id);
@@ -85,6 +85,7 @@ export class PlayersWindow {
     const text = make('div', 'player-text');
     text.append(make('b', '', name), make('small', '', sub));
     row.append(make('i', live ? 'dot on' : 'dot'), text);
+    row.classList.toggle('manage', buttons.length > 2);
     for (const [label, cls, onClick] of buttons) {
       const b = make('button', `gt-btn gt-btn-sm ${cls}`, label);
       b.addEventListener('click', onClick);
@@ -138,9 +139,39 @@ export class PlayersWindow {
       const friend = has(this.data.friends, name);
       const waiting = has(this.data.sent, name);
       const sub = [friend && 'Arkadaşın', waiting && 'İstek yollandı', rp.voiceActive && 'Sesli sohbette'].filter(Boolean).join(' · ') || 'Bu dünyada';
-      this.worldList.append(this._row(rp.displayName, sub, true,
-        friend || waiting ? [] : [['Arkadaş ekle', 'gt-btn-green', () => this.act('friend_add', name)]]));
+      const buttons = friend || waiting ? [] : [['Arkadaş ekle', 'gt-btn-green', () => this.act('friend_add', name)]];
+      this.worldList.append(this._row(rp.displayName, sub, true, [...buttons, ...this._adminButtons(name)]));
     }
+  }
+
+  /** Dünya sahibi ve moderatör: çek, at, banla; moderatör ayrıca envanter. Yetkiyi sunucu denetler. */
+  _adminButtons(name) {
+    const { game } = this;
+    const owner = game.world && worldLockOf(game.world.locks)?.owner === game.auth.currentUser?.username;
+    if (!game.online || !(game.isMod || owner)) return [];
+    const send = (type) => {
+      this.confirming = '';
+      game.net.send({ type, name });
+      this.render();
+    };
+    // Atma ve banlama ikinci tıklamayı bekler
+    const sure = (type, label) => {
+      const key = `${type}:${name}`;
+      const armed = this.confirming === key;
+      return [armed ? 'Emin misin?' : label, armed ? 'gt-btn-danger' : '', () => {
+        if (armed) return send(type);
+        this.confirming = key;
+        this.render();
+      }];
+    };
+    const buttons = [['Çek', '', () => send('pull')], sure('kick', 'At'), sure('ban', 'Banla')];
+    if (game.isMod) {
+      buttons.push(['Envanter', 'gt-btn-cyan', () => {
+        game.ui.closeModal(this.modal);
+        game.inspector.open(name);
+      }]);
+    }
+    return buttons;
   }
 
   _visit(world) {

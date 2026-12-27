@@ -8,7 +8,8 @@ import {
   getSeedId,
   WEATHER_NAMES,
 } from '../core/Constants.js';
-import { getItem, getItemTypeMeta, getAllSpawnableItems, growText } from '../data/ItemDatabase.js';
+import { TOOL_IDS, getItem, getItemTypeMeta, getAllSpawnableItems, growText, isTool } from '../data/ItemDatabase.js';
+import { hiddenInCodex } from '../world/World.js';
 import { SPLICING_RECIPES, getRecipesForResult, getRecipesUsingIngredient } from '../data/SplicingRecipes.js';
 import { ProfessionMiniGames } from './ProfessionMiniGames.js';
 import { WELCOME_MAX, cleanAccess, cleanLockExtras, cleanName, mayBuild, perksOf } from './Locks.js';
@@ -1691,7 +1692,7 @@ export class UIManager {
     }
     const game = this.game;
     const prog = game.progression;
-    const allItems = getAllSpawnableItems();
+    const allItems = [...TOOL_IDS.map(getItem), ...getAllSpawnableItems()].filter((it) => game.isMod || !hiddenInCodex(it));
 
     const render = () => {
       this.hideTooltip();
@@ -1776,7 +1777,7 @@ export class UIManager {
             <div style="font-size:22px;color:#ffd76a;">${escapeHtml(sel.name)}</div>
             <div style="font-size:19px;color:#7ee0ff;">ID: ${sel.id}</div>
             <div style="font-size:19px;color:${meta.color};margin-top:2px;">${meta.label} &bull; Tier ${sel.tier || 1} &bull; Rarity ${sel.rarity}</div>
-            <div style="font-size:19px;color:#a9b5bd;margin-top:2px;">Büyüme: ${growText(sel.growTime)}${sel.farmable ? ` &bull; Gem: %${Math.round((sel.gemChance || 0) * 100)}` : ''}</div>
+            <div style="font-size:19px;color:#a9b5bd;margin-top:2px;">${isTool(sel.id) ? 'Herkeste baştan vardır.' : `Büyüme: ${growText(sel.growTime)}`}${sel.farmable ? ` &bull; Gem: %${Math.round((sel.gemChance || 0) * 100)}` : ''}</div>
           `;
           top.appendChild(info);
           detail.appendChild(top);
@@ -1797,7 +1798,7 @@ export class UIManager {
             const em = document.createElement('div');
             em.style.fontSize = '11px';
             em.style.color = '#a9b5bd';
-            em.textContent = sel.rarity <= 3 ? 'Dünyadan doğal olarak kazılarak bulunur.' : 'Store, Etkinlik veya Mod Spawner üzerinden elde edilir.';
+            em.textContent = isTool(sel.id) ? sel.hint : sel.rarity <= 3 ? 'Dünyadan doğal olarak kazılarak bulunur.' : 'Store, Etkinlik veya Mod Spawner üzerinden elde edilir.';
             detail.appendChild(em);
           } else {
             for (const [aId, bId] of parents) {

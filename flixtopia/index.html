@@ -66,9 +66,12 @@
     <div id="world-welcome" class="hidden" role="status"><b></b><small></small></div>
 
     <!-- Super Broadcast (SB) / Red Ban Duyuru Bandı -->
-    <div id="sb-banner" class="hidden">
+    <div id="sb-banner" class="steel hidden">
       <span id="sb-tag" class="sb-tag">SB</span>
-      <span id="sb-text"></span>
+      <div class="sb-body">
+        <small id="sb-from"></small>
+        <span id="sb-text"></span>
+      </div>
     </div>
 
     <!-- Parkur Kronometresi (Sadece aktif parkurda görünür) -->
@@ -349,6 +352,38 @@
             </label>
           </div>
           <div id="friend-note" class="mod-note" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moderatör: oyuncunun envanteri (InventoryInspector.js) -->
+    <div id="inspect-modal" class="modal-backdrop hidden">
+      <div class="slab modal-card modal-md">
+        <div class="modal-header">
+          <span id="inspect-title">Envanter</span>
+          <button class="icon-close-btn" data-close="inspect-modal" aria-label="Kapat"><i class="px px-close"></i></button>
+        </div>
+        <div class="modal-body menu-stack">
+          <form id="inspect-gem-form" class="mod-row">
+            <span id="inspect-gems" class="flex-1">Gem: 0</span>
+            <input id="inspect-gem-qty" type="number" min="1" max="10000000" value="1000" class="gt-input gt-input-sm inspect-num" aria-label="Gem miktarı" />
+            <button type="button" id="inspect-gem-add" class="gt-btn gt-btn-sm gt-btn-green">Ekle</button>
+            <button type="button" id="inspect-gem-take" class="gt-btn gt-btn-sm gt-btn-danger">Al</button>
+          </form>
+          <div id="inspect-items" class="mod-item-grid"></div>
+          <div class="mod-row">
+            <span id="inspect-picked" class="flex-1">Eşya seç</span>
+            <input id="inspect-qty" type="number" min="1" max="200" value="1" class="gt-input gt-input-sm inspect-num" aria-label="Adet" />
+            <button id="inspect-give" class="gt-btn gt-btn-sm gt-btn-green">Ver</button>
+            <button id="inspect-take" class="gt-btn gt-btn-sm gt-btn-danger">Al</button>
+            <button id="inspect-take-all" class="gt-btn gt-btn-sm gt-btn-danger">Hepsini al</button>
+          </div>
+          <form id="inspect-add-form" class="mod-row">
+            <input id="inspect-item" type="text" class="gt-input gt-input-sm flex-1" placeholder="Listede olmayan eşya: ad ya da ID" aria-label="Eşya adı ya da ID" autocomplete="off" />
+            <button class="gt-btn gt-btn-sm gt-btn-green">Ver</button>
+          </form>
+          <button id="inspect-refresh" class="gt-btn gt-btn-sm">Yenile</button>
+          <div id="inspect-note" class="mod-note" aria-live="polite"></div>
         </div>
       </div>
     </div>

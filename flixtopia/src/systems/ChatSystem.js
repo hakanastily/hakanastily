@@ -1,6 +1,28 @@
-import { findItemByName, getAllSpawnableItems } from '../data/ItemDatabase.js';
+import { findItemByName, getAllSpawnableItems, isTool } from '../data/ItemDatabase.js';
 import { MAX_STACK } from '../core/Constants.js';
 import { worldRules } from './Locks.js';
+
+/**
+ * /mgive'in kalanı: oyuncu, eşya (ID ya da ad) ve adet; tırnak isteğe bağlı.
+ * Döner: { name, itemId, count }; yazım yanlışsa null, eşya yoksa { name, missing }.
+ */
+export function parseGive(text) {
+  const words = [...String(text || '').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => ({ text: m[1] ?? m[2], quoted: m[1] !== undefined }));
+  const name = (words.shift()?.text || '').replace(/^@/, '');
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return null;
+  let count = 1;
+  const last = words[words.length - 1];
+  // Tek sayı eşyanın ID'sidir; ancak önünde eşya varsa adettir
+  if (words.length >= 2 && !last.quoted && /^\d+$/.test(last.text)) {
+    count = Math.max(1, Math.min(MAX_STACK, Number(words.pop().text)));
+  }
+  const query = words.map((w) => w.text).join(' ').trim();
+  if (!query) return null;
+  const item = findItemByName(query);
+  return item && !isTool(item.id) ? { name, itemId: item.id, count } : { name, missing: query };
+}
+
+const ADMIN = ['kick', 'ban', 'unban', 'bans', 'pull'];
 
 export class ChatSystem {
   constructor(game) {
@@ -50,17 +72,24 @@ export class ChatSystem {
     this.game.renderChatLog();
   }
 
+  /** Moderatörün duyurusu. Onlineda sunucu, gönderen dahil bütün dünyalardaki oyunculara yollar. */
   triggerSB(text) {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean || !this.game.isMod) return;
+    if (this.game.net?.connected) this.game.net.sendSB(clean);
+    else this.showSB(this.game.player.displayName, this.game.world.name, clean);
+  }
+
+  showSB(sender, world, clean) {
     this.sbBanner = {
       style: 'sb',
       tag: 'SB',
-      text: `Super-Broadcast from ${this.game.player.displayName} (in ${this.game.world.name}): ${clean}`,
+      from: world ? `${sender} • ${world}` : sender,
+      text: clean,
       timer: 8.0,
       maxTimer: 8.0,
     };
-    this.addSystem(`>> ${this.sbBanner.text}`, 'sb');
+    this.addSystem(`>> SB ${this.sbBanner.from}: ${clean}`, 'sb');
     if (!this.game.world.isSignalJammed()) {
       this.game.audio.playSB();
     }
@@ -109,19 +138,81 @@ export class ChatSystem {
     const cmd = (parts[0] || '').toLowerCase();
     const args = parts.slice(1);
     const game = this.game;
-    const herkes = ['respawn', 'dance', 'wave', 'mad', 'love', 'cry', 'laugh', 'sleep', 'warp'];
+    const herkes = ['respawn', 'dance', 'wave', 'mad', 'love', 'cry', 'laugh', 'sleep', 'warp', ...ADMIN];
 
     if (!game.isMod && !herkes.includes(cmd)) {
       this.addSystem(`Komutlar: ${herkes.map((c) => '/' + c).join(', ')}`, 'system');
       return;
     }
 
+    // Yetkiyi sunucu denetler; burada yalnız iletilir
+    const online = Boolean(game.online && game.net?.connected);
+    if (!online && [...ADMIN, 'mgive', 'inv'].includes(cmd)) {
+      this.addSystem('Bu komut yalnız online oyunda çalışır.', 'error');
+      return;
+    }
+
     switch (cmd) {
       case 'help': {
         this.addSystem(
-          'Komutlar: /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Mod: /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
+          'Komutlar: /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Dünya sahibi: /kick, /ban, /unban, /bans, /pull | Mod: /mod, /mgive, /inv, /resetworld, /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
           'system'
         );
+        break;
+      }
+      case 'bans': {
+        game.net.send({ type: 'bans' });
+        break;
+      }
+      case 'kick':
+      case 'ban':
+      case 'unban':
+      case 'pull': {
+        const name = (args[0] || '').replace(/["@]/g, '');
+        if (!name) {
+          this.addSystem(`Kullanım: /${cmd} oyuncu`, 'error');
+          return;
+        }
+        game.net.send({ type: cmd, name });
+        break;
+      }
+      case 'mod': {
+        game.mod.modMode = !game.mod.modMode;
+        game.syncModUI();
+        game.saveAll();
+        this.addSystem(`Mod modu: ${game.mod.modMode ? 'AÇIK' : 'KAPALI'}`, 'success');
+        break;
+      }
+      case 'resetworld': {
+        const { name } = game.world;
+        if ((args[0] || '').toUpperCase() !== name) {
+          this.addSystem(`Kilitler dahil her şey silinir. Eminsen /resetworld ${name} yaz.`, 'error');
+          return;
+        }
+        game.resetWorld();
+        if (!game.online) this.addSystem('Dünya sıfırlandı.', 'success');
+        break;
+      }
+      case 'mgive': {
+        const give = parseGive(raw.replace(/^\/\s*\S+/, ''));
+        if (!give) {
+          this.addSystem('Kullanım: /mgive oyuncu "eşya adı ya da ID" [adet]', 'error');
+          return;
+        }
+        if (give.missing) {
+          this.addSystem(`Verilebilecek böyle bir eşya yok: "${give.missing}"`, 'error');
+          return;
+        }
+        game.net.send({ type: 'inv_edit', name: give.name, itemId: give.itemId, delta: give.count });
+        break;
+      }
+      case 'inv': {
+        const name = (args[0] || '').replace(/["@]/g, '');
+        if (!name) {
+          this.addSystem('Kullanım: /inv oyuncu', 'error');
+          return;
+        }
+        game.inspector.open(name);
         break;
       }
       case 'respawn': {

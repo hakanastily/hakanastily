@@ -1,5 +1,6 @@
 import { ITEM_ID } from '../core/Constants.js';
 import { PHYSICS } from '../core/Constants.js';
+import { getItem } from '../data/ItemDatabase.js';
 import { AnimationController } from '../entities/AnimationController.js';
 import { Player } from '../entities/Player.js';
 import { WorldSync } from './WorldSync.js';
@@ -148,6 +149,7 @@ export class MultiplayerClient {
       inWater: p.inWater,
       isFlying: Boolean(this.game.mod && this.game.mod.flyNoClip),
       invisible: Boolean(this.game.mod && this.game.mod.invisible),
+      modMode: Boolean(this.game.mod && this.game.mod.modMode),
       emote: p.emote,
       equipped: { ...this.game.inventory.getShownEquipment() },
       isSpeaking: Boolean(p.isSpeaking),
@@ -171,6 +173,10 @@ export class MultiplayerClient {
   sendChat(text) {
     this.send({ type: 'chat', text });
     if (this.game.mod?.invisible) this.game.chat.addSystem('Görünmezsin, mesajını yalnız modlar görür.');
+  }
+
+  sendSB(text) {
+    this.send({ type: 'sb', text });
   }
 
   sendPunch(data) {
@@ -255,9 +261,18 @@ export class MultiplayerClient {
         this.sync.begin(game.world, msg.cells || [], msg.drops);
         game.updateWorldOwnerBadge();
         game.updateJammerBadge();
-        game.settleSpawn();
+        const pull = this.pull;
+        this.pull = null;
+        if (msg.reset) {
+          game.respawnPlayer(); // sıfırlanan dünyada eski yer bloğun içinde kalabilir
+        } else if (pull && pull.worldName === msg.worldName) {
+          game._spawnPending = false;
+          this._placeSelf(pull);
+        } else {
+          game.settleSpawn();
+        }
         game.showWelcome();
-        if (msg.players && msg.players.length > 0) {
+        if (!msg.reset && msg.players && msg.players.length > 0) {
           game.chat.addSystem(`[ONLINE] Bu dünyada ${msg.players.length} başka oyuncu var!`, 'success');
           if (game.voice && game.voice.enabled) {
             for (const p of msg.players) {
@@ -321,6 +336,10 @@ export class MultiplayerClient {
         break;
       }
 
+      case 'sb':
+        game.chat.showSB(msg.sender, msg.world, msg.text);
+        break;
+
       case 'player_punch': {
         const rp = this.remotePlayers.get(msg.id);
         const d = msg.data;
@@ -383,7 +402,44 @@ export class MultiplayerClient {
         break;
 
       case 'join_denied':
-        if (game.world?.name === msg.worldName && !game.inWorldMenu) game.leaveDeniedWorld(msg.worldName);
+        if (game.world?.name === msg.worldName && !game.inWorldMenu) {
+          game.leaveDeniedWorld(msg.worldName, msg.reason === 'ban' ? `${msg.worldName} dünyasında banlısın.` : undefined);
+        }
+        break;
+
+      case 'removed':
+        if (game.world?.name === msg.worldName && !game.inWorldMenu) {
+          const text = msg.reason === 'ban' ? `${msg.worldName} dünyasında banlısın.` : `${msg.worldName} dünyasından atıldın.`;
+          game.leaveDeniedWorld(msg.worldName, text);
+          game.chat.addSystem(text, 'error');
+        }
+        break;
+
+      case 'notice':
+        game.chat.addSystem(msg.text, msg.ok ? 'success' : 'error');
+        game.inspector?.note(msg.text, msg.ok);
+        break;
+
+      case 'pulled':
+        if (game.world?.name === msg.worldName && !game.inWorldMenu && this.sync.ready) {
+          this._placeSelf(msg);
+        } else {
+          this.pull = { worldName: msg.worldName, x: msg.x, y: msg.y };
+          game.enterWorld(msg.worldName, true);
+        }
+        game.chat.addSystem(`${msg.by} seni yanına çekti.`, 'system');
+        break;
+
+      case 'save_now':
+        game.saveAll(true);
+        break;
+
+      case 'inv_change':
+        this._applyInventoryChange(msg);
+        break;
+
+      case 'inv':
+        game.inspector?.setData(msg);
         break;
 
       case 'kicked':
@@ -413,6 +469,41 @@ export class MultiplayerClient {
         if (game.voice) game.voice.handleIce(msg.fromId, msg.payload);
         break;
     }
+  }
+
+  /** Moderatörün ya da dünya sahibinin çektiği yere geçer. */
+  _placeSelf({ x, y }) {
+    const game = this.game;
+    Object.assign(game.player, { x, y, vx: 0, vy: 0 });
+    const c = game.player.getCenter();
+    game.camera.snapTo(c.x, c.y, game.viewW, game.viewH);
+  }
+
+  /** Moderatörün verdiği ya da aldığı eşya ve Gem. */
+  _applyInventoryChange(msg) {
+    const game = this.game;
+    const given = [];
+    let taken = false;
+    for (const [id, delta] of msg.items || []) {
+      if (delta > 0) {
+        game.inventory.addItem(id, delta, true);
+        game.inventory.touchHotbar(id);
+        given.push(`${delta} ${getItem(id).name}`);
+      } else {
+        game.inventory.removeItem(id, -delta);
+        taken = true;
+      }
+    }
+    if (msg.gems) {
+      game.gems = Math.max(0, game.gems + msg.gems);
+      game.updateGemsUI();
+      if (msg.gems > 0) given.push(`${msg.gems} Gem`);
+      else taken = true;
+    }
+    game.refreshInventoryUI();
+    game.saveAll(true);
+    for (const what of given) game.chat.addSystem(`Bir moderatör sana ${what} verdi.`, 'success');
+    if (taken) game.chat.addSystem('Bir moderatör envanterini değiştirdi.', 'system');
   }
 
   update(dt) {

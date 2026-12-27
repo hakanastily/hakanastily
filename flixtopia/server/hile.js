@@ -48,6 +48,15 @@ const LIMITS = {
   growtokens: { cap: 50, rate: 1 / 60 },
 };
 const budgets = new Map();
+const grants = new Map(); // moderatörün verdiği: hız sınırının üstüne ek pay
+
+/** Verilen Gem ve eşya sonraki kayıtlarda kırpılmaz. Yalnız artı değer. */
+function grant(key, { gems = 0, items = 0 }) {
+  const g = grants.get(key) || { gems: 0, items: 0 };
+  g.gems += Math.max(0, gems);
+  g.items += Math.max(0, items);
+  grants.set(key, g);
+}
 
 function limitState(key, prev, next) {
   const now = Date.now();
@@ -63,8 +72,15 @@ function limitState(key, prev, next) {
   const int = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   const allow = (name, before, after) => {
     const up = Math.max(0, int(after) - int(before));
-    const ok = Math.min(up, Math.floor(b[name]));
+    let ok = Math.min(up, Math.floor(b[name]));
     b[name] -= ok;
+    // Normal pay yetmezse moderatörün verdiği paydan düşer
+    const gift = grants.get(key);
+    const extra = Math.min(up - ok, gift?.[name] || 0);
+    if (extra) {
+      gift[name] -= extra;
+      ok += extra;
+    }
     return int(after) - (up - ok);
   };
 
@@ -136,4 +152,4 @@ function checkItems(ledger, prev, next) {
   return next;
 }
 
-module.exports = { PRICES, SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems, savedSlots, slotPrice };
+module.exports = { PRICES, SEED_OFFSET, isPriced, ledgerUnit, grant, limitState, checkItems, savedSlots, slotPrice };

@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
-const { SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems } = require('./hile');
+const { SEED_OFFSET, isPriced, ledgerUnit, grant, limitState, checkItems, savedSlots } = require('./hile');
 const { Friends } = require('./arkadas');
 const { promisify } = require('util');
 
@@ -294,6 +294,7 @@ function cleanState(st, client) {
     inWater: Boolean(s.inWater),
     isFlying: Boolean(client.mod && s.isFlying),
     invisible: Boolean(client.mod && s.invisible),
+    modMode: Boolean(client.mod && s.modMode),
     emote: typeof s.emote === 'string' ? s.emote.replace(/[^a-z_]/gi, '').slice(0, 20) : null,
     equipped,
     isSpeaking: Boolean(s.isSpeaking),
@@ -319,6 +320,7 @@ function serializeRoom(room) {
     meta,
     weather: room.weather,
     rules: room.rules,
+    bans: [...room.bans],
   });
 }
 
@@ -329,6 +331,9 @@ let getItem = null;
 let hasSeed = null;
 let MOD_ONLY = null;
 let BLOCK_META = null; // yalnız kendi bloğunun üstünde durabilen kayıtlar
+let RoomDrops = null;
+let isTool = null;
+let MAX_STACK = 200;
 
 async function getRoom(name) {
   let room = rooms.get(name);
@@ -336,16 +341,19 @@ async function getRoom(name) {
     room = {
       name, clients: new Set(), f: new Map(), b: new Map(), t: new Map(),
       meta: new Map(META.map((m) => [m, new Map()])), weather: null, rules: null,
+      bans: new Map(), // küçük harf ad -> { name, by, mod }
       dirty: false, ready: false, emptySince: Date.now(), loading: null,
     };
     rooms.set(name, room);
     room.loading = (async () => {
-      const { RoomDrops } = await import('./drops.mjs');
+      ({ RoomDrops } = await import('./drops.mjs'));
       Locks = await import('../src/systems/Locks.js');
       NameLook = await import('../src/systems/NameLook.js');
-      ({ getItem, hasSeed } = await import('../src/data/ItemDatabase.js'));
+      ({ getItem, hasSeed, isTool } = await import('../src/data/ItemDatabase.js'));
   ({ MOD_ONLY } = await import('../src/world/World.js'));
-      const { ITEM_ID } = await import('../src/core/Constants.js');
+      const constants = await import('../src/core/Constants.js');
+      const { ITEM_ID } = constants;
+      MAX_STACK = constants.MAX_STACK;
       BLOCK_META = { vendingMachines: ITEM_ID.VENDING_MACHINE, displayBoxes: ITEM_ID.DISPLAY_BOX };
       let savedDrops = [];
       const raw = await dbGet(`world:${name}`);
@@ -358,6 +366,7 @@ async function getRoom(name) {
         for (const [m, list] of Object.entries(d.meta || {})) if (META_SET.has(m)) room.meta.set(m, new Map(list));
         room.weather = d.weather || null;
         room.rules = d.rules || null;
+        room.bans = new Map(d.bans || []);
       }
       room.drops = new RoomDrops(room, savedDrops, broadcast);
       room.ready = true;
@@ -750,6 +759,7 @@ async function handleJoin(client, msg) {
     client.username = acc.username;
     client.key = acc.username.toLowerCase();
     client.mod = isMod(client.key);
+    unsaved.delete(client.key); // yeni bağlantı kayıttan başlar
     // Aynı hesap tek yerde açık kalır
     for (const other of clients.values()) {
       if (other !== client && other.key === client.key) {
@@ -760,18 +770,237 @@ async function handleJoin(client, msg) {
     }
   }
   await loadLedger(client.key);
+  await deliverQueued(client);
   const room = await getRoom(cleanWorldName(msg.worldName));
   if (client.closed || client.joinSeq !== seq) return;
   if (!client.mod && !Locks.mayEnter(room.meta.get('locks'), client.username)) {
     client.sendJson({ type: 'join_denied', worldName: room.name });
     return;
   }
+  const state = cleanState(msg.state, client);
+  if (isBanned(room, client.key) && !guarded({ mod: client.mod, playerState: state })) {
+    client.sendJson({ type: 'join_denied', worldName: room.name, reason: 'ban' });
+    return;
+  }
   client.room = room;
-  client.playerState = cleanState(msg.state, client);
-  const players = Array.from(room.clients).filter((c) => canSee(client, c)).map((c) => ({ id: c.id, state: c.playerState }));
+  client.playerState = state;
   room.clients.add(client);
-  client.sendJson({ type: 'world_joined', selfId: client.id, worldName: room.name, players, cells: roomCells(room), drops: room.drops.snapshot() });
+  sendWorld(client, room);
   broadcastFrom(client, room, { type: 'player_joined', id: client.id, state: client.playerState });
+}
+
+function sendWorld(client, room, extra = {}) {
+  const players = Array.from(room.clients).filter((c) => c !== client && canSee(client, c)).map((c) => ({ id: c.id, state: c.playerState }));
+  client.sendJson({ type: 'world_joined', selfId: client.id, worldName: room.name, players, cells: roomCells(room), drops: room.drops.snapshot(), ...extra });
+}
+
+// ==================== YÖNETİM: at, banla, çek, sıfırla, envanter ====================
+const MAX_BANS = 200;
+const MAX_GEM_EDIT = 10000000;
+
+const worldOwner = (room) => Locks.worldLockOf(room.meta.get('locks'))?.owner;
+const isOwner = (room, client) => worldOwner(room) === client.username;
+// Mod modu açık (ya da görünmez) moderatör atılamaz, banlanamaz, banlı olduğu yere girer
+const guarded = (c) => Boolean(c.mod && c.playerState && (c.playerState.modMode || c.playerState.invisible));
+// Sahibin banı, kilit el değiştirince ya da kırılınca kendiliğinden geçersizdir
+const activeBan = (room, ban) => Boolean(ban && (ban.mod || worldOwner(room) === ban.by));
+const isBanned = (room, key) => activeBan(room, room.bans.get(key));
+const findOnline = (key) => Array.from(clients.values()).find((c) => c.key === key && !c.closed);
+const actor = (client) => (hidden(client) ? 'Bir moderatör' : client.playerState.displayName);
+
+/** Dünyadan atar; istemci dünya seçimine döner. */
+function removeFromRoom(target, reason, by) {
+  target.sendJson({ type: 'removed', worldName: target.room.name, reason, by });
+  leaveRoom(target);
+}
+
+// ---------- Envanter ----------
+const unsaved = new Map(); // çevrimiçi oyuncuya yollanan ama henüz kaydına yansımamış fark
+const emptyGift = () => ({ items: {}, gems: 0 });
+
+async function readJson(k) {
+  const raw = await dbGet(k);
+  return raw ? JSON.parse(raw) : null;
+}
+
+/** Verileni deftere işler ve oyuncunun istemcisine yollar. inTurn(key) içinde çağrılır. */
+async function deliver(target, items, gems, by) {
+  const list = Object.entries(items).map(([id, d]) => [Number(id), d]).filter(([, d]) => d);
+  if (!list.length && !gems) return;
+  if (!target.mod) {
+    const ledger = await loadLedger(target.key);
+    for (const [id, delta] of list) {
+      const unit = ledgerUnit(id, Math.abs(delta));
+      if (unit) ledger[unit[0]] = Math.max(0, (ledger[unit[0]] || 0) + Math.sign(delta) * unit[1]);
+    }
+    pending.set(`ledger:${target.key}`, JSON.stringify(ledger));
+    grant(target.key, { gems, items: list.reduce((n, [, d]) => n + Math.max(0, d), 0) });
+  }
+  const owed = unsaved.get(target.key) || emptyGift();
+  for (const [id, d] of list) owed.items[id] = (owed.items[id] || 0) + d;
+  owed.gems += gems;
+  unsaved.set(target.key, owed);
+  target.sendJson({ type: 'inv_change', items: list, gems, by });
+}
+
+/** Çevrimdışıyken verilen ya da alınan, oyuncu girince bir kez teslim edilir. */
+function deliverQueued(client) {
+  return inTurn(client.key, async () => {
+    const q = client.closed ? null : await readJson(`gifts:${client.key}`);
+    if (!q || (!q.gems && !Object.keys(q.items).length)) return;
+    pending.set(`gifts:${client.key}`, JSON.stringify(emptyGift()));
+    await deliver(client, q.items, q.gems, q.by);
+  });
+}
+
+/** Kayıtlı envanter ve üstüne henüz kayda geçmemiş farklar. */
+async function inventoryOf(key, online) {
+  const state = (await readJson(`state:${key}`)) || {};
+  const extra = (online ? unsaved.get(key) : await readJson(`gifts:${key}`)) || emptyGift();
+  const items = new Map();
+  for (const e of state.inventory?.items || []) if (e) items.set(e.itemId, (items.get(e.itemId) || 0) + e.count);
+  for (const [id, d] of Object.entries(extra.items)) {
+    items.set(Number(id), Math.max(0, Math.min(MAX_STACK, (items.get(Number(id)) || 0) + d)));
+  }
+  return {
+    gems: Math.max(0, (state.gems || 0) + extra.gems),
+    slots: savedSlots(state.inventory),
+    items,
+    equipped: state.inventory?.equipped || {},
+  };
+}
+
+async function handleInventory(client, msg, acc) {
+  const key = acc.username.toLowerCase();
+  const say = (text, ok = false) => client.sendJson({ type: 'notice', text, ok });
+  if (msg.type === 'inv_view') {
+    const target = findOnline(key);
+    if (target) {
+      target.sendJson({ type: 'save_now' });
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    const inv = await inTurn(key, () => inventoryOf(key, findOnline(key)));
+    client.sendJson({
+      type: 'inv', name: acc.username, online: Boolean(findOnline(key)), gems: inv.gems, slots: inv.slots,
+      items: Array.from(inv.items, ([itemId, count]) => ({ itemId, count })).filter((e) => e.count > 0),
+      equipped: inv.equipped,
+    });
+    return;
+  }
+
+  const gemEdit = msg.gems !== undefined;
+  const amount = gemEdit ? msg.gems : msg.delta;
+  const max = gemEdit ? MAX_GEM_EDIT : MAX_STACK;
+  const id = msg.itemId;
+  if (!Number.isInteger(amount) || !amount || Math.abs(amount) > max) return say('Geçersiz miktar.');
+  if (!gemEdit && !(Number.isInteger(id) && id > 0 && getItem(id).id === id && !isTool(id))) return say('Böyle bir eşya verilemez.');
+  const what = gemEdit ? 'Gem' : getItem(id).name;
+  const by = actor(client);
+  await inTurn(key, async () => {
+    const target = findOnline(key);
+    const inv = await inventoryOf(key, target);
+    const have = gemEdit ? inv.gems : inv.items.get(id) || 0;
+    const applied = amount < 0 ? -Math.min(-amount, have) : gemEdit ? amount : Math.min(amount, MAX_STACK - have);
+    if (applied <= 0 && amount > 0) return say(`${acc.username} oyuncusunda bu eşyadan en fazla ${MAX_STACK} olabilir.`);
+    if (!applied) return say(`${acc.username} oyuncusunda ${what} yok.`);
+    const items = gemEdit ? {} : { [id]: applied };
+    const gems = gemEdit ? applied : 0;
+    if (target) {
+      await deliver(target, items, gems, by);
+    } else {
+      const q = (await readJson(`gifts:${key}`)) || emptyGift();
+      for (const [item, d] of Object.entries(items)) {
+        q.items[item] = (q.items[item] || 0) + d;
+        if (!q.items[item]) delete q.items[item];
+      }
+      q.gems += gems;
+      q.by = by;
+      pending.set(`gifts:${key}`, JSON.stringify(q));
+    }
+    const later = target ? '' : ' (girince işlenecek)';
+    say(`${acc.username} ${applied > 0 ? 'oyuncusuna' : 'oyuncusundan'} ${Math.abs(applied)} ${what} ${applied > 0 ? 'verildi' : 'alındı'}${later}.`, true);
+  });
+}
+
+async function handleAdmin(client, room, msg) {
+  const say = (text, ok = false) => client.sendJson({ type: 'notice', text, ok });
+  const announce = (text, except = null) => broadcast(room, { type: 'notice', text, ok: true }, except);
+  if (!client.mod && tooMany(`yonet:${client.key}`, 30, 60000)) return say('Biraz yavaş, bir dakika sonra tekrar dene.');
+  const modOnly = ['reset_world', 'inv_view', 'inv_edit'].includes(msg.type);
+  const allowed = () => client.room === room && (client.mod || (!modOnly && isOwner(room, client)));
+  if (!allowed()) return say(modOnly ? 'Bu yalnız moderatörlere açık.' : 'Bunu yalnız dünya sahibi yapabilir.');
+
+  if (msg.type === 'bans') {
+    const names = [...room.bans.values()].filter((b) => activeBan(room, b)).map((b) => b.name);
+    return say(names.length ? `${room.name} banlıları: ${names.join(', ')}` : `${room.name} dünyasında banlı oyuncu yok.`, true);
+  }
+
+  if (msg.type === 'reset_world') {
+    if (msg.worldName !== room.name) return;
+    for (const map of [room.f, room.b, room.t, ...room.meta.values()]) map.clear();
+    room.weather = null;
+    room.drops = new RoomDrops(room, [], broadcast);
+    room.dirty = true;
+    for (const c of room.clients) sendWorld(c, room, { reset: true });
+    return announce(`${room.name} dünyası ${actor(client)} tarafından sıfırlandı.`);
+  }
+
+  const name = String(msg.name || '').trim().replace(/^@/, '');
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return say('Geçersiz oyuncu adı.');
+  const key = name.toLowerCase();
+
+  if (msg.type === 'kick' || msg.type === 'pull') {
+    // Moderatör her dünyadan çekebilir; diğerleri yalnız bu dünyada gördükleri üzerinde
+    const anywhere = msg.type === 'pull' && client.mod;
+    const target = anywhere ? findOnline(key) : [...room.clients].find((c) => c.key === key);
+    if (!target || !canSee(client, target)) return say(anywhere ? 'Bu oyuncu çevrimiçi değil.' : 'Bu dünyada böyle bir oyuncu yok.');
+    if (target === client) return say(msg.type === 'kick' ? 'Kendini atamazsın.' : 'Kendini çekemezsin.');
+    if (!anywhere && guarded(target)) return say('Mod modu açık, işlemez.');
+    if (msg.type === 'kick') {
+      removeFromRoom(target, 'kick', actor(client));
+      return announce(`${target.username}, ${actor(client)} tarafından dünyadan atıldı.`);
+    }
+    if (target.room !== room && !guarded(target)
+      && (isBanned(room, key) || (!target.mod && !Locks.mayEnter(room.meta.get('locks'), target.username)))) {
+      return say('Bu oyuncu bu dünyaya giremez.');
+    }
+    const { x, y } = client.playerState;
+    target.sendJson({ type: 'pulled', worldName: room.name, x, y, by: actor(client) });
+    return say(`${target.username} yanına çekildi.`, true);
+  }
+
+  if (msg.type === 'inv_view' || msg.type === 'inv_edit') {
+    const acc = await getAccount(key);
+    if (!acc) return say('Bu adda bir oyuncu yok.');
+    return handleInventory(client, msg, acc);
+  }
+
+  if (msg.type === 'unban') {
+    const ban = room.bans.get(key);
+    if (!ban) return say('Bu oyuncu banlı değil.');
+    if (ban.mod && !client.mod) return say('Bu banı yalnız moderatör kaldırır.');
+    room.bans.delete(key);
+    room.dirty = true;
+    return announce(`${ban.name} adlı oyuncunun banı ${actor(client)} tarafından kaldırıldı.`);
+  }
+
+  const acc = await getAccount(key);
+  if (!allowed()) return;
+  if (!acc) return say('Bu adda bir oyuncu yok.');
+  if (key === client.key) return say('Kendini banlayamazsın.');
+  const target = findOnline(key);
+  const spared = Boolean(target && guarded(target));
+  if (spared && canSee(client, target)) return say('Mod modu açık, işlemez.');
+  if (!room.bans.has(key) && room.bans.size >= MAX_BANS) {
+    for (const [k, b] of room.bans) if (!activeBan(room, b)) room.bans.delete(k);
+    if (room.bans.size >= MAX_BANS) return say('Ban listesi dolu.');
+  }
+  // Moderatörün banını dünya sahibi ezip zayıflatamaz
+  if (client.mod || !room.bans.get(key)?.mod) room.bans.set(key, { name: acc.username, by: client.username, mod: client.mod });
+  room.dirty = true;
+  // Görünmez moderatör etkilenmez ve ileti almaz; banlayan bunu anlayamaz
+  if (!spared && target?.room === room) removeFromRoom(target, 'ban', actor(client));
+  announce(`${acc.username}, ${actor(client)} tarafından banlandı.`, spared ? target : null);
 }
 
 // ==================== ARKADAŞLAR ====================
@@ -845,9 +1074,29 @@ function handleMessage(client, msg) {
   if (!room) return;
 
   switch (msg.type) {
+    case 'kick':
+    case 'ban':
+    case 'unban':
+    case 'bans':
+    case 'pull':
+    case 'reset_world':
+    case 'inv_view':
+    case 'inv_edit':
+      handleAdmin(client, room, msg).catch((err) => {
+        console.warn('[Flixtopia] Yönetim:', err.message);
+        client.sendJson({ type: 'notice', text: 'Şu an yapılamadı, tekrar dene.', ok: false });
+      });
+      break;
+
     case 'state': {
       const was = hidden(client);
-      client.playerState = cleanState(msg.state, client);
+      const next = cleanState(msg.state, client);
+      // Banlı olduğu dünyada mod modunu kapatan moderatör çıkarılır (eski hâliyle, iz bırakmadan)
+      if (client.mod && !guarded({ mod: true, playerState: next }) && isBanned(room, client.key)) {
+        removeFromRoom(client, 'ban');
+        break;
+      }
+      client.playerState = next;
       const state = client.playerState;
       if (was !== hidden(client)) {
         // Diğer oyunculara dünyadan ayrılmış ya da yeni girmiş gibi görünür
@@ -870,6 +1119,19 @@ function handleMessage(client, msg) {
         type: 'chat', id: client.id, sender: client.playerState.displayName,
         isModerator: client.playerState.isModerator, look: client.playerState.look, text,
       });
+      break;
+    }
+
+    // Duyuru (SB): yalnız moderatör gönderir, bütün dünyalardaki oyunculara gider
+    case 'sb': {
+      const text = String(msg.text || '').replace(/[<>]/g, '').trim().slice(0, 200);
+      const now = Date.now();
+      client.chatTimes = client.chatTimes.filter((t) => now - t < 5000);
+      if (!client.mod || !text || client.chatTimes.length >= 6) return;
+      client.chatTimes.push(now);
+      // Görünmez moderatörün hangi dünyada olduğu yazılmaz
+      const sb = { type: 'sb', sender: client.playerState.displayName, world: hidden(client) ? '' : room.name, text };
+      for (const r of rooms.values()) broadcast(r, sb);
       break;
     }
 
@@ -1096,6 +1358,7 @@ async function saveState(key, body) {
       }
     }
     pending.set(`state:${key}`, JSON.stringify({ ...state, savedAt: Date.now() }));
+    unsaved.delete(key);
   }
   return dropped;
 }

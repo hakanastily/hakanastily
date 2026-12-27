@@ -12,7 +12,7 @@ const CATS = {
   seed: 'Tohum', wearable: 'Kıyafet', pet: 'Pet', profession: 'Meslek',
 };
 const POWERS = [
-  ['creativeMode', 'Sınırsız blok'], ['oneHitBreak', 'Tek vuruşta kır'], ['flyNoClip', 'Uçma'],
+  ['modMode', 'Mod modu'], ['creativeMode', 'Sınırsız blok'], ['oneHitBreak', 'Tek vuruşta kır'], ['flyNoClip', 'Uçma'],
   ['godMode', 'Ölümsüzlük'], ['infiniteRange', 'Sınırsız menzil'], ['invisible', 'Görünmezlik'],
 ];
 const RATES = [['speedMult', 'Hız', 0.5, 3], ['jumpMult', 'Zıplama', 0.5, 2.5], ['gravityMult', 'Yerçekimi', 0.3, 2]];
@@ -173,6 +173,7 @@ export class ModMenu {
         game.saveAll();
         this._say(`${label}: ${game.mod[prop] ? 'açık' : 'kapalı'}`, 'system');
       });
+      if (prop === 'modMode') b.title = 'Açıkken atılamaz ve banlanamazsın, banlı olduğun dünyaya girersin';
       $('mod-powers').append(b);
       return [prop, b];
     });
@@ -300,17 +301,15 @@ export class ModMenu {
     };
     clear.addEventListener('click', () => {
       if (!armed) {
-        clear.textContent = 'Emin misin? Her şey silinir';
+        clear.textContent = 'Emin misin? Kilitler dahil silinir';
         armed = setTimeout(disarm, 4000);
         return;
       }
       disarm();
-      game.world.clearWorld();
+      if (game.online && !game.net.sync.ready) return this._say('Bağlantı bekleniyor…', 'error');
+      game.resetWorld();
       game.audio.playBreak();
-      game.updateWorldOwnerBadge();
-      game.updateJammerBadge();
-      game.saveAll();
-      this._say('Dünya sıfırlandı.');
+      this._say(game.online ? 'Sıfırlama istendi.' : 'Dünya sıfırlandı.');
     });
 
     $('mod-import-file').addEventListener('change', (e) => {

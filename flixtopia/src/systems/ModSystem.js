@@ -8,6 +8,7 @@ export class ModSystem {
     this.godMode = false;
     this.infiniteRange = false;
     this.invisible = false;
+    this.modMode = false; // açıkken atılamaz, banlanamaz
     this.speedMult = 1.0;
     this.jumpMult = 1.0;
     this.gravityMult = 1.0;
@@ -23,6 +24,7 @@ export class ModSystem {
   }
 
   resetPowers() {
+    this.modMode = false;
     this.creativeMode = false;
     this.oneHitBreak = false;
     this.flyNoClip = false;
@@ -47,6 +49,7 @@ export class ModSystem {
       godMode: this.godMode,
       infiniteRange: this.infiniteRange,
       invisible: this.invisible,
+      modMode: this.modMode,
       speedMult: this.speedMult,
       jumpMult: this.jumpMult,
       gravityMult: this.gravityMult,
@@ -66,6 +69,7 @@ export class ModSystem {
     this.godMode = Boolean(data.godMode);
     this.infiniteRange = Boolean(data.infiniteRange);
     this.invisible = Boolean(data.invisible);
+    this.modMode = Boolean(data.modMode);
     this.speedMult = Number(data.speedMult) || 1.0;
     this.jumpMult = Number(data.jumpMult) || 1.0;
     this.gravityMult = Number(data.gravityMult) || 1.0;

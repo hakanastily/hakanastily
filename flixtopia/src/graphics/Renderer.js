@@ -8,7 +8,7 @@ import { perksOf } from '../systems/Locks.js';
 import { isLeaf, drawLeafBg, drawLeafFg } from './WoodLeaf.js';
 import { getPixelIcon } from './PixelIcons.js';
 import { TILE_SIZE, ITEM_ID, LAYER, isSeedId } from '../core/Constants.js';
-import { getItem } from '../data/ItemDatabase.js';
+import { getItem, growText } from '../data/ItemDatabase.js';
 import { drawNameTag, NAME_FONT } from './NameTag.js';
 import { titledName } from '../systems/NameLook.js';
 import { getWeaponGrip } from './CharacterSprites.js';
@@ -741,7 +741,7 @@ export class Renderer {
       const label =
         remMs <= 0
           ? `${item.name} Ağacı (%100 • HAZIR!)`
-          : `${item.name} Ağacı (%${pct} • ${Math.ceil(remMs / 1000)} sn)`;
+          : `${item.name} Ağacı (%${pct} • ${growText(Math.ceil(remMs / 1000))})`;
       this._drawBubble(ctx, x + TILE_SIZE / 2, y - 6, label, '#2b1e1c', '#4cc9f0', remMs <= 0 ? '#86efac' : '#e0f2fe');
     }
   }
@@ -796,18 +796,15 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawWingsSprite(ctx, eq, onGround, vy, anim, nowSec) {
-    const wingsId = eq.wings;
-    if (!wingsId || !this.charSprites.wings[wingsId]) return;
-    const frames = this.charSprites.wings[wingsId];
-
-    const frameIdx = anim
-      ? anim.getWingFrameIndex(frames.length, onGround)
-      : Math.sin(nowSec * 3.2) > 0.35 ? 1 : 0;
-    // Geniş sırtın iki yanından taşsın diye kanat çifti ortadan ayrılır
-    const wing = frames[frameIdx];
-    ctx.drawImage(wing, 0, 0, 24, 48, -33, -47, 24, 48);
-    ctx.drawImage(wing, 24, 0, 24, 48, 9, -47, 24, 48);
+  /** Kanat çifti gövdenin iki yanından çıkar; ölçek karakterin pikseliyle aynıdır. */
+  _drawWingsSprite(ctx, eq) {
+    const wing = this.charSprites.wings[eq.wings];
+    if (!wing) return;
+    const half = wing.width / 2;
+    const h = wing.height;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(wing, 0, 0, half, h, -6 - half, -27, half, h);
+    ctx.drawImage(wing, half, 0, half, h, 6, -27, half, h);
   }
 
   /**
@@ -906,21 +903,17 @@ export class Renderer {
       ctx.fillRect(Math.round(-11 * charScale), 2, Math.round(22 * charScale), 1);
     }
 
-    // TEK MERKEZ PİVOT + AYNAMA + SQUASH & STRETCH + RING OF SHRINKING + TILT
-    ctx.save();
-    ctx.scale(dir * charScale * 1.3, charScale);
+    // Kanat gövdenin arkasında durur
+    const heroScale = charScale * 49 / 32;
+    if (!ch.eyesOnly) {
+      ctx.save();
+      ctx.scale(dir * heroScale, heroScale);
+      ctx.translate(0, bobY);
+      this._drawWingsSprite(ctx, eq);
+      ctx.restore();
+    }
 
-    // 1. ARKA KANAT / PELERİN / JETPACK (48×48)
-    ctx.save();
-    ctx.translate(0, bobY);
-    if (!ch.eyesOnly) this._drawWingsSprite(ctx, eq, true, 0, null, 0); // kanat sabit
-    ctx.restore();
-
-    // Karakter gövdesi ve animasyonları kaldırıldı: yeni tasarım buraya çizilecek
-
-    ctx.restore(); // Tek merkez pivot & aynalama sonu
-
-    drawHero(ctx, ch, cx, bottomY, dir, charScale * 49 / 32, this.charSprites, nowSec);
+    drawHero(ctx, ch, cx, bottomY, dir, heroScale, this.charSprites, nowSec);
 
     // Emote üst ikonları
     const topAnchorY = -32 + bobY;

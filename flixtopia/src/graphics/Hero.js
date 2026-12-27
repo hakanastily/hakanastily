@@ -326,7 +326,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   }
   part(HEAD);
   if (hit) {
-    const mouthY=shoulderY-5+(frame>=4?1:0);
+    const mouthY=shoulderY-5;
     ctx.fillStyle='#000';
     ctx.fillRect(-1,mouthY,6,2);
     ctx.fillRect(0,mouthY+2,4,1);

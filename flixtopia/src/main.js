@@ -2,7 +2,7 @@ import { installPixelIcons, iconHtml, setButtonLabel } from './graphics/PixelIco
 import { setupQuickMenu } from './systems/QuickMenu.js';
 import { AnimationController } from './entities/AnimationController.js';
 import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, WEATHER, MAX_STACK, isSeedId } from './core/Constants.js';
-import { getItem, getItemTypeMeta, isTool } from './data/ItemDatabase.js';
+import { getItem, getItemTypeMeta, growText, isTool } from './data/ItemDatabase.js';
 import { titledName, nameCss } from './systems/NameLook.js';
 import { perksOf, worldLockOf } from './systems/Locks.js';
 import { Input } from './core/Input.js';
@@ -26,6 +26,7 @@ import { hammerTile } from './systems/Hammer.js';
 import { ModSystem } from './systems/ModSystem.js';
 import { ModMenu } from './systems/ModMenu.js';
 import { PlayersWindow } from './systems/PlayersWindow.js';
+import { InventoryInspector } from './systems/InventoryInspector.js';
 import { ProgressionSystem } from './systems/ProgressionSystem.js';
 import { STORE_CATALOG, STORE_TABS } from './systems/StoreSystem.js';
 import { MAX_SLOTS, slotPrice } from './systems/Slots.js';
@@ -47,6 +48,9 @@ function escapeHtml(str) {
 const INV_COLS = 12, INV_MIN_ROWS = 2, INV_MAX_ROWS = 5, INV_ROW = 75, INV_PAD = 29, INV_TOP = 123;
 
 const CHAT_MIN_H = 130; // css/style.css .chat-panel ile aynı
+
+// Oyun ekranının ortasındaki uyarı kutuları. Kullanıcı isteğiyle kapalı; açmak için true yap.
+const SHOW_TOASTS = false;
 
 class Game {
   constructor() {
@@ -103,6 +107,7 @@ class Game {
     this.sbBannerEl = document.getElementById('sb-banner');
     this.sbTagEl = document.getElementById('sb-tag');
     this.sbTextEl = document.getElementById('sb-text');
+    this.sbFromEl = document.getElementById('sb-from');
     this.parkourHudEl = document.getElementById('parkour-hud');
     this.pkTimerEl = document.getElementById('pk-timer');
     this.pkBestEl = document.getElementById('pk-best');
@@ -207,6 +212,7 @@ class Game {
       document.getElementById('profile-modal'),
       document.getElementById('growpedia-modal'),
       document.getElementById('quest-modal'),
+      document.getElementById('inspect-modal'),
     ];
 
     this.viewW = window.innerWidth;
@@ -241,6 +247,7 @@ class Game {
     this.net = new MultiplayerClient(this);
     this.voice = new VoiceChatManager(this);
     this.players = new PlayersWindow(this);
+    this.inspector = new InventoryInspector(this);
     this.modMenu = new ModMenu(this);
     this._lastVoiceMeterPct = -1;
     this._lastVoiceBtnKey = '';
@@ -566,9 +573,9 @@ class Game {
     this.saveAll();
   }
 
-  /** Hata ve ret iletisi: sohbet kapalıyken ekranda birkaç saniye görünür. */
+  /** Hata ve ret iletisi: sohbet kapalıyken ekranda birkaç saniye görünür. Şimdilik kapalı, ileti yalnız sohbete yazılır. */
   showToast(text) {
-    if (this.chatOpen || !this.isAuthenticated || this.inWorldMenu) return;
+    if (!SHOW_TOASTS || this.chatOpen || !this.isAuthenticated || this.inWorldMenu) return;
     this.toastEl.textContent = text;
     this.toastEl.classList.remove('hidden');
     clearTimeout(this._toastTimer);
@@ -596,10 +603,26 @@ class Game {
   }
 
   /** Dünya yalnız izinlilere açık: dünya seçimine döner ve nedenini yazar. */
-  leaveDeniedWorld(name) {
+  leaveDeniedWorld(name, text = `${name} dünyasına yalnız izinli oyuncular girebilir.`) {
     this.exitToWorldSelect();
-    this.wsNoteEl.textContent = `${name} dünyasına yalnız izinli oyuncular girebilir.`;
+    this.wsNoteEl.textContent = text;
     this.wsNoteEl.classList.remove('hidden');
+  }
+
+  /** Moderatör: dünyayı ilk hâline döndürür, kilitler dahil. Online'da sunucu yapar. */
+  resetWorld() {
+    if (this.online) {
+      this.net.send({ type: 'reset_world', worldName: this.world.name });
+      return;
+    }
+    this.freshWorld();
+    this._toSpawn();
+    const c = this.player.getCenter();
+    this.camera.snapTo(c.x, c.y, this.viewW, this.viewH);
+    this.particles.clear();
+    this.updateWorldOwnerBadge();
+    this.updateJammerBadge();
+    this.saveAll();
   }
 
   _saveWorldLocal() {
@@ -846,7 +869,7 @@ class Game {
           tag: ready ? 'HAZIR %100' : `BÜYÜYOR %${progPct}`,
           tagColor: ready ? '#4ade80' : '#38bdf8',
           rarityText: `Rarity ${base.rarity}`,
-          desc: ready ? `Hasada hazır! 1–4× ${base.name} + Gem verir.` : `Kalan büyüme süresi: ${remSec} saniye.`,
+          desc: ready ? `Hasada hazır! 1–4× ${base.name} + Gem verir.` : `Kalan büyüme süresi: ${growText(remSec)}.`,
           hint: ready ? 'Yumrukla ve hasat et!' : 'Farklı tohumla tıklayıp Splice yapabilirsin.',
         };
       });
@@ -980,6 +1003,7 @@ class Game {
 
   _renderActiveModChips() {
     const chips = [];
+    if (this.mod.modMode) chips.push({ prop: 'modMode', label: 'MOD MODU' });
     if (this.mod.creativeMode) chips.push({ prop: 'creativeMode', label: 'CREATIVE' });
     if (this.mod.oneHitBreak) chips.push({ prop: 'oneHitBreak', label: 'ONE-HIT' });
     if (this.mod.flyNoClip) chips.push({ prop: 'flyNoClip', label: 'FLY' });
@@ -1965,6 +1989,7 @@ class Game {
     }
     const b = this.chat.sbBanner;
     this.sbTagEl.textContent = b.tag || 'SB';
+    this.sbFromEl.textContent = b.from || '';
     this.sbTextEl.textContent = b.text;
     this.sbBannerEl.classList.toggle('ban-style', b.style === 'ban');
     this.sbBannerEl.classList.remove('hidden');
@@ -2105,6 +2130,7 @@ class Game {
         document.getElementById('profile-modal'),
         document.getElementById('growpedia-modal'),
         document.getElementById('quest-modal'),
+        document.getElementById('inspect-modal'),
         this.storeModal,
       ];
       for (const m of closable) {
