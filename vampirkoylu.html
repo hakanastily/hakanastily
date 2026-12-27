@@ -18,11 +18,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --bg-center: #3b0764;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg-center: #262626;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --glass-bg: rgba(16, 12, 26, 0.58);
     --glass-tile: rgba(18, 13, 30, 0.74);
     --glass-border: rgba(255, 255, 255, 0.085);
@@ -1475,7 +1475,7 @@ const $ = id => document.getElementById(id);
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
 const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -1512,7 +1512,7 @@ function applyTheme(t, save = false) {
   const orig = th.mode === 'original'; // özgün görünüm bütün sayfalarda aynı: siyah zemin, mor ışık
   root.style.setProperty('--bg', orig ? '#000000' : th.bg);
   root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
-  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--bg-center', orig ? '#262626' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
   root.style.setProperty('--accent', th.accent);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
   root.style.setProperty('--accent2', th.accent2);
@@ -2749,7 +2749,7 @@ const MS = {
     if (to === this.on || this.busy) return;
     this.busy = true; const live = () => V && (V.started || V.wait), old = this.on;
     try {
-      if (to) { $('u3btn').textContent = 'Yükleniyor...'; await this.load(); this.init(); }
+      if (to) { $('u3btn').innerHTML = '<span class="u3s on">3D…</span><span class="u3s">2D</span>'; await this.load(); this.init(); }
       if (live()) { this.snap(); ghost($('play'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(${to ? 1.12 : 0.9})` }], { duration: 260, z: 3 }); }
       this.clear(); this.on = to; enterT = performance.now();
     } catch (e) { console.warn(e); showToast('3D görünüm açılamadı, 2D ile devam ediliyor.'); this.on = old; }
@@ -2757,7 +2757,7 @@ const MS = {
     this.label(); $('play').innerHTML = '';
     if (live()) { V.ev = []; GAME.render(V, V); entering(); paintTimers(); }
   },
-  label() { $('u3btn').textContent = this.on ? '🃏 2D\'ye geç' : '🧊 3D\'ye geç'; $('u3cam').hidden = !this.on; },
+  label() { $('u3btn').innerHTML = `<span class="u3s ${this.on ? 'on' : ''}">🧊 3D</span><span class="u3s ${this.on ? '' : 'on'}">2D</span>`; $('u3btn').setAttribute('aria-pressed', this.on); $('u3cam').hidden = !this.on; },
   snap() { if (this.on && this.v) this.r.render(this.sc, this.cam); },
   init() {
     if (this.ready) return;
@@ -3017,10 +3017,10 @@ Object.assign(GAME, {
 });
 document.body.insertAdjacentHTML('afterbegin', '<div id="menu3" hidden aria-hidden="true"></div>');
 $('lobbyView').insertAdjacentHTML('beforeend', `<p class="m3hint">${GAME.menuHint || 'Kartları tut, fırlat, çevir'}</p>`);
-$('stage').insertAdjacentHTML('beforeend', '<div class="u3tools"><button type="button" class="btn btn-sm" id="u3btn">🧊 3D\'ye geç</button><button type="button" class="btn btn-sm" id="uTblBtn" aria-expanded="false">🎨<span> ' + ((GAME.tbNames || [])[2] || 'Masa') + '</span></button><span id="u3cam" hidden>' + (GAME.cams || [['seat', 'Koltuk'], ['near', 'Yakın'], ['top', 'Üstten']]).map(c => `<button type="button" class="btn btn-sm" data-cam="${c[0]}">${c[1]}</button>`).join('') + '</span><div id="uTbl" hidden><p>' + (GAME.tbNames || ['Çuha', 'Kenar'])[0] + '</p><div>' + FELTS.map(f => `<button type="button" data-felt="${f[0]}" title="${f[1]}" aria-label="${f[1]}"></button>`).join('') + '</div><p>' + (GAME.tbNames || ['Çuha', 'Kenar'])[1] + '</p><div>' + RIMS.map(f => `<button type="button" data-rim="${f[0]}" title="${f[1]}" aria-label="${f[1]}" style="background:${f[0]}"></button>`).join('') + '</div></div></div>');
+$('stage').insertAdjacentHTML('beforeend', '<div class="u3tools"><button type="button" class="btn btn-sm u3seg" id="u3btn" title="3D / 2D görünüm değiştir" aria-label="3D veya 2D görünüme geç"><span class="u3s on">🧊 3D</span><span class="u3s">2D</span></button><button type="button" class="btn btn-sm" id="uTblBtn" aria-expanded="false">🎨<span> ' + ((GAME.tbNames || [])[2] || 'Masa') + '</span></button><span id="u3cam" hidden>' + (GAME.cams || [['seat', 'Koltuk'], ['near', 'Yakın'], ['top', 'Üstten']]).map(c => `<button type="button" class="btn btn-sm" data-cam="${c[0]}">${c[1]}</button>`).join('') + '</span><div id="uTbl" hidden><p>' + (GAME.tbNames || ['Çuha', 'Kenar'])[0] + '</p><div>' + FELTS.map(f => `<button type="button" data-felt="${f[0]}" title="${f[1]}" aria-label="${f[1]}"></button>`).join('') + '</div><p>' + (GAME.tbNames || ['Çuha', 'Kenar'])[1] + '</p><div>' + RIMS.map(f => `<button type="button" data-rim="${f[0]}" title="${f[1]}" aria-label="${f[1]}" style="background:${f[0]}"></button>`).join('') + '</div></div></div>');
 $('u3btn').onclick = () => { SFX.tap(); MS.toggle(!MS.on); };
 $('u3cam').onclick = e => { const b = e.target.closest('[data-cam]'); if (b) { SFX.tap(); MS.view(b.dataset.cam); } };
-setTimeout(() => { if (LS.get('flix_' + GAME.id + '_view', innerWidth > 700 ? '3d' : '2d') === '3d') MS.toggle(true, true); }, 0);
+setTimeout(() => { if (LS.get('flix_' + GAME.id + '_view', '3d') === '3d') MS.toggle(true, true); }, 0);
 $('uTblBtn').onclick = () => { SFX.tap(); $('uTbl').hidden = !$('uTbl').hidden; $('uTblBtn').setAttribute('aria-expanded', !$('uTbl').hidden); };
 $('uTbl').onclick = e => { const b = e.target.closest('button'); if (!b) return; SFX.tap(); if (b.dataset.felt) TB.felt = b.dataset.felt; if (b.dataset.rim) TB.rim = b.dataset.rim; LS.set(TBK, TB); paintFelt(); MS.stir = 1; };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#uTbl,#uTblBtn')) $('uTbl').hidden = true; });
@@ -3192,7 +3192,7 @@ function lostHost(gone) {
     host: g => { const d = JSON.parse(backup), i = d.S.p.findIndex(p => p.cid === cid); if (i < 0) return out('Oda bağlantısı kesildi.'); clearLaters(); gen = g; host = true; me = i; conns = []; S = d.S; if (d.chat && d.chat.length > chatLog.length) chatLog = d.chat; takeOver(); sysChat('Oda sahibi çıktı, oyun sürüyor.', 'warn'); showToast('Oyun sürüyor, artık oda sahibi sensin.'); } });
 }
 addEventListener('flixresume', resumeGame);
-const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : p.av); // siyah beyaz üye tiki
+const FXO = () => window.FX, vfOf = i => { const p = S.p[i]; return !p || p.bot || mode === 'local' ? '' : i === me ? (FXO() ? FXO().vf() : '') : p.vf || ''; }, faceOf = p => (FXO() ? FXO().face(p.vf, p.av) : esc(p.av)); // siyah beyaz üye tiki
 // Fotoğraf, unvan ya da şans değişince masadakilere bildir
 addEventListener('flixlook', () => { if (mode !== 'online' || !FXO()) return; if (host) { if (S) commit(); } else if (conn && code) FXO().proof(code).then(pf => pf && conn && post(conn, { pf })); });
 function viewFor(pid) {
@@ -3518,7 +3518,7 @@ function receive(v, pid) {
     wasTurn = mine;
   }
   $('sideTop').innerHTML = V.started && GAME.sideTopHTML ? GAME.sideTopHTML(V) : '';
-  $('logPane').innerHTML = V.log.map(l => `<div class="log-line ${l.tone}">${esc(l.t)}</div>`).join('') || '<div class="chat-empty">Henüz bir şey olmadı.</div>';
+  $('logPane').innerHTML = V.log.map(l => `<div class="log-line ${esc(l.tone)}">${esc(l.t)}</div>`).join('') || '<div class="chat-empty">Henüz bir şey olmadı.</div>';
   drawChatTo();
   paintTimers();
   if (V.over && shownOver !== V.gid) { shownOver = V.gid; const g = V.gid; if (FXO() && mode !== 'local') FXO().result(GAME.id, { win: (V.over.win || []).includes(me), humans: V.p.filter(p => !p.bot && !p.away).length }); setTimeout(() => { if (V && V.gid === g && V.over) showOver(); }, 900 * SPEED); }

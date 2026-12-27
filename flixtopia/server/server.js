@@ -705,7 +705,9 @@ function handleMessage(client, msg) {
     case 'rtc_answer':
     case 'rtc_ice': {
       const target = clients.get(msg.targetId);
-      if (target && target.room === room) target.sendJson({ type: msg.type, fromId: client.id, payload: msg.payload });
+      if (!target || target.room !== room || !msg.payload || typeof msg.payload !== 'object') break;
+      if (JSON.stringify(msg.payload).length > 24000) break;
+      target.sendJson({ type: msg.type, fromId: client.id, payload: msg.payload });
       break;
     }
 
@@ -729,16 +731,38 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-// Site başka adreste olduğu için dış erişim açık; çerez kullanılmaz, kimlik yalnız token'dadır.
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Max-Age': '86400',
-};
+// İzinli origin kontrolü: çerez kullanılmasa da yabancı sitelerin API/WebSocket erişimini engeller.
+const ALLOWED_ORIGINS = new Set(['https://hakanastily.com', 'https://www.hakanastily.com']);
+function isAllowedOrigin(req) {
+  const origin = String(req.headers.origin || '');
+  if (!origin) return true;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  const hostHeader = String(req.headers.host || '');
+  if (hostHeader && (origin === `https://${hostHeader}` || origin === `http://${hostHeader}`)) return true;
+  const host = hostHeader.split(':')[0];
+  if ((host === 'localhost' || host === '127.0.0.1') && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  return false;
+}
+function corsHeaders(req) {
+  const origin = String(req.headers.origin || '');
+  const base = {
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (origin && isAllowedOrigin(req)) {
+    return {
+      ...base,
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+    };
+  }
+  return base;
+}
 
-function sendJson(res, status, obj) {
-  res.writeHead(status, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+function sendJson(res, status, obj, req) {
+  res.writeHead(status, { ...(req ? corsHeaders(req) : { 'X-Content-Type-Options': 'nosniff' }), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
 
@@ -768,11 +792,15 @@ function readBody(req, max = 512 * 1024) {
 }
 
 async function handleApi(req, res, urlPath) {
+  if (req.headers.origin && !isAllowedOrigin(req)) {
+    sendJson(res, 403, { ok: false, error: 'İzin verilmeyen kaynak.' }, req);
+    return;
+  }
   let body;
   try {
     body = await readBody(req);
   } catch {
-    sendJson(res, 400, { ok: false, error: 'Geçersiz istek.' });
+    sendJson(res, 400, { ok: false, error: 'Geçersiz istek.' }, req);
     return;
   }
   const ip = clientIp(req);
@@ -782,19 +810,19 @@ async function handleApi(req, res, urlPath) {
     const password = String(body.password || '');
     const key = username.toLowerCase();
     if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) {
-      sendJson(res, 400, { ok: false, error: 'Kullanıcı adı 3–16 karakter (harf, rakam veya _) olmalı.' });
+      sendJson(res, 400, { ok: false, error: 'Kullanıcı adı 3–16 karakter (harf, rakam veya _) olmalı.' }, req);
       return;
     }
     if (password.length < 6 || password.length > 64) {
-      sendJson(res, 400, { ok: false, error: 'Şifre en az 6 karakter olmalı.' });
+      sendJson(res, 400, { ok: false, error: 'Şifre en az 6 karakter olmalı.' }, req);
       return;
     }
     if (tooMany(`reg:${ip}`, 12, 3600 * 1000)) {
-      sendJson(res, 429, { ok: false, error: 'Çok fazla hesap açıldı, biraz sonra tekrar dene.' });
+      sendJson(res, 429, { ok: false, error: 'Çok fazla hesap açıldı, biraz sonra tekrar dene.' }, req);
       return;
     }
     if (registering.has(key) || (await getAccount(key))) {
-      sendJson(res, 409, { ok: false, error: 'Bu kullanıcı adı zaten alınmış!' });
+      sendJson(res, 409, { ok: false, error: 'Bu kullanıcı adı zaten alınmış!' }, req);
       return;
     }
     registering.add(key);
@@ -803,7 +831,7 @@ async function handleApi(req, res, urlPath) {
       const acc = { username, salt, hash: await hashPassword(password, salt), createdAt: Date.now() };
       await rawSet([[`acc:${key}`, JSON.stringify(acc)]]);
       accounts.set(key, acc);
-      sendJson(res, 201, { ok: true, token: await createToken(key), user: await publicUser(key, acc) });
+      sendJson(res, 201, { ok: true, token: await createToken(key), user: await publicUser(key, acc) }, req);
     } finally {
       registering.delete(key);
     }
@@ -813,56 +841,62 @@ async function handleApi(req, res, urlPath) {
   if (urlPath === '/api/login') {
     const key = String(body.username || '').trim().toLowerCase();
     if (tooMany(`ip:${ip}`, 60, 600 * 1000) || tooMany(`login:${key}`, 12, 600 * 1000)) {
-      sendJson(res, 429, { ok: false, error: 'Çok fazla deneme yapıldı, 10 dakika sonra tekrar dene.' });
+      sendJson(res, 429, { ok: false, error: 'Çok fazla deneme yapıldı, 10 dakika sonra tekrar dene.' }, req);
       return;
     }
     const acc = /^[a-z0-9_]{3,16}$/.test(key) ? await getAccount(key) : null;
     const got = Buffer.from(await hashPassword(String(body.password || '').slice(0, 64), acc ? acc.salt : 'yok'), 'hex');
     if (!acc || !crypto.timingSafeEqual(got, Buffer.from(acc.hash, 'hex'))) {
-      sendJson(res, 401, { ok: false, error: 'Kullanıcı adı veya şifre hatalı!' });
+      sendJson(res, 401, { ok: false, error: 'Kullanıcı adı veya şifre hatalı!' }, req);
       return;
     }
     attempts.delete(`login:${key}`);
-    sendJson(res, 200, { ok: true, token: await createToken(key), user: await publicUser(key, acc) });
+    sendJson(res, 200, { ok: true, token: await createToken(key), user: await publicUser(key, acc) }, req);
     return;
   }
 
   const acc = await accountFromToken(body.token);
   if (!acc) {
-    sendJson(res, 401, { ok: false, error: 'Oturum süresi doldu.' });
+    sendJson(res, 401, { ok: false, error: 'Oturum süresi doldu.' }, req);
     return;
   }
   const key = acc.username.toLowerCase();
   if (urlPath === '/api/me') {
-    sendJson(res, 200, { ok: true, user: await publicUser(key, acc) });
+    sendJson(res, 200, { ok: true, user: await publicUser(key, acc) }, req);
     return;
   }
   if (urlPath === '/api/save') {
-    if (body.state && typeof body.state === 'object') {
-      pending.set(`state:${key}`, JSON.stringify({ ...body.state, savedAt: Date.now() }));
+    if (body.state && typeof body.state === 'object' && !Array.isArray(body.state)) {
+      const cleaned = clean(body.state);
+      const serialized = JSON.stringify({ ...(cleaned && typeof cleaned === 'object' ? cleaned : {}), savedAt: Date.now() });
+      if (serialized.length > 256000) {
+        sendJson(res, 413, { ok: false, error: 'Kayıt çok büyük.' }, req);
+        return;
+      }
+      pending.set(`state:${key}`, serialized);
     }
-    sendJson(res, 200, { ok: true });
+    sendJson(res, 200, { ok: true }, req);
     return;
   }
-  sendJson(res, 404, { ok: false, error: 'Yok.' });
+  sendJson(res, 404, { ok: false, error: 'Yok.' }, req);
 }
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, CORS);
+    res.writeHead(204, corsHeaders(req));
     res.end();
     return;
   }
   if (urlPath === '/health') {
-    sendJson(res, 200, { ok: true, game: 'Flixtopia', oyuncu: clients.size, kayit: TURSO ? 'turso' : 'dosya' });
+    sendJson(res, 200, { ok: true, game: 'Flixtopia', oyuncu: clients.size, kayit: TURSO ? 'turso' : 'dosya' }, req);
     return;
   }
   if (urlPath.startsWith('/api/') && req.method === 'POST') {
     handleApi(req, res, urlPath).catch((err) => {
       console.warn('[Flixtopia]', urlPath, err.message);
-      if (!res.headersSent) sendJson(res, 500, { ok: false, error: 'Sunucu şu an cevap veremiyor, tekrar dene.' });
+      if (!res.headersSent) sendJson(res, 500, { ok: false, error: 'Sunucu şu an cevap veremiyor, tekrar dene.' }, req);
     });
     return;
   }
@@ -884,17 +918,22 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
     });
     fs.createReadStream(full).pipe(res);
   });
 });
 
+const ipConns = new Map();
 server.on('upgrade', (req, socket, head) => {
   const key = req.headers['sec-websocket-key'];
-  if (!key || (req.url || '').split('?')[0] !== '/ws' || clients.size >= 300) {
+  const ip = clientIp(req);
+  const ipCount = ipConns.get(ip) || 0;
+  if (!key || (req.url || '').split('?')[0] !== '/ws' || clients.size >= 300 || ipCount >= 12 || !isAllowedOrigin(req)) {
     socket.destroy();
     return;
   }
+  ipConns.set(ip, ipCount + 1);
   const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
   socket.write(
     `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
@@ -904,7 +943,10 @@ server.on('upgrade', (req, socket, head) => {
   const client = new WsClient(nextClientId++, socket);
   clients.set(client.id, client);
   const cleanup = () => {
+    if (client.closed) return;
     client.closed = true;
+    const left = (ipConns.get(ip) || 1) - 1;
+    if (left <= 0) ipConns.delete(ip); else ipConns.set(ip, left);
     leaveRoom(client);
     clients.delete(client.id);
   };

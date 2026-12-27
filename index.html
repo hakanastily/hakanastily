@@ -9,12 +9,12 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
   :root {
-    --bg: #07050c;
-    --bg-rgb: 7, 5, 12;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg: #000000;
+    --bg-rgb: 0, 0, 0;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --bg-center: rgba(var(--accent-rgb), 0.36);
   }
 
@@ -400,7 +400,7 @@
     <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
   </div>
   <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
-    Varsayılan <b class="text-white">Midnight Purple</b> teması aktif. Değişiklikler tüm oyun sayfalarında geçerli olur.
+    Varsayılan <b class="text-white">Siyah Beyaz</b> teması aktif. Değişiklikler tüm oyun sayfalarında geçerli olur.
   </div>
   <div id="themeCustControls" class="hidden">
     <div class="color-row">
@@ -458,7 +458,7 @@
 
 <!-- Üst çubuk -->
 <nav class="site-top" aria-label="Sayfa bölümleri">
-  <a class="ad" href="#ust" id="ad" aria-label="hakanastily"></a><a href="games.html">Oyunlar</a><a href="#setup">Setup</a>
+  <a class="ad" href="#ust" id="ad" aria-label="hakanastily"></a><a href="games.html">Oyunlar</a><a href="sosyal.html">Akış</a><a href="#setup">Setup</a>
 </nav>
 
 <main class="wrap" id="ust">
@@ -516,7 +516,7 @@ const AK = 'https://www.akakce.com/', WR = 'https://wraithesports.com/products/'
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
 const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },

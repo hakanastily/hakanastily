@@ -18,11 +18,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --bg-center: #3b0764;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg-center: #262626;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --glass-bg: rgba(16, 12, 26, 0.62);
     --glass-border: rgba(255, 255, 255, 0.09);
     --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
@@ -359,12 +359,10 @@
 <!-- Top Navigation Bar -->
 <header class="sticky top-0 z-40 border-b border-white/[0.06]" style="background:rgba(var(--bg-rgb), 0.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);">
   <div class="max-w-5xl mx-auto h-14 px-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5">
-      <a href="index.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>Ana Sayfa</span>
-      </a>
-      <span class="theme-badge text-[11px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full">Oyun Merkezi</span>
+    <div class="flex items-center gap-1.5">
+      <a href="index.html" class="fx-nav-a">Ana Sayfa</a>
+      <a href="games.html" class="fx-nav-a on" aria-current="page">Oyunlar</a>
+      <a href="sosyal.html" class="fx-nav-a">Akış</a>
     </div>
     <div class="flex items-center gap-2">
       <button type="button" class="icon-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
@@ -427,7 +425,7 @@
     <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
   </div>
   <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
-    Varsayılan <b class="text-white">Dark Liquid Glass</b> teması aktif.
+    Varsayılan <b class="text-white">Siyah Beyaz</b> teması aktif.
   </div>
   <div id="themeCustControls" class="hidden">
     <div class="color-row">
@@ -718,6 +716,55 @@
       </a>
     </article>
 
+    <!-- Satranç -->
+    <article class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.37s;" data-tags="board 3d">
+      <div>
+        <div class="h-36 rounded-xl mb-4 flex items-center justify-center relative overflow-hidden border border-white/10" style="background:radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.42), rgba(var(--bg-rgb), 0.94));">
+          <svg viewBox="0 0 200 110" style="height:112px" aria-hidden="true">
+            <g transform="translate(56 64) rotate(-6)" opacity="0.28">
+              <rect x="0" y="0" width="22" height="22" fill="#e6dcf7"/><rect x="22" y="0" width="22" height="22" fill="#5a3688"/>
+              <rect x="44" y="0" width="22" height="22" fill="#e6dcf7"/><rect x="66" y="0" width="22" height="22" fill="#5a3688"/>
+              <rect x="0" y="22" width="22" height="22" fill="#5a3688"/><rect x="22" y="22" width="22" height="22" fill="#e6dcf7"/>
+              <rect x="44" y="22" width="22" height="22" fill="#5a3688"/><rect x="66" y="22" width="22" height="22" fill="#e6dcf7"/>
+            </g>
+            <g transform="translate(50 26) scale(1.08)">
+              <path d="M15 52h34l-3-6H18l-3 6Z" fill="#f7f3eb" stroke="#1b1426" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M20 46c0-8 4-14 6-18-5 2-9 5-11 7-2 1-4-2-3-5 1-3 6-8 10-12 0-4 2-8 5-9l3 3c4-1 10 2 13 8 3 6 4 15 3 26H20Z" fill="#f7f3eb" stroke="#1b1426" stroke-width="2.6" stroke-linejoin="round"/>
+              <circle cx="24" cy="21" r="2" fill="#1b1426"/>
+            </g>
+            <g transform="translate(86 18) scale(1.18)">
+              <path d="M14 52h36l-3-6H17l-3 6Z" fill="#f7f3eb" stroke="#1b1426" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M19 46l-4-16c-1-6 6-10 12-6l5 4 5-4c6-4 13 0 12 6l-4 16H19Z" fill="#f7f3eb" stroke="#1b1426" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M32 6v14M25 12h14" stroke="#1b1426" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M32 6v14M25 12h14" stroke="#f7f3eb" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(128 24) scale(1.1)">
+              <path d="M14 52h36l-3-6H17l-3 6Z" fill="#231f30" stroke="#e2dbf2" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M19 46l-5-22 10 9 8-16 8 16 10-9-5 22H19Z" fill="#231f30" stroke="#e2dbf2" stroke-width="2.6" stroke-linejoin="round"/>
+              <circle cx="13" cy="21" r="3" fill="#231f30" stroke="#e2dbf2" stroke-width="2.4"/>
+              <circle cx="23" cy="14" r="3" fill="#231f30" stroke="#e2dbf2" stroke-width="2.4"/>
+              <circle cx="32" cy="11" r="3.4" fill="#231f30" stroke="#e2dbf2" stroke-width="2.4"/>
+              <circle cx="41" cy="14" r="3" fill="#231f30" stroke="#e2dbf2" stroke-width="2.4"/>
+              <circle cx="51" cy="21" r="3" fill="#231f30" stroke="#e2dbf2" stroke-width="2.4"/>
+            </g>
+          </svg>
+          <span class="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Aktif</span>
+          <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/45 text-slate-200 border border-white/10">2 Oyuncu</span>
+        </div>
+        <h2 class="text-lg font-extrabold tracking-tight text-white">Satranç</h2>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Çevrimiçi</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Bot Modu</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Aynı Cihazda</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">2D ve 3D</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300">Oda Sohbeti</span>
+        </div>
+      </div>
+      <a href="satranc.html" class="theme-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold uppercase tracking-wider text-white flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-play"></i> Oyna
+      </a>
+    </article>
+
     <!-- Flixtopia: ayrı oyun, flixtopia/ klasörü silinirse kart kendiliğinden kalkar -->
     <article id="flixtopiaKart" class="game-card liquid-glass rounded-2xl p-5 flex flex-col justify-between gap-4 fade-in" style="animation-delay:0.38s;" data-tags="party">
       <div>
@@ -766,7 +813,7 @@ const $ = id => document.getElementById(id);
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
 const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -803,7 +850,7 @@ function applyTheme(t, save = false) {
   const orig = th.mode === 'original'; // özgün görünüm bütün sayfalarda aynı: siyah zemin, mor ışık
   root.style.setProperty('--bg', orig ? '#000000' : th.bg);
   root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
-  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--bg-center', orig ? '#262626' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
   root.style.setProperty('--accent', th.accent);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
   root.style.setProperty('--accent2', th.accent2);

@@ -60,16 +60,55 @@ const FLIX_API = '/api/hesap?p=';
   #fxDD { padding: 6px; border-radius: 15px; max-height: 252px; overflow-y: auto; --oy: 100%; --ox: 50%; } #fxDD button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 9px 11px; border: 0; border-radius: 10px; background: none; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: left; cursor: pointer; } #fxDD button:hover, #fxDD button:focus-visible { background: rgba(var(--accent-rgb), 0.5); outline: none; } #fxDD button.on { background: rgba(255, 255, 255, 0.12); }
   #fxQM { left: 50%; top: 50%; margin: 0; translate: -50% -50%; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 18px; --oy: 50%; --ox: 50%; } #fxQM h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 800; } #fxQM p { margin: 0 0 12px; font-size: 0.76rem; color: #cbd5e1; } #fxQM .r { display: flex; gap: 6px; margin-bottom: 6px; } #fxQM .r .fx-b { padding: 8px 11px; } .fx-veil { position: fixed; inset: 0; z-index: 399; background: rgba(0, 0, 0, 0.45); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; } .fx-veil.open { opacity: 1; visibility: visible; }
   /* açık renkli vurgu (siyah beyaz gibi): dolu düğmelerde yazı koyu */
-  .fx-light :is(.btn-primary, .theme-btn-primary, .seat-sit, .btn-primary:hover:not(:disabled)) { background: linear-gradient(135deg, var(--accent), var(--fill2)) !important; color: var(--on-accent) !important; text-shadow: none !important; } .fx-light :is(.unread-badge, .nav-dot-badge, .seat .badge, .theme-live-badge) { color: var(--on-accent) !important; } .fx-light :is(.wx-switch.on, .toggle-switch.on, .rack-switch.on .sw-track)::after { background: var(--on-accent) !important; } .fx-light .btn-primary small { color: inherit; }
-  .fx-mono { --muted: #a3a3a3; } .fx-mono :is(.blob, .orb) { opacity: 0.16; }
+  .fx-light :is(.btn-primary, .theme-btn-primary, .seat-sit, .btn-primary:hover:not(:disabled), .fx-b.p, .fx-prof.fx-login, .u3seg .on, .filter-pill.active, .fx-nav-a.on, .fxw-f.on, .fx-sb.go, .wx-tabs button.active, .pop-tab.active) { background: linear-gradient(135deg, var(--accent), var(--fill2)) !important; color: var(--on-accent, #0b0b0e) !important; text-shadow: none !important; border-color: transparent !important; }
+  .fx-light :is(.unread-badge, .nav-dot-badge, .seat .badge, .theme-live-badge) { color: var(--on-accent, #0b0b0e) !important; }
+  .fx-light :is(.wx-switch.on, .toggle-switch.on, .rack-switch.on .sw-track)::after { background: var(--on-accent, #0b0b0e) !important; }
+  .fx-light .btn-primary small, .fx-light .theme-btn-primary i { color: inherit !important; }
+  .fx-mono { --muted: #a3a3a3; } .fx-mono :is(.blob, .orb) { opacity: 0.14; }
+  /* etiketli üst çubuk düğmeleri (Oturum aç, Akış, Tema) */
+  .fx-pill { width: auto !important; min-width: 36px; height: 36px; padding: 0 11px !important; gap: 6px; border-radius: 99px !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; white-space: nowrap; text-decoration: none; }
+  .fx-lbl { font-size: 0.76rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .fx-prof.fx-login { background: var(--accent) !important; color: var(--on-accent, #0b0b0e) !important; border-color: transparent !important; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+  .fx-prof.fx-login:hover { filter: brightness(0.92); }
+  .fx-prof:not(.fx-login) { padding-left: 6px !important; }
+  .fx-prof:not(.fx-login) .fx-lbl { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+  .fx-prof:not(.fx-login) .d { position: static; margin-left: 1px; }
+  .fx-nav-a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; color: #94a3b8; text-decoration: none; border: 1px solid transparent; transition: all 0.18s; white-space: nowrap; }
+  .fx-nav-a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .fx-nav-a.on { color: var(--on-accent, #0b0b0e); background: var(--accent); border-color: transparent; }
+  /* ortak 3D | 2D seçici */
+  .u3seg { display: inline-flex !important; align-items: center; gap: 2px; padding: 3px !important; height: 34px; border-radius: 99px !important; border: 1.5px solid rgba(var(--accent2-rgb), 0.5) !important; background: rgba(0, 0, 0, 0.8) !important; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; width: auto !important; }
+  .u3seg .u3s { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; color: #94a3b8; transition: background 0.18s, color 0.18s; line-height: 1; white-space: nowrap; }
+  .u3seg .u3s.on { background: var(--accent); color: var(--on-accent, #0b0b0e); }
+  /* akış filtre & kompakt fotoğraf düzeni */
+  .fxw-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 4px 2px; }
+  .fxw-tabs { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .fxw-f { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+  .fxw-f:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+  .fxw-f.on { background: var(--accent); color: var(--on-accent, #0b0b0e); border-color: transparent; }
+  .fxw-f b { font-size: 0.68rem; opacity: 0.78; font-variant-numeric: tabular-nums; }
+  .fxw .ph-wrap { position: relative; display: block; width: 100%; max-height: 280px; margin-top: 11px; padding: 0; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(0, 0, 0, 0.35); overflow: hidden; cursor: zoom-in; }
+  .fxw img.ph { display: block; width: 100%; height: 100%; max-height: 280px; object-fit: cover; margin: 0 !important; border-radius: 0 !important; }
+  .fxw .ph-z { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 99px; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 0.68rem; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.2); pointer-events: none; }
+  .fxw.compact .po.has-img { display: grid; grid-template-columns: 1fr 88px; gap: 6px 12px; align-items: start; }
+  .fxw.compact .po.has-img header { grid-column: 1 / 3; }
+  .fxw.compact .po.has-img > p { grid-column: 1; margin-top: 4px; font-size: 0.9rem; }
+  .fxw.compact .po.has-img .ph-wrap { grid-column: 2; grid-row: 2; width: 88px; height: 88px; max-height: 88px; margin-top: 4px; border-radius: 12px; }
+  .fxw.compact .po.has-img img.ph { height: 88px; max-height: 88px; }
+  .fxw.compact .po.has-img .ph-z { display: none; }
+  .fxw.compact .po.has-img footer, .fxw.compact .po.has-img .cs { grid-column: 1 / 3; }
+  .fxz-x { position: fixed; top: 16px; right: 16px; padding: 8px 14px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.78); color: #fff; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .fxz img { object-fit: contain; }
   /* eski sayfalardaki pencerelere aynı cam */
   .fx-g :is(.modal-box, .popover:not(#chatDrawer), #weatherPopover, #themePopover, #soundPopover) { background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 32%, rgba(var(--accent-rgb), 0.1) 100%), rgba(var(--bg-rgb), 0.66) !important; backdrop-filter: blur(24px) saturate(175%) brightness(0.8) !important; -webkit-backdrop-filter: blur(24px) saturate(175%) brightness(0.8) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px -20px rgba(var(--accent2-rgb), 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -14px 30px -18px rgba(var(--accent2-rgb), 0.5) !important; } .fx-g #chatDrawer { background: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%), rgba(var(--bg-rgb), 0.9) !important; }
-  @media (max-width: 640px) { .fx-morebtn { display: inline-flex !important; } .fx-more { position: fixed; right: 8px; z-index: 398; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: 212px; padding: 11px; border-radius: 18px; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(0.75); transform-origin: 85% -8px; transition: opacity 0.15s, transform 0.18s ease-in, visibility 0.18s; background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.93); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); } .fx-more.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.16s, transform 0.5s cubic-bezier(0.3, 1.35, 0.45, 1), visibility 0s; } .fx-more > * { width: 40px !important; height: 40px !important; } .fx-coin { height: 32px; padding: 0 9px 0 4px; font-size: 0.76rem; gap: 5px; } .fx-coin .fxc { --s: 23px; } .fx-quick button { padding: 5px 9px; font-size: 0.69rem; } }
+  @media (max-width: 860px) { #themeBtn .fx-lbl { display: none; } .fx-prof:not(.fx-login) .fx-lbl { display: none; } }
+  @media (max-width: 640px) { .fx-morebtn { display: inline-flex !important; } .fx-more { position: fixed; right: 8px; z-index: 398; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 158px; padding: 9px; border-radius: 16px; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(0.82); transform-origin: 85% -8px; transition: opacity 0.15s, transform 0.18s ease-in, visibility 0.18s; background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 40%), rgba(var(--bg-rgb), 0.95); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.3); } .fx-more.open { visibility: visible; opacity: 1; transform: none; transition: opacity 0.16s, transform 0.45s cubic-bezier(0.3, 1.35, 0.45, 1), visibility 0s; } .fx-more > * { width: 100% !important; height: 38px !important; padding: 0 12px !important; justify-content: flex-start !important; gap: 9px; border-radius: 11px !important; } .fx-more > * .fx-lbl { display: inline !important; } .fx-more > :not(:has(.fx-lbl))[aria-label]::after { content: attr(aria-label); font-size: 0.76rem; font-weight: 700; white-space: nowrap; } .fx-coin { height: 34px; padding: 0 9px 0 4px; font-size: 0.76rem; gap: 5px; } .fx-coin .fxc { --s: 23px; } .fx-pill { height: 34px !important; padding: 0 10px !important; } .fx-quick button { padding: 5px 9px; font-size: 0.69rem; } }
+  @media (max-width: 460px) { #fxFeed .fx-lbl { display: none; } }
   @media (max-height: 500px) and (min-width: 560px) { .fx-coin { height: 29px; } .fx-coin .fxc { --s: 21px; } }`; D.head.append(css);
 
   // ==================== TEMA ====================
-  const DEF = { mode: 'original', bg: '#000000', accent: '#9333ea', accent2: '#c084fc' }, HEX = /^#[0-9a-f]{6}$/i;
-  const SETS = [['Gece Moru', DEF], ['Siyah Beyaz', { bg: '#000000', accent: '#ffffff', accent2: '#ffffff' }], ['Koyu Mor', { bg: '#050109', accent: '#5b21b6', accent2: '#a78bfa' }], ['Koyu Mavi', { bg: '#01040c', accent: '#1e3a8a', accent2: '#60a5fa' }], ['Koyu Yeşil', { bg: '#010804', accent: '#166534', accent2: '#4ade80' }], ['Koyu Kırmızı', { bg: '#090102', accent: '#991b1b', accent2: '#f87171' }], ['Turkuaz', { bg: '#010809', accent: '#0f766e', accent2: '#5eead4' }], ['Altın', { bg: '#080501', accent: '#a16207', accent2: '#fcd34d' }]].map(([name, t]) => ({ mode: 'custom', ...t, name }));
+  const DEF = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' }, HEX = /^#[0-9a-f]{6}$/i;
+  const SETS = [['Siyah Beyaz', DEF], ['Gece Moru', { bg: '#000000', accent: '#9333ea', accent2: '#c084fc' }], ['Koyu Mor', { bg: '#050109', accent: '#5b21b6', accent2: '#a78bfa' }], ['Koyu Mavi', { bg: '#01040c', accent: '#1e3a8a', accent2: '#60a5fa' }], ['Koyu Yeşil', { bg: '#010804', accent: '#166534', accent2: '#4ade80' }], ['Koyu Kırmızı', { bg: '#090102', accent: '#991b1b', accent2: '#f87171' }], ['Turkuaz', { bg: '#010809', accent: '#0f766e', accent2: '#5eead4' }], ['Altın', { bg: '#080501', accent: '#a16207', accent2: '#fcd34d' }]].map(([name, t]) => ({ mode: 'custom', ...t, name }));
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hexOf = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''), lum = c => { const f = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }, con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, sat = c => { const M = Math.max(...c); return M ? (M - Math.min(...c)) / M : 0; }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const norm = t => { const o = { mode: t && t.mode === 'custom' ? 'custom' : 'original' }; ['bg', 'accent', 'accent2'].forEach(k => { o[k] = t && HEX.test(t[k]) ? t[k].toLowerCase() : DEF[k]; }); if (o.bg === '#07050c') o.bg = '#000000'; return o.mode === 'original' ? { ...DEF } : o; };
   const same = (a, b) => ['bg', 'accent', 'accent2'].every(k => a[k] === b[k]);
@@ -95,7 +134,7 @@ const FLIX_API = '/api/hesap?p=';
   function drawThemes() { const g = id('fxThemes'); if (!g) return; g.innerHTML = [...SETS, ...mine].map((t, i) => `<button type="button" class="fx-t ${same(norm(t), theme) ? 'on' : ''}" data-th="${i}" title="${esc(t.name)}"><i style="background:linear-gradient(135deg, ${norm(t).accent} 45%, ${norm(t).accent2 === norm(t).accent ? norm(t).bg : norm(t).accent2} 55%)"></i><span>${esc(t.name)}</span>${i >= SETS.length ? `<em data-del="${i - SETS.length}" role="button" aria-label="${esc(t.name)} temasını sil">✕</em>` : ''}</button>`).join(''); }
 
   // ==================== HESAP VE FLIXCOIN ====================
-  const GN = { okey: 'Flix 101 Okey', flixpoly: 'FlixPoly', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD' };
+  const GN = { okey: 'Flix 101 Okey', flixpoly: 'FlixPoly', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD', satranc: 'Satranç' };
   const ITEM = W.SKIN ? W.SKIN.items : {}; // adlar ve fiyatlar skin.js'te
   const DAILY = 25, CAP = 300, GAP = 40; let token = get('flix_token_v1', null), acc = token ? get('flix_acc_v1', null) : null, guest = get('flix_guest_v1', null); const subs = [];
   if (!guest || !Number.isFinite(guest.coins)) { const w = get('flix_okey101_wallet_v2', {}) || {}; guest = { coins: 100 + Math.min(400, Math.max(0, Math.floor(+w.tokens || 0))), owned: Array.isArray(w.owned) ? w.owned : [], stats: {}, gift: '', day: '', dayc: 0, last: 0, since: Math.floor(Date.now() / 1000) }; set('flix_guest_v1', guest); } // okeydeki eski tokenlar taşınır
@@ -109,9 +148,19 @@ const FLIX_API = '/api/hesap?p=';
   }
   function banned(on) { let e = id('fxBan'); if (!on) { if (e) { e.remove(); set('flix_ban_v1', null); } return; } set('flix_ban_v1', 1); if (e || !D.body) return; e = D.createElement('div'); e.id = 'fxBan'; e.setAttribute('role', 'alert'); e.innerHTML = '<div><i>⛔</i><h2>Hesabın yasaklandı</h2><p>Bunun yanlış olduğunu düşünüyorsan site yöneticisiyle konuş.</p></div>'; D.body.append(e); }
   const take = (m, look) => { const o = acc && acc.look, vf = o ? o.vf : ''; acc = { ...m, look: look || o || { ph: '', xp: 0, level: 1, mute: 0, vf: m.role + '~~1~~' + m.name } }; set('flix_acc_v1', acc); changed(); if (acc.look.vf !== vf) dispatchEvent(new Event('flixlook')); };
-  const myVf = () => (acc ? (acc.look && acc.look.vf) || acc.role : ''), photo = ph => (api.includes('?') ? api.replace(/\?.*$/, '?foto=') : api + '/?foto=') + ph, vfp = vf => { const [role, ph, lv, m, name] = String(vf || '').split('~'); return { role: role === 'admin' || role === 'user' ? role : '', ph: api && /^[0-9a-f]{20}$/.test(ph || '') ? ph : '', lv: Math.max(0, Math.min(500, Math.floor(+lv) || 0)), mute: m === 'M', name: String(name || '').slice(0, 14) }; };
+  const myVf = () => (acc ? (acc.look && acc.look.vf) || acc.role : ''), photo = ph => (api && /^[0-9a-f]{20}$/.test(ph || '') ? (api.includes('?') ? api.replace(/\?.*$/, '?foto=') : api + '/?foto=') + ph : ''), vfp = vf => { const [role, ph, lv, m, name] = String(vf || '').split('~'); return { role: role === 'admin' || role === 'user' ? role : '', ph: api && /^[0-9a-f]{20}$/.test(ph || '') ? ph : '', lv: Math.max(0, Math.min(500, Math.floor(+lv) || 0)), mute: m === 'M', name: String(name || '').slice(0, 14) }; };
   // Seviye: sunucudaki hesapla aynı
   const xpAt = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2), levelOf = xp => { let L = 1; while (L < 500 && xpAt(L + 1) <= xp) L++; return L; }, myXp = () => (acc ? (acc.look && acc.look.xp) || 0 : guest.xp || 0);
+  function calcElo(r, opp, res, played) {
+    const clamp = v => Math.min(3200, Math.max(100, Math.round(+v || 1000)));
+    const cur = clamp(r), op = clamp(opp);
+    const s = res === 1 || res === 0.5 || res === 0 ? res : null;
+    if (s === null) return null;
+    const k = played < 20 ? 32 : cur >= 2200 ? 16 : 24;
+    const exp = 1 / (1 + Math.pow(10, (op - cur) / 400));
+    const next = clamp(cur + k * (s - exp));
+    return { prev: cur, next, delta: next - cur };
+  }
   const prefs = () => ({ theme, presets: mine, quick, nick: get('flix_player_name', '') || undefined, avatar: get('flix_avatar', null) || undefined, skins: get('flix_skins_v1', null) || undefined });
   let pt = null; function push() { if (!token || booting) return; set('flix_dirty_v1', 1); clearTimeout(pt); pt = setTimeout(flush, 900); } const flush = () => { if (!token || !get('flix_dirty_v1', 0)) return; clearTimeout(pt); call('save', { prefs: prefs() }, true).then(() => set('flix_dirty_v1', null)).catch(() => {}); }; addEventListener('pagehide', flush);
   function usePrefs(p) { // başka cihazdaki ayarlar buraya gelir
@@ -125,6 +174,8 @@ const FLIX_API = '/api/hesap?p=';
     api: !!api, games: GN, me, esc, nf, coin: (s, v) => coinHTML(s, v), sets: SETS,
     on(f) { subs.push(f); }, vf: myVf, check(c, pf, room, f) { clearTimeout(c.pft); const w = 2500 - (Date.now() - (c.pfd || 0)); if (w > 0) { c.pft = setTimeout(() => FX.check(c, pf, room, f), w); return; } c.pfd = Date.now(); FX.verify(pf, room).then(f); }, // art arda gelirse sonuncusu işlenir
     muted: vf => vfp(vf).mute, level: () => levelOf(myXp()), xp: myXp, xpAt, levelOf, card: n => card(n), ago, photo, pull: () => pull(),
+    elo: (g = 'satranc') => { const s = me().stats && me().stats[g]; return s && Number.isFinite(+s.elo) ? Math.min(3200, Math.max(100, Math.round(+s.elo))) : 1000; },
+    gamesPlayed: (g = 'satranc') => { const s = me().stats && me().stats[g]; return s && Number.isFinite(+s.p) ? Math.max(0, Math.floor(+s.p)) : 0; },
     face: (vf, av) => { const p = vfp(vf).ph; return p ? `<img class="fx-ph" src="${photo(p)}" alt="" draggable="false">` : esc(av); }, // fotoğrafı olanın fotoğrafı, olmayanın simgesi
     async setPhoto(img) { const r = await call('photo', { img }); take(acc, r.look); }, items: ITEM,
     async drop(item) { if (acc) { const r = await call('drop', item ? { item } : { all: 1 }); take(r.me); return r.back; } guest.owned = item ? guest.owned.filter(k => k !== item) : []; set('flix_guest_v1', guest); changed(); return 0; }, get logged() { return !!acc; }, owns: k => me().owned.includes(k),
@@ -134,8 +185,8 @@ const FLIX_API = '/api/hesap?p=';
     async buy(k, price) { if (FX.owns(k)) return true; if (acc) take((await call('buy', { item: k })).me); else { if (guest.coins < price) throw new Error('FlixCoin yetmiyor.'); guest.coins -= price; guest.owned = [...guest.owned, k]; set('flix_guest_v1', guest); changed(); } return true; },
     // Oyun bitince: kazanana 25, oynayana 10; masada başka insan varsa iki katı. Günlük sınır 300.
     async result(game, o = {}) {
-      let got = 0, up = 0; if (acc) { try { const r = await call('result', { game, win: !!o.win, humans: o.humans || 1 }); got = r.got; up = r.up; take(r.me, r.look); } catch (e) { if (!e.s && !o.late) { const L = get('flix_pend_v1', []); set('flix_pend_v1', [...(Array.isArray(L) ? L : []), { game, win: !!o.win, humans: o.humans || 1 }].slice(-5)); } return 0; } }
-      else { const t = Date.now() / 1000, day = today(); if (t - guest.last < GAP) return 0; if (guest.day !== day) { guest.day = day; guest.dayc = 0; } got = Math.max(0, Math.min((o.win ? 25 : 10) * (o.humans > 1 ? 2 : 1), CAP - guest.dayc)); guest.coins += got; guest.dayc += got; guest.last = t; const s = guest.stats[game] || (guest.stats[game] = { p: 0, w: 0, c: 0 }); s.p++; if (o.win) s.w++; s.c += got; s.t = Math.floor(t); const L0 = levelOf(guest.xp || 0); guest.xp = (guest.xp || 0) + Math.round((o.win ? 45 : 20) * (o.humans > 1 ? 1.5 : 1)); if (levelOf(guest.xp) > L0) { up = levelOf(guest.xp); guest.coins += 25 * (up - L0); } set('flix_guest_v1', guest); changed(); }
+      let got = 0, up = 0; if (acc) { try { const r = await call('result', { game, win: !!o.win, humans: o.humans || 1, ...(o.elo ? { elo: o.elo } : {}) }); got = r.got; up = r.up; take(r.me, r.look); } catch (e) { if (!e.s && !o.late) { const L = get('flix_pend_v1', []); set('flix_pend_v1', [...(Array.isArray(L) ? L : []), { game, win: !!o.win, humans: o.humans || 1, ...(o.elo ? { elo: o.elo } : {}) }].slice(-5)); } return 0; } }
+      else { const t = Date.now() / 1000, day = today(); if (t - guest.last < GAP) return 0; if (guest.day !== day) { guest.day = day; guest.dayc = 0; } got = Math.max(0, Math.min((o.win ? 25 : 10) * (o.humans > 1 ? 2 : 1), CAP - guest.dayc)); guest.coins += got; guest.dayc += got; guest.last = t; const s = guest.stats[game] || (guest.stats[game] = { p: 0, w: 0, c: 0 }); if (game === 'satranc' && o.elo && typeof o.elo === 'object') { const e = calcElo(s.elo || 1000, o.elo.opp, +o.elo.res, s.p || 0); if (e) { s.elo = e.next; s.eloPeak = Math.max(s.eloPeak || 1000, e.next); } } s.p++; if (o.win) s.w++; s.c += got; s.t = Math.floor(t); const L0 = levelOf(guest.xp || 0); guest.xp = (guest.xp || 0) + Math.round((o.win ? 45 : 20) * (o.humans > 1 ? 1.5 : 1)); if (levelOf(guest.xp) > L0) { up = levelOf(guest.xp); guest.coins += 25 * (up - L0); } set('flix_guest_v1', guest); changed(); }
       if (got) setTimeout(() => win(got, o.win ? 'Kazandın' : 'Oynadın'), 700); if (up) setTimeout(() => levelUp(up), got ? 3600 : 900); return got;
     },
     tick: vf => { const p = vfp(vf); return p.role ? `<span class="fx-id" ${p.name ? `data-u="${esc(p.name)}" title="${esc(p.name)} profilini aç"` : ''}>${tickSVG(p.role)}${p.lv ? `<i class="fx-lv" style="--h:${lvHue(p.lv)}">${p.lv}</i>` : ''}${p.mute ? '<i class="fx-mu" title="Susturuldu">🔇</i>' : ''}</span>` : ''; }, proof: async room => (token && api ? (await call('proof', { room }).catch(() => ({}))).pf : undefined), verify: async (pf, room) => (api && pf ? call('verify', { pf, room }).then(r => (r.ok ? r : null)).catch(() => null) : null), save: push, applyTheme: applyAll
@@ -162,7 +213,7 @@ const FLIX_API = '/api/hesap?p=';
   });
   const coinHTML = (s, v = cv) => { const st = s ? ` style="--s:${s}px"` : ''; return v === '3d' ? `<flix-coin class="fxc d3"${st} aria-hidden="true"></flix-coin>` : `<span class="fxc"${st}><span class="in">${face(0)}</span></span>`; };
   function win(n, why) { // kazanılan para üst çubuğa uçar
-    const h = id('fxCoin'); if (!h) return; const w = D.createElement('div'); w.className = 'fx-win fx-glass'; w.innerHTML = `${coinHTML(30, '3d')}<span>+${nf(n)} FlixCoin</span><small style="font-size:.72rem;color:#cbd5e1">${why}</small>`; D.body.append(w); snd([988, 0.1, 0.07, 0], [1319, 0.3, 0.07, 0.09]); fall(w, [{ opacity: 0, transform: 'translateY(-30px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3,1.4,.45,1)' });
+    const h = id('fxCoin'); if (!h) return; const w = D.createElement('div'); w.className = 'fx-win fx-glass'; w.innerHTML = `${coinHTML(30, '3d')}<span>+${nf(n)} FlixCoin</span><small style="font-size:.72rem;color:#cbd5e1">${esc(why)}</small>`; D.body.append(w); snd([988, 0.1, 0.07, 0], [1319, 0.3, 0.07, 0.09]); fall(w, [{ opacity: 0, transform: 'translateY(-30px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3,1.4,.45,1)' });
     const a = w.getBoundingClientRect(), b = h.getBoundingClientRect(); setTimeout(() => { for (let i = 0; i < Math.min(8, 3 + n / 8) && !calm(); i++) { const e = D.createElement('div'); e.className = 'fx-fly'; e.innerHTML = coinHTML(24); D.body.append(e); const x = a.left + 20, y = a.top + 10, X = b.left + 6, Y = b.top + 5, k = (Math.random() - 0.5) * 130; const n2 = e.animate([{ transform: `translate(${x}px,${y}px) scale(.4)` }, { transform: `translate(${(x + X) / 2 + k}px,${(y + Y) / 2 + 60 + Math.random() * 50}px) scale(1.3)`, offset: 0.5 }, { transform: `translate(${X}px,${Y}px) scale(.8)` }], { duration: 700, delay: i * 70, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'both' }); n2.onfinish = n2.oncancel = () => { e.remove(); fall(h, [{ scale: 1.14 }, { scale: 1 }], { duration: 260 }); }; } }, 650);
     setTimeout(() => { const q = fall(w, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-24px) scale(.8)' }], { duration: 260, fill: 'forwards' }); q ? (q.onfinish = q.oncancel = () => w.remove()) : w.remove(); }, 2600);
   }
@@ -172,13 +223,15 @@ const FLIX_API = '/api/hesap?p=';
   const tidy = a => { const m = CLEAN && /^([a-z]+)\.html(\?.*)?$/.exec(a.getAttribute('href') || ''); if (m) a.setAttribute('href', (m[1] === 'index' ? '/' : m[1]) + (m[2] || '')); };
   function drawHud() {
     const m = me(), c = id('fxCoin'), p = id('fxProf'); if (!c) return; const t = c.querySelector('b'); if (shown === null || calm() || D.hidden) { shown = m.coins; t.textContent = nf(shown); } else if (shown !== m.coins) { cancelAnimationFrame(ct); const a = shown, b = m.coins, t0 = performance.now(); (function go() { const k = Math.min(1, (performance.now() - t0) / 900); shown = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); t.textContent = nf(shown); if (k < 1) ct = requestAnimationFrame(go); })(); }
-    p.innerHTML = m.guest ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1.200-4 4-6 7.500-6s6.300 2 7.500 6"/></svg>' : `<span class="av">${FX.face(myVf(), get('flix_avatar', null) || '😎')}</span><span class="d">${tickSVG(m.role)}</span>`; p.title = m.guest ? 'Profil ve oturum açma' : m.name + ' profili'; drawPop();
+    p.classList.toggle('fx-login', !!m.guest);
+    p.innerHTML = m.guest ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1.200-4 4-6 7.500-6s6.300 2 7.500 6"/></svg><span class="fx-lbl">Oturum aç</span>' : `<span class="av">${FX.face(myVf(), get('flix_avatar', null) || '😎')}</span><span class="fx-lbl">${esc(m.name)}</span><span class="d">${tickSVG(m.role)}</span>`; p.title = m.guest ? 'Profil ve oturum açma' : m.name + ' profili'; drawPop();
   }
   function hud() {
     const tb = id('themeBtn'); if (!tb) return; const box = tb.parentElement, cls = tb.className.replace(/\bactive\b/, '').trim(), more = D.createElement('div'); more.className = 'fx-more'; more.id = 'fxMore';
+    if (!tb.querySelector('.fx-lbl')) { tb.classList.add('fx-pill'); tb.insertAdjacentHTML('beforeend', '<span class="fx-lbl">Tema</span>'); }
     const pick = [...box.children].filter(e => !['chatBtn', 'chatToggleBtn', 'panelToggle'].includes(e.id)), ord = ['weatherBtn', 'tableCustBtn', 'themeBtn', 'marketBtn', 'soundBtn', 'muteBtn', 'rulesBtn']; pick.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id)).forEach(e => more.append(e));
-    const c = D.createElement('button'); c.type = 'button'; c.className = 'fx-coin'; c.id = 'fxCoin'; c.title = 'FlixCoin'; c.innerHTML = coinHTML() + '<b>0</b>'; const p = D.createElement('a'); p.className = cls + ' fx-btn fx-prof'; p.id = 'fxProf'; p.style.textDecoration = 'none'; p.href = 'profil.html' + (PAGE === 'profil.html' ? '' : '?geri=' + encodeURIComponent(PAGE)); p.setAttribute('aria-label', 'Profil'); const m = D.createElement('button'); m.type = 'button'; m.className = cls + ' fx-btn fx-morebtn'; m.id = 'fxMoreBtn'; m.title = 'Diğer ayarlar'; m.setAttribute('aria-label', 'Diğer ayarlar'); m.textContent = '⋯';
-    box.prepend(c); if (['index.html', 'games.html', 'profil.html'].includes(PAGE)) { const s = D.createElement('a'); s.className = cls + ' fx-btn'; s.id = 'fxFeed'; s.href = 'sosyal.html'; s.title = 'Akış'; s.setAttribute('aria-label', 'Akış'); s.style.textDecoration = 'none'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H12l-4.500 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg>'; c.after(s); } box.append(more, p, m); if (PAGE === 'profil.html') p.hidden = true; const cp = D.createElement('div'); cp.className = 'fx-pop'; cp.id = 'fxCoinPop'; D.body.append(cp);
+    const c = D.createElement('button'); c.type = 'button'; c.className = 'fx-coin'; c.id = 'fxCoin'; c.title = 'FlixCoin'; c.innerHTML = coinHTML() + '<b>0</b>'; const p = D.createElement('a'); p.className = cls + ' fx-btn fx-prof fx-pill'; p.id = 'fxProf'; p.style.textDecoration = 'none'; p.href = 'profil.html' + (PAGE === 'profil.html' ? '' : '?geri=' + encodeURIComponent(PAGE)); p.setAttribute('aria-label', 'Profil ve oturum aç'); const m = D.createElement('button'); m.type = 'button'; m.className = cls + ' fx-btn fx-morebtn'; m.id = 'fxMoreBtn'; m.title = 'Diğer ayarlar'; m.setAttribute('aria-label', 'Diğer ayarlar'); m.textContent = '⋯';
+    box.prepend(c); if (PAGE === 'index.html') { const s = D.createElement('a'); s.className = cls + ' fx-btn fx-pill'; s.id = 'fxFeed'; s.href = 'sosyal.html'; s.title = 'Topluluk Akışı'; s.setAttribute('aria-label', 'Akış'); s.style.textDecoration = 'none'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H12l-4.500 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span class="fx-lbl">Akış</span>'; c.after(s); } box.append(more, p, m); if (PAGE === 'profil.html') p.hidden = true; const cp = D.createElement('div'); cp.className = 'fx-pop'; cp.id = 'fxCoinPop'; D.body.append(cp);
     m.onclick = e => { e.stopPropagation(); const r = m.getBoundingClientRect(); more.style.right = Math.max(8, innerWidth - r.right) + 'px'; more.style.top = r.bottom + 9 + 'px'; more.classList.toggle('open'); }; more.addEventListener('click', () => setTimeout(() => more.classList.remove('open'), 0), true); /* alt düğmeler tıklamayı durdursa da kapanır */
     c.onclick = e => { e.stopPropagation(); tap(); if (cp.classList.contains('open')) return cp.classList.remove('open'); drawPop(true); const r = c.getBoundingClientRect(), w = 292, x = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)); cp.style.left = x + 'px'; cp.style.top = r.bottom + 10 + 'px'; cp.style.setProperty('--ox', r.left + r.width / 2 - x + 'px'); cp.classList.add('open'); };
     D.addEventListener('pointerdown', e => { if (!e.target.closest('#fxCoinPop,#fxCoin')) cp.classList.remove('open'); if (!e.target.closest('#fxMore,#fxMoreBtn')) more.classList.remove('open'); }); D.addEventListener('keydown', e => { if (e.key === 'Escape') { cp.classList.remove('open'); more.classList.remove('open'); quickEdit(false); dd(false); } }); drawHud();
@@ -237,7 +290,7 @@ const FLIX_API = '/api/hesap?p=';
   function levelUp(L) { const e = D.createElement('div'); e.className = 'fx-up'; e.setAttribute('role', 'status'); e.innerHTML = `<div style="--h:${lvHue(L)}"><small>Seviye atladın</small><b>${L}</b><span>+25 FlixCoin</span></div>`; D.body.append(e); snd([523, 0.14, 0.07, 0], [659, 0.14, 0.07, 0.11], [784, 0.14, 0.07, 0.22], [1047, 0.4, 0.08, 0.33]); fall(e.firstChild, [{ opacity: 0, transform: 'scale(.4) rotate(-9deg)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,1.5,.45,1)' }); setTimeout(() => { const q = fall(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }); q ? (q.onfinish = q.oncancel = () => e.remove()) : e.remove(); }, 3000); }
 
   // ==================== MİNİ PROFİL ====================
-  const PNM = { index: 'Ana sayfada', games: 'Oyun merkezinde', profil: 'Profilde', sosyal: 'Akışta', oyun: 'FlixPoly oynuyor', okey: 'Okey oynuyor', pisti: 'Pişti oynuyor', uno: 'Tek oynuyor', blackjack: 'Blackjack oynuyor', kizmabirader: 'Kızma Birader oynuyor', adamasmaca: 'Adam Asmaca oynuyor', ciz: 'Çiz oynuyor', vampirkoylu: 'Vampir Köylü oynuyor', dnd: 'DnD oynuyor' };
+  const PNM = { index: 'Ana sayfada', games: 'Oyun merkezinde', profil: 'Profilde', sosyal: 'Akışta', oyun: 'FlixPoly oynuyor', okey: 'Okey oynuyor', pisti: 'Pişti oynuyor', uno: 'Tek oynuyor', blackjack: 'Blackjack oynuyor', kizmabirader: 'Kızma Birader oynuyor', adamasmaca: 'Adam Asmaca oynuyor', ciz: 'Çiz oynuyor', vampirkoylu: 'Vampir Köylü oynuyor', dnd: 'DnD oynuyor', satranc: 'Satranç oynuyor' };
   const proUrl = n => 'profil' + (CLEAN ? '' : '.html') + '?u=' + encodeURIComponent(n);
   async function card(n) {
     let v = id('fxCard'); if (!v) { v = D.createElement('div'); v.id = 'fxCard'; v.innerHTML = '<div role="dialog" aria-label="Mini profil"></div>'; D.body.append(v); v.addEventListener('pointerdown', e => { if (e.target === v) { e.stopPropagation(); close(); } }); D.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); }
@@ -255,14 +308,15 @@ const FLIX_API = '/api/hesap?p=';
   // ==================== AKIŞ: sosyal.html ve profil sayfası ortak kullanır ====================
   function shrink(f, max, lim) { return new Promise((ok, no) => { const m = new Image(), u = URL.createObjectURL(f); m.onerror = () => { URL.revokeObjectURL(u); no(new Error('Bu dosya açılamadı. JPG ya da PNG bir fotoğraf dene.')); }; m.onload = () => { let k = Math.min(1, max / Math.max(m.naturalWidth, m.naturalHeight)), q = 0.82, s; do { const c = D.createElement('canvas'); c.width = Math.max(1, Math.round(m.naturalWidth * k)); c.height = Math.max(1, Math.round(m.naturalHeight * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, c.width, c.height); s = c.toDataURL('image/jpeg', q); if (q > 0.5) q -= 0.1; else k *= 0.8; } while (s.length > lim && k > 0.05); URL.revokeObjectURL(u); ok(s); }; m.src = u; }); }
   FX.wall = (box, o = {}) => {
-    let posts = [], more = false, busy = false, img = ''; const el = D.createElement('div'); el.className = 'fxw'; box.replaceChildren(el);
+    let posts = [], more = false, busy = false, img = '', filter = 'all', compact = !!get('flix_feed_compact', 0); const el = D.createElement('div'); el.className = 'fxw' + (compact ? ' compact' : ''); box.replaceChildren(el);
     const who = p => `<button type="button" class="av" data-u="${esc(p.name)}" aria-label="${esc(p.name)} profili">${FX.face(p.vf, p.av || '😎')}</button><div class="nm"><span data-u="${esc(p.name)}">${esc(p.name)}</span>${FX.tick(p.vf)}<small>${ago(p.t)}</small></div>`;
-    const one = p => `<article class="po" data-id="${p.id}"><header>${who(p)}${p.own ? '<button type="button" class="dl" data-del aria-label="Gönderiyi sil">Sil</button>' : ''}</header>${p.txt ? `<p>${esc(p.txt)}</p>` : ''}${p.img ? `<img class="ph" src="${photo(p.img)}" alt="${esc(p.name)} tarafından paylaşılan fotoğraf" loading="lazy">` : ''}<footer><button type="button" class="lk ${p.me ? 'on' : ''}" data-lk aria-pressed="${p.me}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C5 15.600 3 12.300 3 9a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2 6.600-9 11.300Z"/></svg><span>${p.lk || ''}</span></button><button type="button" data-cm aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H12.500L8 20.500v-4H4Z"/></svg><span>${p.cm || ''}</span></button></footer><div class="cs" hidden></div></article>`;
+    const one = p => `<article class="po${p.img ? ' has-img' : ''}" data-id="${p.id}"><header>${who(p)}${p.own ? '<button type="button" class="dl" data-del aria-label="Gönderiyi sil">Sil</button>' : ''}</header>${p.txt ? `<p>${esc(p.txt)}</p>` : ''}${p.img ? `<button type="button" class="ph-wrap" data-zoom aria-label="Fotoğrafı büyüt"><img class="ph" src="${photo(p.img)}" alt="${esc(p.name)} tarafından paylaşılan fotoğraf" loading="lazy"><span class="ph-z">Büyüt ↗</span></button>` : ''}<footer><button type="button" class="lk ${p.me ? 'on' : ''}" data-lk aria-pressed="${p.me}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C5 15.600 3 12.300 3 9a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.300-2 6.600-9 11.300Z"/></svg><span>${p.lk || ''}</span></button><button type="button" data-cm aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H12.500L8 20.500v-4H4Z"/></svg><span>${p.cm || ''}</span></button></footer><div class="cs" hidden></div></article>`;
     const compose = () => { const m = me(); return o.write === false ? '' : m.guest ? `<div class="wr gs"><p>Paylaşım yapmak, beğenmek ve yorum yazmak için hesabın olmalı.</p><a class="fx-b p" href="profil${CLEAN ? '' : '.html'}?geri=${encodeURIComponent(PAGE)}">Oturum aç</a></div>` : `<form class="wr"><span class="av">${FX.face(myVf(), get('flix_avatar', null) || '😎')}</span><div><textarea class="fx-in" maxlength="400" rows="2" placeholder="Ne düşünüyorsun ${esc(m.name)}?" aria-label="Yeni gönderi"></textarea><div class="pv" hidden><img alt="Eklenen fotoğraf"><button type="button" data-noimg aria-label="Fotoğrafı çıkar">✕</button></div><div class="br"><button type="button" class="fx-b" data-img>🖼️ Fotoğraf</button><button class="fx-b p">Paylaş</button></div></div></form>`; };
-    const list = () => { el.querySelector('.ls').innerHTML = posts.length ? posts.map(one).join('') + (more ? '<button type="button" class="fx-b mr" data-more>Daha fazla</button>' : '') : `<p class="em">${o.name ? 'Henüz gönderi yok.' : 'Akış boş. İlk gönderiyi sen paylaş.'}</p>`; };
+    const bar = () => { const nImg = posts.filter(x => x.img).length, nTxt = posts.length - nImg; return `<div class="fxw-tabs"><button type="button" class="fxw-f${filter === 'all' ? ' on' : ''}" data-ff="all">Tümü<b>${posts.length}</b></button><button type="button" class="fxw-f${filter === 'img' ? ' on' : ''}" data-ff="img">Fotoğraflı<b>${nImg}</b></button><button type="button" class="fxw-f${filter === 'txt' ? ' on' : ''}" data-ff="txt">Yazılar<b>${nTxt}</b></button></div><button type="button" class="fxw-f${compact ? ' on' : ''}" data-fc aria-pressed="${compact}">Kompakt</button>`; };
+    const list = () => { el.classList.toggle('compact', compact); const br = el.querySelector('.fxw-bar'); if (br) br.innerHTML = bar(); const shown = filter === 'img' ? posts.filter(x => x.img) : filter === 'txt' ? posts.filter(x => !x.img) : posts; el.querySelector('.ls').innerHTML = shown.length ? shown.map(one).join('') + (more ? '<button type="button" class="fx-b mr" data-more>Daha fazla</button>' : '') : `<p class="em">${posts.length ? 'Bu filtrede gönderi yok.' : o.name ? 'Henüz gönderi yok.' : 'Akış boş. İlk gönderiyi sen paylaş.'}</p>`; };
     const load = async add => { if (busy) return; busy = true; try { const r = await call('feed', { name: o.name, before: add && posts.length ? posts[posts.length - 1].id : 0 }); posts = add ? [...posts, ...r.posts] : r.posts; more = r.more; list(); } catch (e) { if (!add) el.querySelector('.ls').innerHTML = `<p class="em">${esc(e.message)}</p>`; else toast(e.message); } finally { busy = false; } };
     const coms = async a => { const c = a.querySelector('.cs'), id = +a.dataset.id; try { const r = await call('coms', { id }); c.innerHTML = r.coms.map(x => `<div class="cc" data-c="${x.id}">${who(x)}${x.own ? '<button type="button" class="dl" data-delc aria-label="Yorumu sil">Sil</button>' : ''}<p>${esc(x.txt)}</p></div>`).join('') + (me().guest ? '' : '<form class="cf"><input class="fx-in" maxlength="240" placeholder="Yorum yaz..." aria-label="Yorum"><button class="fx-b p">Gönder</button></form>') || '<p class="em">Henüz yorum yok.</p>'; const p = posts.find(x => x.id === id); if (p) { p.cm = r.coms.length; a.querySelector('[data-cm] span').textContent = p.cm || ''; } } catch (e) { toast(e.message); } };
-    const head = () => { el.innerHTML = `<div class="tw">${compose()}</div><div class="ls"><p class="em">Yükleniyor...</p></div>`; }; head(); load();
+    const head = () => { el.innerHTML = `<div class="tw">${compose()}</div><div class="fxw-bar">${bar()}</div><div class="ls"><p class="em">Yükleniyor...</p></div>`; }; head(); load();
     el.addEventListener('submit', async e => {
       e.preventDefault(); e.stopPropagation(); const f = e.target; if (f.classList.contains('cf')) { const i = f.querySelector('input'), a = f.closest('.po'), v = i.value.trim(); if (!v) return; i.disabled = true; try { await call('com', { id: +a.dataset.id, txt: v }); await coms(a); a.querySelector('.cf input').focus(); } catch (er) { toast(er.message); i.disabled = false; } return; }
       const x = f.querySelector('textarea'), b = f.querySelector('.br .p'); if (!x.value.trim() && !img) return x.focus(); b.disabled = true; try { const r = await call('post', { txt: x.value, img }); posts.unshift(r.post); img = ''; el.querySelector('.tw').innerHTML = compose(); list(); fall(el.querySelector('.po'), [{ opacity: 0, transform: 'translateY(-22px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.3,.45,1)' }); snd([660, 0.1, 0.06, 0], [990, 0.16, 0.06, 0.08]); } catch (er) { toast(er.message); b.disabled = false; }
@@ -270,19 +324,21 @@ const FLIX_API = '/api/hesap?p=';
     el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { e.target.style.height = 'auto'; e.target.style.height = Math.min(220, e.target.scrollHeight + 2) + 'px'; } });
     el.addEventListener('click', async e => {
       const q = s => e.target.closest(s), a = q('.po'), id = a && +a.dataset.id, p = posts.find(x => x.id === id); let b;
+      if ((b = q('[data-ff]'))) { filter = b.dataset.ff; tap(); return list(); }
+      if (q('[data-fc]')) { compact = !compact; set('flix_feed_compact', compact ? 1 : 0); tap(); return list(); }
       if (q('[data-more]')) return load(true); if (q('[data-noimg]')) { img = ''; el.querySelector('.pv').hidden = true; return; }
       if (q('[data-img]')) { const i = D.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true; D.body.append(i); i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; try { img = await shrink(f, 1080, 250000); const v = el.querySelector('.pv'); v.hidden = false; v.querySelector('img').src = img; } catch (er) { toast(er.message); } }; return i.click(); }
       if ((b = q('[data-lk]'))) { if (me().guest) return toast('Beğenmek için oturum aç.'); p.me = !p.me; p.lk += p.me ? 1 : -1; const s = () => { b.classList.toggle('on', p.me); b.setAttribute('aria-pressed', p.me); b.querySelector('span').textContent = p.lk || ''; }; s(); if (p.me) fall(b.querySelector('svg'), [{ transform: 'scale(.5)' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420 }); tap(); try { p.lk = (await call('like', { id, on: p.me ? 1 : 0 })).lk; s(); } catch (er) { p.me = !p.me; p.lk += p.me ? 1 : -1; s(); toast(er.message); } }
       if ((b = q('[data-cm]'))) { const c = a.querySelector('.cs'); c.hidden = !c.hidden; b.setAttribute('aria-expanded', !c.hidden); if (!c.hidden) coms(a); }
       if ((b = q('[data-del],[data-delc]'))) { if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.s; b.textContent = 'Sil'; }, 3000); return; } try { if ('delc' in b.dataset) { await call('delcom', { id: +b.closest('.cc').dataset.c }); coms(a); } else { await call('delpost', { id }); posts = posts.filter(x => x.id !== id); list(); } } catch (er) { toast(er.message); } }
-      if (q('img.ph')) { const v = D.createElement('div'); v.className = 'fxz'; v.innerHTML = `<img src="${photo(p.img)}" alt="">`; v.onclick = () => v.remove(); D.body.append(v); }
+      if (q('[data-zoom],img.ph')) { const v = D.createElement('div'); v.className = 'fxz'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Fotoğraf önizleme'); v.innerHTML = `<button type="button" class="fxz-x" aria-label="Kapat">✕ Kapat</button><img src="${photo(p.img)}" alt="">`; const shut = () => { removeEventListener('keydown', onK); v.remove(); }; const onK = ev => { if (ev.key === 'Escape') shut(); }; v.onclick = shut; addEventListener('keydown', onK); D.body.append(v); }
     });
     return { reload: () => { el.querySelector('.tw').innerHTML = compose(); load(); } };
   };
 
   // ==================== DEVAM EDEN OYUNLARIM ====================
   // Sayfalar FX.active.save(...) ile yazar; yarım kalan oyun sağ altta görünür, "Dön" kaldığı yerden açar
-  const AK = 'flix_active_v1', AT = 43200, acts = () => { const o = get(AK, {}); const n = Date.now() / 1000; return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, v]) => v && n - v.t < AT)) : {}; };
+  const AK = 'flix_active_v1', AT = 43200, ALLOW_GAMES = new Set(['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc']), acts = () => { const o = get(AK, {}); const n = Date.now() / 1000; return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k, v]) => ALLOW_GAMES.has(k) && v && n - v.t < AT)) : {}; };
   const tab = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   FX.active = {
     // Aynı tarayıcıda iki sekme açıksa her sekme kendi koltuğunu hatırlar
@@ -364,7 +420,7 @@ const FLIX_API = '/api/hesap?p=';
   function drawAct() {
     let e = id('fxActive'); const a = acts(), L = Object.entries(a).filter(([k, v]) => !v.s || dead.has(k + v.s) || !due(k, v)).sort((x, y) => y[1].t - x[1].t), here = busyHere(), key = here ? '' : JSON.stringify(L.map(([k, v]) => [k, v.code, v.who, Math.floor((Date.now() / 1000 - v.t) / 60)])); if (!L.length || here) { if (e) e.remove(); return; } if (e && e.k === key) return;
     if (!e) { e = D.createElement('div'); e.id = 'fxActive'; e.setAttribute('role', 'region'); e.setAttribute('aria-label', 'Devam eden oyunların'); D.body.append(e); fall(e, [{ opacity: 0, transform: 'translateY(24px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.3,.45,1)' }); e.onclick = ev => { const x = ev.target.closest('[data-x]'), g = ev.target.closest('[data-go]'), m = ev.target.closest('[data-min]'); if (x) { FX.active.drop(x.dataset.x); tap(); } if (m) { e.classList.toggle('min'); set('flix_actmin', e.classList.contains('min') ? 1 : 0); } if (g) { tap(); const k = g.dataset.go; if (k === PAGE.replace('.html', '')) resume(); else location.href = k + (CLEAN ? '' : '.html') + '?don=1'; } }; e.classList.toggle('min', !!get('flix_actmin', 0)); }
-    e.k = key; e.innerHTML = `<button type="button" class="hd" data-min aria-label="Küçült ya da büyüt"><b>Devam eden oyunların</b><i>${L.length}</i></button><div class="ls">${L.map(([k, v]) => `<div class="it"><div><b>${GN[PG[k] || k] || k}</b><small>${esc(v.who || '')} · ${ago(v.t)}</small></div><button type="button" class="fx-b p" data-go="${k}">Dön</button><button type="button" class="x" data-x="${k}" aria-label="Oyunu bırak">✕</button></div>`).join('')}</div>`;
+    e.k = key; e.innerHTML = `<button type="button" class="hd" data-min aria-label="Küçült ya da büyüt"><b>Devam eden oyunların</b><i>${L.length}</i></button><div class="ls">${L.map(([k, v]) => `<div class="it"><div><b>${esc(GN[PG[k] || k] || k)}</b><small>${esc(v.who || '')} · ${ago(v.t)}</small></div><button type="button" class="fx-b p" data-go="${esc(k)}">Dön</button><button type="button" class="x" data-x="${esc(k)}" aria-label="Oyunu bırak">✕</button></div>`).join('')}</div>`;
   }
   setInterval(drawAct, 1500);
 
@@ -513,7 +569,16 @@ const FLIX_API = '/api/hesap?p=';
       if (k === 'mu') { if (v === by) return; mu.has(v) ? mu.delete(v) : mu.add(v); } else if (k === 'all') all = all ? 0 : 1; else if (k === 'pr' && rule().gizli) pr = pr && pr[1] === v ? null : v === by ? null : [by, v]; roster();
     }
     const order = (k, v) => (isHost() ? cmd(k, v, me9) : room().up({ k, v })), out = (to, s) => (isHost() ? relay(me9, to, s) : room().up({ to, s }));
-    function hear(d) { if (d.R && Array.isArray(d.R.r)) { ros = d.R; step(); } else if (d.fr && d.s) signal(d.fr, d.s); }
+    const isVid = v => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v);
+    function hear(d) {
+      if (d.R && Array.isArray(d.R.r)) {
+        const r = d.R.r.filter(e => e && isVid(e.v)).map(e => ({ v: e.v, i: Number(e.i) || 0, m: e.m ? 1 : 0 }));
+        const mu = Array.isArray(d.R.mu) ? d.R.mu.filter(isVid) : [];
+        const pr = Array.isArray(d.R.pr) && d.R.pr.length === 2 && d.R.pr.every(isVid) ? d.R.pr : null;
+        ros = { r, mu, all: d.R.all ? 1 : 0, pr, b: Number(d.R.b) || 0 };
+        step();
+      } else if (isVid(d.fr) && d.s) signal(d.fr, d.s);
+    }
 
     // ---------- kim kimi duyar ----------
     const quiet = e => ros.mu.includes(e.v) || (ros.all && e.i !== ros.b), pair = (a, b) => { const p = ros.pr; if (!p) return true; return a === p[0] ? b === p[1] : a === p[1] ? b === p[0] : true; };
@@ -589,7 +654,7 @@ const FLIX_API = '/api/hesap?p=';
     function draw() {
       const b = id('fxSes'), p = id('fxSesP'); if (!b) return; b.hidden = !was; if (!was) { p.classList.remove('open'); const t = id('fxTalk'); if (t.h) t.innerHTML = t.h = ''; return; } const m = row(me9), hush = !!(mic && ros && m && (quiet(m) || (ros.r.length > 1 && !ros.r.some(e => e.v !== me9 && canSend(e))))); b.classList.toggle('on', !!mic); b.classList.toggle('sus', hush); b.classList.toggle('bz', busy); b.firstChild.setAttribute('aria-pressed', !!mic); b.firstChild.title = mic ? 'Mikrofonu kapat' : 'Mikrofonu aç';
       if (!p.classList.contains('open')) return; const bs = ros && m && ros.b === m.i, nm = new Map(ppl().map(x => [x.id, x.n])), note = m && quiet(m) ? 'Masayı yöneten seni susturdu.' : ros && ros.pr && ros.pr.includes(me9) ? `${nm.get((row(ros.pr[ros.pr[0] === me9 ? 1 : 0]) || {}).i) || ''} ile gizli konuşuyorsun.` : (rule().not && rule().not()) || '', L = ros ? ros.r.filter(e => e.v !== me9) : [];
-      const h = `<h3>Sesli sohbet</h3><button type="button" class="fx-sb ${mic ? '' : 'go'}" data-k="mic">${busy ? 'İzin bekleniyor...' : mic ? 'Mikrofonu kapat' : '🎤 Mikrofonu aç'}</button><div class="fx-s2"><button type="button" class="fx-sb ${deaf ? 'act' : ''}" data-k="deaf">${deaf ? '🔇 Ses kapalı' : '🔊 Ses açık'}</button>${bs && L.length ? `<button type="button" class="fx-sb ${ros.all ? 'act' : ''}" data-k="all">${ros.all ? 'Susturmayı kaldır' : 'Herkesi sustur'}</button>` : ''}</div>${note ? `<p class="fx-sn">${esc(note)}</p>` : ''}<div class="fx-sl">${L.map(e => `<div class="fx-sr" data-r="${e.v}"><b>${esc(nm.get(e.i) || 'Oyuncu')}</b><i>${quiet(e) ? 'susturuldu' : e.m ? '🎤' : 'dinliyor'}</i><button type="button" class="${off9.has(e.v) ? 'act' : ''}" data-k="off" data-v="${e.v}" title="Sadece bende sesini kapat" aria-label="Sadece bende sesini kapat">${off9.has(e.v) ? '🔇' : '🔊'}</button>${bs && rule().gizli ? `<button type="button" class="${ros.pr && ros.pr[1] === e.v ? 'giz' : ''}" data-k="pr" data-v="${e.v}" title="Gizli konuş" aria-label="Gizli konuş">🤫</button>` : ''}${bs ? `<button type="button" class="${ros.mu.includes(e.v) ? 'act' : ''}" data-k="mu" data-v="${e.v}" title="Herkes için sustur" aria-label="Herkes için sustur">🚫</button>` : ''}</div>`).join('') || '<div class="fx-sr"><i>Odada başka oyuncu yok.</i></div>'}</div>`; if (h !== drawn) { drawn = h; p.innerHTML = h; }
+      const h = `<h3>Sesli sohbet</h3><button type="button" class="fx-sb ${mic ? '' : 'go'}" data-k="mic">${busy ? 'İzin bekleniyor...' : mic ? 'Mikrofonu kapat' : '🎤 Mikrofonu aç'}</button><div class="fx-s2"><button type="button" class="fx-sb ${deaf ? 'act' : ''}" data-k="deaf">${deaf ? '🔇 Ses kapalı' : '🔊 Ses açık'}</button>${bs && L.length ? `<button type="button" class="fx-sb ${ros.all ? 'act' : ''}" data-k="all">${ros.all ? 'Susturmayı kaldır' : 'Herkesi sustur'}</button>` : ''}</div>${note ? `<p class="fx-sn">${esc(note)}</p>` : ''}<div class="fx-sl">${L.map(e => `<div class="fx-sr" data-r="${esc(e.v)}"><b>${esc(nm.get(e.i) || 'Oyuncu')}</b><i>${quiet(e) ? 'susturuldu' : e.m ? '🎤' : 'dinliyor'}</i><button type="button" class="${off9.has(e.v) ? 'act' : ''}" data-k="off" data-v="${esc(e.v)}" title="Sadece bende sesini kapat" aria-label="Sadece bende sesini kapat">${off9.has(e.v) ? '🔇' : '🔊'}</button>${bs && rule().gizli ? `<button type="button" class="${ros.pr && ros.pr[1] === e.v ? 'giz' : ''}" data-k="pr" data-v="${esc(e.v)}" title="Gizli konuş" aria-label="Gizli konuş">🤫</button>` : ''}${bs ? `<button type="button" class="${ros.mu.includes(e.v) ? 'act' : ''}" data-k="mu" data-v="${esc(e.v)}" title="Herkes için sustur" aria-label="Herkes için sustur">🚫</button>` : ''}</div>`).join('') || '<div class="fx-sr"><i>Odada başka oyuncu yok.</i></div>'}</div>`; if (h !== drawn) { drawn = h; p.innerHTML = h; }
     }
     return { host: (c, d) => { if (d && typeof d === 'object') host(c, d); }, hear: d => { if (d && typeof d === 'object') hear(d); }, ui, tick, info: () => ({ ros, mic: !!mic, me: me9, talk: [...talk.keys()], pc: [...P].map(([v, p]) => [v, p.pc.connectionState, !!p.cur, p.el ? p.el.muted : null]) }) };
   })();
@@ -611,19 +676,34 @@ const FLIX_API = '/api/hesap?p=';
   cv.id = 'birikme'; cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${css.zIndex}`;
   base.after(cv);
-  // Kar her şeyin üstünde görünür; oyun masalarında kartları kapatmasın diye arkada kalır
-  const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd)(\.html)?$/.test(location.pathname), under = css.zIndex;
-  const layer = () => { const z = mode === 'snow' && !table ? 9990 : under; cv.style.zIndex = z; base.style.zIndex = z === under ? '' : z; };
+  // Kar her şeyin üstünde görünür; oyun masalarında kartları kapatmasın diye lobi açıkken üstte, oyunda arkada kalır
+  const table = /\/(oyun|okey|pisti|uno|blackjack|kizmabirader|adamasmaca|ciz|vampirkoylu|dnd|satranc)(\.html)?$/.test(location.pathname), under = css.zIndex;
+  const LEDGE_SEL = '.dugme .dg, .game-card, .lobby-card, .room-card', LC = 6;
+  const lobbyOpen = () => table && Array.from(document.querySelectorAll('.lobby-card, .room-card')).some(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
+  let curZ = '';
+  const layer = () => {
+    const z = mode === 'snow' ? (table ? (lobbyOpen() ? 5 : under) : 9990) : under;
+    const zs = String(z);
+    if (zs === curZ) return;
+    curZ = zs;
+    cv.style.zIndex = zs;
+    base.style.zIndex = mode === 'snow' && !table ? '9990' : '';
+  };
 
-  const C = 4, MAX_BALL = 4, G = 0.38;
-  let w = 0, h = 0, mode = '', fade = 1, last = 0, raf = 0;
-  let H = [], cap = [], own = [], balls = [], bits = [], leaves = [], bins = [];
+  const C = 4, MAX_BALL = 3, G = 0.38;
+  let w = 0, h = 0, mode = '', fade = 1, last = 0, raf = 0, lastSpawn = 0;
+  let H = [], cap = [], own = [], balls = [], bits = [], rings = [], leaves = [], bins = [];
+  const ledges = new Map();
+  let ledgeDirty = true, ledgeAt = 0, topClip = 0, styleVer = 0;
   const M = { x: 0, y: 0, px: 0, py: 0, on: false };
   const want = () => (window.weatherLite ? '' : { snow: 'snow', leaves: 'leaves', sakura: 'sakura' }[weather.precip] || '');
   const col = x => Math.max(0, Math.min(H.length - 1, Math.floor(x / C)));
+  const maxBallR = () => Math.min(72, Math.max(48, h * 0.095));
 
   function reset() {
-    H = Array(Math.ceil(w / C) + 1).fill(0); own = Array(H.length).fill(null); balls = []; bits = []; leaves = []; bins = [];
+    H = Array(Math.ceil(w / C) + 1).fill(0); own = Array(H.length).fill(null); balls = []; bits = []; rings = []; leaves = []; bins = [];
+    lastSpawn = 0;
+    ledges.clear(); ledgeDirty = true; styleVer++;
     const top = Math.min(24, h * 0.034), a = rnd() * 6, b = rnd() * 6;
     cap = H.map((_, i) => top * (0.76 + 0.15 * Math.sin(i * 0.021 + a) + 0.09 * Math.sin(i * 0.057 + b)));
   }
@@ -642,39 +722,74 @@ const FLIX_API = '/api/hesap?p=';
       if (i >= 0 && i < H.length && H[i] < L) H[i] = Math.min(L, H[i] + much * (1 - (k / (n + 1)) ** 2));
     }
   }
-  function collect(b, x0, x1) {
-    const a = col(Math.min(x0, x1) - b.r * 0.8), z = col(Math.max(x0, x1) + b.r * 0.8);
+  function puffAt(x, y, vx, vy, r, a = 0.85, da = 0.032) {
+    if (bits.length >= 180) return;
+    bits.push({ x, y, vx, vy, r, puff: true, a, da });
+  }
+  function collect(b, x0, x1, k = 1) {
+    const lo = Math.min(x0, x1) - b.r * 0.85, hi = Math.max(x0, x1) + b.r * 0.85;
+    const a = col(lo), z = col(hi), mid = (x0 + x1) * 0.5, span = Math.max(1, (hi - lo) * 0.5);
+    let gained = 0;
     for (let i = a; i <= z; i++) {
       const keep = cap[i] * 0.14;
-      if (H[i] > keep) { b.area += (H[i] - keep) * C * 0.75; H[i] = keep; }
+      if (H[i] > keep) {
+        const d = Math.min(1, Math.abs(i * C - mid) / span);
+        const fall = 0.5 + 0.5 * Math.cos(d * Math.PI);
+        const take = (H[i] - keep) * Math.min(1, (0.28 + 0.34 * fall) * k);
+        H[i] -= take;
+        const da = take * C * 0.56;
+        b.area += da; gained += da;
+      }
       own[i] = b;
     }
-    b.r = Math.min(Math.min(56, h * 0.08), Math.sqrt(b.area / Math.PI));
+    if (gained > 0.35) {
+      const dir = Math.sign(x1 - x0 || b.vx || 1), cnt = Math.min(2, 1 + Math.floor(gained / 18));
+      for (let q = 0; q < cnt; q++) puffAt(b.x - dir * b.r * (0.25 + rnd() * 0.5), h - Math.max(2, H[col(b.x)]) - rnd() * 4, -dir * (0.6 + rnd() * 2.2), -(1.2 + rnd() * 2.4), 1.6 + rnd() * 2.4, 0.82, 0.032 + rnd() * 0.015);
+    }
+    const maxR = maxBallR();
+    b.tr = Math.min(maxR * 1.02, Math.sqrt(b.area / Math.PI));
+    if (b.r >= maxR * 0.98) burst(b, true);
   }
-  function burst(b) {
+  function burst(b, overfill = false) {
+    if (b.dead) return;
     b.dead = true;
-    const n = Math.min(110, 24 + Math.round(b.r));
+    rings.push({ x: b.x, y: b.y, r: b.r * 0.65, max: b.r * (overfill ? 2.6 : 1.7), a: overfill ? 0.78 : 0.45 });
+    const room = Math.max(0, 180 - bits.length);
+    const n = Math.min(room, overfill ? Math.min(115, 60 + Math.round(b.r * 1.1)) : Math.min(75, 22 + Math.round(b.r * 0.8)));
     for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.283, q = Math.sqrt(rnd()) * b.r, s = 1.5 + rnd() * (3 + b.r * 0.08);
-      bits.push({ x: b.x + Math.cos(a) * q, y: b.y + Math.sin(a) * q, vx: Math.cos(a) * s - Math.sign(b.x - w / 2) * rnd() * 6, vy: Math.sin(a) * s - 3 - rnd() * 5, r: 1.5 + rnd() * (2 + b.r * 0.07) });
+      const a = rnd() * 6.283, q = Math.sqrt(rnd()) * b.r, puff = i % 3 === 0 || (overfill && rnd() < 0.35);
+      const spd = (overfill ? 2.4 : 1.5) + rnd() * ((overfill ? 6.2 : 3.2) + b.r * 0.11);
+      const vx = Math.cos(a) * spd - (overfill ? 0 : Math.sign(b.x - w / 2) * rnd() * 4.5);
+      const vy = Math.sin(a) * spd - (overfill ? 3.8 : 2.8) - rnd() * (overfill ? 6.2 : 4.5);
+      if (puff) puffAt(b.x + Math.cos(a) * q, b.y + Math.sin(a) * q, vx * 0.72, vy * 0.72, 2.6 + rnd() * (3.2 + b.r * 0.09), 0.9, 0.02 + rnd() * 0.016);
+      else bits.push({ x: b.x + Math.cos(a) * q, y: b.y + Math.sin(a) * q, vx, vy, r: 1.5 + rnd() * (2.2 + b.r * 0.075), puff: false, a: 1, da: 0 });
     }
   }
-  function pushSnow(dx) {
-    if (Math.abs(dx) < 1) return;
+  function pushSnow(dx, k = 1, now = performance.now()) {
+    if (Math.abs(dx) < 0.8) return;
     const dir = Math.sign(dx), lo = Math.min(M.px, M.x), hi = Math.max(M.px, M.x);
     let hit = false;
     for (const b of balls) {
-      if (M.y < b.y - b.r - 8 || hi < b.x - b.r || lo > b.x + b.r) continue;
-      if ((b.x - M.px) * dir < -b.r * 0.4) continue; // fare topu çoktan geçmiş
+      if (b.dead || M.y < b.y - b.r - 6 || hi < b.x - b.r || lo > b.x + b.r) continue;
+      if ((b.x - M.px) * dir < -b.r * 0.5) continue;
       hit = true; b.idle = 0;
-      const nx = M.x + dir * b.r * 0.75, x0 = b.x;
-      if ((nx - b.x) * dir > 0) { b.x = Math.max(b.r, Math.min(w - b.r, nx)); b.rot += (b.x - x0) / b.r; collect(b, x0, b.x); }
-      b.vx = dir * Math.min(16, Math.max(Math.abs(b.vx), Math.abs(dx) * 0.55));
+      const nx = Math.max(b.r, Math.min(w - b.r, M.x + dir * b.r * 0.85));
+      if ((nx - b.x) * dir > 0) b.x = nx;
+      const targetVx = dir * Math.min(13, Math.max(1.8, Math.abs(dx) * 0.58));
+      b.vx += (targetVx - b.vx) * Math.min(1, 0.45 * k);
+      if (rnd() < 0.5) puffAt(b.x - dir * b.r * 0.6, h - Math.max(2, H[col(b.x)]), -dir * (0.8 + rnd() * 1.8), -(1 + rnd() * 1.8), 1.4 + rnd() * 2, 0.72, 0.036);
     }
     const i = col(M.x);
-    if (hit || balls.length >= MAX_BALL || H[i] < 5 || M.y < h - H[i] - 4) return;
-    const b = { x: Math.max(16, Math.min(w - 16, M.x + dir * 12)), y: h, r: 13, area: 530, vx: dir * 2, rot: 0, idle: 0, dead: false };
-    collect(b, b.x, b.x); balls.push(b);
+    if (!hit && H[i] > 1.5 && M.y > h - H[i] - 10) {
+      const cnt = Math.min(2, Math.ceil(Math.abs(dx) / 8));
+      for (let q = 0; q < cnt; q++) puffAt(M.x + (rnd() - 0.5) * 8, h - H[i] - rnd() * 3, dir * (0.4 + rnd() * 1.6), -(1 + rnd() * 2), 1.4 + rnd() * 1.8, 0.7, 0.038);
+    }
+    if (hit || balls.length >= MAX_BALL || H[i] < 5.5 || M.y < h - H[i] - 6 || now - lastSpawn <= 650) return;
+    const minGap = Math.max(220, w * 0.22);
+    if (balls.some(b => !b.dead && Math.abs(b.x - M.x) < minGap)) return;
+    const bx = Math.max(16, Math.min(w - 16, M.x + dir * 10));
+    const b = { x: bx, px: bx, y: h - Math.min(H[i] * 0.4, 8), r: 8, tr: 11, area: 380, vx: dir * Math.min(5, 1.8 + Math.abs(dx) * 0.25), rot: 0, idle: 0, stress: 0, dead: false };
+    balls.push(b); lastSpawn = now;
   }
   const tmp = document.createElement('canvas'), TX = tmp.getContext('2d');
   let skin = null;
@@ -692,7 +807,157 @@ const FLIX_API = '/api/hesap?p=';
     for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 108; c.fillStyle = 'rgba(104, 126, 176, 0.34)'; c.beginPath(); c.ellipse(Math.cos(a) * q, Math.sin(a) * q, 1.5 + rnd() * 4, 1 + rnd() * 2, a, 0, 6.283); c.fill(); }
     return skin;
   }
-  function snow(k) {
+
+  // ---------- Buton ve Kart Üstü İnce Kar ----------
+  function syncLedges(now) {
+    if (!ledgeDirty && now - ledgeAt < 150) return;
+    ledgeDirty = false; ledgeAt = now;
+    if (table) layer();
+    let clip = 0;
+    document.querySelectorAll('.topnav, .site-top, header').forEach(el => {
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 20 && r.bottom > clip && r.bottom < 160 && el.offsetParent !== null) clip = r.bottom;
+    });
+    topClip = clip;
+    const ledgeBaseY = (L, x) => {
+      if (L.rL > 0 && x < L.left + L.rL) { const d = L.left + L.rL - x; return L.y + L.rL - Math.sqrt(Math.max(0, L.rL * L.rL - d * d)); }
+      if (L.rR > 0 && x > L.right - L.rR) { const d = x - (L.right - L.rR); return L.y + L.rR - Math.sqrt(Math.max(0, L.rR * L.rR - d * d)); }
+      return L.y;
+    };
+    const seen = new Set();
+    document.querySelectorAll(LEDGE_SEL).forEach(el => {
+      if (el.offsetParent === null) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 20 || r.bottom < 0 || r.top > h) return;
+      let L = ledges.get(el);
+      const needStyle = !L || L.sv !== styleVer || Math.abs(L.w0 - r.width) > 2;
+      let rL, rR;
+      if (needStyle) {
+        const cs = getComputedStyle(el);
+        if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) return;
+        rL = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.height * 0.5, r.width * 0.45);
+        rR = Math.min(parseFloat(cs.borderTopRightRadius) || 0, r.height * 0.5, r.width * 0.45);
+      } else {
+        rL = L.rL; rR = L.rR;
+      }
+      const x0 = r.left + rL * 0.68, x1 = r.right - rR * 0.68, sw = x1 - x0;
+      if (sw < 28) return;
+      const isBtn = el.classList.contains('dg');
+      const n = Math.max(8, Math.round(sw / LC));
+      if (!L || Math.abs(L.n - n) > 2) {
+        const ph = rnd() * 6.283, ph2 = rnd() * 6.283, baseH = isBtn ? 4.8 : 6.2;
+        const pts = new Float32Array(n + 1), capL = new Float32Array(n + 1), by = new Float32Array(n + 1);
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, taper = Math.pow(Math.max(0, Math.sin(t * Math.PI)), 0.78);
+          const wave = 0.72 + 0.18 * Math.sin(t * 7.5 + ph) + 0.12 * Math.sin(t * 15 + ph2);
+          capL[i] = i === 0 || i === n ? 0 : baseH * wave * taper;
+          pts[i] = i === 0 || i === n ? 0 : Math.min(capL[i], 0.55 * taper);
+        }
+        L = { el, n, pts, cap: capL, by, left: r.left, right: r.right, w0: r.width, sv: styleVer, rL, rR, x0, x1, y: r.top, sw, step: sw / n, isBtn, on: true };
+        for (let i = 0; i <= n; i++) L.by[i] = ledgeBaseY(L, x0 + i * L.step);
+        ledges.set(el, L);
+      } else {
+        const moved = L.y !== r.top || L.x0 !== x0 || L.rL !== rL || L.rR !== rR;
+        L.left = r.left; L.right = r.right; L.w0 = r.width; L.sv = styleVer; L.rL = rL; L.rR = rR;
+        L.x0 = x0; L.x1 = x1; L.y = r.top; L.sw = sw; L.step = sw / L.n; L.on = true;
+        if (moved) for (let i = 0; i <= L.n; i++) L.by[i] = ledgeBaseY(L, x0 + i * L.step);
+      }
+      seen.add(el);
+    });
+    for (const [el, L] of ledges) {
+      if (!el.isConnected) ledges.delete(el);
+      else if (!seen.has(el)) L.on = false;
+    }
+  }
+  function depositLedge(L, x, much) {
+    const idx = Math.round((x - L.x0) / L.step), rad = 3;
+    for (let j = -rad; j <= rad; j++) {
+      const i = idx + j;
+      if (i < 0 || i > L.n) continue;
+      const f = 1 - (j / (rad + 1)) ** 2;
+      L.pts[i] = Math.min(L.cap[i], L.pts[i] + much * f);
+    }
+  }
+  function updateLedges(k, dx) {
+    const active = [];
+    for (const L of ledges.values()) if (L.on && L.y >= topClip - 2 && L.y <= h - 10) active.push(L);
+    if (!active.length) return;
+    if (mode === want()) {
+      for (const d of weatherParticles) {
+        if (!d.r) continue;
+        for (const L of active) {
+          if (d.y >= L.y - 3 && d.y <= L.y + 7 && d.x >= L.x0 && d.x <= L.x1 && rnd() < 0.36) {
+            depositLedge(L, d.x, 0.55 + rnd() * 0.55);
+            d.y = -12 - rnd() * 30; d.x = rnd() * w;
+            break;
+          }
+        }
+      }
+      const rate = weather.density * weather.speed * k * 0.06;
+      for (const L of active) {
+        for (let n = rate; n > 0; n--) if (n >= 1 || rnd() < n) depositLedge(L, L.x0 + rnd() * L.sw, 0.55 + rnd() * 0.35);
+      }
+    }
+    for (const L of active) {
+      if (Math.abs(dx) > 2 && Math.abs(M.y - L.y) < 16 && M.x >= L.x0 - 8 && M.x <= L.x1 + 8) {
+        const ci = Math.round((M.x - L.x0) / L.step);
+        for (let j = -3; j <= 3; j++) {
+          const i = ci + j;
+          if (i < 0 || i > L.n || L.pts[i] < 0.6) continue;
+          const take = L.pts[i] * 0.35;
+          L.pts[i] -= take;
+          if (rnd() < 0.45) puffAt(L.x0 + i * L.step, L.y - L.pts[i], Math.sign(dx) * (0.8 + rnd() * 1.8), -(0.6 + rnd() * 1.8), 1.3 + rnd() * 1.6, 0.78, 0.036);
+        }
+      }
+      for (let i = 1; i < L.n; i++) {
+        const d = L.pts[i] - L.pts[i - 1];
+        if (Math.abs(d) > 0.7) { const m = (Math.abs(d) - 0.7) * 0.16 * Math.sign(d); L.pts[i] -= m; L.pts[i - 1] += m; }
+      }
+    }
+    X.save();
+    if (topClip > 0) { X.beginPath(); X.rect(0, topClip, w, h - topClip); X.clip(); }
+    for (const L of active) {
+      let peak = 0;
+      for (let i = 0; i <= L.n; i++) if (L.pts[i] > peak) peak = L.pts[i];
+      if (peak < 0.35) continue;
+      const by = L.by;
+      const g = X.createLinearGradient(0, L.y - peak - 1, 0, Math.max(by[0], by[L.n], L.y) + 1.6);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      g.addColorStop(1, 'rgba(214, 230, 250, 0.82)');
+      X.fillStyle = g;
+      X.beginPath();
+      X.moveTo(L.x0, by[0]);
+      for (let i = 0; i < L.n; i++) {
+        const px = L.x0 + i * L.step, py = by[i] - L.pts[i];
+        const nx = L.x0 + (i + 1) * L.step, ny = by[i + 1] - L.pts[i + 1];
+        X.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+      }
+      X.lineTo(L.x1, by[L.n]);
+      for (let i = L.n; i >= 0; i--) {
+        const px = L.x0 + i * L.step, dip = 1.1 * Math.sin((i / L.n) * Math.PI);
+        X.lineTo(px, by[i] + dip);
+      }
+      X.closePath();
+      X.fill();
+      X.strokeStyle = 'rgba(255, 255, 255, 0.85)'; X.lineWidth = 1;
+      X.beginPath();
+      for (let i = 1; i < L.n; i++) {
+        const px = L.x0 + i * L.step, py = by[i] - L.pts[i];
+        const nx = L.x0 + (i + 1) * L.step, ny = by[i + 1] - L.pts[i + 1];
+        if (i === 1) X.moveTo(px, py);
+        else X.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+      }
+      X.stroke();
+    }
+    X.restore();
+  }
+
+  function snow(k, now) {
+    syncLedges(now);
+    const dx = M.x - M.px, maxR = maxBallR();
+    updateLedges(k, dx);
     if (mode === want()) {
       for (const d of weatherParticles) {
         if (d.y > h - H[col(d.x)] && d.y < h + 40 && d.r) { deposit(d.x, d.r * 1.5); d.y = -12 - rnd() * 30; d.x = rnd() * w; }
@@ -700,35 +965,67 @@ const FLIX_API = '/api/hesap?p=';
       // Seyrek yağışta da zemin yavaşça dolsun
       for (let n = weather.density * weather.speed * k * 0.22; n > 0; n--) if (n >= 1 || rnd() < n) deposit(rnd() * w, 2.4);
     }
-    pushSnow(M.x - M.px);
+    pushSnow(dx, k, now);
     for (const b of balls) {
-      const x0 = b.x;
-      b.x += b.vx * k; b.vx *= Math.pow(0.965, k); b.rot += (b.x - x0) / b.r; b.idle += k;
-      if (Math.abs(b.x - x0) > 0.05) collect(b, x0, b.x);
+      if (b.dead) continue;
+      const x0 = b.px !== undefined ? b.px : b.x;
+      b.x += b.vx * k; b.vx *= Math.pow(0.962, k);
+      if (b.x - b.r < 0) {
+        b.x = b.r;
+        if (b.stress > 0.78 && Math.abs(b.vx) > 8) { burst(b, true); continue; }
+        b.vx = Math.abs(b.vx) * 0.45;
+      } else if (b.x + b.r > w) {
+        b.x = w - b.r;
+        if (b.stress > 0.78 && Math.abs(b.vx) > 8) { burst(b, true); continue; }
+        b.vx = -Math.abs(b.vx) * 0.45;
+      }
+      b.r += (b.tr - b.r) * Math.min(1, 0.2 * k);
+      b.rot += (b.x - x0) / Math.max(6, b.r); b.idle += k;
+      if (Math.abs(b.x - x0) > 0.05) collect(b, x0, b.x, k);
+      b.px = b.x;
+      if (b.dead) continue;
       const g = h - b.r * 0.94 - H[col(b.x)] * 0.5;
-      b.y += (g - b.y) * (b.y > h - 1 ? 1 : Math.min(1, 0.35 * k));
-      if (b.x - b.r <= 1 || b.x + b.r >= w - 1 || b.idle > 2700) burst(b);
+      b.y += (g - b.y) * (b.y > h - 1 ? 1 : Math.min(1, 0.32 * k));
+      b.stress = Math.max(0, Math.min(1, (b.r - maxR * 0.72) / (maxR * 0.28)));
+      if (b.stress > 0.25 && rnd() < b.stress * 0.45 * k) {
+        const a = rnd() * 6.283;
+        puffAt(b.x + Math.cos(a) * b.r * 0.9, b.y + Math.sin(a) * b.r * 0.9, Math.cos(a) * 1.4, Math.sin(a) * 1.2 - 0.8, 1.4 + rnd() * 1.8, 0.75, 0.04);
+      }
+      if (b.r >= maxR * 0.98 || b.idle > 3200) burst(b, b.r >= maxR * 0.98 || b.stress > 0.5);
     }
     // Yan yana gelen iki top tek top olur
-    for (const a of balls) for (const b of balls) if (a !== b && !a.dead && !b.dead && a.r >= b.r && Math.abs(a.x - b.x) < (a.r + b.r) * 0.8) {
-      a.area += b.area; a.vx += b.vx * 0.5; b.dead = true; a.r = Math.min(Math.min(56, h * 0.08), Math.sqrt(a.area / Math.PI)); own.forEach((o, i) => { if (o === b) own[i] = a; });
+    for (const a of balls) for (const b of balls) if (a !== b && !a.dead && !b.dead && a.r >= b.r && Math.abs(a.x - b.x) < (a.r + b.r) * 0.92) {
+      a.area += b.area; a.vx += b.vx * 0.5; b.dead = true;
+      a.tr = Math.min(maxR * 1.02, Math.sqrt(a.area / Math.PI));
+      own.forEach((o, i) => { if (o === b) own[i] = a; });
+      if (a.tr >= maxR * 1.02) burst(a, true);
     }
     balls = balls.filter(b => !b.dead);
     // Dik kenarlar yumuşak bir yamaca kayar
-    for (let i = 1; i < H.length; i++) { const d = H[i] - H[i - 1]; if (Math.abs(d) > 3) { const m = (Math.abs(d) - 3) * 0.2 * Math.sign(d); H[i] -= m; H[i - 1] += m; } }
+    for (let i = 1; i < H.length; i++) { const d = H[i] - H[i - 1]; if (Math.abs(d) > 2.6) { const m = (Math.abs(d) - 2.6) * 0.22 * Math.sign(d); H[i] -= m; H[i - 1] += m; } }
 
     const g = X.createLinearGradient(0, h - 46, 0, h);
     g.addColorStop(0, 'rgba(250, 252, 255, 0.96)'); g.addColorStop(0.5, 'rgba(226, 235, 249, 0.9)'); g.addColorStop(1, 'rgba(186, 202, 230, 0.86)');
-    X.fillStyle = g; X.beginPath(); X.moveTo(0, h);
-    for (let i = 0; i < H.length; i++) X.lineTo(i * C, h - H[i]);
-    X.lineTo(w, h); X.fill();
-    X.strokeStyle = 'rgba(255, 255, 255, 0.75)'; X.lineWidth = 1.5; X.beginPath();
-    for (let i = 0; i < H.length; i++) if (H[i] > 0.6) (i && H[i - 1] > 0.6 ? X.lineTo(i * C, h - H[i]) : X.moveTo(i * C, h - H[i]));
+    X.fillStyle = g; X.beginPath(); X.moveTo(0, h); X.lineTo(0, h - H[0]);
+    for (let i = 0; i < H.length - 1; i++) {
+      const px = i * C, py = h - H[i], nx = (i + 1) * C, ny = h - H[i + 1];
+      X.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+    }
+    X.lineTo(w, h - H[H.length - 1]); X.lineTo(w, h); X.closePath(); X.fill();
+    X.strokeStyle = 'rgba(255, 255, 255, 0.78)'; X.lineWidth = 1.5; X.beginPath();
+    let pen = false;
+    for (let i = 0; i < H.length - 1; i++) {
+      if (H[i] > 0.6) {
+        const px = i * C, py = h - H[i], nx = (i + 1) * C, ny = h - H[i + 1];
+        if (!pen) { X.moveTo(px, py); pen = true; }
+        X.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5);
+      } else pen = false;
+    }
     X.stroke();
 
     for (const b of balls) {
-      const R = Math.ceil(b.r * 1.1), S = R * 2;
-      X.fillStyle = 'rgba(40, 56, 96, 0.22)'; X.beginPath(); X.ellipse(b.x, h - 3, b.r * 0.85, Math.max(3, b.r * 0.1), 0, 0, 6.283); X.fill();
+      const R = Math.ceil(b.r * 1.12), S = R * 2;
+      X.fillStyle = 'rgba(40, 56, 96, 0.22)'; X.beginPath(); X.ellipse(b.x, h - 3, b.r * 0.88, Math.max(3, b.r * 0.1), 0, 0, 6.283); X.fill();
       if (tmp.width < S || tmp.height < S) tmp.width = tmp.height = S; else TX.clearRect(0, 0, tmp.width, tmp.height);
       TX.save(); TX.translate(R, R); TX.rotate(b.rot); TX.drawImage(ballSkin(), -R, -R, S, S); TX.restore();
       // Işık hep sol üstten gelir, doku topla birlikte döner
@@ -736,15 +1033,50 @@ const FLIX_API = '/api/hesap?p=';
       const s = TX.createRadialGradient(R - b.r * 0.4, R - b.r * 0.45, b.r * 0.15, R - b.r * 0.12, R - b.r * 0.15, b.r * 1.25);
       s.addColorStop(0, 'rgba(255, 255, 255, 0.5)'); s.addColorStop(0.45, 'rgba(214, 226, 248, 0.08)'); s.addColorStop(0.8, 'rgba(92, 116, 170, 0.42)'); s.addColorStop(1, 'rgba(52, 70, 122, 0.68)');
       TX.fillStyle = s; TX.fillRect(0, 0, S, S); TX.globalCompositeOperation = 'source-over';
+      if (b.stress > 0.45) {
+        X.strokeStyle = `rgba(230, 246, 255, ${(b.stress * 0.5).toFixed(2)})`;
+        X.lineWidth = 2.5 + b.stress * 3;
+        X.beginPath(); X.arc(b.x, b.y, b.r * 1.03, 0, 6.283); X.stroke();
+      }
       X.drawImage(tmp, 0, 0, S, S, b.x - R, b.y - R, S, S);
+      if (b.stress > 0.45) {
+        X.strokeStyle = `rgba(120, 165, 225, ${(b.stress * 0.65).toFixed(2)})`;
+        X.lineWidth = 1.3;
+        X.beginPath();
+        for (let ci = 0; ci < 3; ci++) {
+          const ca = ci * 2.1 + b.rot * 0.4, cr = b.r * 0.35;
+          X.moveTo(b.x + Math.cos(ca) * cr, b.y + Math.sin(ca) * cr);
+          X.lineTo(b.x + Math.cos(ca + 0.25) * b.r * 0.65, b.y + Math.sin(ca - 0.15) * b.r * 0.65);
+          X.lineTo(b.x + Math.cos(ca - 0.18) * b.r * 0.88, b.y + Math.sin(ca + 0.22) * b.r * 0.88);
+        }
+        X.stroke();
+      }
     }
-    X.fillStyle = '#eef4ff';
+    rings = rings.filter(rg => {
+      rg.r += (rg.max - rg.r) * Math.min(1, 0.24 * k);
+      rg.a -= 0.042 * k;
+      if (rg.a <= 0.02) return false;
+      X.strokeStyle = `rgba(235, 247, 255, ${rg.a.toFixed(3)})`;
+      X.lineWidth = Math.max(1, 4.5 * rg.a);
+      X.beginPath(); X.arc(rg.x, rg.y, rg.r, 0, 6.283); X.stroke();
+      return true;
+    });
     bits = bits.filter(p => {
+      if (p.puff) {
+        p.vy += G * 0.42 * k; p.vx *= Math.pow(0.95, k); p.x += p.vx * k; p.y += p.vy * k;
+        p.a -= (p.da || 0.03) * k;
+        if (p.a <= 0.02 || p.y > h + 20) return false;
+        X.globalAlpha = p.a; X.fillStyle = '#f4f8ff';
+        X.beginPath(); X.arc(p.x, p.y, p.r, 0, 6.283); X.fill();
+        return true;
+      }
       p.vy += G * k; p.x += p.vx * k; p.y += p.vy * k;
       if (p.x < 0 || p.x > w) { p.vx *= -0.5; p.x = Math.max(0, Math.min(w, p.x)); }
       if (p.vy > 0 && p.y > h - H[col(p.x)]) { deposit(p.x, p.r * 0.7); return false; }
+      X.globalAlpha = 1; X.fillStyle = '#eef4ff';
       X.beginPath(); X.arc(p.x, p.y, p.r, 0, 6.283); X.fill(); return true;
     });
+    X.globalAlpha = 1;
   }
 
   // ---------- Yaprak ve kiraz çiçeği ----------
@@ -796,7 +1128,7 @@ const FLIX_API = '/api/hesap?p=';
     if (next !== mode) { fade -= 0.035 * k; if (!mode || fade <= 0) { mode = next; reset(); layer(); fade = 1; } } else if (fade < 1) fade = Math.min(1, fade + 0.05 * k);
     cv.style.opacity = fade;
     X.clearRect(0, 0, w, h);
-    if (mode === 'snow') snow(k); else if (mode) foliage(k);
+    if (mode === 'snow') snow(k, now); else if (mode) foliage(k);
     M.px = M.x; M.py = M.y;
     raf = mode || next ? requestAnimationFrame(frame) : 0;
   }
@@ -805,6 +1137,8 @@ const FLIX_API = '/api/hesap?p=';
     if (!M.on) { M.on = true; M.px = M.x; M.py = M.y; }
   }, { passive: true, capture: true });
   addEventListener('pointerdown', e => { M.x = M.px = e.clientX; M.y = M.py = e.clientY; M.on = true; }, { passive: true, capture: true });
+  addEventListener('scroll', () => { ledgeDirty = true; }, { passive: true, capture: true });
+  addEventListener('resize', () => { ledgeDirty = true; styleVer++; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { M.on = false; });
   setInterval(() => { if (!raf && want()) { last = performance.now(); raf = requestAnimationFrame(frame); } }, 400);
 })();

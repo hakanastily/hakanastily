@@ -627,14 +627,76 @@ window.SKIN = (() => {
   const plainBack = () => { box(0, 0, 500, 710, '#f6f1fb'); box(28, 28, 444, 654, lin(0, 0, 500, 710, ['#24232a', '#0a0a0d'])); c.save(); c.beginPath(); c.rect(28, 28, 444, 654); c.clip(); for (let i = -30; i < 60; i++) { line([[i * 28, 0], [i * 28 + 710, 710]], 'rgba(255,255,255,.09)', 4); line([[i * 28, 710], [i * 28 + 710, 0]], 'rgba(255,255,255,.09)', 4); } c.restore(); dot(250, 355, 105, 'rgba(0,0,0,.7)', 'rgba(255,255,255,.55)', 8); c.fillStyle = '#fff'; c.font = '800 130px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('F', 250, 362); };
   const plainBase = k => { rr(0, 0, 1000, 1000, 154); paint('#241a3d'); plainYard(500, 500, 480, k); };
 
+  // ==================== DND ZAR SKİNLERİ ====================
+  const dBase = (x, a, b) => { const g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 256, 256); };
+  const dCloud = (x, R, n, cols, r0, r1, al) => { for (let i = 0; i < n; i++) { const u = R() * 256, v = R() * 256, r = r0 + R() * (r1 - r0), g = x.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, cols[Math.floor(R() * cols.length)]); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = al; x.fillStyle = g; x.fillRect(u - r, v - r, 2 * r, 2 * r); } x.globalAlpha = 1; };
+  const dCrack = (x, R, n, col, w, blur) => { x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur; x.lineCap = x.lineJoin = 'round'; const go = (u, v, a, l, q) => { x.lineWidth = q; x.beginPath(); x.moveTo(u, v); for (let i = 0; i < l; i++) { a += (R() - 0.5) * 1.15; u += Math.cos(a) * 17; v += Math.sin(a) * 17; x.lineTo(u, v); if (q > 1 && R() < 0.3) { x.stroke(); go(u, v, a + (R() < 0.5 ? 1 : -1), 3 + R() * 4, q * 0.5); x.lineWidth = q; x.beginPath(); x.moveTo(u, v); } } x.stroke(); }; for (let i = 0; i < n; i++) go(R() * 256, R() * 256, R() * TAU, 8 + R() * 7, w); x.shadowBlur = 0; };
+  const DICE_SKIN = {
+    ejder: { n: 'Ejder Ateşi', num: '#fff1c2', ln: '#3a0a02', ed: '#e8a33d', m: 0.1, r: 0.4, gl: 0.55, draw(x, R) { dBase(x, '#3d0a08', '#160406'); dCloud(x, R, 9, ['#8f1d0c', '#5c0f0a'], 40, 95, 0.8); dCrack(x, R, 7, '#ff6a1a', 5, 14); dCrack(x, R, 6, '#ffd06a', 1.6, 6); } },
+    yildiztozu: { n: 'Yıldız Tozu', num: '#ffffff', ln: '#1f0c4a', ed: '#f7d774', m: 0.18, r: 0.12, gl: 0.65, draw(x, R) { dBase(x, '#0b0624', '#1d0d4c'); dCloud(x, R, 18, ['#8b5cf6', '#38bdf8', '#f472b6', '#facc15'], 26, 86, 0.52); for (let i = 0; i < 190; i++) { const u = R() * 256, v = R() * 256, rad0 = R() * R() * 2.5 + 0.4; x.fillStyle = i % 9 === 0 ? `rgba(255,228,132,${0.6 + R() * 0.4})` : `rgba(255,255,255,${0.3 + R() * 0.7})`; x.beginPath(); x.arc(u, v, rad0, 0, TAU); x.fill(); } for (let i = 0; i < 8; i++) { const u = R() * 256, v = R() * 256, s = 6 + R() * 10; x.strokeStyle = 'rgba(255,244,196,.9)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(u - s, v); x.lineTo(u + s, v); x.moveTo(u, v - s); x.lineTo(u, v + s); x.stroke(); } } },
+    cehennem: { n: 'Cehennem Alevi', num: '#fff7cc', ln: '#360400', ed: '#ff7b24', m: 0.2, r: 0.32, gl: 0.85, draw(x, R) { dBase(x, '#240504', '#0d0202'); dCloud(x, R, 14, ['#991b1b', '#ea580c', '#dc2626'], 28, 78, 0.75); dCrack(x, R, 10, '#ff4500', 6.5, 16); dCrack(x, R, 8, '#fde047', 2.2, 8); for (let i = 0; i < 36; i++) { x.fillStyle = 'rgba(254,240,138,.75)'; x.beginPath(); x.arc(R() * 256, R() * 256, 1 + R() * 2.2, 0, TAU); x.fill(); } } },
+    prizma: { n: 'Kraliyet Prizması', num: '#1a1030', ln: '#ffffff', ed: '#f8fafc', m: 0.38, r: 0.06, gl: 0.55, draw(x, R) { dBase(x, '#38bdf8', '#c084fc'); const C = ['#38bdf8', '#818cf8', '#f472b6', '#fde047', '#34d399', '#ffffff']; for (let i = 0; i < 42; i++) { const u = R() * 256, v = R() * 256; x.fillStyle = C[Math.floor(R() * C.length)]; x.globalAlpha = 0.26 + R() * 0.32; x.beginPath(); x.moveTo(u, v); x.lineTo(u + (R() - 0.5) * 140, v + (R() - 0.5) * 140); x.lineTo(u + (R() - 0.5) * 140, v + (R() - 0.5) * 140); x.closePath(); x.fill(); } x.globalAlpha = 1; dCrack(x, R, 5, 'rgba(255,255,255,.7)', 1.5, 8); } },
+    kanay: { n: 'Kanlı Ay', num: '#ffe4e6', ln: '#2a050b', ed: '#fb7185', m: 0.16, r: 0.18, gl: 0.62, draw(x, R) { dBase(x, '#1c050a', '#4c0519'); dCloud(x, R, 12, ['#be123c', '#881337', '#f43f5e'], 32, 82, 0.58); dCrack(x, R, 5, '#fb7185', 2.4, 10); for (let i = 0; i < 16; i++) { const u = R() * 256, v = R() * 256, s = 8 + R() * 14; x.fillStyle = 'rgba(254,205,211,.35)'; x.beginPath(); x.arc(u, v, s, 0, TAU); x.fill(); x.fillStyle = 'rgba(42,5,11,.45)'; x.beginPath(); x.arc(u + s * 0.35, v - s * 0.2, s * 0.86, 0, TAU); x.fill(); } } },
+    simsek: { n: 'Fırtına Şimşeği', num: '#e0f7ff', ln: '#082f49', ed: '#7dd3fc', m: 0.24, r: 0.16, gl: 0.82, draw(x, R) { dBase(x, '#0a1628', '#172554'); dCloud(x, R, 11, ['#0284c7', '#1d4ed8', '#38bdf8'], 32, 88, 0.52); dCrack(x, R, 9, '#38bdf8', 4.5, 15); dCrack(x, R, 7, '#f0f9ff', 1.6, 6); } },
+    kralaltin: { n: 'Kraliyet Altını', num: '#3f1d00', ln: '#fef3c7', ed: '#fff7d6', m: 0.94, r: 0.18, gl: 0.18, draw(x, R) { dBase(x, '#fcd34d', '#b45309'); dCloud(x, R, 8, ['#fef08a', '#f59e0b'], 34, 88, 0.55); x.strokeStyle = 'rgba(120,53,15,.42)'; x.lineWidth = 2; for (let i = -256; i < 512; i += 28) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 256, 256); x.moveTo(i + 256, 0); x.lineTo(i, 256); x.stroke(); } for (let i = 0; i < 18; i++) { const u = R() * 256, v = R() * 256; x.fillStyle = i % 2 ? '#e11d48' : '#fef9c3'; x.beginPath(); x.arc(u, v, 3 + R() * 3.5, 0, TAU); x.fill(); } } },
+    zehir: { n: 'Zehirli Asit', num: '#f7fee7', ln: '#1a2e05', ed: '#a3e635', m: 0.08, r: 0.14, gl: 0.72, draw(x, R) { dBase(x, '#142606', '#052e16'); dCloud(x, R, 12, ['#4d7c0f', '#65a30d', '#22c55e'], 28, 78, 0.65); dCrack(x, R, 5, '#bef264', 2.4, 12); for (let i = 0; i < 28; i++) { const u = R() * 256, v = R() * 256, rad0 = 4 + R() * 14; x.strokeStyle = 'rgba(217,249,157,.72)'; x.fillStyle = 'rgba(163,230,53,.24)'; x.lineWidth = 1.6; x.beginPath(); x.arc(u, v, rad0, 0, TAU); x.fill(); x.stroke(); } } },
+    ametist: { n: 'Ametist Kristal', num: '#faf5ff', ln: '#2e1065', ed: '#e9d5ff', m: 0.18, r: 0.08, gl: 0.45, draw(x, R) { dBase(x, '#3b0764', '#6d28d9'); for (let i = 0; i < 38; i++) { const u = R() * 256, v = R() * 256; x.fillStyle = i % 3 === 0 ? 'rgba(243,232,255,.32)' : i % 3 === 1 ? 'rgba(192,132,252,.35)' : 'rgba(59,7,100,.42)'; x.beginPath(); x.moveTo(u, v); x.lineTo(u + (R() - 0.5) * 110, v + (R() - 0.5) * 110); x.lineTo(u + (R() - 0.5) * 110, v + (R() - 0.5) * 110); x.closePath(); x.fill(); } dCrack(x, R, 4, 'rgba(243,232,255,.65)', 1.4, 6); } },
+    mermer: { n: 'Altın Mermer', num: '#292524', ln: '#fef3c7', ed: '#d4a359', m: 0.14, r: 0.1, gl: 0.05, draw(x, R) { dBase(x, '#fafaf9', '#e7e5e4'); dCloud(x, R, 12, ['#d6d3d1', '#f5f5f4', '#a8a29e'], 36, 96, 0.5); dCrack(x, R, 5, 'rgba(120,113,108,.45)', 3.2, 2); dCrack(x, R, 5, '#d4a359', 2.2, 4); } },
+    bakir: { n: 'Antik Bakır', num: '#fef3c7', ln: '#451a03', ed: '#f59e0b', m: 0.78, r: 0.34, gl: 0, draw(x, R) { dBase(x, '#b45309', '#78350f'); dCloud(x, R, 14, ['#d97706', '#0d9488', '#115e59'], 22, 68, 0.42); for (let i = 0; i < 160; i++) { x.fillStyle = i % 2 ? 'rgba(253,230,138,.18)' : 'rgba(69,26,3,.22)'; x.fillRect(R() * 256, R() * 256, 2 + R() * 14, 1.5); } } },
+    orman: { n: 'Orman Yosunu', num: '#ecfccb', ln: '#142e18', ed: '#a3b18a', m: 0.04, r: 0.56, gl: 0, draw(x, R) { dBase(x, '#1b4332', '#081c15'); dCloud(x, R, 16, ['#2d6a4f', '#52b788', '#3f6212'], 24, 72, 0.55); for (let i = 0; i < 70; i++) { x.fillStyle = i % 2 ? 'rgba(163,230,53,.22)' : 'rgba(20,83,45,.4)'; x.beginPath(); x.ellipse(R() * 256, R() * 256, 2 + R() * 7, 1 + R() * 3, R() * PI, 0, TAU); x.fill(); } } },
+    gece: { n: 'Gece Safiri', num: '#e0e7ff', ln: '#0f172a', ed: '#93c5fd', m: 0.3, r: 0.12, gl: 0.32, draw(x, R) { dBase(x, '#0f172a', '#1e3a8a'); dCloud(x, R, 10, ['#1d4ed8', '#3b82f6', '#020617'], 36, 90, 0.6); for (let i = 0; i < 110; i++) { x.fillStyle = `rgba(191,219,254,${0.35 + R() * 0.65})`; x.beginPath(); x.arc(R() * 256, R() * 256, R() * 1.8 + 0.3, 0, TAU); x.fill(); } } }
+  };
+  const diceTexCache = {};
+  const drawDicePreview = id => {
+    const D0 = DICE_SKIN[id] || DICE_SKIN.ejder, tier = (ITEMS['dice:' + id] || [])[2];
+    const bg = { S: ['#5f3b0c', '#120a18'], A: ['#43226b', '#0d0919'], B: ['#1c4366', '#090c18'], C: ['#332f48', '#0d0b16'] }[tier] || ['#4c1d12', '#120709'];
+    box(0, 0, 500, 500, rad(250, 235, 30, 340, bg));
+    // arka ışık halesi
+    dot(250, 250, 175, rad(250, 250, 20, 175, [D0.ed + '44', 'rgba(0,0,0,0)']));
+    // yan gölge zar siluetleri
+    for (const [dx, dy, sz, rot] of [[104, 346, 52, -0.35], [398, 152, 44, 0.32]]) {
+      at(dx, dy, 1, rot, () => {
+        rr(-sz / 2, -sz / 2, sz, sz, sz * 0.18);
+        paint('rgba(255,255,255,.06)', D0.ed + '66', 2.5);
+      });
+    }
+    if (!diceTexCache[id]) {
+      const cv = D.createElement('canvas'); cv.width = cv.height = 256;
+      const x = cv.getContext('2d'); D0.draw(x, seed(id.length * 77 + 3));
+      diceTexCache[id] = cv;
+    }
+    const cx = 250, cy = 250, R = 152, pts = Array.from({ length: 6 }, (_, i) => [cx + Math.cos(i * PI / 3 - PI / 2) * R, cy + Math.sin(i * PI / 3 - PI / 2) * R]);
+    const tri = [[cx, cy - 82], [cx + 80, cy + 56], [cx - 80, cy + 56]];
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 32; c.shadowOffsetY = 18;
+    poly(pts, '#000');
+    c.restore();
+    c.save();
+    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.clip();
+    c.drawImage(diceTexCache[id], cx - R, cy - R, R * 2, R * 2);
+    c.fillStyle = lin(cx - R, cy - R, cx + R, cy + R, ['rgba(255,255,255,.34)', 'rgba(255,255,255,0)', 'rgba(0,0,0,.44)']);
+    c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    c.strokeStyle = D0.ed; c.lineWidth = 3; c.globalAlpha = 0.7;
+    poly(tri, null, D0.ed, 3.2);
+    [[pts[0], tri[0]], [pts[1], tri[0]], [pts[1], tri[1]], [pts[2], tri[1]], [pts[3], tri[1]], [pts[3], tri[2]], [pts[4], tri[2]], [pts[5], tri[2]], [pts[5], tri[0]]].forEach(([a, b]) => line([a, b], D0.ed, 2.4));
+    c.globalAlpha = 1;
+    c.restore();
+    poly(pts, null, D0.ed, 6);
+    c.font = '800 72px Cinzel, Georgia, serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineJoin = 'round'; c.lineWidth = 10; c.strokeStyle = D0.ln;
+    c.strokeText('20', cx, cy + 12);
+    c.fillStyle = D0.num; c.fillText('20', cx, cy + 12);
+  };
+
   // ==================== TIER LİSTESİ ====================
   // Aynı tierdeki her şey aynı fiyattır. Bir skini başka tiere almak için adını o satıra taşı.
   // Aynı liste api/hesap.mjs içinde de vardır, ikisi hep aynı kalmalı (parayı sunucu keser).
   const TIERS = {
-    S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri', fpawn: 'ejder anka gezegen' },
-    A: { price: 2000, uno: 'superkahraman yesimtasi neondevre altindeko pistbeyi', pisti: 'tilkimaske ahtapot gecekahramani kuzeybuz aykanat', rack: 'neonsehir kahramanlar garaj buharli', table: 'neonsehir kahramanlar garaj buharli', kboard: 'celikmecha neonarena cizgiroman', kbase: 'celikmecha neonarena cizgiroman', fpawn: 'robot ahtapot donme' },
-    B: { price: 1300, uno: 'fiyonklukedi spreyduvar dalgali gunbatimi', pisti: 'gunestarot pirincsaat ormandostu pembekedi geceyarisi zumrutdeko', rack: 'spreyduvar kedifiyonk mordamar altincatlak kapadokya bogaz', table: 'spreyduvar kedifiyonk mordamar altincatlak hali', kboard: 'pistgaraj pembekedi ormanyolu', kbase: 'pistgaraj pembekedi ormanyolu', fpawn: 'kedi baykus lale fener' },
-    C: { price: 800, uno: 'pikselmacera retrohalka geometri pamukbulut', pisti: 'bordokanat safirsarma sokakzinciri', rack: 'tel sedef telkari ebru mermer iznik', table: 'konak mehtap deko ebru', kboard: 'pikselkale sokakduvar', kbase: 'pikselkale sokakduvar', fpawn: 'simit cay balon' }
+    S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri', fpawn: 'ejder anka gezegen', dice: 'yildiztozu cehennem prizma' },
+    A: { price: 2000, uno: 'superkahraman yesimtasi neondevre altindeko pistbeyi', pisti: 'tilkimaske ahtapot gecekahramani kuzeybuz aykanat', rack: 'neonsehir kahramanlar garaj buharli', table: 'neonsehir kahramanlar garaj buharli', kboard: 'celikmecha neonarena cizgiroman', kbase: 'celikmecha neonarena cizgiroman', fpawn: 'robot ahtapot donme', dice: 'kanay simsek kralaltin' },
+    B: { price: 1300, uno: 'fiyonklukedi spreyduvar dalgali gunbatimi', pisti: 'gunestarot pirincsaat ormandostu pembekedi geceyarisi zumrutdeko', rack: 'spreyduvar kedifiyonk mordamar altincatlak kapadokya bogaz', table: 'spreyduvar kedifiyonk mordamar altincatlak hali', kboard: 'pistgaraj pembekedi ormanyolu', kbase: 'pistgaraj pembekedi ormanyolu', fpawn: 'kedi baykus lale fener', dice: 'zehir ametist mermer' },
+    C: { price: 800, uno: 'pikselmacera retrohalka geometri pamukbulut', pisti: 'bordokanat safirsarma sokakzinciri', rack: 'tel sedef telkari ebru mermer iznik', table: 'konak mehtap deko ebru', kboard: 'pikselkale sokakduvar', kbase: 'pikselkale sokakduvar', fpawn: 'simit cay balon', dice: 'bakir orman gece' }
   };
   const NAMES = {
     uno: { ejderates: 'Ateş Ejderi', aysihri: 'Ay Sihri', galaksi: 'Galaksi', superkahraman: 'Süper Kahraman', yesimtasi: 'Yeşim Taşı', neondevre: 'Neon Devre', altindeko: 'Altın Deko', pistbeyi: 'Pist Beyi', fiyonklukedi: 'Fiyonklu Kedi', spreyduvar: 'Sprey Duvar', dalgali: 'Büyük Dalga', gunbatimi: 'Gün Batımı', pikselmacera: 'Piksel Macera', retrohalka: 'Retro Halka', geometri: 'Geometri', pamukbulut: 'Pamuk Bulut' },
@@ -642,7 +704,8 @@ window.SKIN = (() => {
     rack: { ejdernar: 'Nar ejderi', karaoni: 'Kara oni', ayisigi: 'Ay ışığı', neonsehir: 'Neon şehir', kahramanlar: 'Kahramanlar', garaj: 'Garaj', buharli: 'Buharlı makine', spreyduvar: 'Sprey duvar', kedifiyonk: 'Kedi ve fiyonk', mordamar: 'Mor damar', altincatlak: 'Altın çatlak', kapadokya: 'Kapadokya sabahı', bogaz: 'Boğaz akşamı', tel: 'Gül ağacı, altın tel', sedef: 'Ceviz, sedef kakma', telkari: 'Abanoz, gümüş telkari', ebru: 'Ebru', mermer: 'Siyah mermer', iznik: 'İznik bahçesi' },
     table: { ejdernar: 'Nar ejderi', karaoni: 'Kara oni', ayisigi: 'Ay ışığı', neonsehir: 'Neon şehir', kahramanlar: 'Kahramanlar', garaj: 'Garaj', buharli: 'Buharlı makine', spreyduvar: 'Sprey duvar', kedifiyonk: 'Kedi ve fiyonk', mordamar: 'Mor damar', altincatlak: 'Altın çatlak', hali: 'Saray halısı', konak: 'Konak', mehtap: 'Mehtap', deko: 'Pera gecesi', ebru: 'Mürdüm ebru' },
     kboard: { karaoni: 'Kara Oni', aysihri: 'Ay Sihri', celikmecha: 'Çelik Mecha', neonarena: 'Neon Arena', cizgiroman: 'Çizgi Roman', pistgaraj: 'Pist', pembekedi: 'Pembe Kedi', ormanyolu: 'Orman Yolu', pikselkale: 'Piksel Kale', sokakduvar: 'Sokak Duvarı' },
-    fpawn: { ejder: 'Yeşim Ejder', anka: 'Zümrüt Anka', gezegen: 'Halkalı Gezegen', robot: 'Cep Robotu', ahtapot: 'Kaptan Ahtapot', donme: 'Dönme Dolap', kedi: 'Sokak Kedisi', baykus: 'Gece Baykuşu', lale: 'Kristal Lale', fener: 'Deniz Feneri', simit: 'Simit Kulesi', cay: 'Tavşan Kanı Çay', balon: 'Sıcak Hava Balonu' }
+    fpawn: { ejder: 'Yeşim Ejder', anka: 'Zümrüt Anka', gezegen: 'Halkalı Gezegen', robot: 'Cep Robotu', ahtapot: 'Kaptan Ahtapot', donme: 'Dönme Dolap', kedi: 'Sokak Kedisi', baykus: 'Gece Baykuşu', lale: 'Kristal Lale', fener: 'Deniz Feneri', simit: 'Simit Kulesi', cay: 'Tavşan Kanı Çay', balon: 'Sıcak Hava Balonu' },
+    dice: { yildiztozu: 'Yıldız Tozu', cehennem: 'Cehennem Alevi', prizma: 'Kraliyet Prizması', kanay: 'Kanlı Ay', simsek: 'Fırtına Şimşeği', kralaltin: 'Kraliyet Altını', zehir: 'Zehirli Asit', ametist: 'Ametist Kristal', mermer: 'Altın Mermer', bakir: 'Antik Bakır', orman: 'Orman Yosunu', gece: 'Gece Safiri' }
   };
   NAMES.kbase = NAMES.kboard;
   const ITEMS = {}; // 'uno:galaksi' -> [ad, fiyat, tier]
@@ -653,7 +716,8 @@ window.SKIN = (() => {
     pisti: { title: 'Kartlar', free: ['sade', 'Sade'], w: 500, h: 710, draw: id => (PISTI[id] || plainBack)(), look: id => PYUZ[id], face: pistiYuz },
     kboard: { title: 'Tahtalar', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: boardThumb, note: 'Tahtanın senin köşen bu desenle görünür, masadaki herkes görür.' },
     kbase: { title: 'Evler', free: ['sade', 'Sade'], w: 1000, h: 1000, draw: id => { (BASE[id] || plainBase)('#3b82f6', BHOLE, 147); if (PAWN[id]) drawPawn(id, '#3b82f6', 735, 830, 440); }, note: 'Ev, piyonu ve zarıyla gelir, tahta seçmediysen köşen de onun temasını alır. Masadaki herkes görür.' },
-    fpawn: { title: 'Piyonlar', free: ['sade', 'Ücretsiz piyon'], w: 1000, h: 1000, draw: id => { const t = (ITEMS['fpawn:' + id] || [])[2], cv = W.pawnArt && W.pawnArt(id); box(0, 0, 1000, 1000, rad(500, 460, 40, 720, [{ S: '#8a6420', A: '#5c3a86', B: '#2c5a86', C: '#4a4660' }[t] || '#3a3354', '#120d1f'])); if (cv) c.drawImage(cv, 40, 40, 920, 920); }, note: 'Piyonunu masadaki herkes görür, altındaki halka senin rengin olur.' }
+    fpawn: { title: 'Piyonlar', free: ['sade', 'Ücretsiz piyon'], w: 1000, h: 1000, draw: id => { const t = (ITEMS['fpawn:' + id] || [])[2], cv = W.pawnArt && W.pawnArt(id); box(0, 0, 1000, 1000, rad(500, 460, 40, 720, [{ S: '#8a6420', A: '#5c3a86', B: '#2c5a86', C: '#4a4660' }[t] || '#3a3354', '#120d1f'])); if (cv) c.drawImage(cv, 40, 40, 920, 920); }, note: 'Piyonunu masadaki herkes görür, altındaki halka senin rengin olur.' },
+    dice: { title: 'Zarlar', free: ['ejder', 'Ejder Ateşi'], w: 500, h: 500, draw: drawDicePreview, note: 'Seçtiğin zar skini hem 2D hem 3D atışlarda masadaki herkese görünür.' }
   };
 
   // ==================== SEÇİM ====================
@@ -724,10 +788,10 @@ window.SKIN = (() => {
     if (!owns(kind, id)) { busy = true; try { await W.FX.buy(kind + ':' + id, it[2]); note(`${it[1]} artık senin.`); } catch (e) { note(e.message); draw(); return; } finally { busy = false; } }
     snd(); pick(kind, id); draw();
   }
-  const open = k => { if (k && KIND[k]) tab = k; build(); big = null; draw(true); if (typeof W.openModal === 'function') W.openModal('skMarket'); else $i('skMarket').classList.add('open'); };
+  const open = (k, it) => { if (k && KIND[k]) tab = k; build(); big = null; draw(true); if (typeof W.openModal === 'function') W.openModal('skMarket'); else $i('skMarket').classList.add('open'); if (it && has(tab, it)) show(it); };
   // Sayfa hangi türleri sattığını söyler; [data-market] taşıyan her düğme marketi açar
   const market = (...k) => { kinds = k; tab = k[0]; D.addEventListener('click', e => { const b = e.target.closest('[data-market]'); if (b) { e.preventDefault(); open(); } }); const hook = () => { if (!W.FX) return; W.FX.on(() => { const m = $i('skMarket'); if (m && m.classList.contains('open')) draw(); const now = kinds.map(cur).join(); if (now !== last) { last = now; tell(); } }); last = kinds.map(cur).join(); tell(); }; let last = ''; addEventListener('flix', hook, { once: true }); };
 
-  const SKIN = { items: ITEMS, has, cur, pick, use, all: read, badge, url, look, face, faceCanvas, canvas, market, open, kb, pawnURL, dieFace, rack: RACK, table: TABLE, on, clean: (kind, id) => (has(kind, id) ? id : KIND[kind].free[0]), paint: (ctx, kind, id) => on(ctx, () => KIND[kind].draw(id)) };
+  const SKIN = { items: ITEMS, has, cur, pick, use, all: read, badge, url, look, face, faceCanvas, canvas, market, open, kb, pawnURL, dieFace, dice: DICE_SKIN, rack: RACK, table: TABLE, on, clean: (kind, id) => (has(kind, id) ? id : KIND[kind].free[0]), paint: (ctx, kind, id) => on(ctx, () => KIND[kind].draw(id)) };
   return SKIN;
 })();

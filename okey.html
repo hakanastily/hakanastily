@@ -17,11 +17,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
-    --bg-center: #3b0764;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
+    --bg-center: #262626;
     --glass-bg: rgba(15, 11, 25, 0.72);
     --glass-border: rgba(255, 255, 255, 0.095);
     --border-hover: rgba(var(--accent2-rgb), 0.52);
@@ -1260,7 +1260,7 @@ button.cf-item:hover{background:rgba(255,255,255,.07)}
   <div class="nav-group liquid-glass">
     <a class="nav-back" id="navBack" href="games.html">← Oyunlar</a>
     <span class="nav-badge" lang="en">Flix 101 Okey</span>
-    <button type="button" class="icon-btn" id="viewBtn" title="2D görünüme geç">2D</button>
+    <button type="button" class="icon-btn u3seg" id="viewBtn" title="3D / 2D görünüm değiştir" aria-label="3D veya 2D görünüme geç"><span class="u3s on">🧊 3D</span><span class="u3s">2D</span></button>
   </div>
 
   <div class="nav-group liquid-glass cam-pills" id="camBar">
@@ -1645,7 +1645,7 @@ const WEATHER_KEY = 'hakanastily_weather_v1';
 const TABLE_CUST_KEY = 'hakanastily_okey101_table_v2';
 const RACK_MODE_KEY = 'hakanastily_okey101_rackmode_v2';
 
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -3627,7 +3627,7 @@ function setFlatView(on, save = false) {
   if (carryingDeckTile) returnCenterDeckTile(true);
   flatView = on;
   document.body.classList.toggle('okey2d', on);
-  $('viewBtn').textContent = on ? '3D' : '2D';
+  $('viewBtn').innerHTML = `<span class="u3s ${on ? '' : 'on'}">🧊 3D</span><span class="u3s ${on ? 'on' : ''}">2D</span>`; $('viewBtn').setAttribute('aria-pressed', !on);
   $('viewBtn').title = on ? '3D görünüme geç' : '2D görünüme geç';
   flattenRacks();
   const L = sceneLights;

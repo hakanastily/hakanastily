@@ -17,11 +17,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --bg-center: #3b0764;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg-center: #262626;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --glass-bg: rgba(16, 12, 26, 0.58);
     --glass-tile: rgba(18, 13, 30, 0.74);
     --glass-border: rgba(255, 255, 255, 0.085);
@@ -2228,8 +2228,8 @@
   .v3d .cam-bar{display:flex}
   .cam-btn{padding:6px 12px;font-size:.74rem}
   .cam-btn.active{border-color:var(--accent,#9333ea)}
-  #viewToggle{position:fixed;right:14px;bottom:14px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)}
-  .v3d #viewToggle{bottom:auto;top:14px;right:auto;left:50%;transform:translateX(-50%)}
+  #viewToggle{position:fixed;top:64px;left:14px;z-index:60}
+  /* viewToggle stays fixed top-left */
 
   .v3d #gameView[hidden]{display:none}
   .color-dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
@@ -2468,7 +2468,7 @@
 </div>
 
 <!-- ==================== LOBBY VIEW ==================== -->
-<button type="button" id="viewToggle" class="btn">🎲 3D'ye geç</button>
+<button type="button" id="viewToggle" class="btn u3seg" title="3D / 2D görünüm değiştir" aria-label="3D veya 2D görünüme geç"><span class="u3s on">🧊 3D</span><span class="u3s">2D</span></button>
 <main id="lobbyView" class="view entering">
   <div class="lobby-card liquid-glass">
     <div class="lobby-head">
@@ -2644,7 +2644,7 @@
 const THEME_KEY = 'hakanastily_theme_v1';
 const WEATHER_KEY = 'hakanastily_weather_v1';
 const RAIN_KEY = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -2671,7 +2671,7 @@ function applyTheme(t, save = false) {
   currentAccent2Rgb = acc2Rgb;
   root.style.setProperty('--bg', orig ? '#000000' : th.bg);
   root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
-  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--bg-center', orig ? '#262626' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
   root.style.setProperty('--accent', th.accent);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
   root.style.setProperty('--accent2', th.accent2);
@@ -7316,7 +7316,7 @@ function setView(is3d) {
   if (is3d && typeof THREE === 'undefined') return showToast('3D kütüphanesi yüklenemedi.');
   v3d = is3d;
   document.body.classList.toggle('v3d', is3d);
-  $('viewToggle').textContent = is3d ? '🗺️ 2D\'ye geç' : '🎲 3D\'ye geç';
+  $('viewToggle').innerHTML = `<span class="u3s ${is3d ? 'on' : ''}">🧊 3D</span><span class="u3s ${is3d ? '' : 'on'}">2D</span>`; $('viewToggle').setAttribute('aria-pressed', is3d);
   try { localStorage.setItem('flixpoly_view', is3d ? '3d' : '2d'); } catch (e) {}
   if (is3d) {
     if (!scene) {
@@ -7351,7 +7351,7 @@ window.onload = function () {
   };
   addEventListener('popstate', () => { if (!$('gameView').hidden) returnToLobby(); });
   $('viewToggle').onclick = () => setView(!v3d);
-  try { if (localStorage.getItem('flixpoly_view') === '3d') setView(true); } catch (e) {}
+  try { if (localStorage.getItem('flixpoly_view') !== '2d') setView(true); } catch (e) {}
 };
 </script>
 <script>

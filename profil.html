@@ -18,11 +18,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --bg-center: #3b0764;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg-center: #262626;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --glass-bg: rgba(16, 12, 26, 0.62);
     --glass-border: rgba(255, 255, 255, 0.09);
     --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
@@ -376,12 +376,10 @@
 <!-- Top Navigation Bar -->
 <header class="sticky top-0 z-40 border-b border-white/[0.06]" style="background:rgba(var(--bg-rgb), 0.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);">
   <div class="max-w-5xl mx-auto h-14 px-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5">
-      <a href="games.html" id="geri" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>Oyunlar</span>
-      </a>
-      <span class="theme-badge text-[11px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full">Profil</span>
+    <div class="flex items-center gap-1.5">
+      <a href="index.html" class="fx-nav-a">Ana Sayfa</a>
+      <a href="games.html" id="geri" class="fx-nav-a"><span>Oyunlar</span></a>
+      <a href="sosyal.html" class="fx-nav-a">Akış</a>
     </div>
     <div class="flex items-center gap-2">
       <button type="button" class="icon-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
@@ -444,7 +442,7 @@
     <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
   </div>
   <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
-    Varsayılan <b class="text-white">Dark Liquid Glass</b> teması aktif.
+    Varsayılan <b class="text-white">Siyah Beyaz</b> teması aktif.
   </div>
   <div id="themeCustControls" class="hidden">
     <div class="color-row">
@@ -515,7 +513,7 @@ const $ = id => document.getElementById(id);
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
 const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -552,7 +550,7 @@ function applyTheme(t, save = false) {
   const orig = th.mode === 'original'; // özgün görünüm bütün sayfalarda aynı: siyah zemin, mor ışık
   root.style.setProperty('--bg', orig ? '#000000' : th.bg);
   root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
-  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--bg-center', orig ? '#262626' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
   root.style.setProperty('--accent', th.accent);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
   root.style.setProperty('--accent2', th.accent2);
@@ -1051,7 +1049,7 @@ window.addEventListener('storage', e => {
 <script>
 (() => {
   if (!window.FX) { $('prof').innerHTML = '<div class="liquid-glass pc"><h2>flix.js bulunamadı</h2><p class="muted">Bu sayfanın çalışması için flix.js dosyası aynı klasörde olmalı.</p></div>'; return; }
-  const AV = '😎 🦊 🐼 🦁 🐸 🐙 🦄 🐯 🐺 🐨 🦉 🐲 👻 🤖 👽 🎃 🥷 🧙 👑 ⚡ 🔥 🌙 🍀 🎸'.split(' '), GI = { okey: ['🀄', 'okey.html'], flixpoly: ['🎲', 'oyun.html'], pisti: ['🃏', 'pisti.html'], uno: ['🎴', 'uno.html'], blackjack: ['♠️', 'blackjack.html'], kizmabirader: ['♟️', 'kizmabirader.html'], adamasmaca: ['🎈', 'adamasmaca.html'], ciz: ['🎨', 'ciz.html'], vampirkoylu: ['🦇', 'vampirkoylu.html'], dnd: ['🐉', 'dnd.html'] };
+  const AV = '😎 🦊 🐼 🦁 🐸 🐙 🦄 🐯 🐺 🐨 🦉 🐲 👻 🤖 👽 🎃 🥷 🧙 👑 ⚡ 🔥 🌙 🍀 🎸'.split(' '), GI = { okey: ['🀄', 'okey.html'], flixpoly: ['🎲', 'oyun.html'], pisti: ['🃏', 'pisti.html'], uno: ['🎴', 'uno.html'], blackjack: ['♠️', 'blackjack.html'], kizmabirader: ['♟️', 'kizmabirader.html'], adamasmaca: ['🎈', 'adamasmaca.html'], ciz: ['🎨', 'ciz.html'], vampirkoylu: ['🦇', 'vampirkoylu.html'], dnd: ['🐉', 'dnd.html'], satranc: ['♛', 'satranc.html'] };
   const esc = FX.esc, nf = FX.nf, ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, back = new URLSearchParams(location.search).get('geri'), day = t => new Date(t * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); let tab = 'login', avOpen = false, key = '';
   if (back && /^[a-z]+\.html$/.test(back)) { $('geri').href = back; $('geri').querySelector('span').textContent = back === 'index.html' ? 'Ana Sayfa' : back === 'games.html' ? 'Oyunlar' : 'Oyuna dön'; }
   const auth = () => { const L = tab === 'login'; return `<div class="liquid-glass pc auth"><h2>${L ? 'Oturum aç' : 'Hesap oluştur'}</h2><p class="muted">${!FX.api ? 'Hesap sistemi yakında açılıyor. O zamana kadar coinlerin ve istatistiklerin bu tarayıcıda durur.' : L ? 'Coinlerin, teman ve istatistiklerin her cihazda seninle gelsin.' : 'Zorunlu değil. Hesap açana siyah beyaz tik ' + FX.tick('user') + ' verilir, buradaki coinlerin de hesabına geçer.'}</p>
@@ -1060,15 +1058,15 @@ window.addEventListener('storage', e => {
   const lvl = (L, x, a, b) => `<div class="lb" style="--h:${L < 5 ? 215 : L < 10 ? 150 : L < 20 ? 200 : L < 35 ? 275 : L < 50 ? 330 : 38}"><b>Seviye ${L}</b><small class="muted">Sonraki seviyeye ${nf(b - x)} puan</small><i><u style="width:${Math.round((x - a) / (b - a) * 100)}%"></u></i></div>`;
   const head = m => `<div class="liquid-glass pc"><div class="hd"><button type="button" class="bigav" data-av title="Fotoğrafını ya da simgeni değiştir">${FX.face(FX.vf(), ls('flix_avatar', null) || '😎')}<small>✎</small></button><div><div class="nm">${esc(m.name)}${FX.tick(m.guest ? '' : FX.vf())}</div><p class="muted">${m.guest ? 'Kayıtların yalnızca bu tarayıcıda duruyor.' : (m.role === 'admin' ? 'Yönetici' : 'Onaylı üye') + ' · ' + day(m.created) + ' tarihinden beri'}</p></div><div class="co">${FX.coin(54, '3d')}<div><b id="pcoin">${nf(m.coins)}</b><span class="muted">FlixCoin</span></div></div></div>
     ${lvl(FX.level(), FX.xp(), FX.xpAt(FX.level()), FX.xpAt(FX.level() + 1))}<div id="avs" ${avOpen ? '' : 'hidden'}><div class="phr">${m.guest ? '<p class="muted">Kendi fotoğrafını koymak için hesap aç.</p>' : `<button type="button" class="fx-b p" data-ph>📷 Fotoğraf seç</button>${m.look && m.look.ph ? '<button type="button" class="fx-b" data-phx>Fotoğrafı kaldır</button>' : ''}<p class="muted">Fotoğrafını birlikte oynadığın herkes görür. Fotoğraf yoksa aşağıdaki simgen çıkar.</p>`}</div><div class="avs">${AV.map(a => `<button type="button" data-a="${a}" class="${a === ls('flix_avatar', '') ? 'on' : ''}">${a}</button>`).join('')}</div></div><div class="row"><button type="button" class="fx-b p" data-gift ${m.gift ? '' : 'disabled'}>${m.gift ? '🎁 Günlük hediyeni al (+25)' : '🎁 Hediyeni aldın, yarın yine gel'}</button>${m.guest ? '' : '<button type="button" class="fx-b" data-out>Çıkış yap</button>'}</div></div>`;
-  const stats = m => { const S = m.stats || {}, L = Object.keys(FX.games), T = L.reduce((a, k) => { const s = S[k] || { p: 0, w: 0, c: 0 }; a.p += s.p; a.w += s.w; a.c += s.c; return a; }, { p: 0, w: 0, c: 0 }), rate = s => (s.p ? Math.round(s.w / s.p * 100) : 0); return `<div class="liquid-glass pc"><h2>İstatistiklerin</h2><div class="sum"><div><b>${nf(T.p)}</b><span>Oyun</span></div><div><b>${nf(T.w)}</b><span>Galibiyet</span></div><div><b>%${rate(T)}</b><span>Kazanma oranı</span></div><div><b>${nf(T.c)}</b><span>Kazanılan coin</span></div></div><div class="gs">${L.sort((a, b) => ((S[b] || {}).p || 0) - ((S[a] || {}).p || 0)).map(k => { const s = S[k] || { p: 0, w: 0, c: 0 }; return `<a class="gr ${s.p ? '' : 'z'}" href="${GI[k][1]}"><i>${GI[k][0]}</i><b>${FX.games[k]}</b><em>${s.p ? '%' + rate(s) : ''}</em><small>${s.p ? `${nf(s.p)} oyun · ${nf(s.w)} galibiyet` : 'Henüz oynamadın'}</small><small>${s.c ? '+' + nf(s.c) + ' coin' : ''}</small><span class="bar"><u style="width:${rate(s)}%"></u></span></a>`; }).join('')}</div></div>`; };
-  const KN = { rack: ['🀄', 'Okey ıstakası'], table: ['🟩', 'Okey masası'], uno: ['🎴', 'Tek kartları'], pisti: ['🃏', 'Pişti kartları'], kboard: ['♟️', 'Kızma Birader tahtası'], kbase: ['🏠', 'Kızma Birader evi'], fpawn: ['🚀', 'FlixPoly piyonu'] };
+  const stats = m => { const S = m.stats || {}, L = Object.keys(FX.games), T = L.reduce((a, k) => { const s = S[k] || { p: 0, w: 0, c: 0 }; a.p += s.p; a.w += s.w; a.c += s.c; return a; }, { p: 0, w: 0, c: 0 }), rate = s => (s.p ? Math.round(s.w / s.p * 100) : 0); return `<div class="liquid-glass pc"><h2>İstatistiklerin</h2><div class="sum"><div><b>${nf(T.p)}</b><span>Oyun</span></div><div><b>${nf(T.w)}</b><span>Galibiyet</span></div><div><b>%${rate(T)}</b><span>Kazanma oranı</span></div><div><b>${nf(T.c)}</b><span>Kazanılan coin</span></div></div><div class="gs">${L.sort((a, b) => ((S[b] || {}).p || 0) - ((S[a] || {}).p || 0)).map(k => { const s = S[k] || { p: 0, w: 0, c: 0 }; return `<a class="gr ${s.p ? '' : 'z'}" href="${GI[k][1]}"><i>${GI[k][0]}</i><b>${FX.games[k]}</b><em>${s.p ? '%' + rate(s) : ''}</em><small>${s.p ? `${nf(s.p)} oyun · ${nf(s.w)} galibiyet${s.elo ? ' · ELO ' + nf(s.elo) : ''}` : 'Henüz oynamadın'}</small><small>${s.c ? '+' + nf(s.c) + ' coin' : ''}</small><span class="bar"><u style="width:${rate(s)}%"></u></span></a>`; }).join('')}</div></div>`; };
+  const KN = { rack: ['🀄', 'Okey ıstakası'], table: ['🟩', 'Okey masası'], uno: ['🎴', 'Tek kartları'], pisti: ['🃏', 'Pişti kartları'], kboard: ['♟️', 'Kızma Birader tahtası'], kbase: ['🏠', 'Kızma Birader evi'], fpawn: ['🚀', 'FlixPoly piyonu'], dice: ['🎲', 'DnD zarı'] };
   const items = m => { const L = m.owned.filter(k => FX.items[k]), A = m.role === 'admin'; return `<div class="liquid-glass pc"><h2>Eşyalarım</h2><p class="muted" style="margin-bottom:12px">${L.length ? 'Marketten aldıkların. ' + (A ? 'Yönetici olduğun için sildiğin eşyanın coini geri gelir.' : 'Sildiğin eşyanın coini geri gelmez.') : 'Henüz eşyan yok. Oyunlardaki 🛒 marketten alabilirsin.'}</p>${L.length ? `<div class="its">${L.map(k => `<div class="it"><i>${KN[k.split(':')[0]][0]}</i><div><b>${esc(FX.items[k][0])}</b><small>${KN[k.split(':')[0]][1]} · ${FX.items[k][1]} coin</small></div><button type="button" class="fx-b" data-drop="${k}">Sil</button></div>`).join('')}</div>${L.length > 1 ? '<button type="button" class="fx-b" data-drop="" style="margin-top:12px">Hepsini sil</button>' : ''}` : ''}</div>`; };
   const bio = m => `<div class="liquid-glass pc"><h2>Tanıtım yazın</h2><form class="fx-add" id="biof" style="margin:0"><input class="fx-in" id="bioi" maxlength="120" placeholder="Profiline bakanlar bunu görür" value="${esc((m.prefs && m.prefs.bio) || '')}" aria-label="Tanıtım yazın"><button class="fx-b p">Kaydet</button></form></div>`;
   const pass = () => `<div class="liquid-glass pc"><h2>Şifreni değiştir</h2><form class="pw" id="pf"><input type="text" autocomplete="username" value="${esc(FX.me().name)}" hidden><input class="fx-in" id="po" type="password" autocomplete="current-password" placeholder="Şu anki şifren" aria-label="Şu anki şifren"><input class="fx-in" id="pn" type="password" autocomplete="new-password" placeholder="Yeni şifren (en az 6)" aria-label="Yeni şifren"><button class="fx-b p">Değiştir</button></form><div class="err" id="pe" role="alert" style="margin-top:8px"></div></div>`;
   const admin = () => `<div class="liquid-glass pc"><h2>Yönetim</h2><form class="fx-add" id="aq" style="margin:0 0 12px"><input class="fx-in" id="aqi" placeholder="Kullanıcı ara..." aria-label="Kullanıcı ara"><button class="fx-b">Ara</button></form><p class="muted" style="margin:0 0 12px">Duyuru için her sayfanın üst çubuğundaki 📢 düğmesini, oyunları açıp kapatmak için oyun merkezindeki <b>Aktif</b> düğmesini kullan.</p><div class="adm" id="al"><p class="muted">Yükleniyor...</p></div></div>`;
   function draw(m = FX.me()) { const k = [m.guest, m.name, FX.vf(), FX.xp(), tab, avOpen].join(); if (k === key) { $('pcoin').textContent = nf(m.coins); const s = document.createElement('div'); s.innerHTML = head(m); document.querySelector('[data-gift]').replaceWith(s.querySelector('[data-gift]')); $('stt').innerHTML = stats(m); const w = m.owned.join(); if ($('its').dataset.k !== w) { $('its').dataset.k = w; $('its').innerHTML = items(m); } return; } const first = !key; key = k; $('prof').innerHTML = (m.guest ? auth() : '') + head(m) + `<div id="stt">${stats(m)}</div><div id="its" data-k="${m.owned.join()}">${items(m)}</div>` + (m.guest ? '' : bio(m) + `<div class="liquid-glass pc"><h2>Gönderilerin</h2><div id="wall"></div></div>` + pass() + (m.role === 'admin' ? admin() : '')); if (!first) document.querySelectorAll('#prof > *').forEach(e => { if (m.guest && !e.classList.contains('auth')) e.style.animation = 'none'; }); if (!m.guest) FX.wall($('wall'), { name: m.name }); if (m.role === 'admin' && !m.guest) users(''); }
   // ---------- yönetim ----------
-  let UL = [], sel = 0, ut = 0; const PN = { index: 'Ana sayfa', games: 'Oyun merkezi', profil: 'Profil', oyun: 'FlixPoly', okey: 'Okey', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD', sosyal: 'Akış' };
+  let UL = [], sel = 0, ut = 0; const PN = { index: 'Ana sayfa', games: 'Oyun merkezi', profil: 'Profil', oyun: 'FlixPoly', okey: 'Okey', pisti: 'Pişti', uno: 'Tek', blackjack: 'Blackjack', kizmabirader: 'Kızma Birader', adamasmaca: 'Adam Asmaca', ciz: 'Çiz', vampirkoylu: 'Vampir Köylü', dnd: 'DnD', satranc: 'Satranç', sosyal: 'Akış' };
   async function users(q, quiet) {
     const e = $('al'); if (!e) return; clearTimeout(ut); ut = setTimeout(() => (document.hidden ? 0 : users($('aqi') ? $('aqi').value.trim() : '', 1)), 12000);
     try { const r = await FX.call('admin/users', { q }); UL = r.users; const L = [...UL].sort((a, b) => b.on - a.on || b.seen - a.seen), sc = e.scrollLeft; e.innerHTML = `<p class="muted">${nf(r.total)} hesap · toplam ${nf(r.coins || 0)} coin · ${UL.filter(u => u.on).length} kişi şu an sitede</p><table><tr><th>Kullanıcı</th><th>Durum</th><th>Coin</th><th>Oyun</th><th></th></tr>${L.map(u => `<tr class="${u.ban ? 'ban' : ''}"><td><span class="uav">${FX.face(u.vf, '👤')}</span><b>${esc(u.name)}</b>${FX.tick(u.vf)}</td><td>${u.on ? `<span class="onl"></span>${PN[u.page] || 'Sitede'}` : `<span class="muted">${day(u.seen)}</span>`}</td><td>${nf(u.coins)}</td><td>${u.games}</td><td><button type="button" class="fx-b p" data-man="${u.id}">Yönet</button></td></tr>`).join('')}</table>`; e.scrollLeft = sc; if (sel) sheet(); } catch (er) { if (!quiet) e.innerHTML = `<p class="muted">${esc(er.message)}</p>`; }

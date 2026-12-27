@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Akış | hakanastily</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22g%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23c084fc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%236b21a8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2215%22%20fill=%22url(%23g)%22/%3E%3Cpath%20d=%22M21%2020h22c8%200%2013%208%2014%2019%20.6%206-3%209-7%208-4-.8-6-6-9-8H23c-3%202-5%207.200-9%208-4%201-7.600-2-7-8%201-11%206-19%2014-19z%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M22%2025v10M17%2030h10%22%20stroke=%22%236b21a8%22%20stroke-width=%223.600%22%20stroke-linecap=%22round%22/%3E%3Ccircle%20cx=%2240%22%20cy=%2233%22%20r=%222.700%22%20fill=%22%236b21a8%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2227%22%20r=%222.700%22%20fill=%22%236b21a8%22/%3E%3C/svg%3E" type="image/svg+xml">
-<meta name="description" content="hakanastily.com profilin: oturum aç, FlixCoin ve oyun istatistiklerin.">
-<meta property="og:title" content="Oyun Merkezi | hakanastily">
-<meta property="og:description" content="Okey, FlixPoly, pişti, blackjack, kızma birader ve daha fazlası: arkadaşlarınla çevrimiçi ya da botlara karşı oyna.">
+<meta name="description" content="Topluluk akışı: oyun anlarını, skorlarını ve fotoğraflarını paylaş.">
+<meta property="og:title" content="Akış | hakanastily">
+<meta property="og:description" content="Topluluk akışı: oyun anlarını, skorlarını ve fotoğraflarını paylaş.">
 <meta property="og:image" content="https://hakanastily.com/logo.png">
-<meta property="og:url" content="https://hakanastily.com/games.html">
+<meta property="og:url" content="https://hakanastily.com/sosyal.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,11 +18,11 @@
   :root {
     --bg: #000000;
     --bg-rgb: 0, 0, 0;
-    --bg-center: #3b0764;
-    --accent: #9333ea;
-    --accent-rgb: 147, 51, 234;
-    --accent2: #c084fc;
-    --accent2-rgb: 192, 132, 252;
+    --bg-center: #262626;
+    --accent: #ffffff;
+    --accent-rgb: 140, 140, 140;
+    --accent2: #e5e5e5;
+    --accent2-rgb: 229, 229, 229;
     --glass-bg: rgba(16, 12, 26, 0.62);
     --glass-border: rgba(255, 255, 255, 0.09);
     --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
@@ -345,7 +345,10 @@
   #weatherPopover :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
   /* ==================== PROFİL ==================== */
   html, body { overflow-x: clip; }
-  #prof { grid-template-columns: minmax(0, 1fr); max-width: 620px; display: grid; gap: 18px; align-content: start; } #prof > * { animation: pin 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; } #prof > :nth-child(2) { animation-delay: 0.07s; } #prof > :nth-child(3) { animation-delay: 0.14s; } #prof > :nth-child(4) { animation-delay: 0.2s; } @keyframes pin { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
+  #prof { grid-template-columns: minmax(0, 1fr); max-width: 680px; display: grid; gap: 16px; align-content: start; }
+  .feed-head { max-width: 680px; margin: 0 auto 4px; padding: 18px 20px 6px; width: 100%; }
+  .feed-head h1 { margin: 0 0 4px; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.025em; color: #fff; }
+  .feed-head p { margin: 0; font-size: 0.88rem; color: #94a3b8; } #prof > * { animation: pin 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; } #prof > :nth-child(2) { animation-delay: 0.07s; } #prof > :nth-child(3) { animation-delay: 0.14s; } #prof > :nth-child(4) { animation-delay: 0.2s; } @keyframes pin { from { opacity: 0; transform: translateY(26px) scale(0.98); } }
   .pc { padding: 22px; border-radius: 24px; } .pc h2 { margin: 0 0 14px; font-size: 1.08rem; font-weight: 800; } .muted { color: #a8b3c5; font-size: 0.82rem; line-height: 1.5; }
   .hd { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; } .bigav { position: relative; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; font-size: 2.7rem; background: rgba(var(--accent-rgb), 0.28); border: 2px solid var(--accent2); box-shadow: 0 0 26px rgba(var(--accent2-rgb), 0.4); cursor: pointer; } .bigav small { position: absolute; right: -2px; bottom: -2px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; font-size: 0.75rem; background: rgb(var(--bg-rgb)); border: 1px solid rgba(255, 255, 255, 0.35); } .nm { display: flex; align-items: center; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; } .hd .co { margin-left: auto; display: flex; align-items: center; gap: 13px; } .hd .co b { display: block; font-size: 1.9rem; font-weight: 900; color: #fde68a; line-height: 1; font-variant-numeric: tabular-nums; } .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .avs { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 7px; margin-top: 16px; } #avs[hidden] { display: none; } .avs button { aspect-ratio: 1; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); font-size: 1.4rem; cursor: pointer; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.45, 1); } .avs button:hover { transform: scale(1.12); } .avs button.on { border-color: var(--accent2); background: rgba(var(--accent-rgb), 0.45); }
@@ -376,12 +379,10 @@
 <!-- Top Navigation Bar -->
 <header class="sticky top-0 z-40 border-b border-white/[0.06]" style="background:rgba(var(--bg-rgb), 0.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);">
   <div class="max-w-5xl mx-auto h-14 px-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5">
-      <a href="games.html" id="geri" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>Oyunlar</span>
-      </a>
-      <span class="theme-badge text-[11px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full">Akış</span>
+    <div class="flex items-center gap-1.5">
+      <a href="index.html" class="fx-nav-a">Ana Sayfa</a>
+      <a href="games.html" id="geri" class="fx-nav-a">Oyunlar</a>
+      <a href="sosyal.html" class="fx-nav-a on" aria-current="page">Akış</a>
     </div>
     <div class="flex items-center gap-2">
       <button type="button" class="icon-btn active" id="weatherBtn" title="Hava Durumu" aria-label="Hava Durumu">🌧️</button>
@@ -444,7 +445,7 @@
     <button type="button" class="pop-tab" id="tabCust">Özelleştir</button>
   </div>
   <div id="themeOrigNote" class="text-xs text-slate-400 leading-relaxed">
-    Varsayılan <b class="text-white">Dark Liquid Glass</b> teması aktif.
+    Varsayılan <b class="text-white">Siyah Beyaz</b> teması aktif.
   </div>
   <div id="themeCustControls" class="hidden">
     <div class="color-row">
@@ -501,7 +502,11 @@
 </div>
 
 <!-- Main Games Hub Content -->
-<main class="relative z-10 w-full mx-auto px-4 py-8 flex-1" id="prof"></main>
+<div class="relative z-10 feed-head">
+  <h1>Topluluk Akışı</h1>
+  <p>Oyun anlarını, skorlarını ve fotoğraflarını paylaş. Kompakt görünümle akışı daraltabilirsin.</p>
+</div>
+<main class="relative z-10 w-full mx-auto px-4 py-4 flex-1" id="prof"></main>
 
 <footer class="relative z-10 text-center py-5 text-xs text-slate-500">
   hakanastily.com
@@ -515,7 +520,7 @@ const $ = id => document.getElementById(id);
 const THEME_KEY = 'hakanastily_theme_v1';
 const SOUND_KEY = 'hakanastily_sound_v1';
 const RAIN_KEY  = 'hakanastily_rain_v1';
-const DEFAULT_THEME = { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' };
+const DEFAULT_THEME = { mode: 'original', bg: '#000000', accent: '#ffffff', accent2: '#ffffff' };
 const THEME_PRESETS = {
   original: { mode: 'original', bg: '#07050c', accent: '#9333ea', accent2: '#c084fc' },
   cyber:    { mode: 'custom',   bg: '#040911', accent: '#0891b2', accent2: '#38bdf8' },
@@ -552,7 +557,7 @@ function applyTheme(t, save = false) {
   const orig = th.mode === 'original'; // özgün görünüm bütün sayfalarda aynı: siyah zemin, mor ışık
   root.style.setProperty('--bg', orig ? '#000000' : th.bg);
   root.style.setProperty('--bg-rgb', orig ? '0, 0, 0' : bgRgb.join(', '));
-  root.style.setProperty('--bg-center', orig ? '#3b0764' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
+  root.style.setProperty('--bg-center', orig ? '#262626' : `rgb(${bgRgb.map((v, i) => Math.round(v * 0.66 + accRgb[i] * 0.34)).join(', ')})`);
   root.style.setProperty('--accent', th.accent);
   root.style.setProperty('--accent-rgb', accRgb.join(', '));
   root.style.setProperty('--accent2', th.accent2);

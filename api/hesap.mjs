@@ -3,13 +3,13 @@
 // Şifreler bu dosyada YAZMAZ. Veritabanında yalnızca geri çevrilemeyen özetleri durur.
 const SITES = ['https://hakanastily.com', 'https://www.hakanastily.com'];
 const ADMINS = ['Hakan', 'hakanastily', 'hakanflix', 'admin', 'owner'];
-const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd'];
+const GAMES = ['okey', 'flixpoly', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc'];
 // Tier listesi: aynı tierdeki her şey aynı fiyattır. skin.js içindeki TIERS ile aynı kalmalı
 const TIERS = {
-  S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri', fpawn: 'ejder anka gezegen' },
-  A: { price: 2000, uno: 'superkahraman yesimtasi neondevre altindeko pistbeyi', pisti: 'tilkimaske ahtapot gecekahramani kuzeybuz aykanat', rack: 'neonsehir kahramanlar garaj buharli', table: 'neonsehir kahramanlar garaj buharli', kboard: 'celikmecha neonarena cizgiroman', kbase: 'celikmecha neonarena cizgiroman', fpawn: 'robot ahtapot donme' },
-  B: { price: 1300, uno: 'fiyonklukedi spreyduvar dalgali gunbatimi', pisti: 'gunestarot pirincsaat ormandostu pembekedi geceyarisi zumrutdeko', rack: 'spreyduvar kedifiyonk mordamar altincatlak kapadokya bogaz', table: 'spreyduvar kedifiyonk mordamar altincatlak hali', kboard: 'pistgaraj pembekedi ormanyolu', kbase: 'pistgaraj pembekedi ormanyolu', fpawn: 'kedi baykus lale fener' },
-  C: { price: 800, uno: 'pikselmacera retrohalka geometri pamukbulut', pisti: 'bordokanat safirsarma sokakzinciri', rack: 'tel sedef telkari ebru mermer iznik', table: 'konak mehtap deko ebru', kboard: 'pikselkale sokakduvar', kbase: 'pikselkale sokakduvar', fpawn: 'simit cay balon' }
+  S: { price: 3000, uno: 'ejderates aysihri galaksi', pisti: 'ejderinci karakabuto perikanadi neonkanat', rack: 'ejdernar karaoni ayisigi', table: 'ejdernar karaoni ayisigi', kboard: 'karaoni aysihri', kbase: 'karaoni aysihri', fpawn: 'ejder anka gezegen', dice: 'yildiztozu cehennem prizma' },
+  A: { price: 2000, uno: 'superkahraman yesimtasi neondevre altindeko pistbeyi', pisti: 'tilkimaske ahtapot gecekahramani kuzeybuz aykanat', rack: 'neonsehir kahramanlar garaj buharli', table: 'neonsehir kahramanlar garaj buharli', kboard: 'celikmecha neonarena cizgiroman', kbase: 'celikmecha neonarena cizgiroman', fpawn: 'robot ahtapot donme', dice: 'kanay simsek kralaltin' },
+  B: { price: 1300, uno: 'fiyonklukedi spreyduvar dalgali gunbatimi', pisti: 'gunestarot pirincsaat ormandostu pembekedi geceyarisi zumrutdeko', rack: 'spreyduvar kedifiyonk mordamar altincatlak kapadokya bogaz', table: 'spreyduvar kedifiyonk mordamar altincatlak hali', kboard: 'pistgaraj pembekedi ormanyolu', kbase: 'pistgaraj pembekedi ormanyolu', fpawn: 'kedi baykus lale fener', dice: 'zehir ametist mermer' },
+  C: { price: 800, uno: 'pikselmacera retrohalka geometri pamukbulut', pisti: 'bordokanat safirsarma sokakzinciri', rack: 'tel sedef telkari ebru mermer iznik', table: 'konak mehtap deko ebru', kboard: 'pikselkale sokakduvar', kbase: 'pikselkale sokakduvar', fpawn: 'simit cay balon', dice: 'bakir orman gece' }
 };
 const ITEMS = {}; for (const { price, ...kinds } of Object.values(TIERS)) for (const k in kinds) kinds[k].split(' ').forEach(id => { ITEMS[k + ':' + id] = price; });
 // Satıştan kalkan eşyalar: alan varsa ilk girişinde parası geri verilir
@@ -109,7 +109,7 @@ async function look(env, u) {
 }
 const CARD = "json_extract(u.prefs, '$.avatar') av, u.id uid, u.name, u.role, (SELECT id FROM photos WHERE uid = u.id) ph, (SELECT xp FROM lvl WHERE uid = u.id) xp, (SELECT t FROM mutes WHERE uid = u.id) mt";
 const setMeta = (env, k, v) => env.DB.prepare('INSERT INTO meta (k, v, t) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = ?2, t = ?3').bind(k, v, now()).run();
-const PAGES = ['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd'];
+const PAGES = ['okey', 'oyun', 'pisti', 'uno', 'blackjack', 'kizmabirader', 'adamasmaca', 'ciz', 'vampirkoylu', 'dnd', 'satranc'];
 const closed = async env => { const x = await env.DB.prepare("SELECT v FROM meta WHERE k = 'kapali'").first(), L = x ? parse(x.v, []) : []; return Array.isArray(L) ? L.filter(k => PAGES.includes(k)) : []; };
 const clean = (s, n) => String(s || '').replace(/[<>~\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 async function target(env, id) { const u = await env.DB.prepare('SELECT u.*, COALESCE(f.pt, 0) pt FROM users u LEFT JOIN fx f ON f.uid = u.id WHERE u.id = ?').bind(int(id, 0, 1e12)).first(); if (!u) throw new Bad('Kullanıcı bulunamadı.', 404); return u; }
@@ -126,9 +126,25 @@ function cleanPrefs(p) { // yalnızca bilinen ayarlar, küçük boyutta
   const o = {}, H = /^#[0-9a-f]{6}$/i, th = t => t && H.test(t.bg) && H.test(t.accent) && H.test(t.accent2) ? { mode: t.mode === 'original' ? 'original' : 'custom', bg: t.bg, accent: t.accent, accent2: t.accent2 } : null; if (!p || typeof p !== 'object') return o;
   if (th(p.theme)) o.theme = th(p.theme); if (Array.isArray(p.presets)) o.presets = p.presets.slice(0, 12).filter(x => x && th(x)).map(x => ({ ...th(x), name: String(x.name || 'Temam').slice(0, 18) }));
   if (Array.isArray(p.quick)) o.quick = p.quick.slice(0, 12).map(x => String(x).slice(0, 60)); if (p.nick) o.nick = String(p.nick).slice(0, 14); if (typeof p.bio === 'string') o.bio = lines(p.bio, 120); if (p.avatar) o.avatar = String(p.avatar).slice(0, 12); if (typeof p.skin === 'string') o.skin = p.skin.slice(0, 20);
-  if (p.skins && typeof p.skins === 'object') { const q = {}; for (const k of ['uno', 'pisti', 'kboard', 'kbase', 'fpawn']) if (/^[a-z]{1,20}$/.test(p.skins[k])) q[k] = p.skins[k]; o.skins = q; } return o;
+  if (p.skins && typeof p.skins === 'object') { const q = {}; for (const k of ['uno', 'pisti', 'kboard', 'kbase', 'fpawn', 'dice']) if (/^[a-z]{1,20}$/.test(p.skins[k])) q[k] = p.skins[k]; o.skins = q; } return o;
 }
-function addStat(st, game, win, amt) { const g = st[game] || (st[game] = { p: 0, w: 0, c: 0 }); g.p++; if (win) g.w++; g.c += amt; g.t = now(); return st; }
+function calcElo(r, opp, res, played) {
+  const cur = int(r || 1000, 100, 3200), op = int(opp || 1000, 100, 3200);
+  const s = res === 1 || res === 0.5 || res === 0 ? res : null;
+  if (s === null) return null;
+  const k = played < 20 ? 32 : cur >= 2200 ? 16 : 24;
+  const exp = 1 / (1 + Math.pow(10, (op - cur) / 400));
+  const next = int(Math.round(cur + k * (s - exp)), 100, 3200);
+  return { prev: cur, next, delta: next - cur };
+}
+function addStat(st, game, win, amt, eloOpt) {
+  const g = st[game] || (st[game] = { p: 0, w: 0, c: 0 });
+  if (game === 'satranc' && eloOpt && typeof eloOpt === 'object') {
+    const e = calcElo(g.elo || 1000, eloOpt.opp, +eloOpt.res, g.p || 0);
+    if (e) { g.elo = e.next; g.eloPeak = Math.max(g.eloPeak || 1000, e.next); }
+  }
+  g.p++; if (win) g.w++; g.c += amt; g.t = now(); return st;
+}
 
 const API = {
   // Açık odaların listesi: oda sahibi yazar ve tazeler, şifrenin kendisi hiç gönderilmez, yalnız kilitli olduğu yazılır
@@ -151,7 +167,7 @@ const API = {
     const name = String(d.name || '').trim(); if (!/^[A-Za-z0-9_çğıöşüÇĞİÖŞÜ]{3,14}$/.test(name)) throw new Bad('Kullanıcı adı 3–14 karakter olmalı; harf, rakam ve alt çizgi kullanabilirsin.');
     goodPass(d.pass); if (ADMINS.some(a => lower(a) === lower(name))) throw new Bad('Bu kullanıcı adı alınmış.', 409); await limit(env, 'reg:' + ip, 6, 3600);
     const salt = rnd(16), hash = await passHash(env, d.pass, salt), g = d.guest || {}, st = {};
-    GAMES.forEach(k => { const x = g.stats && g.stats[k]; if (x) st[k] = { p: int(x.p, 0, 500), w: int(x.w, 0, int(x.p, 0, 500)), c: int(x.c, 0, 5000), t: now() }; });
+    GAMES.forEach(k => { const x = g.stats && g.stats[k]; if (x) { st[k] = { p: int(x.p, 0, 500), w: int(x.w, 0, int(x.p, 0, 500)), c: int(x.c, 0, 5000), t: now() }; if (k === 'satranc' && x.elo !== undefined) { st[k].elo = int(x.elo, 100, 3200); st[k].eloPeak = Math.max(st[k].elo, int(x.eloPeak || st[k].elo, 100, 3200)); } } });
     const back = Array.isArray(g.owned) ? [...new Set(g.owned)].reduce((a, k) => a + (Object.hasOwn(ITEMS, k) ? ITEMS[k] : Object.hasOwn(GONE, k) ? GONE[k] : 0), 0) : 0; // misafirken alınan eşya hesaba geçmez, parası sınır içinde geri gelir
     const r = await env.DB.prepare('INSERT INTO users (name, lname, hash, salt, coins, stats, prefs, owned, created, seen, gift, day, dayc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lname) DO NOTHING RETURNING *').bind(name, lower(name), hash, salt, int(int(g.coins ?? START, 0, IMPORT_CAP) + back, 0, IMPORT_CAP), JSON.stringify(st), JSON.stringify(cleanPrefs(g.prefs)), '[]', now(), now(), g.giftToday ? today() : '', today(), int(g.dayc, 0, DAY_CAP)).first(); // misafirken bugün kazandığı, günlük sınırdan düşer
     if (!r) throw new Bad('Bu kullanıcı adı alınmış.', 409); const gx = int(g.xp, 0, 1000); if (gx) await env.DB.prepare('INSERT INTO lvl (uid, xp) VALUES (?, ?)').bind(r.id, gx).run(); return { token: await openSession(env, r.id), me: pub(r), look: await look(env, r) };
@@ -190,7 +206,7 @@ const API = {
   async result(req, env, d) { // ödülü sayfa değil sunucu hesaplar; art arda ve günlük sınır var
     const u = await who(req, env), game = String(d.game); if (!GAMES.includes(game)) throw new Bad('Bilinmeyen oyun.'); const t = now(), day = today(), win = !!d.win, hum = int(d.humans, 1, 12), base = (win ? 25 : 10) * (hum > 1 ? 2 : 1), used = u.day === day ? u.dayc : 0;
     if (t - u.lastres < GAP) return { got: 0, me: pub(u) }; const got = Math.max(0, Math.min(base, DAY_CAP - used));
-    const r = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2, day = ?3, dayc = ?4, lastres = ?5, seen = ?5 WHERE id = ?6 AND lastres = ?7 RETURNING *').bind(got, JSON.stringify(addStat(parse(u.stats, {}), game, win, got)), day, used + got, t, u.id, u.lastres).first(); if (!r) return { got: 0, me: pub(u) };
+    const r = await env.DB.prepare('UPDATE users SET coins = coins + ?1, stats = ?2, day = ?3, dayc = ?4, lastres = ?5, seen = ?5 WHERE id = ?6 AND lastres = ?7 RETURNING *').bind(got, JSON.stringify(addStat(parse(u.stats, {}), game, win, got, game === 'satranc' ? d.elo : null)), day, used + got, t, u.id, u.lastres).first(); if (!r) return { got: 0, me: pub(u) };
     let gx = Math.round((win ? 45 : 20) * (hum > 1 ? 1.5 : 1)); try { await limit(env, 'xp:' + u.id, 60, 86400); } catch (e) { gx = 0; }
     const x = await env.DB.prepare('INSERT INTO lvl (uid, xp) VALUES (?1, ?2) ON CONFLICT(uid) DO UPDATE SET xp = xp + ?2 RETURNING xp').bind(u.id, gx).first(), L = levelOf(x.xp), up = L - levelOf(x.xp - gx); let q = r;
     if (up > 0) q = await env.DB.prepare('UPDATE users SET coins = coins + ? WHERE id = ? RETURNING *').bind(up * UPCOIN, u.id).first(); return { got, xp: gx, up: up > 0 ? L : 0, bonus: up > 0 ? up * UPCOIN : 0, me: pub(q), look: await look(env, u) };
@@ -242,7 +258,7 @@ const API = {
   async 'dnd/del'(req, env, d) { admin(await who(req, env)); const c = String(d.code); await env.DB.prepare('DELETE FROM dnd WHERE code = ?').bind(c).run(); await env.DB.prepare('DELETE FROM dndk WHERE code = ?').bind(c).run(); return { ok: 1 }; },
   // Oyun içi tik: imza yalnız o oda için geçerlidir, başkası başka odada kullanamaz
   async proof(req, env, d) { const u = await who(req, env), b = [u.name, u.role, String(d.room || '').slice(0, 24), now() + 21600].join('|'); return { pf: b + '|' + await hmac(env.PEPPER, 'pf' + b) }; },
-  async verify(req, env, d) { const p = String(d.pf || '').slice(0, 200).split('|'), sig = p.pop(), b = p.join('|'); if (p.length !== 4 || !same(sig, await hmac(env.PEPPER, 'pf' + b)) || p[2] !== String(d.room) || +p[3] < now()) return { ok: 0 }; const u = await env.DB.prepare('SELECT id, name, role, ban FROM users WHERE lname = ?').bind(lower(p[0])).first(); if (!u || u.ban) return { ok: 0 }; return { ok: 1, name: p[0], role: (await look(env, u)).vf }; },
+  async verify(req, env, d, ip) { await limit(env, 'ver:' + ip, 120, 600); const p = String(d.pf || '').slice(0, 200).split('|'), sig = p.pop(), b = p.join('|'); if (p.length !== 4 || !same(sig, await hmac(env.PEPPER, 'pf' + b)) || p[2] !== String(d.room) || +p[3] < now()) return { ok: 0 }; const u = await env.DB.prepare('SELECT id, name, role, ban FROM users WHERE lname = ?').bind(lower(p[0])).first(); if (!u || u.ban) return { ok: 0 }; return { ok: 1, name: p[0], role: (await look(env, u)).vf }; },
   async 'admin/users'(req, env, d) { admin(await who(req, env)); const T = now(), q = '%' + lower(d.q || '').replace(/[%_\\]/g, '\\$&') + '%', r = await env.DB.prepare(`SELECT u.id, u.name, u.role, u.coins, u.created, u.seen, u.ban, u.stats, u.owned, p.id ph, COALESCE(f.pt, 0) pt, f.page, l.xp, m.t mt FROM users u LEFT JOIN fx f ON f.uid = u.id LEFT JOIN photos p ON p.uid = u.id LEFT JOIN lvl l ON l.uid = u.id LEFT JOIN mutes m ON m.uid = u.id WHERE u.lname LIKE ? ESCAPE '\\' ORDER BY MAX(u.seen, COALESCE(f.pt, 0)) DESC LIMIT 60`).bind(q).all(), c = await env.DB.prepare('SELECT COUNT(*) n, SUM(coins) c FROM users').first(); return { total: c.n, coins: c.c, users: r.results.map(u => { const s = Object.values(parse(u.stats, {})); return { ...u, stats: undefined, owned: undefined, vf: vfOf(u), level: levelOf(u.xp || 0), mute: u.mt > T ? u.mt : 0, on: u.pt > T - 60, seen: Math.max(u.seen, u.pt), games: s.reduce((a, x) => a + x.p, 0) }; }) }; },
   async 'admin/coins'(req, env, d) { admin(await who(req, env)); const a = int(d.amount, -100000, 100000), r = await env.DB.prepare('UPDATE users SET coins = MAX(0, coins + ?) WHERE id = ? RETURNING coins').bind(a, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Kullanıcı bulunamadı.', 404); return r; },
   async 'admin/ban'(req, env, d) { admin(await who(req, env)); const r = await env.DB.prepare(`UPDATE users SET ban = ? WHERE id = ? AND role <> 'admin' RETURNING id, ban`).bind(d.ban ? 1 : 0, int(d.id, 0, 1e12)).first(); if (!r) throw new Bad('Yönetici hesabı kapatılamaz.', 403); return r; },
@@ -255,13 +271,13 @@ const API = {
 };
 export default {
   async fetch(req) {
-    const env = ayar(), U = new URL(req.url), o = req.headers.get('Origin') || '', ok = SITES.includes(o) || (!!o && o === 'https://' + req.headers.get('host')) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o), H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400' } : {}) }, out = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
+    const env = ayar(), U = new URL(req.url), host = (req.headers.get('host') || '').split(':')[0], isLocalHost = host === 'localhost' || host === '127.0.0.1', o = req.headers.get('Origin') || '', ok = SITES.includes(o) || (!!o && o === 'https://' + req.headers.get('host')) || (isLocalHost && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)), H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400' } : {}) }, out = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H }); const path = (U.searchParams.get('p') || '').replace(/^\/(api\/)?/, '');
     const f = new URL(req.url).searchParams.get('foto'); if (req.method === 'GET' && f !== null) { const no = () => new Response('', { status: 404, headers: { 'Cache-Control': 'no-store' } }); if (!/^[0-9a-f]{20}$/.test(f) || !env.DB) return no(); try { await setup(env); const x = await env.DB.prepare('SELECT img FROM photos WHERE id = ?1 UNION ALL SELECT img FROM pimgs WHERE id = ?1').bind(f).first(); if (!x) return no(); return new Response(Uint8Array.from(atob(x.img), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=3600', 'X-Content-Type-Options': 'nosniff' } }); } catch (e) { console.error(e); return no(); } }
     if (req.method === 'GET' && new URL(req.url).searchParams.get('durum') !== null) { try { if (!env.DB) return out({ off: [] }); await setup(env); return out({ off: await closed(env) }); } catch (e) { console.error(e); return out({ off: [] }); } }
-    if (req.method === 'GET') { let db = !!env.DB; if (db) try { await setup(env); } catch (e) { console.error(e); db = false; } return out({ ok: 1, hazir: !!(db && env.PEPPER && env.ADMIN_PASS), eksik: [!env.DB ? 'VERITABANI' : !db && 'VERITABANINA BAGLANILAMADI', !env.PEPPER && 'PEPPER', !env.ADMIN_PASS && 'ADMIN_PASS'].filter(Boolean) }); }
+    if (req.method === 'GET') { let db = !!env.DB; if (db) try { await setup(env); } catch (e) { console.error(e); db = false; } return out({ ok: 1, hazir: !!(db && env.PEPPER && env.ADMIN_PASS) }); }
     if (req.method !== 'POST' || !Object.hasOwn(API, path)) return out({ err: 'Bulunamadı.' }, 404); if (!ok) return out({ err: 'Bu adresten kullanılamaz.' }, 403); if (!env.DB || !env.PEPPER) return out({ err: 'Sunucu kurulumu eksik.' }, 503);
-    try { const body = await req.text(); if (body.length > (path === 'post' ? 290000 : path === 'photo' ? 60000 : path === 'dnd/save' ? 240000 : 20000)) throw new Bad('İstek çok büyük.', 413); await setup(env); return out(await API[path](req, env, parse(body, {}), req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'yerel')); }
+    try { const body = await req.text(); if (body.length > (path === 'post' ? 290000 : path === 'photo' ? 60000 : path === 'dnd/save' ? 240000 : 20000)) throw new Bad('İstek çok büyük.', 413); await setup(env); const ip = (req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || '').trim() || 'yerel'; return out(await API[path](req, env, parse(body, {}), ip)); }
     catch (e) { if (e instanceof Bad) return out({ err: e.message, ban: e.ban }, e.s); console.error(e); return out({ err: 'Sunucuda bir sorun oldu, tekrar dene.' }, 500); }
   }
 };
