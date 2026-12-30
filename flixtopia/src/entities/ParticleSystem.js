@@ -164,6 +164,18 @@ export class ParticleSystem {
     }
   }
 
+  spawnPlacePuffs(x, y) {
+    const turn = Math.random() * Math.PI;
+    for (let i = 0; i < 8; i++) {
+      const a = turn + i * Math.PI / 4;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const speed = i % 2 ? 62 : 92;
+      const life = i % 2 ? 0.32 : 0.24;
+      this._emit('puff', x + dx * 5, y + dy * 5, dx * speed, dy * speed - 10, i % 2 ? 18 : 14, '#fff', life, life, 0);
+    }
+    for (const side of [-1, 1]) this._emit('square', x, y, side * 86, -95, 3, '#806148', 0.28, 0.28, 540);
+  }
+
   spawnPunchSparks(worldX, worldY, unbreakable = false) {
     const color = unbreakable ? '#94a3b8' : '#fef08a';
     const count = unbreakable ? 6 : 4;

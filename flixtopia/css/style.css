@@ -602,6 +602,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 .trade .mod-item-cell:disabled, #trade-theirs .mod-item-cell { cursor: default; }
 .trade .mod-item-cell:disabled:hover { background: rgba(17, 27, 35, 0.29); border-color: var(--line); }
 .trade-qty { display: flex; align-items: center; gap: 7px; padding: 7px 9px 7px 12px; background: var(--slab-lo); border-radius: 4px; }
+.trade-keys:empty { display: none; }
+.trade-keys { color: #ffdf86; font-size: 15px; overflow-wrap: anywhere; }
+.trading .inv-slot.trade-selected { outline: 3px solid #a8df78; outline-offset: -3px; }
+#hud-bottom .world-key canvas { width: 52%; margin-bottom: 14px; }
+.key-name { position: absolute; bottom: 7px; max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .trade-qty.off { opacity: 0.5; }
 .trade-qty > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trade-qty input { width: 76px; text-align: center; }
@@ -730,7 +735,7 @@ body.auth-locked #hud-top, body.auth-locked #hud-bottom, body.auth-locked #hud-c
 #world-select-screen > .steel { display: flex; flex-direction: column; padding: 24px; min-height: 0; }
 .ws-side { align-items: center; text-align: center; gap: 10px; }
 .ws-logo { font-size: 46px; padding-bottom: 14px; }
-.ws-doll { width: 216px; height: 192px; margin-top: auto; }
+.ws-doll { width: 216px; max-width: 100%; height: 192px; min-height: 0; object-fit: contain; image-rendering: pixelated; margin-top: auto; }
 #ws-player { font-size: 25px; font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 var(--ink); }
 .ws-gems { display: flex; align-items: center; gap: 9px; font-size: 21px; }
 .ws-gems i { display: inline-flex; }

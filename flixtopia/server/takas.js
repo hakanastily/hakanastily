@@ -55,7 +55,10 @@ class Trades {
     if (t.busy) return;
     const items = [];
     for (const e of Array.isArray(raw) ? raw.slice(0, MAX_OFFER) : []) {
-      if (Array.isArray(e) && this.io.validItem(e[0], e[1]) && !items.some(([id]) => id === e[0])) items.push([e[0], e[1]]);
+      if (Array.isArray(e) && typeof e[0] === 'string' && !this.io.validKey(client, e[0], e[1])) {
+        return this.end(t, 'Dünya anahtarı geçersiz. Takas iptal edildi.');
+      }
+      if (Array.isArray(e) && (typeof e[0] === 'string' || this.io.validItem(e[0], e[1])) && !items.some(([id]) => id === e[0])) items.push([e[0], e[1]]);
     }
     t.offers.set(client, items);
     this.changed(t);
@@ -154,10 +157,18 @@ class Trades {
       const [ledgerA, ledgerB] = [await io.loadLedger(a.key), await io.loadLedger(b.key)];
       const [boxA, boxB] = [await io.loadGifts(a.key), await io.loadGifts(b.key)];
       if (t.ended) return '';
-      const [giveA, giveB] = [t.offers.get(a), t.offers.get(b)];
+      const keys = [];
+      for (const [from, to] of [[a, b], [b, a]]) {
+        for (const [id] of t.offers.get(from)) {
+          if (typeof id === 'string') keys.push({ from, to, id, room: await io.getRoom(id.split(':')[1]) });
+        }
+      }
+      if (t.ended) return '';
+      const [giveA, giveB] = [a, b].map(c => t.offers.get(c).filter(([id]) => typeof id === 'number'));
       const problem = this.problem(a, giveA, giveB, invA, ledgerA) || this.problem(b, giveB, giveA, invB, ledgerB);
       if (problem) return problem;
       // Buradan kutulara yazılana kadar bekleme yok: ya iki taraf da değişir ya hiçbiri
+      if (keys.length && !io.transferKeys(keys)) return 'Dünya kilidi değişti. Anahtarı tekliften çıkar.';
       const gifts = [[a, b, boxA, giveA, giveB], [b, a, boxB, giveB, giveA]].map(([me, other, box, gives, takes]) => {
         const net = new Map(gives.map(([id, n]) => [id, -n]));
         for (const [id, n] of takes) net.set(id, (net.get(id) || 0) + n);
@@ -168,6 +179,7 @@ class Trades {
         return [me, gift];
       });
       this.end(t, 'Takas tamamlandı.', null, true); // bundan sonra çıkan oyuncu takası bozamaz
+      for (const { room } of keys) io.checkPrivacy(room);
       for (const [me, gift] of gifts) await io.sendGifts(me, [gift]);
       return '';
     }));

@@ -385,7 +385,7 @@ async function getRoom(name) {
 const worldLocks = new Map();
 const lockSummary = (locks) => {
   const lock = Locks.worldLockOf(new Map(locks || []));
-  return lock ? { owner: lock.owner, itemId: lock.itemId } : null;
+  return lock ? { owner: lock.owner, itemId: lock.itemId, keyId: lock.keyId } : null;
 };
 const noteWorldLock = (room) => worldLocks.set(room.name, lockSummary(room.meta.get('locks')));
 
@@ -833,14 +833,18 @@ async function handleJoin(client, msg) {
     return;
   }
   const state = cleanState(msg.state, client);
-  if (isBanned(room, client.key) && !guarded({ mod: client.mod, playerState: state })) {
+  const pulled = client.pullPass?.room === room && client.pullPass.until > Date.now();
+  client.pullPass = null;
+  if (!pulled && isBanned(room, client.key) && !guarded({ mod: client.mod, playerState: state })) {
     client.sendJson({ type: 'join_denied', worldName: room.name, reason: 'ban' });
     return;
   }
   client.room = room;
+  client.pulledEntry = pulled;
   client.playerState = state;
   room.clients.add(client);
   sendWorld(client, room);
+  scanWorldLocks().then(() => sendKeys(client)).catch(err => console.warn('[Anahtar]', err.message));
   broadcastFrom(client, room, { type: 'player_joined', id: client.id, state: client.playerState });
 }
 
@@ -1010,6 +1014,7 @@ async function handleAdmin(client, room, msg) {
   if (msg.type === 'reset_world') {
     if (msg.worldName !== room.name) return;
     for (const map of [room.f, room.b, room.t, ...room.meta.values()]) map.clear();
+    updateKeys(room);
     room.weather = null;
     room.drops = new RoomDrops(room, [], broadcast);
     room.dirty = true;
@@ -1033,10 +1038,13 @@ async function handleAdmin(client, room, msg) {
       return announce(`${target.username}, ${actor(client)} tarafından dünyadan atıldı.`);
     }
     if (target.room !== room && !guarded(target)
-      && (isBanned(room, key) || (!target.mod && !Locks.mayEnter(room.meta.get('locks'), target.username)))) {
+      && !target.mod && !Locks.mayEnter(room.meta.get('locks'), target.username)) {
       return say('Bu oyuncu bu dünyaya giremez.');
     }
     const { x, y } = client.playerState;
+    if (anywhere && target.room !== room && isBanned(room, key)) {
+      target.pullPass = { room, until: Date.now() + 15000 };
+    }
     target.sendJson({ type: 'pulled', worldName: room.name, x, y, by: actor(client) });
     return say(`${target.username} yanına çekildi.`, true);
   }
@@ -1076,7 +1084,63 @@ async function handleAdmin(client, room, msg) {
 }
 
 // ==================== OYUNCU KARTI VE TAKAS ====================
+// Dünya anahtarı ayrı bir çanta kaydı değildir. Tek geçerli kimlik kilidin üzerinde tutulur.
+function sendKeys(client) {
+  const keys = [];
+  for (const lock of worldLocks.values()) if (lock?.owner === client.username && lock.keyId) keys.push(lock.keyId);
+  client.sendJson({ type: 'world_keys', keys: keys.sort() });
+}
+
+function updateKeys(room) {
+  const old = worldLocks.get(room.name);
+  noteWorldLock(room);
+  const next = worldLocks.get(room.name);
+  if (old?.keyId === next?.keyId) return;
+  for (const c of clients.values()) {
+    if (c.username === old?.owner || c.username === next?.owner) sendKeys(c);
+  }
+}
+
+function takeKey(room, client, idx) {
+  const lock = room.meta.get('locks').get(idx);
+  if (!lock?.wholeWorld || lock.owner !== client.username || room.f.get(idx) !== lock.itemId) return;
+  if (!lock.keyId) {
+    lock.keyId = 'key:' + room.name + ':' + crypto.randomBytes(12).toString('hex');
+    room.dirty = true;
+    updateKeys(room);
+  } else sendKeys(client);
+  client.sendJson({ type: 'notice', text: room.name + ' anahtarı çantanda. Takas edersen dünya ve kilit alıcıya geçer.', ok: true });
+}
+
+function validKey(client, id, n) {
+  if (typeof id !== 'string' || n !== 1) return false;
+  const lock = worldLocks.get(id.split(':')[1]);
+  return lock?.owner === client.username && lock?.keyId === id;
+}
+
+// Bütün dünyalar yüklenince sahipleri aynı turda denetle ve devret.
+function transferKeys(entries) {
+  const changes = [];
+  for (const { room, id, from, to } of entries) {
+    const locks = room.meta.get('locks');
+    const lock = Locks.worldLockOf(locks);
+    if (rooms.get(room.name) !== room || !lock || lock.keyId !== id || lock.owner !== from.username) return false;
+    const idx = [...locks].find(([, value]) => value === lock)[0];
+    if (room.f.get(idx) !== lock.itemId) return false;
+    changes.push({ room, idx, lock, to });
+  }
+  for (const { room, idx, lock, to } of changes) {
+    delete lock.keyId;
+    Object.assign(lock, { owner: to.username, access: [], isPublic: false });
+    room.dirty = true;
+    updateKeys(room);
+    broadcast(room, { type: 'cells', cells: [['locks', idx, lock]] });
+  }
+  return true;
+}
+
 const trades = new Trades({
+  validKey, getRoom, transferKeys, checkPrivacy: removeUninvited,
   canSee, hidden, tooMany, inTurn, inventoryOf, loadLedger, loadGifts, keepGifts, sendGifts, ledgerUnit,
   validItem: (id, n) => Number.isInteger(id) && id > 0 && getItem(id).id === id && !isTool(id) && Number.isInteger(n) && n > 0 && n <= MAX_STACK,
   itemName: (id) => getItem(id).name.replace(/ \(.*/, ''),
@@ -1181,6 +1245,9 @@ function handleMessage(client, msg) {
   if (!room) return;
 
   switch (msg.type) {
+    case 'world_key_take':
+      if (client.spend(2)) takeKey(room, client, msg.idx);
+      break;
     case 'player_card':
       sendPlayerCard(client, msg.id).catch((err) => console.warn('[Flixtopia] Oyuncu kartı:', err.message));
       break;
@@ -1211,7 +1278,7 @@ function handleMessage(client, msg) {
       const was = hidden(client);
       const next = cleanState(msg.state, client);
       // Banlı olduğu dünyada mod modunu kapatan moderatör çıkarılır (eski hâliyle, iz bırakmadan)
-      if (client.mod && !guarded({ mod: true, playerState: next }) && isBanned(room, client.key)) {
+      if (client.mod && !client.pulledEntry && !guarded({ mod: true, playerState: next }) && isBanned(room, client.key)) {
         removeFromRoom(client, 'ban');
         break;
       }
@@ -1325,6 +1392,7 @@ function handleMessage(client, msg) {
       }
       if (ok.length) {
         room.dirty = true;
+        if (ok.some(([kind]) => kind === 'locks' || kind === 'f')) updateKeys(room);
         broadcast(room, { type: 'cells', cells: ok }, client);
         room.drops.cells(ok, sources, msg.loot, (itemId) => {
           creditItem(client.key, itemId, 1);

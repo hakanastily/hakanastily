@@ -2,6 +2,11 @@
 import { getItem, getItemTypeMeta } from '../data/ItemDatabase.js';
 import { cleanName } from './Locks.js';
 
+import { hudIcon } from '../graphics/HudIcons.js';
+
+const itemIdOf = cell => Number(cell.dataset.item) || cell.dataset.item;
+const isKey = id => typeof id === 'string';
+const titleOf = id => isKey(id) ? id.split(':')[1] + ' anahtarı' : getItem(id).name;
 const SLOTS = 4;
 const LOOK_MS = 1500; // karşı teklif değişince kabul düğmesi bu kadar bekler: son anda eşya değiştirilemesin
 const $ = (id) => document.getElementById(id);
@@ -29,11 +34,21 @@ export class TradeWindow {
     $('trade-accept').addEventListener('click', () => {
       this.game.net.send({ type: 'trade_accept', ver: this.data.ver, on: !this.data.myOk });
     });
-    $('trade-minus').addEventListener('click', () => this._setCount(this._count() - 1));
-    $('trade-plus').addEventListener('click', () => this._setCount(this._count() + 1));
-    $('trade-all').addEventListener('click', () => this._setCount(this.game.inventory.getCount(this.picked)));
-    $('trade-remove').addEventListener('click', () => this._remove(this.picked));
-    $('trade-qty').addEventListener('change', () => this._setCount(Math.floor(Number($('trade-qty').value)) || 1));
+    $('trade-put').addEventListener('click', () => this._put());
+    $('trade-qty').addEventListener('keydown', e => {
+      if (!this.draft) return;
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'Enter') this._put();
+        else this._select(0);
+      }
+    });
+    $('trade-minus').addEventListener('click', () => this._setCount(Number($('trade-qty').value) - 1));
+    $('trade-plus').addEventListener('click', () => this._setCount(Number($('trade-qty').value) + 1));
+    $('trade-all').addEventListener('click', () => this._setCount(this._available(this.picked)));
+    $('trade-remove').addEventListener('click', () => this.draft ? this._select(0) : this._remove(this.picked));
+    $('trade-qty').addEventListener('change', () => !this.draft && this._setCount(Math.floor(Number($('trade-qty').value)) || 1));
   }
 
   ask(id) {
@@ -59,6 +74,8 @@ export class TradeWindow {
   setData(msg) {
     const first = !this.data;
     if (first) {
+      this.selected = 0;
+      this.draft = null;
       this.offer = msg.mine.map((e) => [...e]);
       this.positions = new Map(msg.mine.map(([id], i) => [id, i]));
       this.waitUntil = 0;
@@ -71,7 +88,11 @@ export class TradeWindow {
       setTimeout(() => this.render(), LOOK_MS + 20);
     }
     this.data = msg;
-    if (msg.busy) this._clearDrag();
+    if (msg.busy) {
+      this._clearDrag();
+      this.draft = null;
+      this.selected = 0;
+    }
     if (first) {
       this.game.closeChat();
       this.drawer = { open: this.game.invDrawerOpen, min: this.game.invSheetEl.classList.contains('min') };
@@ -128,12 +149,13 @@ export class TradeWindow {
   // Teklif çantadan düşülmez. Yalnız gösterilen kalan adet değişir.
   markInventory() {
     for (const cell of this.game.invGridEl.querySelectorAll('[data-item]')) {
-      const id = Number(cell.dataset.item);
+      const id = itemIdOf(cell);
+      cell.classList.toggle('trade-selected', id === this.selected);
       const offered = this.offer.find(([item]) => item === id)?.[1] || 0;
       const left = Math.max(0, Number(cell.dataset.count) - offered);
       cell.classList.toggle('offered', offered > 0);
       const count = cell.querySelector('.slot-count');
-      if (count.textContent !== String(left)) count.textContent = left;
+      if (count && count.textContent !== String(left)) count.textContent = left;
     }
   }
 
@@ -156,7 +178,7 @@ export class TradeWindow {
     if (!cell || !e.isPrimary || e.button !== 0 || this.drag || !this.data || this.busy) return;
     const bag = this.game.invGridEl;
     bag.setPointerCapture(e.pointerId);
-    this.drag = { pointer: e.pointerId, id: Number(cell.dataset.item), x: e.clientX, y: e.clientY,
+    this.drag = { pointer: e.pointerId, id: itemIdOf(cell), x: e.clientX, y: e.clientY,
       start: e.timeStamp, scroll: bag.scrollTop };
     this.game.ui.hideTooltip();
   }
@@ -171,7 +193,7 @@ export class TradeWindow {
       d.scrolling = e.pointerType === 'touch' && e.timeStamp - d.start < 180 &&
         Math.abs(dy) > Math.abs(dx) && this.game.invGridEl.scrollHeight > this.game.invGridEl.clientHeight;
       if (!d.scrolling) {
-        d.icon = this.game.ui._makeIconClone(d.id);
+        d.icon = this._icon(d.id);
         d.icon.className = 'trade-drag';
         document.body.append(d.icon);
       }
@@ -193,6 +215,7 @@ export class TradeWindow {
     if (!d || d.pointer !== e.pointerId) return;
     this._move(e);
     this._clearDrag();
+    if (!d.icon && !d.scrolling) this._select(d.id);
     if (d.icon) this.dropTime = performance.now();
     if (d.icon && d.target) this._add(d.id, Number(d.target.dataset.slot));
   }
@@ -207,26 +230,73 @@ export class TradeWindow {
     if (bag.hasPointerCapture(d.pointer)) bag.releasePointerCapture(d.pointer);
   }
 
-  _add(itemId, slot) {
-    if (!this.data || this.busy || !this.game.inventory.getCount(itemId)) return;
+  _available(id) {
+    return isKey(id) ? Number(this.game.worldKeys?.includes(id)) : this.game.inventory.getCount(id);
+  }
+
+  _icon(id) {
+    return isKey(id) ? hudIcon('key') : this.game.ui._makeIconClone(id);
+  }
+
+  _select(id) {
+    if (!this.data || this.busy) return;
+    this.draft = null;
+    this.selected = id;
+    this.picked = 0;
+    this.render();
+  }
+
+  _chooseSlot(slot) {
+    const id = this.selected;
+    if (!id || this.busy) return;
+    const max = this._available(id);
+    if (max <= 1) return this._add(id, slot);
+    this.picked = id;
+    this.draft = { slot };
+    this.render();
+    $('trade-qty').focus();
+    $('trade-qty').select();
+  }
+
+  _put() {
+    if (!this.draft || this.busy) return;
+    const n = $('trade-qty').valueAsNumber;
+    const max = this._available(this.picked);
+    if (!Number.isInteger(n) || n < 1 || n > max) {
+      this._note('1 ile ' + max + ' arasında tam sayı gir.', false);
+      return $('trade-qty').focus();
+    }
+    $('trade-qty').blur();
+    this._add(this.picked, this.draft.slot, n);
+  }
+
+  _add(itemId, slot, amount) {
+    if (!this.data || this.busy || !this._available(itemId)) return;
+    this.selected = 0;
+    this.draft = null;
     const existing = this.positions.has(itemId);
     if (!existing && this.offer.length >= SLOTS) return this._note(`En çok ${SLOTS} çeşit eşya koyabilirsin.`, false);
     this.picked = itemId;
-    if (existing) return this._setCount(this._count() + 1);
+    if (existing) return this._setCount(amount ?? this._count() + 1);
     const taken = new Set(this.positions.values());
     if (!Number.isInteger(slot) || taken.has(slot)) {
       slot = 0;
       while (taken.has(slot)) slot++;
     }
     this.positions.set(itemId, slot);
-    this.offer.push([itemId, 1]);
+    this.offer.push([itemId, amount ?? 1]);
     this._send();
   }
 
   _setCount(n) {
+    if (!this.data || this.busy) return;
+    if (this.draft) {
+      $('trade-qty').value = Math.max(1, Math.min(this._available(this.picked), n));
+      return;
+    }
     const entry = this.offer.find(([id]) => id === this.picked);
-    if (!entry || this.data.busy) return;
-    const count = Math.max(1, Math.min(this.game.inventory.getCount(this.picked), n));
+    if (!entry) return;
+    const count = Math.max(1, Math.min(this._available(this.picked), n));
     if (count === entry[1]) return this.render();
     entry[1] = count;
     this._send();
@@ -253,17 +323,18 @@ export class TradeWindow {
       cell.disabled = true;
       return cell;
     }
-    const item = getItem(itemId);
-    cell.style.setProperty('--cat', getItemTypeMeta(item).color);
-    cell.setAttribute('aria-label', `${item.name}, ${count} adet`);
+    const name = titleOf(itemId);
+    cell.style.setProperty('--cat', isKey(itemId) ? '#ffdf86' : getItemTypeMeta(getItem(itemId)).color);
+    cell.setAttribute('aria-label', `${name}, ${count} adet`);
     const n = document.createElement('small');
     n.textContent = count;
-    cell.append(this.game.ui._makeIconClone(itemId), n);
+    cell.append(this._icon(itemId), n);
     // Yakalama bitince tarayıcının ürettiği ilk hover, bırakılan eşyayı örtmesin.
     cell.addEventListener('mouseenter', e => {
       if (this.drag || performance.now() - this.dropTime < 150) e.stopImmediatePropagation();
     });
-    this.game.ui.bindItemTooltip(cell, itemId);
+    if (isKey(itemId)) cell.title = name;
+    else this.game.ui.bindItemTooltip(cell, itemId);
     if (onClick) cell.addEventListener('click', onClick);
     return cell;
   }
@@ -276,37 +347,57 @@ export class TradeWindow {
       const [id, n] = list[i] || [];
       const cell = this._cell(id, n, id && onClick && (() => onClick(id)));
       cell.dataset.slot = i;
+      if (onClick && !id && this.selected && !data.busy) {
+        cell.disabled = false;
+        cell.setAttribute('aria-label', titleOf(this.selected) + ' koy');
+        cell.addEventListener('click', () => this._chooseSlot(i));
+        if (this.draft?.slot === i) cell.classList.add('selected');
+      }
       if (onClick && id && id === this.picked) cell.classList.add('selected');
       return cell;
     });
     const mineSlots = [];
     for (const entry of this.offer) mineSlots[this.positions.get(entry[0])] = entry;
     $('trade-mine').replaceChildren(...slots(mineSlots, (id) => {
+      this.selected = 0;
+      this.draft = null;
       this.picked = id;
       this.render();
     }));
     $('trade-theirs').replaceChildren(...slots(data.theirs));
+    for (const [side, list] of [['my', this.offer], ['their', data.theirs]]) {
+      const names = list.filter(([id]) => isKey(id)).map(([id]) => id.split(':')[1]);
+      $('trade-' + side + '-side').querySelector('.trade-keys').textContent =
+        names.length ? (side === 'my' ? 'Devrediyorsun' : 'Devralıyorsun') + ' · ' + names.join(', ') : '';
+    }
     $('trade-my-side').classList.toggle('accepted', data.myOk);
     $('trade-their-side').classList.toggle('accepted', data.theirOk);
     $('trade-their-name').textContent = data.name;
-    $('trade-my-state').textContent = data.myOk ? 'Kabul ettin' : this.offer.length ? 'Teklifin hazır' : 'Buraya sürükle';
+    $('trade-my-state').textContent = data.myOk ? 'Kabul ettin' : this.offer.length ? 'Teklifin hazır' : 'Seç veya sürükle';
     $('trade-their-state').textContent = !data.open ? 'Bekleniyor…' : data.theirOk ? 'Kabul etti' : data.theirs.length ? 'Teklifini koydu' : 'Eşya seçiyor…';
 
-    const count = this._count();
+    const count = this.draft ? 1 : this._count();
+    $('trade-put').classList.toggle('hidden', !this.draft);
+    $('trade-remove').textContent = this.draft ? 'Vazgeç' : 'Çıkar';
     $('trade-qty-row').classList.toggle('off', !count);
-    for (const el of $('trade-qty-row').querySelectorAll('button, input')) el.disabled = !count || data.busy;
-    $('trade-picked').textContent = count ? getItem(this.picked).name.replace(/ \(.*/, '') : 'Adet';
-    $('trade-qty').value = count || '';
+    for (const el of $('trade-qty-row').querySelectorAll('button, input')) el.disabled = !count || data.busy || (isKey(this.picked) && el.id !== 'trade-remove');
+    $('trade-picked').textContent = count ? titleOf(this.picked).replace(/ \(.*/, '') : 'Adet';
+    if (!this.draft) $('trade-qty').value = count || '';
+    else if (!this.draft.started) {
+      $('trade-qty').value = this._count() || 1;
+      this.draft.started = true;
+    }
 
     this.markInventory();
 
     const looking = performance.now() < this.waitUntil;
     // Yoldaki teklif değişikliği sunucuya varmadan kabul edilmesin
     const synced = JSON.stringify(data.mine) === JSON.stringify(this.offer);
-    $('trade-accept').disabled = !data.open || data.busy || looking || !synced || !(data.mine.length || data.theirs.length);
+    $('trade-accept').disabled = Boolean(this.draft) || !data.open || data.busy || looking || !synced || !(data.mine.length || data.theirs.length);
     $('trade-accept').textContent = data.busy ? 'Tamamlanıyor…' : data.myOk ? 'Onayı geri al' : 'Kabul et';
     $('trade-cancel').disabled = data.busy;
     if (data.note) this._note(data.note, false);
+    else if (this.selected) this._note(titleOf(this.selected) + (this.draft ? ' · Adedi yaz ve Koy düğmesine bas.' : ' · Kendi teklifinde boş bir göz seç.'));
     else if (data.open && !this.offer.length && data.theirs.length) this._note('Karşılığında bir şey vermiyorsun.');
     else if (data.open && this.offer.length && !data.theirs.length) this._note('Dikkat: karşılığında hiçbir şey almıyorsun.', false);
     else this._note(data.open ? '' : `${data.name} sana anahtarla tıklayıp Takas'a basınca başlar.`);

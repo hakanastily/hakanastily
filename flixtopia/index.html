@@ -466,7 +466,7 @@
     <div id="world-select-screen" class="hidden" role="dialog" aria-label="Dünya seç">
       <aside class="ws-side steel">
         <div class="auth-logo ws-logo">FLIX<span class="auth-logo-accent">TOPIA</span></div>
-        <canvas class="ws-doll" data-doll="full" width="72" height="64"></canvas>
+        <canvas class="ws-doll" data-doll="full" data-zoom="4" width="288" height="256"></canvas>
         <b id="ws-player"></b>
         <span class="ws-gems"><i data-hud="diamond"></i><span id="ws-gems">0</span></span>
         <small id="ws-online"></small>
@@ -556,10 +556,12 @@
             <div id="trade-my-side" class="trade-side">
               <div class="trade-side-title"><b>Sen</b><small id="trade-my-state"></small></div>
               <div id="trade-mine" class="trade-slots"></div>
+              <div class="trade-keys"></div>
             </div>
             <div id="trade-their-side" class="trade-side">
               <div class="trade-side-title"><b id="trade-their-name"></b><small id="trade-their-state"></small></div>
               <div id="trade-theirs" class="trade-slots"></div>
+              <div class="trade-keys"></div>
             </div>
           </div>
           <div id="trade-qty-row" class="trade-qty">
@@ -568,6 +570,7 @@
             <input id="trade-qty" type="number" min="1" max="200" class="gt-input gt-input-sm" aria-label="Adet" />
             <button id="trade-plus" class="gt-btn" aria-label="Artır">+</button>
             <button id="trade-all" class="gt-btn">Hepsi</button>
+            <button id="trade-put" class="gt-btn gt-btn-green hidden">Koy</button>
             <button id="trade-remove" class="gt-btn">Çıkar</button>
           </div>
           <div id="trade-note" class="mod-note" aria-live="polite"></div>

@@ -157,6 +157,15 @@ export class LockWindow {
     const main = make('div', 'lock-main', heading('menu', 'Seçenekler'),
       this._toggle('Herkes blok koyup kırabilsin', lock.isPublic ? 'Herkes için açık' : 'Yalnız sen ve izinliler', Boolean(lock.isPublic), (on) => { lock.isPublic = on; }));
 
+    if (lock.wholeWorld && this.game.online && lock.owner === this.game.auth.currentUser.username) {
+      const taken = this.game.worldKeys?.some(id => id.split(':')[1] === this.game.world.name);
+      const take = button('gt-btn-gold', taken ? 'Anahtar çantanda' : 'Anahtarı al', () => {
+        this.game.net.send({ type: 'world_key_take', idx: this.idx });
+        this.ui.closeModal(this.ui.wrenchModal);
+      }, 'key');
+      take.disabled = taken;
+      main.append(make('div', 'lock-field', take, make('small', '', 'Anahtarı takas edersen dünya ve kilit alıcıya geçer.')));
+    }
     if (!lock.wholeWorld) {
       main.append(this._toggle('Boş kareleri atla', lock.ignoreAir ? 'Alan yalnız dolu karelere yayılır' : 'Alan boş kareleri de sayar', Boolean(lock.ignoreAir), (on) => {
         lock.ignoreAir = on;

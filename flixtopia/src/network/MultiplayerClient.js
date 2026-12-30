@@ -375,8 +375,9 @@ export class MultiplayerClient {
           });
           const hand = rp.equipped && rp.equipped.hand;
           if (Number.isFinite(d.targetX) && Number.isFinite(d.targetY)) {
-            if (!d.placed && (!hand || hand === ITEM_ID.RAYMAN_FIST)) rp.anim.startStretch(d.targetX, d.targetY);
-            if (d.puff === true) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
+            if (!d.seedId && (!hand || hand === ITEM_ID.RAYMAN_FIST)) rp.anim.startStretch(d.targetX, d.targetY);
+            if (d.puff === true && d.placed) game.particles.spawnPlacePuffs(d.targetX, d.targetY);
+            else if (d.puff === true) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
             if (d.placed && Number.isInteger(d.seedId) && getItem(d.seedId).isSeed &&
                 Number.isInteger(d.tx) && Number.isInteger(d.ty) && game.world.inBounds(d.tx, d.ty)) {
               game.particles.launchSeed(rp, game.world, d.tx, d.ty, d.seedId, d.spliced);
@@ -419,6 +420,11 @@ export class MultiplayerClient {
 
       case 'cells':
         this.sync.receive(msg.cells || []);
+        break;
+
+      case 'world_keys':
+        game.worldKeys = msg.keys;
+        game.refreshInventoryUI?.();
         break;
 
       case 'my_worlds':

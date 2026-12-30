@@ -416,6 +416,7 @@ class Game {
   }
 
   _completeAuthLogin(res) {
+    this.worldKeys = [];
     const username = res.user.username;
     this.isAuthenticated = true;
 
@@ -1198,7 +1199,7 @@ class Game {
 
   /** Araçlar ve slotların kapladığı toplam satır. */
   _invTotalRows() {
-    const cells = this.inventory.pinnedTools.length + Math.max(this.inventory.maxSlots, this.inventory.items.length);
+    const cells = this.inventory.pinnedTools.length + (this.worldKeys?.length || 0) + Math.max(this.inventory.maxSlots, this.inventory.items.length);
     return Math.ceil(cells / INV_COLS);
   }
 
@@ -1364,6 +1365,21 @@ class Game {
   }
 
   _createSlotElement(slot, keyIndex = -1) {
+    if (slot.keyId) {
+      const el = document.createElement('div');
+      el.className = 'inv-slot world-key';
+      el.dataset.item = slot.keyId;
+      el.dataset.count = '1';
+      el.title = slot.name + ' dünya anahtarı';
+      const label = document.createElement('span');
+      label.className = 'key-name';
+      label.textContent = slot.name;
+      const bar = document.createElement('span');
+      bar.className = 'cat-bar';
+      bar.style.background = getItemTypeMeta(getItem(ITEM_ID.WORLD_LOCK)).color;
+      el.append(hudIcon('key'), label, bar);
+      return el;
+    }
     const item = getItem(slot.itemId);
     const el = document.createElement('div');
     el.className = 'inv-slot';
@@ -1466,7 +1482,8 @@ class Game {
 
     // 2. Kategori Sayı Rozetlerini Güncelle
     const nonPinned = prioritySlots.filter((s) => !s.pinned);
-    const counts = { all: nonPinned.length, lock: 0, block: 0, seed: 0, wearable: 0, profession: 0 };
+    const keys = (this.worldKeys || []).map(keyId => ({ keyId, name: keyId.split(':')[1] }));
+    const counts = { all: nonPinned.length + keys.length, lock: keys.length, block: 0, seed: 0, wearable: 0, profession: 0 };
     for (const s of nonPinned) {
       if (s.sortGroup === SORT_GROUP.LOCKS) counts.lock++;
       else if (s.sortGroup === SORT_GROUP.BLOCKS) counts.block++;
@@ -1501,10 +1518,12 @@ class Game {
       });
 
       // Araçlar arama/kategori ne olursa olsun ilk üç gözde durur
-      const shown = [...prioritySlots.filter((s) => s.pinned), ...filtered];
+      const visibleKeys = cat === 'all' || cat === 'lock'
+        ? keys.filter(k => (k.name + ' dünya anahtarı key').toLowerCase().includes(q)) : [];
+      const shown = [...prioritySlots.filter((s) => s.pinned), ...visibleKeys, ...filtered];
       for (const slot of shown) this.invGridEl.appendChild(this._createSlotElement(slot, -1));
       // Boş slotlar da görünür. Son satırın kalanı henüz alınmamış slotlardır, tıklayınca mağaza açılır
-      const owned = this.inventory.pinnedTools.length + this.inventory.maxSlots;
+      const owned = this.inventory.pinnedTools.length + this.inventory.maxSlots + keys.length;
       const total = this._invTotalRows() * INV_COLS;
       for (let i = shown.length; i < total; i++) {
         const empty = document.createElement('div');

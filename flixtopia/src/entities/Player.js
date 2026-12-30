@@ -629,6 +629,11 @@ export class Player {
     const forcePunch = input.mouse.rightDown;
     const item = getItem(selectedId);
 
+    const placingId = selectedId === ITEM_ID.MAGPLANT_REMOTE
+      ? world.magplants.get(this.inventory.linkedMagplant?.tileIndex)?.itemId : selectedId;
+    if (!forcePunch && placingId && !isSeedId(placingId) && getItem(placingId).layer === LAYER.FG &&
+        (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty))) return;
+
     // Ortak dünyada başkasının kilitli yeri değişmez, yumruk yalnız vurur (Wrench kendi penceresinde ayrılır)
     if (callbacks.canEdit && selectedId !== ITEM_ID.WRENCH) {
       const punching = forcePunch || selectedId === ITEM_ID.FIST;
@@ -1212,8 +1217,10 @@ export class Player {
     this.punchTargetY = targetY;
     this.anim.triggerSwing({ style: 'bare_fist', aimAngle, duration: 0.15 });
     if (seedId) particles.launchSeed(this, world, tx, ty, seedId, spliced);
-    else if (placed) particles.spawnPunchPuffs(targetX, targetY);
-    else this._stretchFist(tx, ty);
+    else {
+      this._stretchFist(tx, ty);
+      if (placed) particles.spawnPlacePuffs(targetX, targetY);
+    }
     callbacks.onNetworkPunch?.({ tx, ty, targetX, targetY, aimAngle, swingStyle: 'bare_fist',
       placed, seedId, spliced, puff: placed && !seedId });
   }
@@ -1260,7 +1267,7 @@ export class Player {
 
     const item = getItem(itemId);
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
       if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
       world.setFG(tx, ty, item.id);
     } else if (item.layer === LAYER.BG) {
@@ -1329,7 +1336,7 @@ export class Player {
     }
 
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
       if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
 
       if (item.isLock) {
