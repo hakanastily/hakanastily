@@ -40,6 +40,7 @@ export class ProgressionSystem {
       blocksBroken: 0,
       treesHarvested: 0,
       tradesCompleted: 0,
+      playSec: 0, // dünyada geçen süre (main.js _fixedUpdate)
     };
 
     // Keşfedilen tarif indeksleri (SPLICING_RECIPES array indeksi)
@@ -229,6 +230,7 @@ export class ProgressionSystem {
         blocksBroken: Number(data.stats.blocksBroken) || 0,
         treesHarvested: Number(data.stats.treesHarvested) || 0,
         tradesCompleted: Number(data.stats.tradesCompleted) || 0,
+        playSec: Math.max(0, Number(data.stats.playSec) || 0),
       };
     }
     if (Array.isArray(data.discoveredRecipes)) {

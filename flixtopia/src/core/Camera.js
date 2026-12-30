@@ -16,10 +16,6 @@ export class Camera {
     this.minZoom = 1;
     this.fullView = false; // yalnız admin/mod: dünyanın tamamına kadar uzaklaşır
 
-    // Yumuşak ön-görüş (look-ahead) ofsetleri
-    this.lookAheadX = 0;
-    this.lookAheadY = 0;
-
     // Render ile birebir aynı pixel-snap edilmiş kamera koordinatı (sıfır tile dikiş titremesi)
     this.renderX = this.x;
     this.renderY = this.y;
@@ -34,8 +30,6 @@ export class Camera {
   }
 
   snapTo(targetX, targetY, viewW, viewH) {
-    this.lookAheadX = 0;
-    this.lookAheadY = 0;
     this.x = targetX;
     this.y = targetY;
     this._limitZoom(viewW, viewH);
@@ -88,14 +82,11 @@ export class Camera {
     this.shakeDuration = Math.max(this.shakeDuration, duration);
   }
 
-  /**
-   * dt-bağımsız üstel yumuşatma (1 - Math.exp(-speed * dt)) ile kamera takibi,
-   * hafif look-ahead ön-görüş ve ipeksi scroll zoom.
-   */
-  update(targetX, targetY, dt, viewW, viewH, lookInfo = null) {
+  /** Karakteri gecikmesiz izler. Yalnız yakınlaştırma yumuşatılır. */
+  update(targetX, targetY, dt, viewW, viewH) {
     this._limitZoom(viewW, viewH);
 
-    // 1. İpeksi Zoom Geçişi (dt-bağımsız üstel yumuşatma)
+    // İpeksi Zoom Geçişi (dt-bağımsız üstel yumuşatma)
     const zoomAlpha = 1 - Math.exp(-13 * dt);
     if (Math.abs(this.targetZoom - this.smoothZoom) > 0.0004) {
       this.smoothZoom += (this.targetZoom - this.smoothZoom) * zoomAlpha;
@@ -108,29 +99,13 @@ export class Camera {
       this.zoomIndicatorTimer = Math.max(0, this.zoomIndicatorTimer - dt);
     }
 
-    // 2. Hafif Ön-Görüş (Look-Ahead): karakterin baktığı/gittiği yöne yumuşak kayma
-    let desiredLookX = 0;
-    let desiredLookY = 0;
-    if (lookInfo) {
-      const facing = lookInfo.facing >= 0 ? 1 : -1;
-      const vx = lookInfo.vx || 0;
-      const vy = lookInfo.vy || 0;
-      desiredLookX = Math.max(-44, Math.min(44, facing * 20 + vx * 0.09));
-      desiredLookY = Math.max(-22, Math.min(28, vy * 0.045));
-    }
-    const lookAlpha = 1 - Math.exp(-4.5 * dt);
-    this.lookAheadX += (desiredLookX - this.lookAheadX) * lookAlpha;
-    this.lookAheadY += (desiredLookY - this.lookAheadY) * lookAlpha;
+    this.x = targetX;
+    this.y = targetY;
 
-    // 3. Yumuşak Gecikmeli Takip (Smooth Follow)
-    const followAlpha = 1 - Math.exp(-10.5 * dt);
-    this.x += (targetX + this.lookAheadX - this.x) * followAlpha;
-    this.y += (targetY + this.lookAheadY - this.y) * followAlpha;
-
-    // 4. Dünya Sınır Kilitleme (Zoom dışarı çekilince boşluk göstermez, küçükse ortalar)
+    // Dünya Sınır Kilitleme (Zoom dışarı çekilince boşluk göstermez, küçükse ortalar)
     this._clamp(viewW, viewH);
 
-    // 5. Ekran Sarsıntısı
+    // Ekran Sarsıntısı
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
       const decay = this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;

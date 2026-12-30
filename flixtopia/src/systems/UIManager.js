@@ -2,29 +2,15 @@ import {
   ITEM_ID,
   LAYER,
   MAX_MACHINE_STOCK,
-  SKIN_TONES,
   EQUIP_SLOTS,
   isSeedId,
-  getSeedId,
-  WEATHER_NAMES,
 } from '../core/Constants.js';
-import { TOOL_IDS, getItem, getItemTypeMeta, getAllSpawnableItems, growText, isTool } from '../data/ItemDatabase.js';
-import { hiddenInCodex } from '../world/World.js';
-import { SPLICING_RECIPES, getRecipesForResult, getRecipesUsingIngredient } from '../data/SplicingRecipes.js';
+import { getItem, getItemTypeMeta } from '../data/ItemDatabase.js';
+import { SPLICING_RECIPES } from '../data/SplicingRecipes.js';
+import { Codex } from './Codex.js';
+import { LockWindow } from './LockWindow.js';
+import { ProfileWindow, SLOT_LABELS } from './ProfileWindow.js';
 import { ProfessionMiniGames } from './ProfessionMiniGames.js';
-import { WELCOME_MAX, cleanAccess, cleanLockExtras, cleanName, mayBuild, perksOf } from './Locks.js';
-
-const CHEM_RECIPES_LIVE = [];
-const COOK_RECIPES_LIVE = [];
-const ROLE_SYSTEM = [];
-const RELIC_DB = [];
-const EVENTS_CALENDAR = [];
-const ACHIEVEMENTS_DB = [
-  { id: 'break_100', name: 'İlk Kazma', desc: '100 blok kır.', reward: '150 Gem', check: (g) => g.progression.stats.blocksBroken >= 100 },
-  { id: 'break_1000', name: 'İlk 1000 Blok', desc: 'Toplam 1.000 blok kır.', reward: '1.000 Gem', check: (g) => g.progression.stats.blocksBroken >= 1000 },
-  { id: 'harvest_25', name: 'Çiftçi Adayı', desc: '25 ağaç hasat et.', reward: '300 Gem', check: (g) => g.progression.stats.treesHarvested >= 25 },
-  { id: 'level_10', name: 'Yükselen Yıldız', desc: 'Level 10\'a ulaş.', reward: '500 Gem', check: (g) => g.progression.level >= 10 },
-];
 
 function escapeHtml(str) {
   return String(str)
@@ -34,39 +20,20 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-const SLOT_LABELS = {
-  hat: 'Şapka',
-  hair: 'Saç',
-  face: 'Yüz/Göz',
-  shirt: 'Gömlek',
-  pants: 'Pantolon',
-  shoes: 'Ayakkabı',
-  hand: 'El',
-  wings: 'Kanat',
-  ring: 'Yüzük',
-  relic: 'Relic',
-  pet: 'Pet',
-};
-
 export class UIManager {
   constructor(game) {
     this.game = game;
     this.professions = new ProfessionMiniGames(game, this);
+    this.lockWindow = new LockWindow(game, this);
 
     this.wrenchModal = document.getElementById('wrench-modal');
     this.wrenchTitle = document.getElementById('wrench-modal-title');
     this.wrenchBody = document.getElementById('wrench-modal-body');
 
     this.tradeModal = document.getElementById('trade-modal');
-    this.tradeTitle = document.getElementById('trade-modal-title');
-    this.tradeBody = document.getElementById('trade-modal-body');
 
     this.profileModal = document.getElementById('profile-modal');
-    this.profileBody = document.getElementById('profile-modal-body');
 
-    this.growpediaModal = document.getElementById('growpedia-modal');
-    this.growpediaProgress = document.getElementById('growpedia-progress');
-    this.growpediaBody = document.getElementById('growpedia-modal-body');
 
     this.questModal = document.getElementById('quest-modal');
     this.questBody = document.getElementById('quest-modal-body');
@@ -85,11 +52,8 @@ export class UIManager {
     this.ttDesc = document.getElementById('tt-desc');
     this.ttHint = document.getElementById('tt-hint');
 
-    this._tradeState = null;
-    this._codexTab = 'items';
-    this._codexSelectedItemId = null;
-    this._growpediaFilter = 'all';
-    this._growpediaQuery = '';
+    this.codex = new Codex(game, this);
+    this.profile = new ProfileWindow(game, this);
   }
 
   _makeIconClone(itemId) {
@@ -280,10 +244,11 @@ export class UIManager {
   }
 
   closeModal(modalEl) {
+    if (modalEl === this.tradeModal && this.game.trade.busy) return;
     if (this.professions) this.professions.stopTimers();
     this.hideTooltip();
     modalEl.classList.add('hidden');
-    if (modalEl === this.tradeModal) this._tradeState = null;
+    if (modalEl === this.tradeModal) this.game.trade.cancel();
     this.game.syncInputLock();
   }
 
@@ -381,7 +346,7 @@ export class UIManager {
     if (item.isSign) { this._openSignModal(idx); return; }
     if (item.isLock) {
       world.highlightLock(idx);
-      this._openLockModal(idx, item);
+      this.lockWindow.open(idx, item);
       return;
     }
     if (item.isDoor && fgId !== ITEM_ID.WHITE_DOOR) {
@@ -1048,120 +1013,6 @@ export class UIManager {
     };
   }
 
-  _openLockModal(idx, item) {
-    const game = this.game;
-    const world = game.world;
-    const lock = world.locks.get(idx);
-    if (!lock) return;
-    const mine = game.ownsLock(lock);
-    const perks = perksOf(lock.itemId);
-    const access = lock.access || [];
-    const known = new Set([lock.owner, ...access].map((n) => n.toLowerCase()));
-    const nearby = Array.from(game.net?.remotePlayers.values() || [], (rp) => cleanName(rp.displayName))
-      .filter((n) => !known.has(n.toLowerCase()));
-
-    this.wrenchTitle.textContent = `${item.name} Ayarları`;
-    this.wrenchBody.innerHTML = `
-      <div class="info-box">
-        <div>Sahibi: <span class="mod-name-inline">${escapeHtml(lock.owner)}</span></div>
-        <div>Korunan alan: <b>${lock.wholeWorld ? 'Bütün dünya' : `${lock.area.length} / ${item.lockSize} kare`}</b></div>
-        ${perks.labels.length ? `<div class="lock-perks">${perks.labels.map((l) => `<span>${l}</span>`).join('')}</div>` : ''}
-        ${mine ? '' : `<div>Durum: <b>${lock.isPublic ? 'Herkese açık' : mayBuild(lock, game.auth.currentUser.username) ? 'Burada iznin var' : 'Kilitli'}</b></div>`}
-      </div>
-      ${mine ? `
-        <label class="mod-toggle">
-          <span>Herkes blok koyup kırabilsin</span>
-          <input id="wrench-lock-public" type="checkbox" ${lock.isPublic ? 'checked' : ''} />
-        </label>
-        ${lock.wholeWorld ? '' : `
-          <label class="mod-toggle">
-            <span>Boş kareleri atla</span>
-            <input id="wrench-lock-air" type="checkbox" ${lock.ignoreAir ? 'checked' : ''} />
-          </label>
-          <button id="wrench-lock-apply" class="gt-btn gt-btn-sm">Alanı Yeniden Uygula</button>
-        `}
-        ${perks.privacy ? `
-          <label class="mod-toggle">
-            <span>Dünyaya yalnız izinliler girebilsin</span>
-            <input id="wrench-lock-private" type="checkbox" ${lock.isPrivate ? 'checked' : ''} />
-          </label>
-        ` : ''}
-        ${perks.sky ? `
-          <label class="mod-row"><span class="flex-1">Dünyanın havası</span>
-            <select id="wrench-lock-sky" class="gt-select">
-              <option value="">Değiştirme</option>
-              ${Object.entries(WEATHER_NAMES).map(([id, label]) => `<option value="${id}" ${lock.sky === id ? 'selected' : ''}>${label}</option>`).join('')}
-            </select>
-          </label>
-        ` : ''}
-        ${perks.welcome ? `
-          <div class="mod-row">
-            <input id="wrench-lock-welcome" type="text" maxlength="${WELCOME_MAX}" class="gt-input gt-input-sm flex-1" placeholder="Karşılama mesajı yaz" value="${escapeHtml(lock.welcome || '')}" autocomplete="off" />
-            <button id="wrench-lock-welcome-save" class="gt-btn gt-btn-sm gt-btn-gold">Kaydet</button>
-          </div>
-        ` : ''}
-        <div class="menu-subinfo">İzinli oyuncular (${access.length}/${perks.access})</div>
-        ${access.map((n) => `
-          <div class="mod-row">
-            <span class="flex-1">${escapeHtml(n)}</span>
-            <button class="gt-btn gt-btn-sm gt-btn-danger" data-lock-remove="${escapeHtml(n)}">Çıkar</button>
-          </div>
-        `).join('')}
-        ${nearby.length ? `<div class="mod-row">${nearby.map((n) => `<button class="gt-btn gt-btn-sm gt-btn-cyan" data-lock-add="${escapeHtml(n)}">+ ${escapeHtml(n)}</button>`).join('')}</div>` : ''}
-        <div class="mod-row">
-          <input id="wrench-lock-name" type="text" maxlength="16" class="gt-input gt-input-sm flex-1" placeholder="Oyuncu adı" autocomplete="off" />
-          <button id="wrench-lock-add" class="gt-btn gt-btn-sm gt-btn-green">İzin Ver</button>
-        </div>
-      ` : ''}
-    `;
-    this._showModal(this.wrenchModal);
-    if (!mine) return;
-
-    // Her değişiklik hemen uygulanır, pencere güncel hâliyle yeniden çizilir
-    const apply = (change) => {
-      if (world.locks.get(idx) !== lock) return;
-      change();
-      game.audio.playLock();
-      game.saveAll();
-      this._openLockModal(idx, item);
-    };
-    const reapply = () => {
-      lock.applied = (lock.applied || 0) + 1;
-      lock.area = world.computeLockArea(idx, item, lock.ignoreAir);
-      world.highlightLock(idx);
-    };
-    const add = (name) => {
-      const next = cleanAccess([...access, name], lock.owner, perks.access);
-      if (next.length === access.length) {
-        game.chat.addSystem(access.length >= perks.access ? 'İzin listesi dolu.' : 'Bu oyuncu eklenemedi: ad geçersiz ya da zaten izinli.', 'error');
-        return;
-      }
-      apply(() => { lock.access = next; });
-    };
-    const body = this.wrenchBody;
-    document.getElementById('wrench-lock-public').onchange = (e) => apply(() => { lock.isPublic = e.target.checked; });
-    if (!lock.wholeWorld) {
-      document.getElementById('wrench-lock-air').onchange = (e) => apply(() => { lock.ignoreAir = e.target.checked; reapply(); });
-      document.getElementById('wrench-lock-apply').onclick = () => apply(reapply);
-    }
-    const setExtra = (change) => apply(() => Object.assign(lock, cleanLockExtras({ ...lock, ...change }, lock.itemId)));
-    if (perks.privacy) document.getElementById('wrench-lock-private').onchange = (e) => setExtra({ isPrivate: e.target.checked });
-    if (perks.sky) document.getElementById('wrench-lock-sky').onchange = (e) => setExtra({ sky: e.target.value });
-    if (perks.welcome) {
-      const input = document.getElementById('wrench-lock-welcome');
-      const save = () => setExtra({ welcome: input.value });
-      document.getElementById('wrench-lock-welcome-save').onclick = save;
-      input.onkeydown = (e) => { if (e.key === 'Enter') save(); };
-    }
-    for (const b of body.querySelectorAll('[data-lock-remove]')) {
-      b.onclick = () => apply(() => { lock.access = access.filter((n) => n !== b.dataset.lockRemove); });
-    }
-    for (const b of body.querySelectorAll('[data-lock-add]')) b.onclick = () => add(b.dataset.lockAdd);
-    const nameInput = document.getElementById('wrench-lock-name');
-    document.getElementById('wrench-lock-add').onclick = () => add(nameInput.value);
-    nameInput.onkeydown = (e) => { if (e.key === 'Enter') add(nameInput.value); };
-  }
-
   _openDoorModal(idx, item) {
     const game = this.game;
     const door = game.world.doors.get(idx) || { targetWorld: '', label: '' };
@@ -1584,509 +1435,13 @@ export class UIManager {
     this._showModal(this.wrenchModal);
   }
 
-  // ================== 9. PROFİL & GARDIROP ==================
+  // ================== 9–10. PROFİL (ProfileWindow.js) VE KODEKS (Codex.js) ==================
   openProfileModal() {
-    const game = this.game;
-    const prog = game.progression;
-
-    const render = () => {
-      this.hideTooltip();
-      this.profileBody.innerHTML = '';
-      const nextXp = prog.getXpForNextLevel();
-
-      const stats = document.createElement('div');
-      stats.className = 'profile-stats-grid';
-      const activeVisItem = game.inventory.getLatestVisualPunchEffectItem();
-      const power = game.player.getPunchPower();
-      const multi = game.player.hasMultiBreak() ? ' + 3-Blok' : '';
-      stats.innerHTML = `
-        <div class="info-box">Oyuncu: <span class="mod-name-inline">${escapeHtml(game.player.displayName)}</span><br/>Seviye: <b>Level ${prog.level}</b> (${prog.xp}/${nextXp} XP)</div>
-        <div class="info-box">Aktif Vuruş Efekti: <b>${activeVisItem ? escapeHtml(activeVisItem.name) : 'Standart Yumruk'}</b><br/>Kırma Gücü: <b>${power}x Hız${multi}</b></div>
-        <div class="info-box">Kırılan Blok: <b>${prog.stats.blocksBroken}</b> &bull; Hasat: <b>${prog.stats.treesHarvested}</b></div>
-        <div class="info-box">Growtoken: <b>${prog.growtokens}</b> &bull; Tarif: <b>${prog.discoveredRecipes.size}/${SPLICING_RECIPES.length}</b></div>
-      `;
-      const head = document.createElement('div');
-      head.className = 'profile-head';
-      const doll = document.createElement('canvas');
-      doll.width = 72;
-      doll.height = 64;
-      doll.className = 'doll-frame';
-      doll.dataset.doll = 'full';
-      head.append(doll, stats);
-      this.profileBody.appendChild(head);
-
-      const skinTitle = document.createElement('div');
-      skinTitle.className = 'mod-section-title';
-      skinTitle.textContent = 'Ten Rengi';
-      this.profileBody.appendChild(skinTitle);
-
-      const swatchRow = document.createElement('div');
-      swatchRow.className = 'skin-swatch-row';
-      for (const tone of SKIN_TONES) {
-        const sw = document.createElement('div');
-        sw.className = 'skin-swatch' + (prog.skinTone === tone.id ? ' active' : '');
-        sw.style.background = tone.base;
-        sw.title = tone.name;
-        sw.onclick = () => {
-          prog.skinTone = tone.id;
-          game.player.skinTone = tone.id;
-          game.audio.playPlace();
-          game.saveAll();
-          render();
-        };
-        swatchRow.appendChild(sw);
-      }
-      this.profileBody.appendChild(swatchRow);
-
-      const wardTitle = document.createElement('div');
-      wardTitle.className = 'mod-section-title';
-      wardTitle.textContent = 'Üzerindekiler (çıkarmak için tıkla)';
-      this.profileBody.appendChild(wardTitle);
-
-      const grid = document.createElement('div');
-      grid.className = 'wardrobe-grid';
-      for (const slot of EQUIP_SLOTS) {
-        const itemId = game.inventory.equipped[slot];
-        const cell = document.createElement('div');
-        cell.className = 'wardrobe-slot';
-        const lbl = document.createElement('div');
-        lbl.className = 'wardrobe-slot-label';
-        lbl.textContent = SLOT_LABELS[slot];
-        cell.appendChild(lbl);
-
-        if (itemId) {
-          cell.appendChild(this._makeIconClone(itemId));
-          const nm = document.createElement('div');
-          nm.className = 'wardrobe-slot-item';
-          nm.textContent = getItem(itemId).name;
-          cell.appendChild(nm);
-          this.bindItemTooltip(cell, itemId, 'Çıkarmak için tıkla');
-          cell.onclick = () => {
-            game.inventory.unequipSlot(slot);
-            game.audio.playPlace();
-            game.refreshInventoryUI();
-            game.saveAll();
-            render();
-          };
-        } else {
-          const em = document.createElement('div');
-          em.className = 'wardrobe-slot-item';
-          em.style.color = '#97a5ae';
-          em.textContent = 'Boş';
-          cell.appendChild(em);
-        }
-        grid.appendChild(cell);
-      }
-      this.profileBody.appendChild(grid);
-    };
-
-    render();
-    this._showModal(this.profileModal);
+    this.profile.open();
   }
 
-  // ================== 10. TAM OYUN İÇİ WIKI ANSİKLOPEDİSİ (CODEX) ==================
-  openGrowpediaModal(initialItemId = null) {
-    if (initialItemId) {
-      this._codexTab = 'items';
-      this._codexSelectedItemId = initialItemId;
-    }
-    const game = this.game;
-    const prog = game.progression;
-    const allItems = [...TOOL_IDS.map(getItem), ...getAllSpawnableItems()].filter((it) => game.isMod || !hiddenInCodex(it));
-
-    const render = () => {
-      this.hideTooltip();
-      const totalRec = SPLICING_RECIPES.length;
-      const pct = Math.round((prog.discoveredRecipes.size / Math.max(1, totalRec)) * 100);
-      this.growpediaProgress.textContent = `%${pct} Keşfedildi (${prog.discoveredRecipes.size}/${totalRec})`;
-      this.growpediaBody.innerHTML = '';
-
-      // 6 Wiki Sekmesi
-      const tabBar = document.createElement('div');
-      tabBar.className = 'pill-tabs wrap-pills';
-      tabBar.style.marginBottom = '10px';
-      const tabs = [
-        ['items', `Eşyalar (${allItems.length})`],
-        ['splice', `Aşılama (${totalRec})`],
-        ['chem', 'Kimya & Yemek'],
-        ['roles', 'Meslekler'],
-        ['events', 'Festivaller & Relics'],
-        ['ach', 'Başarımlar'],
-      ];
-      for (const [key, lbl] of tabs) {
-        const b = document.createElement('button');
-        b.className = 'pill-tab' + (this._codexTab === key ? ' active' : '');
-        b.textContent = lbl;
-        b.onclick = () => {
-          this._codexTab = key;
-          render();
-        };
-        tabBar.appendChild(b);
-      }
-      this.growpediaBody.appendChild(tabBar);
-
-      // TAB 1: EŞYALAR & BLOKLAR (64×64 Detay + Ebeveynler + Çocuklar)
-      if (this._codexTab === 'items') {
-        const bar = document.createElement('div');
-        bar.className = 'mod-row';
-        bar.style.marginBottom = '8px';
-        bar.innerHTML = `<input id="gp-search" type="text" class="gt-input gt-input-sm flex-1" placeholder="Eşya ara..." value="${escapeHtml(this._growpediaQuery)}" />`;
-        this.growpediaBody.appendChild(bar);
-
-        const q = this._growpediaQuery.trim().toLowerCase();
-        const filtered = allItems.filter((it) => !q || String(it.id) === q.replace('#', '') || it.name.toLowerCase().includes(q) || (it.key && it.key.toLowerCase().includes(q)) || (it.desc || '').toLowerCase().includes(q));
-
-        const layout = document.createElement('div');
-        layout.className = 'codex-split';
-
-        const grid = document.createElement('div');
-        grid.className = 'codex-item-grid';
-
-        if (!this._codexSelectedItemId || !filtered.some((x) => x.id === this._codexSelectedItemId)) {
-          if (filtered.length > 0) this._codexSelectedItemId = filtered[0].id;
-        }
-
-        for (const it of filtered) {
-          const cell = document.createElement('div');
-          cell.className = 'mod-item-cell' + (it.id === this._codexSelectedItemId ? ' selected' : '');
-          cell.style.setProperty('--cat', getItemTypeMeta(it).color);
-          cell.appendChild(this._makeIconClone(it.id));
-          const sp = document.createElement('span');
-          sp.textContent = `#${it.id} ${it.name}`;
-          cell.appendChild(sp);
-          cell.onclick = () => {
-            this._codexSelectedItemId = it.id;
-            render();
-          };
-          grid.appendChild(cell);
-        }
-
-        // Sağ 64×64 Detay Kartı (Ebeveynler & Çocuklar Tıklanabilir!)
-        const detail = document.createElement('div');
-        detail.className = 'codex-detail-pane';
-        const sel = this._codexSelectedItemId ? getItem(this._codexSelectedItemId) : null;
-        if (sel) {
-          const meta = getItemTypeMeta(sel);
-          const top = document.createElement('div');
-          top.className = 'codex-detail-head';
-          const bigIcon = this._makeIconClone(sel.id);
-          bigIcon.className = 'codex-icon-64';
-          top.appendChild(bigIcon);
-          const info = document.createElement('div');
-          info.innerHTML = `
-            <div style="font-size:22px;color:#ffd76a;">${escapeHtml(sel.name)}</div>
-            <div style="font-size:19px;color:#7ee0ff;">ID: ${sel.id}</div>
-            <div style="font-size:19px;color:${meta.color};margin-top:2px;">${meta.label} &bull; Tier ${sel.tier || 1} &bull; Rarity ${sel.rarity}</div>
-            <div style="font-size:19px;color:#a9b5bd;margin-top:2px;">${isTool(sel.id) ? 'Herkeste baştan vardır.' : `Büyüme: ${growText(sel.growTime)}`}${sel.farmable ? ` &bull; Gem: %${Math.round((sel.gemChance || 0) * 100)}` : ''}</div>
-          `;
-          top.appendChild(info);
-          detail.appendChild(top);
-
-          const desc = document.createElement('div');
-          desc.className = 'info-box';
-          desc.textContent = sel.desc || 'Flixtopia eşyası.';
-          detail.appendChild(desc);
-
-          // EBEVEYNLER (Parents)
-          const parents = getRecipesForResult(sel.id);
-          const pTitle = document.createElement('div');
-          pTitle.className = 'mod-sec-lbl';
-          pTitle.textContent = `Ebeveynler (Üretim Tarifleri: ${parents.length})`;
-          detail.appendChild(pTitle);
-
-          if (parents.length === 0) {
-            const em = document.createElement('div');
-            em.style.fontSize = '11px';
-            em.style.color = '#a9b5bd';
-            em.textContent = isTool(sel.id) ? sel.hint : sel.rarity <= 3 ? 'Dünyadan doğal olarak kazılarak bulunur.' : 'Store, Etkinlik veya Mod Spawner üzerinden elde edilir.';
-            detail.appendChild(em);
-          } else {
-            for (const [aId, bId] of parents) {
-              const row = document.createElement('div');
-              row.className = 'codex-link-row';
-              const aBtn = document.createElement('button');
-              aBtn.className = 'cmd-chip';
-              aBtn.textContent = `${getItem(aId).name} Seed`;
-              aBtn.onclick = () => { this._codexSelectedItemId = aId; render(); };
-              const bBtn = document.createElement('button');
-              bBtn.className = 'cmd-chip';
-              bBtn.textContent = `${getItem(bId).name} Seed`;
-              bBtn.onclick = () => { this._codexSelectedItemId = bId; render(); };
-              row.append(aBtn, document.createTextNode(' + '), bBtn);
-              detail.appendChild(row);
-            }
-          }
-
-          // ÇOCUKLAR (Children)
-          const children = getRecipesUsingIngredient(sel.id);
-          const cTitle = document.createElement('div');
-          cTitle.className = 'mod-sec-lbl';
-          cTitle.textContent = `Çocuklar (Kullanıldığı Tarifler: ${children.length})`;
-          detail.appendChild(cTitle);
-
-          if (children.length === 0) {
-            const em = document.createElement('div');
-            em.style.fontSize = '11px';
-            em.style.color = '#a9b5bd';
-            em.textContent = 'Başka bir Splicing tarifinde bileşen olarak kullanılmaz.';
-            detail.appendChild(em);
-          } else {
-            const cWrap = document.createElement('div');
-            cWrap.className = 'cmd-chips';
-            for (const [aId, bId, rId] of children.slice(0, 12)) {
-              const partner = aId === sel.id ? bId : aId;
-              const chip = document.createElement('button');
-              chip.className = 'cmd-chip';
-              chip.textContent = `+ ${getItem(partner).name} → ${getItem(rId).name}`;
-              chip.onclick = () => { this._codexSelectedItemId = rId; render(); };
-              cWrap.appendChild(chip);
-            }
-            detail.appendChild(cWrap);
-          }
-        }
-
-        layout.append(grid, detail);
-        this.growpediaBody.appendChild(layout);
-
-        const searchInp = document.getElementById('gp-search');
-        searchInp.oninput = () => {
-          this._growpediaQuery = searchInp.value;
-          render();
-          const nextInp = document.getElementById('gp-search');
-          nextInp.focus();
-          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
-        };
-        return;
-      }
-
-      // TAB 2: AŞILAMA AĞACI (161 TARİF)
-      if (this._codexTab === 'splice') {
-        const bar = document.createElement('div');
-        bar.className = 'mod-row';
-        bar.innerHTML = `
-          <input id="gp-search" type="text" class="gt-input gt-input-sm flex-1" placeholder="Tarif veya blok adı ara..." value="${escapeHtml(this._growpediaQuery)}" />
-          <select id="gp-filter" class="gt-select" style="max-width:140px;">
-            <option value="all" ${this._growpediaFilter === 'all' ? 'selected' : ''}>Tümü (${totalRec})</option>
-            <option value="unlocked" ${this._growpediaFilter === 'unlocked' ? 'selected' : ''}>Açılanlar</option>
-            <option value="locked" ${this._growpediaFilter === 'locked' ? 'selected' : ''}>Kilitli (???)</option>
-          </select>
-        `;
-        this.growpediaBody.appendChild(bar);
-
-        const grid = document.createElement('div');
-        grid.className = 'growpedia-grid';
-        const q = this._growpediaQuery.trim().toLowerCase();
-
-        SPLICING_RECIPES.forEach(([aId, bId, resId], idx) => {
-          const unlocked = prog.discoveredRecipes.has(idx);
-          if (this._growpediaFilter === 'unlocked' && !unlocked) return;
-          if (this._growpediaFilter === 'locked' && unlocked) return;
-
-          const aItem = getItem(aId);
-          const bItem = getItem(bId);
-          const rItem = getItem(resId);
-          if (q) {
-            if (!unlocked) return;
-            const hay = `${aItem.name} ${bItem.name} ${rItem.name}`.toLowerCase();
-            if (!hay.includes(q)) return;
-          }
-
-          const card = document.createElement('div');
-          card.className = 'recipe-card ' + (unlocked ? 'unlocked' : 'locked');
-          if (unlocked) {
-            card.style.cursor = 'pointer';
-            const pA = document.createElement('div');
-            pA.className = 'recipe-part';
-            pA.appendChild(this._makeIconClone(getSeedId(aId)));
-            pA.appendChild(document.createTextNode(aItem.name));
-
-            const pB = document.createElement('div');
-            pB.className = 'recipe-part';
-            pB.appendChild(this._makeIconClone(getSeedId(bId)));
-            pB.appendChild(document.createTextNode(bItem.name));
-
-            const pR = document.createElement('div');
-            pR.className = 'recipe-part';
-            pR.appendChild(this._makeIconClone(resId));
-            const rName = document.createElement('b');
-            rName.style.color = '#86efac';
-            rName.textContent = rItem.name;
-            pR.appendChild(rName);
-
-            card.append(pA, document.createTextNode('+'), pB, document.createTextNode('='), pR);
-            card.onclick = () => {
-              this._codexTab = 'items';
-              this._codexSelectedItemId = resId;
-              render();
-            };
-          } else {
-            card.innerHTML = `<span style="color:#a9b5bd;">??? Seed + ??? Seed = <b>???</b> (Aşılayarak keşfet!)</span>`;
-          }
-          grid.appendChild(card);
-        });
-        this.growpediaBody.appendChild(grid);
-
-        const searchInp = document.getElementById('gp-search');
-        searchInp.oninput = () => {
-          this._growpediaQuery = searchInp.value;
-          render();
-          const nextInp = document.getElementById('gp-search');
-          nextInp.focus();
-          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
-        };
-        document.getElementById('gp-filter').onchange = (e) => {
-          this._growpediaFilter = e.target.value;
-          render();
-        };
-        return;
-      }
-
-      // TAB 3: CANLI 10 KİMYA & 6 YEMEK TARİFİ
-      if (this._codexTab === 'chem') {
-        const wrap = document.createElement('div');
-        wrap.className = 'menu-stack';
-        const h1 = document.createElement('div');
-        h1.className = 'mod-sec-lbl';
-        h1.textContent = `Chemical Combiner Tarifleri (${CHEM_RECIPES_LIVE.length} Aktif Tarif)`;
-        wrap.appendChild(h1);
-
-        for (const r of CHEM_RECIPES_LIVE) {
-          const outDef = getItem(r.outputId);
-          const row = document.createElement('div');
-          row.className = 'recipe-card unlocked';
-          const left = document.createElement('div');
-          left.className = 'recipe-part';
-          r.inputs.forEach((inId, idx) => {
-            if (idx > 0) left.appendChild(document.createTextNode(' + '));
-            left.appendChild(this._makeIconClone(inId));
-            left.appendChild(document.createTextNode(getItem(inId).name.replace(' Chemical', '')));
-          });
-          const right = document.createElement('div');
-          right.className = 'recipe-part';
-          right.appendChild(this._makeIconClone(r.outputId));
-          const b = document.createElement('b');
-          b.style.color = '#4ade80';
-          b.textContent = r.label;
-          right.appendChild(b);
-          row.title = outDef.desc;
-          row.append(left, document.createTextNode(' = '), right);
-          wrap.appendChild(row);
-        }
-
-        const h2 = document.createElement('div');
-        h2.className = 'mod-sec-lbl';
-        h2.style.marginTop = '8px';
-        h2.textContent = `Home Oven Aşçılık Tarifleri (${COOK_RECIPES_LIVE.length} Aktif Tarif)`;
-        wrap.appendChild(h2);
-
-        for (const r of COOK_RECIPES_LIVE) {
-          const outDef = getItem(r.outputId);
-          const row = document.createElement('div');
-          row.className = 'recipe-card unlocked';
-          const left = document.createElement('div');
-          left.className = 'recipe-part';
-          r.inputs.forEach((inId, idx) => {
-            if (idx > 0) left.appendChild(document.createTextNode(' + '));
-            left.appendChild(this._makeIconClone(inId));
-            left.appendChild(document.createTextNode(getItem(inId).name.split(' ')[0]));
-          });
-          const heatBadge = document.createElement('span');
-          heatBadge.style.cssText = 'color:#fde047;margin-left:5px;';
-          heatBadge.textContent = `[${r.heatLabel}]`;
-          left.appendChild(heatBadge);
-
-          const right = document.createElement('div');
-          right.className = 'recipe-part';
-          right.appendChild(this._makeIconClone(r.outputId));
-          const b = document.createElement('b');
-          b.style.color = '#ffd76a';
-          b.textContent = outDef.name;
-          right.appendChild(b);
-          row.title = outDef.desc;
-          row.append(left, document.createTextNode(' = '), right);
-          wrap.appendChild(row);
-        }
-
-        this.growpediaBody.appendChild(wrap);
-        return;
-      }
-
-      // TAB 4: MESLEKLER & ROLLER
-      if (this._codexTab === 'roles') {
-        const grid = document.createElement('div');
-        grid.className = 'guide-grid';
-        for (const role of ROLE_SYSTEM) {
-          const card = document.createElement('div');
-          card.className = 'info-box';
-          card.innerHTML = `
-            <div style="font-size:19px;color:#ffd76a;">${escapeHtml(role.name)}</div>
-            <div style="font-size:19px;color:#ffd76a;margin:3px 0;">Unvan: <b>${escapeHtml(role.title)}</b> &bull; Maks Seviye: ${role.maxLv} &bull; ${escapeHtml(role.status)}</div>
-            <div style="font-size:19px;color:#c8d1d6;">${escapeHtml(role.perk)}</div>
-          `;
-          grid.appendChild(card);
-        }
-        this.growpediaBody.appendChild(grid);
-        return;
-      }
-
-      // TAB 5: FESTİVALLER & ANCIENT RELICS
-      if (this._codexTab === 'events') {
-        const wrap = document.createElement('div');
-        wrap.className = 'menu-stack';
-        const h1 = document.createElement('div');
-        h1.className = 'mod-sec-lbl';
-        h1.textContent = '8 Sezonluk Festival Takvimi';
-        wrap.appendChild(h1);
-        const grid = document.createElement('div');
-        grid.className = 'guide-grid';
-        for (const ev of EVENTS_CALENDAR) {
-          const c = document.createElement('div');
-          c.className = 'info-box';
-          c.innerHTML = `<b>${ev.icon} ${escapeHtml(ev.name)}</b><div style="color:#c8d1d6;margin-top:3px;">${escapeHtml(ev.desc)}</div>`;
-          grid.appendChild(c);
-        }
-        wrap.appendChild(grid);
-        const h2 = document.createElement('div');
-        h2.className = 'mod-sec-lbl';
-        h2.textContent = 'Ancient Relics (Omuz Eserleri — Faz 4)';
-        wrap.appendChild(h2);
-        const rGrid = document.createElement('div');
-        rGrid.className = 'guide-grid';
-        for (const rel of RELIC_DB) {
-          const c = document.createElement('div');
-          c.className = 'info-box';
-          c.innerHTML = `<b style="color:${rel.color};">${escapeHtml(rel.name)}</b><div style="color:#c8d1d6;margin-top:3px;">${escapeHtml(rel.desc)}</div>`;
-          rGrid.appendChild(c);
-        }
-        wrap.appendChild(rGrid);
-        this.growpediaBody.appendChild(wrap);
-        return;
-      }
-
-      // TAB 6: BAŞARIMLAR (CANLI KONTROL)
-      if (this._codexTab === 'ach') {
-        const grid = document.createElement('div');
-        grid.className = 'guide-grid';
-        for (const a of ACHIEVEMENTS_DB) {
-          const done = Boolean(a.check && a.check(game));
-          const c = document.createElement('div');
-          c.className = 'info-box';
-          c.style.borderColor = done ? 'rgba(74, 222, 128, 0.7)' : '#53616b';
-          c.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="color:${done ? '#4ade80' : '#ffd76a'};">${done ? '✓ ' : ''}${escapeHtml(a.name)}</b>
-              <span style="font-size:19px;color:#ffd76a;">${escapeHtml(a.reward)}</span>
-            </div>
-            <div style="color:#c8d1d6;margin-top:4px;">${escapeHtml(a.desc)}</div>
-          `;
-          grid.appendChild(c);
-        }
-        this.growpediaBody.appendChild(grid);
-      }
-    };
-
-    render();
-    this._showModal(this.growpediaModal);
+  openGrowpediaModal(itemId = null) {
+    this.codex.open(itemId);
   }
 
   // ================== 11. GÜNLÜK GÖREVLER ==================

@@ -20,6 +20,7 @@ export class RoomDrops {
     for (const [i, id] of room.f) this.base.fg[i] = id;
     for (const [i, id] of room.b) this.base.bg[i] = id;
     this.base.openPortcullises = room.meta.get('openPortcullises');
+    this.base.openLids = room.meta.get('openLids');
   }
 
   snapshot() { return Array.from(this.list.values()); }
@@ -54,16 +55,18 @@ export class RoomDrops {
 
   manual(client, itemId, count, inventory) {
     if (!valid(itemId, count) || !client.spend(1) || this.list.size >= 5000) return false;
-    const [x, y] = playerTile(client.playerState);
-    const tx = Math.max(0, Math.min(this.base.width - 1, x + client.playerState.facing));
+    const p = client.playerState;
+    const [x, y] = playerTile(p);
     if (!this.base.inBounds(x, y)) return false;
+    const { tx, ty } = this.base.dropTile(p.x + PHYSICS.PLAYER_WIDTH / 2, p.y + PHYSICS.PLAYER_HEIGHT / 2, p.facing);
+    if (this.base.dropError(tx, ty)) return false; // önü dolu ya da sandığın kapağı kapalı
     if (inventory) {
       const slot = inventory.items.find(e => e?.itemId === itemId);
       if (!slot || !Number.isInteger(slot.count) || slot.count < count) return false;
       slot.count -= count;
       if (!slot.count) inventory.items.splice(inventory.items.indexOf(slot), 1);
     } else if (!client.mod) return false;
-    this.add(tx, y, { type: 'item', itemId, count, transfer: true }, 850);
+    this.add(tx, ty, { type: 'item', itemId, count, transfer: true }, 850);
     return true;
   }
 
@@ -131,7 +134,7 @@ export class RoomDrops {
     const [x, y] = playerTile(client.playerState);
     let granted = null;
     if (d && Date.now() >= d.readyAt && tile(d.x) === x && tile(d.y) === y &&
-        !this.base.isSolid(x, y) && Number.isInteger(count) && count > 0 && count <= d.count) {
+        this.base.mayTakeDrop(x, y, client.username, client.mod, this.room.meta.get('locks')) && Number.isInteger(count) && count > 0 && count <= d.count) {
       granted = { ...d, count };
       this.change(id, count === d.count ? null : { ...d, count: d.count - count });
     }

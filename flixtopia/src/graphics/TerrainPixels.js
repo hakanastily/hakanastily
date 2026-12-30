@@ -87,3 +87,20 @@ export const TERRAIN_PIXELS = {
     ],
   },
 };
+
+/** Kar örtüsü: çimen şeridiyle aynı ölçüde (96×10), altı yuvarlak sarkan yumuşak yığın. */
+TERRAIN_PIXELS.snowTop = (() => {
+  const pal = { a: '#ffffff', b: '#eaf5ff', c: '#cbe2f5', d: '#9fc3e0', r: '#54789a' };
+  const W = 96;
+  const wave = (x, turns, phase) => Math.sin((x / W) * Math.PI * 2 * turns + phase);
+  const rows = Array.from({ length: 10 }, () => new Array(W).fill('.'));
+  for (let x = 0; x < W; x++) {
+    const depth = Math.round(5.6 + 1.5 * wave(x, 9, 0.4) + 0.9 * wave(x, 4, 2)); // dalgalar 96 pikselde kapanır
+    for (let y = 0; y <= depth; y++) {
+      const left = depth - y;
+      rows[y][x] = y === 0 || left === 0 ? 'r' : left === 1 ? 'd' : left === 2 ? 'c' : y === 1 ? 'a' : 'b';
+    }
+  }
+  for (const x of [5, 22, 37, 58, 71, 88]) rows[2][x] = 'a'; // tek tük parıltı
+  return { pal, rows: rows.map((r) => r.join('')) };
+})();

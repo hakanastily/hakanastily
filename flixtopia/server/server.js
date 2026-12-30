@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems, savedSlots } = require('./hile');
 const { Friends } = require('./arkadas');
+const { Trades } = require('./takas');
 const { promisify } = require('util');
 
 const scrypt = promisify(crypto.scrypt);
@@ -34,7 +35,7 @@ const META = [
   'locks', 'signs', 'doors', 'vendingMachines', 'magplants', 'gaias', 'uts', 'displayBoxes',
   'donationBoxes', 'mannequins', 'jammers', 'atms', 'tackleBoxes', 'gravityWells', 'teleporters',
   'storageChests', 'securityCameras', 'bulletinBoards', 'noteBlocks', 'switches',
-  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed',
+  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids',
 ];
 const META_SET = new Set(META);
 
@@ -134,6 +135,7 @@ function flush() {
     if (room.dirty && room.ready) {
       room.dirty = false;
       pending.set(`world:${room.name}`, serializeRoom(room));
+      noteWorldLock(room);
     }
   }
   if (!pending.size) return Promise.resolve();
@@ -231,7 +233,7 @@ const isMod = (key) => MODS.has(key);
 
 async function publicUser(key, acc) {
   const raw = await dbGet(`state:${key}`);
-  return { username: acc.username, isModerator: isMod(key), state: raw ? JSON.parse(raw) : null };
+  return { username: acc.username, isModerator: isMod(key), createdAt: acc.createdAt || 0, state: raw ? JSON.parse(raw) : null };
 }
 
 // Basit deneme sınırı
@@ -379,6 +381,46 @@ async function getRoom(name) {
   return room;
 }
 
+// Dünya adı -> { owner, itemId } ya da null. Oyuncunun kilitli dünyaları profilinde görünür.
+const worldLocks = new Map();
+const lockSummary = (locks) => {
+  const lock = Locks.worldLockOf(new Map(locks || []));
+  return lock ? { owner: lock.owner, itemId: lock.itemId } : null;
+};
+const noteWorldLock = (room) => worldLocks.set(room.name, lockSummary(room.meta.get('locks')));
+
+let worldScan = null;
+/** Kayıttaki bütün dünyaları sunucu açıldıktan sonra bir kez okur; değişenleri flush günceller. */
+function scanWorldLocks() {
+  worldScan ||= (async () => {
+    // Bu arada değişen dünyanın bilgisi daha yenidir, üstüne yazılmaz
+    const add = (name, locks) => { if (!worldLocks.has(name)) worldLocks.set(name, lockSummary(locks)); };
+    if (TURSO) {
+      await ensureTable();
+      const res = await tursoRun([["SELECT substr(k, 7), json_extract(v, '$.meta.locks') FROM flixtopia_kayit WHERE k LIKE 'world:%'"]]);
+      for (const [name, locks] of res[0].response.result.rows) add(name.value, locks.value ? JSON.parse(locks.value) : null);
+      return;
+    }
+    const files = await fs.promises.readdir(DATA_DIR).catch(() => []);
+    for (const f of files) {
+      const name = /^world-([A-Z0-9_]+)\.json$/.exec(f)?.[1];
+      if (name) add(name, JSON.parse(await fs.promises.readFile(path.join(DATA_DIR, f), 'utf8')).meta?.locks);
+    }
+  })().catch((err) => {
+    worldScan = null;
+    throw err;
+  });
+  return worldScan;
+}
+
+async function sendMyWorlds(client) {
+  await scanWorldLocks();
+  for (const room of rooms.values()) if (room.ready) noteWorldLock(room);
+  const worlds = [];
+  for (const [name, lock] of worldLocks) if (lock?.owner === client.username) worlds.push({ name, itemId: lock.itemId });
+  client.sendJson({ type: 'my_worlds', worlds: worlds.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 200) });
+}
+
 function roomCells(room) {
   const cells = [];
   for (const [i, v] of room.f) cells.push(['f', i, v]);
@@ -512,6 +554,8 @@ function applyCell(room, client, kind, idx, raw) {
     const fg = room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx];
     if (fg !== block || getItem(block).id !== block) return null;
   }
+  // Açık kapak ancak kapaklı bir kapta durur
+  if (kind === 'openLids' && raw && getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]).dropBox !== 'lid') return null;
 
   const map = room.meta.get(kind);
   const old = map.get(idx);
@@ -568,6 +612,10 @@ function applyCell(room, client, kind, idx, raw) {
   }
   map.set(idx, val);
   if (kind === 'locks' && val.isPrivate) removeUninvited(room);
+  // Sahip yeniden kilitleyince eski banları da geri gelir
+  if (kind === 'locks' && !old && val.wholeWorld) {
+    for (const c of Array.from(room.clients)) if (isBanned(room, c.key) && !guarded(c)) removeFromRoom(c, 'ban');
+  }
   return [kind, idx, val];
 }
 
@@ -627,6 +675,7 @@ class WsClient {
     this.room = null;
     this.joinSeq = 0;
     this.playerState = null;
+    this.trade = null; // süren takas (takas.js)
     this.budget = 600;
     this.budgetAt = Date.now();
     this.chatTimes = [];
@@ -741,33 +790,40 @@ function leaveRoom(client) {
   const room = client.room;
   client.joinSeq += 1;
   if (!room) return;
+  trades.drop(client);
   client.room = null;
   room.clients.delete(client);
   if (!room.clients.size) room.emptySince = Date.now();
   broadcastFrom(client, room, { type: 'player_left', id: client.id, name: client.playerState && client.playerState.displayName });
 }
 
+/** Bağlantının hesabını belirler; dünyaya girmeden de çalışır (dünya seçme ekranı). */
+async function identify(client, token) {
+  if (client.username) return true;
+  const acc = await accountFromToken(token);
+  if (client.username) return true;
+  if (!acc) {
+    client.sendJson({ type: 'auth_failed' });
+    return false;
+  }
+  client.username = acc.username;
+  client.key = acc.username.toLowerCase();
+  client.mod = isMod(client.key);
+  // Aynı hesap tek yerde açık kalır
+  for (const other of clients.values()) {
+    if (other !== client && other.key === client.key) {
+      other.sendJson({ type: 'kicked' });
+      leaveRoom(other);
+      other.close();
+    }
+  }
+  return true;
+}
+
 async function handleJoin(client, msg) {
   leaveRoom(client);
   const seq = client.joinSeq;
-  if (!client.username) {
-    const acc = await accountFromToken(msg.token);
-    if (!acc) {
-      client.sendJson({ type: 'auth_failed' });
-      return;
-    }
-    client.username = acc.username;
-    client.key = acc.username.toLowerCase();
-    client.mod = isMod(client.key);
-    // Aynı hesap tek yerde açık kalır
-    for (const other of clients.values()) {
-      if (other !== client && other.key === client.key) {
-        other.sendJson({ type: 'kicked' });
-        leaveRoom(other);
-        other.close();
-      }
-    }
-  }
+  if (!(await identify(client, msg.token))) return;
   await loadLedger(client.key);
   await inTurn(client.key, async () => sendGifts(client, (await loadGifts(client.key)).list));
   const room = await getRoom(cleanWorldName(msg.worldName));
@@ -844,7 +900,7 @@ async function sendGifts(target, list) {
       }
     }
     g.booked = true;
-    target.sendJson({ type: 'inv_change', n: g.n, items: g.items, gems: g.gems, by: g.by });
+    target.sendJson({ type: 'inv_change', n: g.n, items: g.items, gems: g.gems, by: g.by, trade: g.trade });
   }
   pending.set(`ledger:${target.key}`, JSON.stringify(ledger));
   keepGifts(target.key);
@@ -865,7 +921,9 @@ function addGift(state, { items, gems }) {
 /** Oyuncunun kaydına geçmiş olanları kutudan çıkarır ve önceki kayda işler: hız ve bedel denetimi bunları kazanç saymaz. */
 async function settleGifts(key, prev, state) {
   const box = await loadGifts(key);
-  state.gift = num(state.gift, 0, box.last);
+  // Henüz yollanmamış işlem onaylanamaz; yoksa deftere işlenmeden silinirdi
+  const waiting = box.list.find((g) => !g.booked);
+  state.gift = num(state.gift, 0, waiting ? waiting.n - 1 : box.last);
   const done = box.list.filter((g) => g.n <= state.gift);
   if (!done.length) return;
   for (const g of done) addGift(prev, g);
@@ -1017,6 +1075,26 @@ async function handleAdmin(client, room, msg) {
   announce(`${acc.username}, ${actor(client)} tarafından banlandı.`, spared ? target : null);
 }
 
+// ==================== OYUNCU KARTI VE TAKAS ====================
+const trades = new Trades({
+  canSee, hidden, tooMany, inTurn, inventoryOf, loadLedger, loadGifts, keepGifts, sendGifts, ledgerUnit,
+  validItem: (id, n) => Number.isInteger(id) && id > 0 && getItem(id).id === id && !isTool(id) && Number.isInteger(n) && n > 0 && n <= MAX_STACK,
+  itemName: (id) => getItem(id).name.replace(/ \(.*/, ''),
+  maxStack: () => MAX_STACK,
+});
+
+/** Anahtarla tıklanan oyuncunun herkese açık bilgileri. */
+async function sendPlayerCard(client, id) {
+  const target = [...client.room.clients].find((c) => c.id === id);
+  if (!target || !canSee(client, target) || !client.spend(5)) return;
+  const [acc, state] = [await getAccount(target.key), await readJson(`state:${target.key}`)];
+  const prog = state?.progression || {};
+  client.sendJson({
+    type: 'player_card', id, name: target.username, createdAt: acc?.createdAt || 0,
+    level: Math.floor(num(prog.level, 1, 125, 1)), playSec: Math.floor(num(prog.stats?.playSec, 0, 1e10)),
+  });
+}
+
 // ==================== ARKADAŞLAR ====================
 const friends = new Friends(dbGet, (k, v) => pending.set(k, v));
 
@@ -1061,12 +1139,31 @@ function handleMessage(client, msg) {
     });
     return;
   }
-  if (!client.username) return;
+  // Süren giriş de iptal olsun diye hesap denetiminden önce
+  if (msg.type === 'leave_world') {
+    leaveRoom(client);
+    return;
+  }
+  if (!client.username) {
+    // Dünya seçerken kopan bağlantı dünyaya girmeden geri gelir
+    if (msg.token && (msg.type === 'worlds' || msg.type === 'my_worlds')) {
+      identify(client, msg.token).then((ok) => { if (ok && !client.closed) handleMessage(client, msg); })
+        .catch((err) => console.warn('[Flixtopia] Hesap:', err.message));
+    }
+    return;
+  }
 
   if (['friends', 'friend_add', 'friend_accept', 'friend_remove'].includes(msg.type)) {
     handleFriends(client, msg).catch((err) => {
       console.warn('[Flixtopia] Arkadaş listesi:', err.message);
       client.sendJson({ type: 'friend_note', text: 'Şu an yapılamadı, tekrar dene.', ok: false });
+    });
+    return;
+  }
+  if (msg.type === 'my_worlds') {
+    sendMyWorlds(client).catch((err) => {
+      console.warn('[Flixtopia] Dünya listesi:', err.message);
+      client.sendJson({ type: 'my_worlds', worlds: [] });
     });
     return;
   }
@@ -1080,14 +1177,22 @@ function handleMessage(client, msg) {
     client.sendJson({ type: 'worlds', worlds: list.slice(0, 40), total: Array.from(clients.values()).filter((c) => canSee(client, c)).length });
     return;
   }
-  if (msg.type === 'leave_world') {
-    leaveRoom(client);
-    return;
-  }
   const room = client.room;
   if (!room) return;
 
   switch (msg.type) {
+    case 'player_card':
+      sendPlayerCard(client, msg.id).catch((err) => console.warn('[Flixtopia] Oyuncu kartı:', err.message));
+      break;
+
+    case 'trade_ask':
+    case 'trade_offer':
+    case 'trade_accept':
+    case 'trade_cancel':
+    case 'trade_saved':
+      if (client.spend(1)) trades.handle(client, msg);
+      break;
+
     case 'kick':
     case 'ban':
     case 'unban':
@@ -1113,6 +1218,7 @@ function handleMessage(client, msg) {
       client.playerState = next;
       const state = client.playerState;
       if (was !== hidden(client)) {
+        if (!was) trades.drop(client);
         // Diğer oyunculara dünyadan ayrılmış ya da yeni girmiş gibi görünür
         for (const c of room.clients) {
           if (c.mod || c === client) continue;

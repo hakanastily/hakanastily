@@ -1,9 +1,10 @@
 import { installPixelIcons, iconHtml, setButtonLabel } from './graphics/PixelIcons.js';
 import { setupQuickMenu } from './systems/QuickMenu.js';
+import { fillHudIcons, hudIcon } from './graphics/HudIcons.js';
 import { AnimationController } from './entities/AnimationController.js';
-import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, WEATHER, MAX_STACK, isSeedId } from './core/Constants.js';
+import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, MAX_STACK, isSeedId } from './core/Constants.js';
 import { getItem, getItemTypeMeta, growText, isTool } from './data/ItemDatabase.js';
-import { titledName, nameCss } from './systems/NameLook.js';
+import { nameCss, worldNameColor } from './systems/NameLook.js';
 import { perksOf, worldLockOf } from './systems/Locks.js';
 import { Input } from './core/Input.js';
 import { Camera } from './core/Camera.js';
@@ -15,6 +16,7 @@ import { AuthManager } from './systems/AuthManager.js';
 import { ParallaxBg } from './graphics/ParallaxBg.js';
 import { LightingEngine } from './graphics/LightingEngine.js';
 import { Renderer } from './graphics/Renderer.js';
+import { DEATH_TIME, startDeath, updateDeath } from './graphics/DeathFx.js';
 import { WorldGenerator } from './world/WorldGenerator.js';
 import { StorageManager } from './world/StorageManager.js';
 import { PhysicsEngine } from './physics/PhysicsEngine.js';
@@ -27,21 +29,16 @@ import { ModSystem } from './systems/ModSystem.js';
 import { ModMenu } from './systems/ModMenu.js';
 import { PlayersWindow } from './systems/PlayersWindow.js';
 import { InventoryInspector } from './systems/InventoryInspector.js';
+import { PlayerCard } from './systems/PlayerCard.js';
+import { TradeWindow } from './systems/TradeWindow.js';
 import { ProgressionSystem } from './systems/ProgressionSystem.js';
-import { STORE_CATALOG, STORE_TABS } from './systems/StoreSystem.js';
+import { StoreWindow } from './systems/StoreWindow.js';
+import { WorldMenu } from './systems/WorldMenu.js';
 import { MAX_SLOTS, slotPrice } from './systems/Slots.js';
 import { ChatSystem } from './systems/ChatSystem.js';
 import { UIManager } from './systems/UIManager.js';
 import { MultiplayerClient } from './network/MultiplayerClient.js';
 import { VoiceChatManager } from './network/VoiceChatManager.js';
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 // Envanter paneli (css/style.css ile aynı ölçüler): sütun, en çok satır, satır boyu, çerçeve payı, üstteki kemer ve sekme
 // En az 2 satır: sağdaki işlem düğmeleri tek satıra sığmaz
@@ -150,14 +147,10 @@ class Game {
     // Pause Menu
     this.pauseModal = document.getElementById('pause-modal');
     this.menuWorldNameEl = document.getElementById('menu-world-name');
-    this.menuCoordsEl = document.getElementById('menu-coords');
     this.btnMenuResume = document.getElementById('btn-menu-resume');
-    this.btnMenuProfile = document.getElementById('btn-menu-profile');
     this.btnMenuRespawn = document.getElementById('btn-menu-respawn');
     this.btnMenuMute = document.getElementById('btn-menu-mute');
-    this.btnMenuZoomReset = document.getElementById('btn-menu-zoom-reset');
     this.btnMenuGuide = document.getElementById('btn-menu-guide');
-    this.menuAccountNameEl = document.getElementById('menu-account-name');
     this.btnMenuExit = document.getElementById('btn-menu-exit');
     this.btnMenuLogout = document.getElementById('btn-menu-logout');
 
@@ -177,18 +170,11 @@ class Game {
 
     // World Select & Store
     this.worldSelectScreen = document.getElementById('world-select-screen');
-    this.wsForm = document.getElementById('ws-form');
-    this.wsInput = document.getElementById('ws-input');
-    this.wsNoteEl = document.getElementById('ws-note');
     this.welcomeEl = document.getElementById('world-welcome');
     this.toastEl = document.getElementById('toast');
-    this.wsCardsEl = document.getElementById('ws-cards');
 
     this.storeModal = document.getElementById('store-modal');
     this.storeGemCountEl = document.getElementById('store-gem-count');
-    this.storeTabsEl = document.getElementById('store-tabs');
-    this.storeGridEl = document.getElementById('store-grid');
-    this.activeStoreTab = STORE_TABS[0][0];
 
     // Qty Modal
     this.qtyModal = document.getElementById('qty-modal');
@@ -213,6 +199,7 @@ class Game {
       document.getElementById('growpedia-modal'),
       document.getElementById('quest-modal'),
       document.getElementById('inspect-modal'),
+      document.getElementById('player-modal'),
     ];
 
     this.viewW = window.innerWidth;
@@ -220,6 +207,7 @@ class Game {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     installPixelIcons();
+    fillHudIcons();
 
     // Çekirdek sistemler (60Hz + Offscreen Pixel Atlas)
     this.atlas = new SpriteAtlas();
@@ -247,7 +235,11 @@ class Game {
     this.net = new MultiplayerClient(this);
     this.voice = new VoiceChatManager(this);
     this.players = new PlayersWindow(this);
+    this.store = new StoreWindow(this);
+    this.worldMenu = new WorldMenu(this);
     this.inspector = new InventoryInspector(this);
+    this.playerCard = new PlayerCard(this);
+    this.trade = new TradeWindow(this);
     this.modMenu = new ModMenu(this);
     this._lastVoiceMeterPct = -1;
     this._lastVoiceBtnKey = '';
@@ -461,7 +453,6 @@ class Game {
       this.mod.showAtBadge = false;
       this.mod.activeEvent = 'normal';
     }
-    this.menuAccountNameEl.textContent = username;
 
     this.authPasswordEl.value = '';
     this.authPasswordConfirmEl.value = '';
@@ -606,8 +597,7 @@ class Game {
   /** Dünya yalnız izinlilere açık: dünya seçimine döner ve nedenini yazar. */
   leaveDeniedWorld(name, text = `${name} dünyasına yalnız izinli oyuncular girebilir.`) {
     this.exitToWorldSelect();
-    this.wsNoteEl.textContent = text;
-    this.wsNoteEl.classList.remove('hidden');
+    this.worldMenu.note(text);
   }
 
   /** Moderatör: dünyayı ilk hâline döndürür, kilitler dahil. Online'da sunucu yapar. */
@@ -666,6 +656,7 @@ class Game {
 
   /** Dünya değişince açık kalan pencereleri kapatır. */
   closeWindows() {
+    this.trade.cancel();
     for (const m of this.blockingModals) m.classList.add('hidden');
     this.ui.wrenchIdx = -1;
     this.syncInputLock();
@@ -680,48 +671,9 @@ class Game {
     this.modMenu.close();
     this.ui.hideTooltip();
     this.closeChat();
-    this.wsInput.value = '';
-    this.wsNoteEl.classList.add('hidden');
-    this._renderWorldSelectCards();
-    this.worldSelectScreen.classList.remove('hidden');
+    this.welcomeEl.classList.add('hidden');
+    this.worldMenu.open();
     this.syncInputLock();
-    setTimeout(() => this.wsInput.focus(), 40);
-  }
-
-  _renderWorldSelectCards() {
-    const presets = ['START', 'FARM', 'BUYWL', 'PARKOUR'];
-    const map = new Map();
-    const counts = new Map();
-    if (this.online) {
-      for (const w of this.net.worlds) {
-        counts.set(w.name, w.count);
-        map.set(w.name, { name: w.name });
-      }
-      for (const name of this.visited) map.set(name, { name });
-    } else {
-      for (const v of StorageManager.getVisitedWorlds()) map.set(v.name, v);
-    }
-    for (const p of presets) {
-      if (!map.has(p)) map.set(p, { name: p, weather: WEATHER.SUNNY, owner: null, isPreset: true });
-    }
-
-    this.wsCardsEl.innerHTML = '';
-    for (const meta of map.values()) {
-      const card = document.createElement('div');
-      card.className = 'ws-card';
-      const savedTag = this.online
-        ? counts.get(meta.name) ? `${counts.get(meta.name)} oyuncu içeride` : presets.includes(meta.name) ? 'Hazır Dünya' : 'Ortak Dünya'
-        : StorageManager.hasSavedWorld(meta.name) ? 'Kayıtlı' : 'Hazır Dünya';
-      const lockTag = meta.owner ? ` • ${meta.owner}` : '';
-      const bestMs = this.progression.parkourBestMs[meta.name];
-      const bestTag = bestMs ? ` • ${ProgressionSystem.formatMs(bestMs)}` : '';
-      card.innerHTML = `
-        <div class="ws-card-name">${escapeHtml(meta.name)}</div>
-        <div class="ws-card-meta">${savedTag}${escapeHtml(lockTag)}${escapeHtml(bestTag)}</div>
-      `;
-      card.addEventListener('click', () => this.enterWorld(meta.name, true));
-      this.wsCardsEl.appendChild(card);
-    }
   }
 
   _toSpawn() {
@@ -738,12 +690,54 @@ class Game {
     this.camera.snapTo(c.x, c.y, this.viewW, this.viewH);
   }
 
-  respawnPlayer(msg = null) {
+  /** Efektsiz, hemen kapıya döner (sıfırlanan dünya). */
+  respawnPlayer() {
     if (!this.world || !this.player) return;
     this._toSpawn();
-    this.particles.spawnDust(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2, 10, '#bae6fd');
+    this.reviveFx(this.player);
     this.audio.playWarp();
-    if (msg) this.chat.addSystem(msg, 'system');
+  }
+
+  /** Oyuncu ölür, efekt bitince yeniden doğar. hazard: öldüren tuzak; yalnız tuzakta son checkpoint'e dönülür. */
+  killPlayer(hazard = null) {
+    const p = this.player;
+    if (!this.world || !p || p.dying) return;
+    p.vx = 0;
+    p.vy = 0;
+    p.dying = startDeath(this.renderer, {
+      x: p.x, y: p.y, w: p.w, h: p.h, facing: p.facing, vy: 0, anim: p.anim, emote: p.emote, skinTone: p.skinTone,
+      equipped: this.inventory.getShownEquipment(), eyesOnly: Boolean(this.mod.invisible),
+    }, this.simTimeSec);
+    p.dying.hazard = hazard;
+    this.audio.playDeath();
+    if (hazard === 'lava' || hazard === 'acid') this.audio.playBurn();
+  }
+
+  _updateDeath(dt) {
+    const { dying } = this.player;
+    if (updateDeath(dying, dt, this.particles)) this.camera.shake(4, 0.18);
+    if (dying.t < DEATH_TIME) return;
+    const { hazard } = dying;
+    const cp = this.progression.activeCheckpoint;
+    const atCheckpoint = hazard && cp && cp.worldName === this.world.name;
+    if (atCheckpoint) this.player.respawn(cp.tx, cp.ty);
+    else this._toSpawn();
+    this.reviveFx(this.player);
+    this.audio.playWarp();
+    if (hazard) {
+      const cause = { lava: 'Lavda yandın!', acid: 'Asit havuzunda eridin!' }[hazard] || 'Dikenlere çarptın!';
+      this.chat.addSystem(`${cause} ${atCheckpoint ? "Son Checkpoint'te" : 'Kapıda'} yeniden doğdun.`, 'error');
+    } else {
+      this.chat.addSystem('Yeniden doğdun.', 'system');
+    }
+  }
+
+  /** Doğma anındaki ışık; uzaktaki oyuncular için de çağrılır. */
+  reviveFx(ch) {
+    const x = ch.x + ch.w / 2;
+    const y = ch.y + ch.h / 2;
+    this.particles.spawnDust(x, y, 14, '#bae6fd');
+    this.effects.addEnergyRing(x, y, '#e0f2fe', 34);
   }
 
   addGems(delta) {
@@ -773,7 +767,7 @@ class Game {
     const pct = prog.level >= prog.maxLevel ? 100 : Math.min(100, (prog.xp / nextXp) * 100);
     this.hudLevelBadge.textContent = `LV ${prog.level}`;
     this.hudXpFill.style.width = `${pct.toFixed(1)}%`;
-    this.hudXpBox.title = `Level ${prog.level} (${prog.xp} / ${nextXp} XP) • Profil & Gardırop için tıkla`;
+    this.hudXpBox.title = `Level ${prog.level} (${prog.xp} / ${nextXp} XP) • Profil için tıkla`;
     this.updateGemsUI();
   }
 
@@ -823,7 +817,7 @@ class Game {
     // 2. Yerdeki eşya / Gem kontrolü
     for (let i = 0; i < this.world.drops.length; i++) {
       const d = this.world.drops[i];
-      if (Math.hypot(wp.x - d.x, wp.y - d.y) <= 14) {
+      if (Math.hypot(wp.x - d.x, wp.y - d.y) <= 14 && !this.world.isBoxShut(Math.floor(d.x / TILE_SIZE), Math.floor(d.y / TILE_SIZE))) {
         const key = d.type === 'gem' ? `gem_${d.gemValue}` : `drop_${d.itemId}_${d.count}`;
         this._applyDirtyWorldTooltip(key, cx, cy, () => {
           if (d.type === 'gem') {
@@ -1220,7 +1214,11 @@ class Game {
 
   /** Paneli satır sayısına oturtur; fazlası içeride kaydırılır. */
   _layoutInventoryDrawer() {
-    const rows = Math.min(this.invRows, this._invMaxRows());
+    const trading = this.trade?.data;
+    const rows = Math.min(trading ? (window.innerHeight < 680 ? 2 : 3) : this.invRows, this._invMaxRows());
+    if (trading) {
+      this.trade.modal.style.setProperty('--drawer-space', Math.ceil((rows * INV_ROW + INV_PAD) * this._hudZoom()) + 'px');
+    }
     this.invSheetEl.style.setProperty('--inv-rows', rows);
     this.invDrawerPanel.style.height = this.invDrawerOpen ? `${rows * INV_ROW + INV_PAD}px` : '0px';
   }
@@ -1369,6 +1367,10 @@ class Game {
     const item = getItem(slot.itemId);
     const el = document.createElement('div');
     el.className = 'inv-slot';
+    if (!slot.pinned && keyIndex === -1) {
+      el.dataset.item = slot.itemId;
+      el.dataset.count = slot.count;
+    }
     if (slot.itemId === this.inventory.selectedItemId) el.classList.add('active');
     if (slot.equipped) el.classList.add('equipped');
 
@@ -1414,12 +1416,14 @@ class Game {
     this.ui.bindItemTooltip(el, slot.itemId, extraHint);
 
     el.addEventListener('click', () => {
+      if (this.trade?.data) return;
       // keyIndex 0: kemerin araç gözü
       if (keyIndex === 0) this.inventory.toggleTool();
       else this.inventory.selectItem(slot.itemId);
       this.refreshInventoryUI();
     });
     el.addEventListener('dblclick', () => {
+      if (this.trade?.data) return;
       if (item.layer === LAYER.WEARABLE) {
         this._toggleEquipSelected();
       } else if (item.usable && item.useKind !== 'bio_spray' && item.useKind !== 'fossil_kit') {
@@ -1505,17 +1509,17 @@ class Game {
       for (let i = shown.length; i < total; i++) {
         const empty = document.createElement('div');
         empty.className = 'inv-slot empty';
-        if (i >= owned && this.inventory.maxSlots < MAX_SLOTS) {
+        if (!this.trade?.data && i >= owned && this.inventory.maxSlots < MAX_SLOTS) {
           empty.classList.add('locked');
           empty.title = 'Mağazadan slot al';
           empty.addEventListener('click', () => {
-            this.activeStoreTab = 'slots';
-            this.openStore();
+            this.openStore('slots');
           });
         }
         this.invGridEl.appendChild(empty);
       }
       this.invGridEl.scrollTop = scrolled;
+      if (this.trade?.data) this.trade.markInventory();
     }
 
     this._updateSelectedItemHUD();
@@ -1731,10 +1735,22 @@ class Game {
     this.chat.addSystem('Kusursuz kazı! Polished Dragon Fossil çıkardın (+60 XP)!', 'sb');
   }
 
+  /** Önündeki kareye eşya bırakılamıyorsa nedenini söyler. */
+  _dropBlocked() {
+    const c = this.player.getCenter();
+    const { tx, ty } = this.world.dropTile(c.x, c.y, this.player.facing);
+    const reason = this.world.dropError(tx, ty);
+    if (!reason) return false;
+    this.chat.addSystem(reason === 'shut' ? 'Sandığın kapağı kapalı, önce vurup aç.' : 'Önün dolu, buraya eşya bırakamazsın.', 'error');
+    this.effects.addText(c.x, c.y - 30, reason === 'shut' ? 'Kapak kapalı' : 'Önün dolu', '#ff9384', 10);
+    return true;
+  }
+
   _openQtyModal(mode) {
     const id = this.inventory.selectedItemId;
     const count = this.inventory.getCount(id);
     if (!Number.isFinite(count) || count <= 0) return;
+    if (mode === 'drop' && this._dropBlocked()) return;
 
     const item = getItem(id);
     this.qtyMode = mode;
@@ -1757,6 +1773,12 @@ class Game {
     const val = Math.max(1, Math.min(maxCount, parseInt(this.qtyModalInput.value, 10) || 1));
     const item = getItem(id);
 
+    // Pencere açıkken önüne blok konmuş olabilir
+    if (this.qtyMode === 'drop' && this._dropBlocked()) {
+      this.qtyModal.classList.add('hidden');
+      this.syncInputLock();
+      return;
+    }
     if (this.qtyMode === 'drop' && this.online) {
       if (!this.net.connected || !this.net.sync.ready || !this.net.sync.sharedDrops || this.dropping) {
         this.chat.addSystem('Eşya bırakmak için güncel sunucu bağlantısını bekle.', 'error');
@@ -1806,71 +1828,11 @@ class Game {
   }
 
   // ================== STORE UI ==================
-  openStore() {
+  openStore(tab) {
     this.pauseModal.classList.add('hidden');
     this.setInventoryDrawerOpen(false);
     this.updateGemsUI();
-    this._renderStoreGrid();
-    this.storeModal.classList.remove('hidden');
-    this.syncInputLock();
-  }
-
-  _renderStoreGrid() {
-    for (const b of this.storeTabsEl.children) b.classList.toggle('active', b.dataset.storeTab === this.activeStoreTab);
-    this.storeGridEl.innerHTML = '';
-    this.ui.hideTooltip();
-    const list = STORE_CATALOG.filter((entry) => entry.tab === this.activeStoreTab);
-
-    for (const entry of list) {
-      const card = document.createElement('div');
-      card.className = 'store-card';
-
-      const top = document.createElement('div');
-      top.className = 'store-card-top';
-      const icon = this.atlas.getIconCanvas(entry.icon || entry.iconItemId);
-      if (icon) {
-        const c = document.createElement('canvas');
-        c.width = icon.width;
-        c.height = icon.height;
-        const cctx = c.getContext('2d');
-        cctx.imageSmoothingEnabled = false;
-        cctx.drawImage(icon, 0, 0);
-        top.appendChild(c);
-      }
-
-      const nameEl = document.createElement('div');
-      nameEl.className = 'store-card-name';
-      nameEl.textContent = entry.name;
-      top.appendChild(nameEl);
-
-      const descEl = document.createElement('div');
-      descEl.className = 'store-card-desc';
-      descEl.textContent = entry.slots ? `${entry.desc} Şu an: ${this.inventory.maxSlots} slot.` : entry.desc;
-
-      if (entry.features?.length) {
-        const list = document.createElement('ul');
-        list.className = 'store-features';
-        for (const f of entry.features) list.appendChild(document.createElement('li')).textContent = f;
-        list.lastChild.className = 'new';
-        descEl.appendChild(list);
-      }
-
-      const price = this._storePrice(entry);
-      const buyBtn = document.createElement('button');
-      const isTok = entry.currency === 'tokens';
-      buyBtn.className = isTok ? 'gt-btn gt-btn-sm gt-btn-mod' : 'gt-btn gt-btn-sm gt-btn-gold';
-      buyBtn.textContent = `${price.toLocaleString('tr-TR')} ${isTok ? 'Growtoken' : 'Gem'}`;
-      buyBtn.setAttribute('aria-label', `${entry.name} satın al: ${buyBtn.textContent}`);
-      if (entry.slots && this.inventory.maxSlots >= MAX_SLOTS) {
-        buyBtn.textContent = 'En fazla slota ulaştın';
-        buyBtn.disabled = true;
-      }
-      buyBtn.addEventListener('click', () => this._buyStoreItem(entry));
-
-      if (entry.iconItemId) this.ui.bindItemTooltip(top, entry.iconItemId);
-      card.append(top, descEl, buyBtn);
-      this.storeGridEl.appendChild(card);
-    }
+    this.store.open(tab);
   }
 
   _storePrice(entry) {
@@ -1902,7 +1864,7 @@ class Game {
       this.progression.growtokens -= price;
     } else {
       if (this.gems < price) {
-        this._storeNotice(`Yetersiz Gem! ${entry.name} için ${price} Gem gerekli.`);
+        this._storeNotice(`Yetersiz Gem! ${entry.name} için ${price.toLocaleString('tr-TR')} Gem gerekli.`);
         return;
       }
       this.saveAll(true); // yeni kazanılan Gem sunucuda görünsün, yoksa bedeli ödenmemiş sayar
@@ -1919,17 +1881,14 @@ class Game {
       `Satın alındı: ${entry.name} (-${price} ${entry.currency === 'tokens' ? 'Growtoken' : 'Gem'})`,
       'success'
     );
-    if (entry.slots) this._renderStoreGrid(); // yeni slot sayısı ve fiyat
+    this.store.render(); // yeni slot sayısı, fiyat ve yetmeyen ürünler
+    this.store.note(`Satın alındı: ${entry.name}`, true);
   }
 
   /** Sohbet varsayılan olarak gizli olduğu için mağaza uyarısı pencerenin içinde de görünür. */
   _storeNotice(text) {
     this.chat.addSystem(text, 'error');
-    this.storeGridEl.querySelector('.store-notice')?.remove();
-    const el = document.createElement('div');
-    el.className = 'store-notice';
-    el.textContent = text;
-    this.storeGridEl.prepend(el);
+    this.store.note(text);
   }
 
   /** Kilit kırılabilir mi? Envanterde aynısı ya da boş slot yoksa kırılmaz ve oyuncu uyarılır. */
@@ -1971,14 +1930,16 @@ class Game {
   renderChatLog() {
     if (!this.chatOpen) return; // açılınca çizilir
     this.chatMessagesEl.innerHTML = '';
+    const worldLock = this.world?.getWorldOwnerLock();
+    const { displayName, look } = this.player;
+    this.chatInputPrefix.style.cssText = nameCss(look) || `color:${worldNameColor(worldLock, displayName)}`;
     for (const m of this.chat.messages) {
       const div = document.createElement('div');
       div.className = `chat-line ${m.type}`;
       if (m.type === 'mod' || m.type === 'remote') {
         const who = document.createElement('span');
-        who.className = m.type === 'mod' ? 'mod-sender' : 'remote-sender';
-        who.style.cssText = nameCss(m.look);
-        who.textContent = `${titledName(m.sender, m.look)}:`;
+        who.style.cssText = nameCss(m.look) || `color:${worldNameColor(worldLock, m.sender)}`;
+        who.textContent = `${m.sender}:`;
         div.append(who, ` ${m.text}`);
       } else {
         div.textContent = m.text;
@@ -2031,14 +1992,14 @@ class Game {
     this.chatInput.blur();
   }
 
-  /** Yazı varsa gönderir, sonra sohbeti kapatır. Komutun yanıtı okunabilsin diye komutta panel açık kalır. */
+  /** Boş Enter ve komutlar odağı oyuna verir. Mesajdan sonra yazmaya devam edilir. */
   _sendChatInput() {
     const val = this.chatInput.value.trim();
     this.chatInput.value = '';
-    if (val) this.chat.handleInput(val);
-    if (!val.startsWith('/')) return this.closeChat();
+    if (!val) return this.chatInput.blur();
+    this.chat.handleInput(val);
     this.chatLogPanel.scrollTop = 0;
-    this.chatInput.blur();
+    if (val.startsWith('/')) this.chatInput.blur();
   }
 
   /** Alttaki sekme yalnız tutup çekince çalışır (envanterin tersi yönde), tıklama bir şey yapmaz. */
@@ -2119,7 +2080,7 @@ class Game {
       this.refreshInventoryUI();
     };
     this.input.onToggleInventory = () => {
-      if (!this.isAuthenticated || this.inWorldMenu) return;
+      if (!this.isAuthenticated || this.inWorldMenu || this.trade?.data) return;
       this.setInventoryDrawerOpen(!this.invDrawerOpen);
     };
 
@@ -2142,6 +2103,7 @@ class Game {
         document.getElementById('growpedia-modal'),
         document.getElementById('quest-modal'),
         document.getElementById('inspect-modal'),
+        document.getElementById('player-modal'),
         this.storeModal,
       ];
       for (const m of closable) {
@@ -2271,24 +2233,14 @@ class Game {
       this.pauseModal.classList.add('hidden');
       this.syncInputLock();
     });
-    this.btnMenuProfile.addEventListener('click', () => {
-      this.pauseModal.classList.add('hidden');
-      this.ui.openProfileModal();
-    });
     this.btnMenuRespawn.addEventListener('click', () => {
       this.pauseModal.classList.add('hidden');
       this.syncInputLock();
-      this.respawnPlayer("Başlangıca ışınlandın.");
+      this.killPlayer();
     });
     this.btnMenuMute.addEventListener('click', () => {
       this.audio.muted = !this.audio.muted;
-      setButtonLabel(this.btnMenuMute, this.audio.muted ? 'sound-off' : 'sound', this.audio.muted ? 'Ses: Kapalı' : 'Ses: Açık');
-    });
-    this.btnMenuZoomReset.addEventListener('click', () => {
-      this.camera.resetZoom();
-      this._updateZoomIndicator();
-      this.pauseModal.classList.add('hidden');
-      this.syncInputLock();
+      this.btnMenuMute.replaceChildren(hudIcon(this.audio.muted ? 'sound-off' : 'sound'), this.audio.muted ? 'Ses: Kapalı' : 'Ses: Açık');
     });
     this.btnMenuGuide.addEventListener('click', () => {
       this.pauseModal.classList.add('hidden');
@@ -2297,27 +2249,6 @@ class Game {
     this.btnMenuExit.addEventListener('click', () => this.exitToWorldSelect());
     this.btnMenuLogout.addEventListener('click', () => this.logoutAccount());
 
-    // World Select
-    this.wsInput.addEventListener('input', () => {
-      this.wsInput.value = this.wsInput.value.toUpperCase().replace(/[^A-Z0-9_]/g, '');
-    });
-    this.wsForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      this.enterWorld(this.wsInput.value.trim().toUpperCase() || 'START', true);
-    });
-
-    // Mağaza sekmeleri: yalnız içinde ürün olanlar
-    for (const [id, label] of STORE_TABS) {
-      const btn = document.createElement('button');
-      btn.className = 'tab-btn';
-      btn.dataset.storeTab = id;
-      btn.textContent = label;
-      btn.addEventListener('click', () => {
-        this.activeStoreTab = id;
-        this._renderStoreGrid();
-      });
-      this.storeTabsEl.append(btn);
-    }
   }
 
   _updateZoomIndicator() {
@@ -2532,7 +2463,7 @@ class Game {
     if (!result) return;
     const wx = (tx + 0.5) * TILE_SIZE;
     const wy = (ty + 0.5) * TILE_SIZE;
-    const text = { dirt: 'Çim kalktı', grass: 'Çim eklendi', split: 'Ayrıldı', join: 'Birleşir' }[result];
+    const text = { dirt: 'Düz toprak', grass: 'Çimli toprak', snow: 'Karlı toprak', split: 'Ayrıldı', join: 'Birleşir' }[result];
     this.effects.addText(wx, wy - 22, text, '#fde68a', 10);
     this.particles.spawnPunchPuffs(wx, wy);
     this.net.sync.flush();
@@ -2545,10 +2476,12 @@ class Game {
 
     if (this.inWorldMenu || !this.isAuthenticated) {
       this.parallax.update(dt);
+      if (this.isAuthenticated) this.worldMenu.update(dt);
       this.input.endFixedTick();
       return;
     }
 
+    if (this.player.dying) this._updateDeath(dt);
     this.player.update(dt, {
       world: this.world,
       input: this.input,
@@ -2602,6 +2535,7 @@ class Game {
           this.ui.openProfileModal();
           return true;
         },
+        onWrenchPlayer: (x, y) => this.playerCard.openAt(x, y),
         onParkourFlag: (type, tx, ty) => this._handleParkourFlag(type, tx, ty),
         canTakeLock: (item, x, y) => this.canTakeLock(item, x, y),
         onBlockBroken: (item, x, y) => {
@@ -2646,27 +2580,7 @@ class Game {
             this.camera.shake(1.8, 0.1);
           }
         },
-        onHazardRespawn: (hazard) => {
-          const pc = this.player.getCenter();
-          this.particles.spawnBurn(pc.x, pc.y);
-          this.audio.playBurn();
-          this.camera.shake(4.0, 0.18);
-
-          const cp = this.progression.activeCheckpoint;
-          if (cp && cp.worldName === this.world.name) {
-            this.player.respawn(cp.tx, cp.ty);
-            this.chat.addSystem(
-              hazard === 'lava' ? "Lavda yandın! Son Checkpoint'e ışınlandın." : hazard === 'acid' ? "Asit havuzunda eridin! Son Checkpoint'e ışınlandın." : "Dikenlere çarptın! Son Checkpoint'e ışınlandın.",
-              'error'
-            );
-          } else {
-            this._toSpawn();
-            this.chat.addSystem(
-              hazard === 'lava' ? "Lavda yandın! Başlangıca ışınlandın." : hazard === 'acid' ? "Asit havuzunda eridin! Başlangıca ışınlandın." : "Dikenlere çarptın! Başlangıca ışınlandın.",
-              'error'
-            );
-          }
-        },
+        onHazardRespawn: (hazard) => this.killPlayer(hazard),
       },
     });
 
@@ -2714,11 +2628,7 @@ class Game {
 
     const center = this.player.getCenter();
     this.camera.dpr = this.dpr;
-    this.camera.update(center.x, center.y, dt, this.viewW, this.viewH, {
-      facing: this.player.facing,
-      vx: this.player.vx,
-      vy: this.player.vy,
-    });
+    this.camera.update(center.x, center.y, dt, this.viewW, this.viewH);
 
     // Akıcı Rolling Gem Sayacı (sadece tamsayı değer değişince DOM güncellenir!)
     if (Math.abs(this.gems - this._displayGems) > 0.4) {
@@ -2732,6 +2642,7 @@ class Game {
       this.hudGems.textContent = roundedGems.toLocaleString('tr-TR');
     }
 
+    this.progression.stats.playSec += dt;
     this.autoSaveTimer += dt;
     if (this.autoSaveTimer >= 15) {
       this.autoSaveTimer = 0;
@@ -2748,21 +2659,26 @@ class Game {
     this._lastDollMs = now;
     this._dollAnim.update(dt, { onGround: true, vx: 0, vy: 0 });
     const look = this.player.look;
-    const name = titledName(this.player.displayName || '', look);
-    if (name + look?.color !== this._lastHudName) {
-      this._lastHudName = name + look?.color;
-      this.hudPlayerNameEl.style.cssText = nameCss(look);
+    const name = this.player.displayName || ''; // unvan yalnız kafanın üstünde yazar
+    const css = nameCss(look) || `color:${worldNameColor(this.world?.getWorldOwnerLock(), this.player.displayName)}`;
+    if (name + css !== this._lastHudName) {
+      this._lastHudName = name + css;
+      this.hudPlayerNameEl.style.cssText = css;
       this.hudPlayerNameEl.textContent = name;
       this.invDollNameEl.textContent = name;
     }
     for (const el of document.querySelectorAll('canvas[data-doll]')) {
       if (el.offsetParent === null && !el.closest('#auth-screen')) continue;
+      const peer = el.dataset.doll === 'peer' ? this.playerCard.peer : null; // oyuncu kartındaki karakter
+      if (el.dataset.doll === 'peer' && !peer) continue;
       const ctx = el.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, el.width, el.height);
       const portrait = el.dataset.doll === 'portrait';
       ctx.save();
-      ctx.translate(Math.floor(el.width / 2) - (portrait ? 2 : 0), portrait ? 45 : el.height - 4);
+      const zoom = Number(el.dataset.zoom) || 1; // tuval ekrandakinden büyükse çizim keskin kalır
+      ctx.scale(zoom, zoom);
+      ctx.translate(Math.floor(el.width / zoom / 2) - (portrait ? 2 : 0), portrait ? 45 : el.height / zoom - 4);
       this.renderer._renderCharacter(
         ctx,
         {
@@ -2772,8 +2688,8 @@ class Game {
           vy: 0,
           anim: this._dollAnim,
           emote: null,
-          skinTone: this.player.skinTone,
-          equipped: this.inventory.equipped,
+          skinTone: peer ? peer.skinTone : this.player.skinTone,
+          equipped: peer ? peer.equipped : this.inventory.equipped,
           displayName: '',
         },
         this.simTimeSec
@@ -2816,7 +2732,9 @@ class Game {
 
     this._runSteps();
 
-    this.renderer.render({
+    // Giriş ve dünya seçme ekranı tam ekrandır, arkada dünya çizilmez
+    if (this.isAuthenticated && !this.inWorldMenu) this.renderer.render({
+      chatHeight: this.chatOpen ? Math.min(this.chatHeight, this.viewH * 0.6) : 0,
       world: this.world,
       remotePlayers: this.net.remotePlayers,
       player: this.player,
@@ -2843,17 +2761,10 @@ class Game {
       this.fpsCounter = 0;
       this.fpsTimer = 0;
 
-      const ptx = Math.floor((this.player.x + this.player.w / 2) / TILE_SIZE);
-      const pty = Math.floor((this.player.y + this.player.h / 2) / TILE_SIZE);
       const fpsStr = `${this.currentFps} FPS`;
-      const coordStr = `X: ${ptx} Y: ${pty}`;
       if (fpsStr !== this._lastFpsText) {
         this._lastFpsText = fpsStr;
         this.hudFps.textContent = fpsStr;
-      }
-      if (coordStr !== this._lastCoordsText) {
-        this._lastCoordsText = coordStr;
-        this.menuCoordsEl.textContent = coordStr;
       }
     }
 

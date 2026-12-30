@@ -9,6 +9,18 @@ export class EffectsManager {
     this.pillars = [];
     this.dragonBreaths = [];
     this.orbs = [];
+    this.trades = [];
+  }
+
+  // Her yığın tek simgeyle uçar. Çıkış noktası sabit, varış oyuncuyu izler.
+  addTrade(from, to, items, atlas, incoming = false) {
+    items.forEach(([id, count], i) => {
+      const icon = atlas.getIconCanvas(id);
+      if (!icon) return;
+      this.trades.push({ icon, count, to, incoming,
+        x: from.x + from.w / 2, y: from.y + from.h / 2,
+        age: -0.16 - i * 0.19 });
+    });
   }
 
   addText(x, y, text, color = '#fef08a', size = 10) {
@@ -88,6 +100,9 @@ export class EffectsManager {
   }
 
   update(dt) {
+    for (let i = this.trades.length - 1; i >= 0; i--) {
+      if ((this.trades[i].age += dt) >= 0.85) this.trades.splice(i, 1);
+    }
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const t = this.texts[i];
       t.life -= dt;
@@ -327,6 +342,30 @@ export class EffectsManager {
       bolt.segments.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
       ctx.stroke();
       ctx.restore();
+    }
+
+    for (const f of this.trades) {
+      if (f.age <= 0) continue;
+      const t = f.age / 0.85;
+      const dx = f.to.x + f.to.w / 2 - f.x;
+      const dy = f.to.y + f.to.h / 2 - f.y;
+      const arc = 4 * t * (1 - t);
+      const bend = Math.max(0, 26 - Math.abs(dx) / 2) * (f.incoming ? -1 : 1);
+      const x = Math.round(f.x + t * dx + arc * bend);
+      const y = Math.round(f.y + t * dy - arc * (f.incoming ? 62 : 34));
+      const r = Math.ceil(9 * Math.min(1, t * 7, (1 - t) * 7));
+      ctx.drawImage(f.icon, x - r, y - r, 2 * r, 2 * r);
+      if (f.count > 1 && r === 9) {
+        ctx.save();
+        ctx.font = '8px "Monocraft Isim", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#10171e';
+        const width = Math.ceil(ctx.measureText(f.count).width);
+        ctx.fillRect(x + 9 - width, y + 2, width + 2, 10);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(f.count, x + 10, y + 10);
+        ctx.restore();
+      }
     }
 
     for (const t of this.texts) {

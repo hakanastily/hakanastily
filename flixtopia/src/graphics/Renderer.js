@@ -1,6 +1,7 @@
 import { drawHero } from './Hero.js';
 import { BlobTiles } from './BlobTiles.js';
 import { isFrameBlock, frameTileAt } from './FrameBlock.js';
+import { isGemBlock, gemTileAt } from './GemBlock.js';
 import { drawCaveWorld } from './CaveBg.js';
 import { drawSeam } from './SeamBlend.js';
 import { drawLock, drawLockAura, shackleLift, LOCK_FPS } from './LockArt.js';
@@ -10,8 +11,11 @@ import { getPixelIcon } from './PixelIcons.js';
 import { TILE_SIZE, ITEM_ID, LAYER, isSeedId } from '../core/Constants.js';
 import { getItem, growText } from '../data/ItemDatabase.js';
 import { drawNameTag, NAME_FONT } from './NameTag.js';
-import { titledName } from '../systems/NameLook.js';
+import { titledName, worldNameColor } from '../systems/NameLook.js';
+import { mayBuild, worldLockOf } from '../systems/Locks.js';
 import { getWeaponGrip } from './CharacterSprites.js';
+import { drawEclipseWings } from './EclipseWings.js';
+import { drawDeath } from './DeathFx.js';
 
 // Yaprakların üstündeki simge merkezleri, kök merkezine göre.
 const TREE_FRUIT = [
@@ -110,22 +114,6 @@ export class Renderer {
       }
     }
 
-    // 4. Klasik Growtopia Blok Derinlik Gölgeleri (Culled)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
-    for (let ty = startY; ty <= endY; ty++) {
-      for (let tx = startX; tx <= endX; tx++) {
-        const fgId = world.getFG(tx, ty);
-        if (fgId === ITEM_ID.AIR) continue;
-        const item = getItem(fgId);
-        if (!item.castsShadow) continue;
-        if (item.oneWay) {
-          ctx.fillRect(tx * TILE_SIZE + 4, ty * TILE_SIZE + 5, TILE_SIZE, 10);
-        } else {
-          ctx.fillRect(tx * TILE_SIZE + 4, ty * TILE_SIZE + 5, TILE_SIZE, TILE_SIZE);
-        }
-      }
-    }
-
     // 5. Ön Blok (FG) + Cached Auto-Tile + 80ms Hit Flash & 1-2px Shake + Çatlaklar (Culled)
     const holdingWrench = player.selectedItemId === ITEM_ID.WRENCH;
     const animFrameSlow = Math.floor(nowSec * 3.5);
@@ -161,16 +149,18 @@ export class Renderer {
               const under = this.atlas.getTileSprite(ITEM_ID.DIRT, 15, 0);
               ctx.drawImage(under.image, under.sx, under.sy, under.sw, under.sh, px, py, TILE_SIZE, TILE_SIZE);
             }
-            const framed = isFrameBlock(fgId);
+            const joined = isFrameBlock(fgId) ? frameTileAt : isGemBlock(fgId) ? gemTileAt : null;
             const lock = this.atlas.lockArt.get(fgId);
             const leaf = isLeaf(fgId);
-            const sp = framed || lock || leaf || BlobTiles.handles(fgId) ? null : this.atlas.getTileSprite(fgId, mask, frame);
+            const sp = joined || lock || leaf || BlobTiles.handles(fgId) ? null : this.atlas.getTileSprite(fgId, mask, frame);
             if (lock) {
               const lockIdx = world.getIndex(tx, ty);
               const lift = world.highlightLockIdx === lockIdx ? shackleLift(world.highlightLockAge) : 0;
-              drawLock(ctx, lock, Math.floor(nowSec * LOCK_FPS) + lockIdx * 5, px, py, lift, world.locks.get(lockIdx)?.isPublic);
-            } else if (framed) {
-              ctx.drawImage(frameTileAt(world, fgId, tx, ty), px, py);
+              const data = world.locks.get(lockIdx);
+              const mine = Boolean(data) && mayBuild(data, player.accountName || player.displayName); // sahibi ve izinliler kemeri aralık görür
+              drawLock(ctx, lock, Math.floor(nowSec * LOCK_FPS) + lockIdx * 5, px, py, lift, data?.isPublic, mine);
+            } else if (joined) {
+              ctx.drawImage(joined(world, fgId, tx, ty), px, py);
             } else if (leaf) {
               drawLeafFg(ctx, world, tx, ty, px, py);
             } else if (!sp && BlobTiles.handles(fgId)) {
@@ -201,7 +191,7 @@ export class Renderer {
 
     // 6. 4 Aşamalı Pixel-Art Ağaçlar (Culled)
     const nowMs = Date.now();
-    this._renderTrees(ctx, world, startX, endX, startY, endY, nowMs, nowSec);
+    this._renderTrees(ctx, world, startX, endX, startY, endY, nowMs, nowSec, particles.seedFlights);
     for (const [idx, lock] of world.locks) {
       const tx = idx % world.width;
       const ty = Math.floor(idx / world.width);
@@ -213,22 +203,26 @@ export class Renderer {
     // 7. Yerdeki Fiziksel Eşyalar & 3 Kare Parıldayan Gemler (Culled)
     this._renderWorldDrops(ctx, world, nowSec, viewMinX, viewMaxX, viewMinY, viewMaxY);
 
-    // 8. Dirty-Flag Cached 2D Lightmap (Sadece 2 drawImage çağrısı!)
+    // 8. Renkli ışık haleleri
     if (this.lighting) {
       this.lighting.render(ctx, world, startX, endX, startY, endY);
     }
 
-    // 9. Hedef Blok Seçim Çerçevesi
+    // 9. Elde koyulabilen eşya varken koyma menzili
+    this._renderPlaceRange(ctx, world, player, mod, startX, endX, startY, endY, nowSec);
 
     // 10. Yakındaki Tabela & Vending Fiyat Balonları (Culled)
+    this.labels = [];
     this._renderNearbyWorldBubbles(ctx, world, player, progression);
 
     // 11. Online Uzak Oyuncular (Gerçek Zamanlı Multiplayer + Petleri + Konuşma Göstergesi)
+    const worldLock = worldLockOf(world.locks); // isim rengi: sahip ve izinliler
     if (remotePlayers) {
       for (const rp of remotePlayers.values()) {
         if (rp.x < viewMinX - 48 || rp.x > viewMaxX + 48 || rp.y < viewMinY - 48 || rp.y > viewMaxY + 48) {
           continue;
         }
+        this.selfWrench = null;
         this._renderCharacter(
           ctx,
           {
@@ -245,14 +239,16 @@ export class Renderer {
             equipped: rp.equipped || {},
             displayName: rp.displayName,
             look: rp.look,
-            isModerator: rp.isModerator,
-            isOnlinePeer: true,
+            nameColor: worldNameColor(worldLock, rp.displayName),
             isSpeaking: Boolean(rp.isSpeaking),
             speechText: rp.speechText,
             invisible: Boolean(rp.invisible),
+            dying: rp.dying,
+            wrench: holdingWrench,
           },
           nowSec
         );
+        rp.wrenchAt = this.selfWrench; // tıklanınca oyuncu kartı açılır (PlayerCard.js)
       }
     }
 
@@ -274,20 +270,24 @@ export class Renderer {
         equipped: player.inventory ? player.inventory.getShownEquipment() : {},
         displayName: player.displayName,
         look: player.look,
-        isModerator: player.isModerator,
+        nameColor: worldNameColor(worldLock, player.displayName),
         isSpeaking: Boolean(player.isSpeaking),
         wrench: holdingWrench,
         speechText: player.speechText,
         eyesOnly: Boolean(mod && mod.invisible), // görünmezken kendinde yalnız gözler
+        dying: player.dying,
       },
       nowSec
     );
 
     // 14. Parçacıklar & Efektler (Strict Viewport Culled)
     particles.render(ctx, viewMinX - 24, viewMaxX + 24, viewMinY - 24, viewMaxY + 24);
+    particles.renderSeeds(ctx, this.atlas);
     if (effects) effects.render(ctx, viewMinX, viewMaxX, viewMinY, viewMaxY);
 
+    const transform = this.labels.length ? ctx.getTransform() : null;
     ctx.restore();
+    if (transform) this._renderLabels(ctx, transform, state);
   }
 
   _renderAnimatedTileDetails(ctx, world, fgId, idx, px, py, nowSec, holdingWrench, player = null) {
@@ -556,21 +556,67 @@ export class Renderer {
     }
   }
 
-  /** Alan kilitlerinin kareleri: yeni koyulan ya da açılan kilitte, elde anahtar veya kilit varken görünür. */
+  /** Sınırsız menzilde tüm görünür alanı tara. Dolu ön kareleri yalnız duvar ve tohum için göster. */
+  _renderPlaceRange(ctx, world, player, mod, startX, endX, startY, endY, nowSec = 0) {
+    const id = player.selectedItemId;
+    const layer = getItem(id).layer;
+    const seed = isSeedId(id);
+    if (player.dying || !(seed || layer === LAYER.FG || layer === LAYER.BG)) return;
+    const pulse = Math.sin(nowSec * Math.PI * 1.5);
+    const fill = `rgba(255,255,255,${0.12 + 0.035 * pulse})`;
+    const edge = `rgba(255,255,255,${0.55 + 0.12 * pulse})`;
+    if (!mod?.infiniteRange) {
+      const c = player.getCenter();
+      const reach = Math.ceil(player.getReach(world)) + 1;
+      const cx = Math.floor(c.x / TILE_SIZE);
+      const cy = Math.floor(c.y / TILE_SIZE);
+      startX = Math.max(startX, cx - reach);
+      endX = Math.min(endX, cx + reach);
+      startY = Math.max(startY, cy - reach);
+      endY = Math.min(endY, cy + reach);
+    }
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        if (!player.canReachTile(tx, ty, mod, world)) continue;
+        const x = tx * TILE_SIZE;
+        const y = ty * TILE_SIZE;
+        const free = layer === LAYER.BG && !seed
+          ? world.getBG(tx, ty) !== id
+          : world.getFG(tx, ty) === ITEM_ID.AIR && !world.getTree(tx, ty);
+        if (!free && !seed && layer === LAYER.FG) continue;
+        if (free) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
+        ctx.fillStyle = free ? edge : 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(x + 1, y + 1, TILE_SIZE - 2, 1);
+        ctx.fillRect(x + 1, y + TILE_SIZE - 2, TILE_SIZE - 2, 1);
+        ctx.fillRect(x + 1, y + 2, 1, TILE_SIZE - 4);
+        ctx.fillRect(x + TILE_SIZE - 2, y + 2, 1, TILE_SIZE - 4);
+      }
+    }
+  }
+
+  _lockCells = new WeakMap(); // alan dizisi -> kare kümesi
+
+  /** Alan kilitlerinin kareleri hep görünür; yeni koyulan ya da açılan kilitte, elde anahtar veya kilit varken belirginleşir. */
   _renderLockAreas(ctx, world, nowSec, player, startX, endX, startY, endY) {
     if (world.locks.size === 0) return;
     const showAll = player.selectedItemId === ITEM_ID.WRENCH || getItem(player.selectedItemId).isLock;
     const pulse = 0.5 + 0.5 * Math.sin(nowSec * 6);
     for (const [idx, lock] of world.locks.entries()) {
       const isHighlighted = world.highlightLockIdx === idx && world.highlightLockTimer > 0;
-      if (lock.wholeWorld || !lock.area || !(showAll || isHighlighted)) continue;
-      const cells = new Set(lock.area);
+      // İstiflenen kilidin alanı yalnız kendi karesidir, ona sürekli çerçeve çizilmez
+      if (lock.wholeWorld || !lock.area || (!showAll && !isHighlighted && lock.area.length < 2)) continue;
+      let cells = this._lockCells.get(lock.area);
+      if (!cells) this._lockCells.set(lock.area, cells = new Set(lock.area));
+      const calm = lock.itemId === ITEM_ID.SMALL_LOCK ? '229, 154, 91' : '188, 193, 208'; // Bronze, Silver
       const fill = isHighlighted
         ? `rgba(250, 204, 21, ${(0.14 + pulse * 0.1).toFixed(2)})`
-        : 'rgba(76, 201, 240, 0.14)';
+        : showAll ? 'rgba(76, 201, 240, 0.14)' : `rgba(${calm}, 0.06)`;
       const edge = isHighlighted
         ? `rgba(254, 240, 138, ${(0.65 + pulse * 0.35).toFixed(2)})`
-        : `rgba(76, 201, 240, ${(0.5 + pulse * 0.3).toFixed(2)})`;
+        : showAll ? `rgba(76, 201, 240, ${(0.5 + pulse * 0.3).toFixed(2)})` : `rgba(${calm}, 0.6)`;
       for (const i of lock.area) {
         const tx = i % world.width;
         const ty = Math.floor(i / world.width);
@@ -588,8 +634,9 @@ export class Renderer {
     }
   }
 
-  _renderTrees(ctx, world, startX, endX, startY, endY, nowMs, nowSec) {
+  _renderTrees(ctx, world, startX, endX, startY, endY, nowMs, nowSec, seedFlights) {
     for (const [idx, tree] of world.trees.entries()) {
+      if (seedFlights.has(idx)) continue;
       const tx = idx % world.width;
       const ty = Math.floor(idx / world.width);
       if (tx < startX || tx > endX || ty < startY || ty > endY) continue;
@@ -632,6 +679,7 @@ export class Renderer {
       if (d.x < viewMinX - 24 || d.x > viewMaxX + 24 || d.y < viewMinY - 24 || d.y > viewMaxY + 24) {
         continue;
       }
+      if (world.isBoxShut(Math.floor(d.x / TILE_SIZE), Math.floor(d.y / TILE_SIZE))) continue;
       const bob = Math.sin(nowSec * 5 + d.bobPhase) * 2.2;
       // Aynı karede gem, tohum ve blok birbirini tamamen örtmesin.
       const key = d.y * world.width * TILE_SIZE + d.x;
@@ -679,12 +727,8 @@ export class Renderer {
       const sy = ty * TILE_SIZE;
       if (Math.hypot(pc.x - sx, pc.y - (sy + 16)) < 78) {
         const isNeon = world.fg[idx] === ITEM_ID.NEON_SIGN;
-        if (isNeon) {
-          const nc = neonHex[world.neonSignColors.get(idx) || 'cyan'] || '#22d3ee';
-          this._drawBubble(ctx, sx, sy - 8, text, 'rgba(11, 14, 28, 0.95)', nc, nc);
-        } else {
-          this._drawBubble(ctx, sx, sy - 8, text, 'rgba(38, 24, 12, 0.94)', '#eab308', '#fef3c7');
-        }
+        const color = isNeon ? neonHex[world.neonSignColors.get(idx)] || '#22d3ee' : '#ffcf72';
+        this.labels.push({ x: sx, y: sy - 8, text, color, sign: true });
       }
     }
 
@@ -746,6 +790,96 @@ export class Renderer {
     }
   }
 
+  // Ekran pikselinde yerleştir. Önce kendi konuşmamız, sonra diğer oyuncular ve tabelalar.
+  _renderLabels(ctx, matrix, { dpr, viewW: width, viewH: height, player, chatHeight = 0 }) {
+    const scale = matrix.a / dpr;
+    const feet = Math.round((player.y + player.h) * scale + matrix.f / dpr);
+    const nameTop = feet - Math.ceil(56 * scale);
+    const safeTop = Math.max(width < 600 ? 126 : 40, chatHeight + 38);
+    const size = Math.max(13, Math.min(17, Math.round(8 * scale)));
+    const line = size + 6;
+    const placed = [];
+    ctx.save();
+    ctx.font = size + 'px "Monocraft Isim", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const label of this.labels.reverse()) {
+      const cx = Math.round(label.x * scale + matrix.e / dpr);
+      const anchor = Math.round(label.y * scale + matrix.f / dpr);
+      const icon = label.sign ? 24 : 0;
+      const limit = Math.min(320, width - 44 - icon);
+      const lines = [];
+      let row = '';
+      for (const word of label.text.trim().split(/\s+/)) {
+        const next = row ? row + ' ' + word : word;
+        if (ctx.measureText(next).width <= limit) {
+          row = next;
+          continue;
+        }
+        if (row) lines.push(row);
+        row = '';
+        for (const char of word) {
+          if (row && ctx.measureText(row + char).width > limit) {
+            lines.push(row);
+            row = '';
+          }
+          row += char;
+        }
+      }
+      if (row) lines.push(row);
+      if (!lines.length) continue;
+      const w = Math.ceil(Math.max(...lines.map(s => ctx.measureText(s).width))) + 24 + icon;
+      const h = line * lines.length + 12;
+      const x = Math.max(10, Math.min(width - w - 10, Math.round(cx - w / 2)));
+      const bottom = label.sign ? Math.min(anchor, nameTop - 8) : anchor - 8;
+      let y = Math.min(height - 10, bottom) - h;
+      const obstacles = placed.filter(b => x < b.right + 8 && x + w + 8 > b.left);
+      for (const b of obstacles.sort((a, b) => b.top - a.top)) {
+        if (y < b.bottom + 10 && y + h + 10 > b.top) y = b.top - h - 10;
+      }
+      // Yüksek yapılarda ve dar ekranlarda karakterin altındaki boşluğu kullan.
+      if (y < safeTop) {
+        y = Math.max(safeTop, feet + 12);
+        for (const b of obstacles.reverse()) {
+          if (y < b.bottom + 10 && y + h + 10 > b.top) y = b.bottom + 10;
+        }
+        if (y + h > height - 8 && placed.length) continue;
+        y = Math.max(8, Math.min(y, height - h - 8));
+      }
+      placed.push({ left: x, right: x + w, top: y, bottom: y + h });
+      const panel = (inset, color) => {
+        ctx.fillStyle = color;
+        const a = x + inset, b = y + inset, u = w - 2 * inset, v = h - 2 * inset;
+        ctx.beginPath();
+        ctx.rect(a + 4, b, u - 8, v);
+        ctx.rect(a + 2, b + 2, u - 4, v - 4);
+        ctx.rect(a, b + 4, u, v - 8);
+        ctx.fill();
+      };
+      panel(0, '#10171e');
+      panel(2, label.color);
+      panel(4, '#263039');
+      if (label.sign) {
+        const mid = Math.round(y + h / 2);
+        ctx.fillStyle = label.color;
+        ctx.fillRect(x + 12, mid - 7, 16, 10);
+        ctx.fillRect(x + 18, mid + 3, 4, 5);
+        ctx.fillStyle = '#263039';
+        ctx.fillRect(x + 15, mid - 3, 10, 2);
+      } else {
+        const tip = Math.max(x + 10, Math.min(cx, x + w - 10));
+        const down = y < anchor;
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i === 3 ? '#10171e' : label.color;
+          ctx.fillRect(tip - 8 + 2 * i, down ? y + h - 2 + i * 2 : y - i * 2, 16 - i * 4, 2);
+        }
+      }
+      ctx.fillStyle = '#fff';
+      lines.forEach((s, i) => ctx.fillText(s, Math.round(x + (w + icon) / 2), y + 7 + (i + 0.5) * line));
+    }
+    ctx.restore();
+  }
+
   _drawBubble(ctx, cx, bottomY, text, bg, border, fg) {
     ctx.save();
     ctx.font = NAME_FONT;
@@ -797,7 +931,11 @@ export class Renderer {
   }
 
   /** Kanat çifti gövdenin iki yanından çıkar; ölçek karakterin pikseliyle aynıdır. */
-  _drawWingsSprite(ctx, eq) {
+  _drawWingsSprite(ctx, eq, anim, nowSec, vy) {
+    if (eq.wings === ITEM_ID.ECLIPSE_WINGS) {
+      drawEclipseWings(ctx, anim, nowSec, vy);
+      return;
+    }
     const wing = this.charSprites.wings[eq.wings];
     if (!wing) return;
     const half = wing.width / 2;
@@ -846,7 +984,23 @@ export class Renderer {
     );
   }
 
+  /** Yalnız gövde ve kanat, isimsiz ve gölgesiz (ölüm efekti bunu parçalar). */
+  drawBody(ctx, ch, cx, bottomY, nowSec) {
+    const dir = ch.facing >= 0 ? 1 : -1;
+    if (!ch.eyesOnly) {
+      ctx.save();
+      ctx.scale(dir, 1);
+      this._drawWingsSprite(ctx, ch.equipped, ch.anim, nowSec, ch.vy);
+      ctx.restore();
+    }
+    drawHero(ctx, ch, cx, bottomY, dir, 1, this.charSprites, nowSec);
+  }
+
   _renderCharacter(ctx, ch, nowSec) {
+    if (ch.dying) {
+      drawDeath(ctx, ch.dying);
+      return;
+    }
     const cx = Math.round(ch.x + ch.w / 2);
     const bottomY = Math.round(ch.y + ch.h);
     const dir = ch.facing >= 0 ? 1 : -1;
@@ -909,7 +1063,7 @@ export class Renderer {
       ctx.save();
       ctx.scale(dir * heroScale, heroScale);
       ctx.translate(0, bobY);
-      this._drawWingsSprite(ctx, eq);
+      this._drawWingsSprite(ctx, eq, anim, nowSec, ch.vy);
       ctx.restore();
     }
 
@@ -941,8 +1095,7 @@ export class Renderer {
     // İsim Etiketi
     // Nefes ve yürüme sekmesine katılmaz, isim sabit durur
     const nameY = -32 - (eq.hat ? 12 : 5);
-    const nameColor = ch.isModerator ? '#c084fc' : ch.isOnlinePeer ? '#7dd3fc' : '#fef08a';
-    const nameW = ch.eyesOnly ? 0 : drawNameTag(ctx, titledName(ch.displayName, ch.look), nameY, nameColor, ch.look, nowSec);
+    const nameW = ch.eyesOnly ? 0 : drawNameTag(ctx, titledName(ch.displayName, ch.look), nameY, ch.nameColor, ch.look, nowSec);
     ctx.textAlign = 'center';
 
     // Sesli Sohbet Konuşuyor Göstergesi (Yeşil parlayan ses dalgaları)
@@ -960,7 +1113,7 @@ export class Renderer {
       ctx.fillRect(sx + 7, sy, 1, 6);
     }
 
-    // Elde anahtar varken ismin yanında sallanan simge: tıklanınca profil açılır
+    // Elde anahtar varken ismin yanında sallanan simge: kendinde profili, başkasında oyuncu kartını açar
     if (ch.wrench) {
       const wx = nameW ? nameW / 2 + (ch.isSpeaking ? 21 : 9) : 0;
       const wy = nameY - 4;
@@ -972,17 +1125,10 @@ export class Renderer {
       this.selfWrench = { x: cx + wx, y: bottomY + wy };
     }
 
-    if (ch.speechText) {
-      this._drawBubble(
-        ctx,
-        0,
-        nameY - 10,
-        ch.speechText,
-        ch.isModerator ? '#2b1e1c' : '#2b1e1c',
-        ch.isModerator ? '#b277e0' : '#a0683f',
-        '#f7ecd6'
-      );
-    }
+    if (ch.speechText) this.labels.push({
+      x: cx, y: bottomY + nameY - 12, text: ch.speechText,
+      color: ch.isModerator ? '#b277e0' : '#c2d1da',
+    });
 
     ctx.restore();
   }

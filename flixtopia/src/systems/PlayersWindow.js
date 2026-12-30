@@ -1,5 +1,6 @@
 // Oyuncular penceresi: arkadaşlar, bu dünyadakiler ve ses ayarları. Kurallar server/arkadas.js içinde.
 import { cleanName, worldLockOf } from './Locks.js';
+import { hudIcon } from '../graphics/HudIcons.js';
 
 const POLL_MS = 5000; // pencere açıkken çevrimiçi bilgisi tazelenir
 const $ = (id) => document.getElementById(id);
@@ -97,7 +98,7 @@ export class PlayersWindow {
   _renderFriends(online) {
     this.list.textContent = '';
     if (!online) {
-      this.list.append(make('div', 'empty-note', this.game.online ? 'Bağlanılıyor…' : 'Arkadaşlar yalnız online oyunda çalışır.'));
+      this._empty(this.game.online ? 'Bağlanılıyor…' : 'Arkadaşlar yalnız online oyunda çalışır.');
       return;
     }
     const { friends, requests, sent } = this.data;
@@ -124,8 +125,14 @@ export class PlayersWindow {
       this.list.append(this._row(name, 'İstek yollandı, yanıt bekliyor', false, [['Geri çek', '', () => this.act('friend_remove', name)]]));
     }
     if (!this.list.childElementCount) {
-      this.list.append(make('div', 'empty-note', 'Henüz arkadaşın yok. Yukarıya oyuncunun adını yazıp ekle.'));
+      this._empty('Henüz arkadaşın yok.');
     }
+  }
+
+  _empty(text) {
+    const box = make('div', 'friends-empty');
+    box.append(hudIcon('pair'), text);
+    this.list.append(box);
   }
 
   _renderWorld() {

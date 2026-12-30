@@ -772,7 +772,29 @@ export const ITEM_ID = {
   LOG_BACKGROUND: 689,
   LEAF_BLOCK: 690,
   LEAF_BACKGROUND: 691,
+
+  // Deneme: hareketli kanat (çizim: graphics/EclipseWings.js)
+  ECLIPSE_WINGS: 692,
+
+  // Kaldırılan mücevher blokları (693..699). Numaralar ayrılmıştır, yeniden kullanma
+  RUBY_BLOCK: 693,
+  EMERALD_BLOCK: 694,
+  GOLD_BLOCK: 695,
+  DIAMOND_BLOCK: 696,
+  GOLD_BRICK: 697,
+  CUT_EMERALD_BLOCK: 698,
+  CUT_RUBY_BLOCK: 699,
+
+  // Birleşen mücevher blokları (çizim: graphics/GemBlock.js)
+  GEM_EMERALD: 700,
+  GEM_AMETHYST: 701,
+  GEM_DIAMOND: 702,
+  GEM_GOLD: 703,
+  GEM_RUBY: 704,
 };
+
+/** Oyundan kaldırılan bloklar; eski dünyalarda kalan kareleri, ağaçları ve yerdeki eşyaları temizlenir. */
+export const REMOVED_BLOCKS = new Set([693, 694, 695, 696, 697, 698, 699]);
 
 export function isSeedId(id) {
   return id >= SEED_OFFSET;

@@ -1,13 +1,9 @@
-// Sağ üst düğmeler: Sohbet, Oyuncular, SHOP, MENU. Eski HUD düğmeleri gizli durur, bunlar onları tıklar.
+// Sağ üst düğmeler: Sohbet, Oyuncular, SHOP, KODEKS, MENU. Eski HUD düğmeleri gizli durur, bunlar onları tıklar.
 import { hudIcon } from '../graphics/HudIcons.js';
 
 const ITEMS = [
   ['Mod menüsü', 'btn-mod'],
-  ['Profil', 'hud-xp-box'],
-  ['Kodeks', 'btn-growpedia'],
   ['Görevler', 'btn-quests'],
-  ['Etkinlik', 'btn-event'],
-  ['Mikrofon', 'btn-voice-quick'],
   ['Oyun menüsü', 'btn-menu'],
 ];
 const $ = (id) => document.getElementById(id);
@@ -61,6 +57,7 @@ export function setupQuickMenu(game) {
   add('hud-btn-chat', 'chat', 'Sohbet (Enter)', '', () => (game.chatOpen ? game.closeChat() : game.openChatInput()));
   add('hud-btn-friends', 'friends', 'Oyuncular', '', () => $('btn-online').click());
   add('hud-btn-shop', 'shop', 'Mağaza', 'SHOP', () => $('btn-store').click());
+  add('hud-btn-codex', 'book', 'Kodeks', 'KODEKS', () => $('btn-growpedia').click());
   add('hud-btn-menu', 'menu', 'Menü', 'MENU', toggleMenu);
 
   for (const el of [bar, panel]) {

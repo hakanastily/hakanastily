@@ -1,7 +1,7 @@
 import { ITEM_ID, TILE_SIZE } from '../core/Constants.js';
 import { createOffscreen } from './PixelMatrix.js';
 import { TERRAIN_PIXELS } from './TerrainPixels.js';
-import { BlobTiles } from './BlobTiles.js';
+import { BlobTiles, TURF_TOPS, turfTuft } from './BlobTiles.js';
 import { drawLavaSeam } from './LavaSeam.js';
 
 /**
@@ -35,29 +35,27 @@ function drawSoil(ctx, world, id, tx, ty, px, py) {
   SIDES.forEach(([dx, dy], i) => { if (!world.joinsWith(id, tx + dx, ty + dy)) open |= 1 << i; });
   // Basamak: üstte ve yanda toprak, çaprazı boş → köşedeki küçük dolgu ikisini bağlar
   let step = 0; // 1 sağ, 2 sol
-  let grass = 0;
+  const turf = [0, 0]; // sağdan ve soldan geçen örtü (BlobTiles TURF)
   [1, -1].forEach((dx, i) => {
     const side = sides & (dx > 0 ? 2 : 8);
     if (side && sides & 1 && !world.joinsWith(id, tx + dx, ty - 1)) step |= 1 << i;
-    // Üstü toprakla kapalı taşa çimen sarkmaz; çimen çıkıntının dibinde biter
-    if (!(sides & 1) && BlobTiles.hasGrass(world, tx + dx, ty)) grass |= 1 << i;
+    // Üstü toprakla kapalı taşa çimen ve kar sarkmaz; çıkıntının dibinde biter
+    if (!(sides & 1)) turf[i] = BlobTiles.turfAt(world, tx + dx, ty);
   });
-  let tufts = 0;
-  if (step & 1 && BlobTiles.hasGrass(world, tx + 1, ty)) tufts |= 1;
-  if (step & 2 && BlobTiles.hasGrass(world, tx - 1, ty)) tufts |= 2;
+  const tufts = [step & 1 ? BlobTiles.turfAt(world, tx + 1, ty) : 0, step & 2 ? BlobTiles.turfAt(world, tx - 1, ty) : 0];
 
   const variant = (Math.imul(tx + 7, 73) ^ Math.imul(ty + 3, 151)) & 15;
-  const strip = grass ? ((tx % 6) + 6) % 6 : 0; // çimen şeridi komşudan kesintisiz sürer
-  const key = `${sides},${lava},${variant},${open},${step},${tufts},${grass},${strip}`;
+  const strip = turf[0] || turf[1] ? ((tx % 6) + 6) % 6 : 0; // çimen şeridi komşudan kesintisiz sürer
+  const key = `${sides},${lava},${variant},${open},${step},${tufts},${turf},${strip}`;
   let tile = cache.get(key);
   if (!tile) {
-    tile = edgeTile(sides, lava, variant, open, step, tufts, grass, strip);
+    tile = edgeTile(sides, lava, variant, open, step, tufts, turf, strip);
     cache.set(key, tile);
   }
   ctx.drawImage(tile, px, py);
 }
 
-function edgeTile(dirt, lava, variant, open, step, tufts, grass, strip) {
+function edgeTile(dirt, lava, variant, open, step, tufts, turf, strip) {
   const c = createOffscreen(TILE_SIZE, TILE_SIZE);
   const ctx = c.getContext('2d');
   const s = TILE_SIZE / N;
@@ -103,18 +101,17 @@ function edgeTile(dirt, lava, variant, open, step, tufts, grass, strip) {
       }
     }
   });
-  // Basamağın iç köşesine, toprakta olduğu gibi, çimen püskülü kıvrılır
-  const tuft = [['#243e14', '#243e14', '#affc46'], ['#affc46', '#86db2f'], ['#86db2f', '#3a7c1c'], ['#86db2f'], ['#3a7c1c']];
-  for (const [bit, x, dx] of [[1, N - 1, -1], [2, 0, 1]]) {
-    if (tufts & bit) tuft.forEach((row, y) => row.forEach((col, i) => dot(x + i * dx, y, col)));
+  // Basamağın iç köşesine, toprakta olduğu gibi, çimen ya da kar püskülü kıvrılır
+  for (const [side, x, dx] of [[0, N - 1, -1], [1, 0, 1]]) {
+    if (tufts[side]) turfTuft(tufts[side]).forEach((row, y) => row.forEach((col, i) => dot(x + i * dx, y, col)));
   }
-  // Üstü açık taşa çimen yumuşakça geçer
-  const turf = TERRAIN_PIXELS.grassTop;
+  // Üstü açık taşa çimen ve kar yumuşakça geçer
   ['', 'a6', '4d'].forEach((alpha, d) => {
-    for (const [bit, x] of [[1, N - 1 - d], [2, d]]) {
-      if (!(grass & bit)) continue;
-      turf.rows.forEach((row, y) => {
-        const col = turf.pal[row[strip * N + x]];
+    for (const [side, x] of [[0, N - 1 - d], [1, d]]) {
+      if (!turf[side]) continue;
+      const top = TERRAIN_PIXELS[TURF_TOPS[turf[side]]];
+      top.rows.forEach((row, y) => {
+        const col = top.pal[row[strip * N + x]];
         if (col) dot(x, y, col + alpha);
       });
     }

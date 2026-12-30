@@ -1,5 +1,6 @@
 import { ITEM_ID } from '../core/Constants.js';
 import { compileMatrix, createOffscreen, fitToIcon32 } from './PixelMatrix.js';
+import { eclipseIcon } from './EclipseWings.js';
 
 /** Karakterin taşıdığı eşyaların çizimleri: kazma ve melek kanadı. Gövde Hero.js içindedir. */
 // Sol kanat, gövdeye bakan kenarı sağda. Düz ve basamaklı tüyler; her kare karakterin bir pikselidir.
@@ -123,5 +124,6 @@ export class CharacterSprites {
   registerCosmeticIcons(atlasIconsMap) {
     for (const [id, canvas] of Object.entries(this.handItems)) atlasIconsMap.set(Number(id), fitToIcon32(canvas));
     for (const [id, canvas] of Object.entries(this.wings)) atlasIconsMap.set(Number(id), fitToIcon32(canvas));
+    atlasIconsMap.set(ITEM_ID.ECLIPSE_WINGS, eclipseIcon());
   }
 }

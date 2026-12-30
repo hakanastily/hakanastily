@@ -1,11 +1,12 @@
 import { ITEM_ID } from '../core/Constants.js';
 import { getItem } from '../data/ItemDatabase.js';
-import { BlobTiles } from '../graphics/BlobTiles.js';
+import { BlobTiles, NATURAL_TURF, TURF } from '../graphics/BlobTiles.js';
 
 /**
- * Çekiç bloğu kırmaz, biçimini değiştirir; ikinci vuruş eski hâline döndürür.
- * Üstünde blok olan toprağa çim ekler; üstü toprakla kaynaşan toprakta etkisizdir.
- * Döner: 'dirt' çim kalktı, 'grass' çim geldi, 'split' ayrıldı, 'join' birleşir, null etkisiz.
+ * Çekiç bloğu kırmaz, biçimini değiştirir. Birleşen blokta ikinci vuruş eski hâline döndürür.
+ * Toprağın üç hâli vardır: çıplak, çim, kar. İlk vuruş kendiliğinden gelen örtüyü (NATURAL_TURF)
+ * kaldırır, üstünde blok varsa ekler; ikincisi öbür örtüyü koyar, üçüncüsü başa döner. Üstü toprakla kaynaşan toprakta etkisizdir.
+ * Döner: 'dirt', 'grass' ve 'snow' toprağın yeni hâli, 'split' ayrıldı, 'join' birleşir, null etkisiz.
  */
 export function hammerTile(world, tx, ty) {
   if (!world.inBounds(tx, ty)) return null;
@@ -17,11 +18,15 @@ export function hammerTile(world, tx, ty) {
     return on ? 'split' : 'join';
   }
   if (id !== ITEM_ID.DIRT || !BlobTiles.hasTopEdge(world, tx, ty)) return null;
-  const grass = !BlobTiles.hasGrass(world, tx, ty);
-  const natural = BlobTiles.growsGrass(world, tx, ty);
+  const now = BlobTiles.turfAt(world, tx, ty);
+  const other = NATURAL_TURF === TURF.SNOW ? TURF.GRASS : TURF.SNOW;
+  const order = BlobTiles.growsGrass(world, tx, ty) ? [NATURAL_TURF, TURF.BARE, other] : [TURF.BARE, NATURAL_TURF, other];
+  const natural = order[0];
+  const next = order[(order.indexOf(now) + 1) % 3];
   // İz yalnız kendiliğinden olandan farklıysa tutulur
-  if (grass && !natural) world.grassed.add(idx);
-  else world.grassed.delete(idx);
-  world.setHammered(tx, ty, !grass && natural);
-  return grass ? 'grass' : 'dirt';
+  const mark = (set, on) => (on ? set.add(idx) : set.delete(idx));
+  mark(world.snowed, next === TURF.SNOW && next !== natural);
+  mark(world.grassed, next === TURF.GRASS && next !== natural);
+  world.setHammered(tx, ty, next === TURF.BARE && next !== natural);
+  return ['dirt', 'grass', 'snow'][next];
 }

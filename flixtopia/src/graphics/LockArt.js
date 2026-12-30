@@ -8,8 +8,9 @@ import { createOffscreen } from './PixelMatrix.js';
  */
 export const LOCK_FRAMES = 32;
 export const LOCK_FPS = 8;
-const OPEN_LIFT = 4; // açık kemerin yüksekliği
-const OPEN_LEG = 11; // açık kemerde sağ bacağın bittiği satır
+// Kemerin kalkma yüksekliği ve sağ bacağın bittiği satır
+const OPEN = { lift: 4, leg: 11 }; // herkese açık
+const AJAR = { lift: 2, leg: 12 }; // yalnız bakan oyuncuya açık
 
 const SIZE = 32;
 const MID = 15.5;
@@ -364,16 +365,20 @@ export function shackleLift(sec) {
   return sec < 0.5 ? 0 : 1;
 }
 
-/** open: herkese açık kilit. Kemer kalkık durur, sağ bacağı gövdeden çıkmıştır. */
-export function drawLock(ctx, art, frame, px, py, lift = 0, open = false) {
+/**
+ * open: herkese açık kilit; kemer kalkık durur, sağ bacağı gövdeden çıkmıştır.
+ * ajar: bakan oyuncu kilidin sahibi ya da izinlisi; kemer hafif aralık durur.
+ */
+export function drawLock(ctx, art, frame, px, py, lift = 0, open = false, ajar = false) {
   const f = frame % LOCK_FRAMES;
   const shackle = art.shackle[f];
-  if (open) {
-    const y = py - Math.max(OPEN_LIFT, lift);
+  if (open || ajar) {
+    const { lift: rest, leg } = open ? OPEN : AJAR;
+    const y = py - Math.max(rest, lift);
     const half = SIZE / 2;
     ctx.drawImage(shackle, 0, 0, half, SIZE, px, y, half, SIZE);
-    ctx.drawImage(shackle, half, 0, half, OPEN_LEG, px + half, y, half, OPEN_LEG);
-    ctx.drawImage(shackle, half, 19, half, 1, px + half, y + OPEN_LEG, half, 1); // bacağın koyu ucu
+    ctx.drawImage(shackle, half, 0, half, leg, px + half, y, half, leg);
+    ctx.drawImage(shackle, half, 19, half, 1, px + half, y + leg, half, 1); // bacağın koyu ucu
   } else {
     ctx.drawImage(shackle, px, py - lift);
   }
@@ -385,6 +390,14 @@ const rand = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Mat
 function star(ctx, x, y, arm) {
   ctx.fillRect(x - arm, y, arm * 2 + 1, 1);
   ctx.fillRect(x, y - arm, 1, arm * 2 + 1);
+}
+
+/** Pencerelerdeki canlı kilit: kare tuval auranın en uzağa giden parçasını da alır (huzmeler 40 piksel). */
+export const LOCK_STAGE = 88;
+export function drawLockStage(ctx, art, id, t, open = false) {
+  ctx.clearRect(0, 0, LOCK_STAGE, LOCK_STAGE);
+  drawLock(ctx, art, Math.floor(t * LOCK_FPS), 28, 25, 0, open);
+  drawLockAura(ctx, id, 44, 41, t);
 }
 
 /** Pahalı kilitlerin çevresindeki aura; (cx, cy) kilidin ortası, t saniye. */

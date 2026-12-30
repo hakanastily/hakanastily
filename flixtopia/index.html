@@ -85,17 +85,15 @@
     <div id="hud-top">
       <!-- Sol: portre levhası, kese ve süreli etkiler -->
       <div class="hud-left-col">
-        <div id="hud-xp-box" class="slab player-plate" title="Profil &amp; Gardırop">
-          <canvas class="pp-portrait" data-doll="portrait" width="30" height="30"></canvas>
+        <div class="slab player-plate">
           <div class="pp-main">
-            <div class="pp-row"><span id="hud-player-name" class="pp-name"></span><span id="hud-level-badge" class="pp-level">LV 1</span></div>
+            <div class="pp-row"><span id="hud-level-badge" class="pp-level">LV 1</span></div>
             <div class="xp-track"><div id="hud-xp-fill" class="xp-fill" style="width: 0%;"></div></div>
           </div>
         </div>
         <div class="purse">
           <div id="hud-gem-box" class="slab purse-cell" title="Gem &amp; Growtoken: mağaza için tıkla">
             <canvas id="hud-gem-icon" width="16" height="16"></canvas>
-            <span id="hud-gems" class="cap-gem-val">0</span>
             <canvas id="hud-token-icon" width="16" height="16"></canvas>
             <span id="hud-tokens" class="cap-tok-val">0</span>
           </div>
@@ -133,6 +131,15 @@
         <div id="active-mod-bar" class="active-mod-bar hidden"></div>
       </div>
     </div>
+
+    <!-- Sol üst: oyuncu kartı, tıklayınca profil açılır -->
+    <button id="hud-xp-box" class="player-card steel" title="Profil" tabindex="-1">
+      <canvas data-doll="full" data-zoom="3" width="124" height="124"></canvas>
+      <span class="pc-info">
+        <span id="hud-player-name"></span>
+        <span class="pc-gems"><i data-hud="diamond"></i><span id="hud-gems">0</span></span>
+      </span>
+    </button>
 
     <!-- Üst: yukarıdan sürgüyle inen sohbet -->
     <div id="hud-chat">
@@ -233,7 +240,7 @@
     <!-- ==================== MOD MENÜSÜ (F2, ModMenu.js) ==================== -->
     <div id="mod-menu" class="slab mod-window hidden">
       <div id="mod-menu-header" class="modal-header">
-        <span>Mod menüsü</span>
+        <span class="win-title"><i data-hud="bolt"></i>MOD MENÜSÜ</span>
         <button id="btn-mod-close" class="icon-close-btn" title="Kapat (F2)" aria-label="Kapat"><i class="px px-close"></i></button>
       </div>
       <div class="modal-tabs" id="mod-tabs">
@@ -244,7 +251,7 @@
       </div>
       <div class="mod-content">
         <div class="mod-pane" data-pane="items">
-          <input id="mod-search" type="text" class="gt-input" placeholder="Eşya ara" aria-label="Eşya ara" autocomplete="off" />
+          <label class="search-box"><i data-hud="search"></i><input id="mod-search" type="text" class="gt-input" placeholder="Eşya ara" aria-label="Eşya ara" autocomplete="off" /></label>
           <div id="mod-cats" class="pill-tabs wrap-pills"></div>
           <div class="mod-line"><span>Adet</span><div id="mod-qty" class="qty-seg"></div></div>
           <div id="mod-item-list" class="mod-item-grid"></div>
@@ -304,21 +311,21 @@
 
     <!-- 0. Oyuncular: arkadaşlar, bu dünya, ses (PlayersWindow.js) -->
     <div id="online-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-md">
-        <div class="modal-header">
-          <span>Oyuncular</span>
+      <div class="slab modal-card players-card" role="dialog" aria-label="Oyuncular">
+        <div class="players-head">
+          <div class="modal-tabs" id="players-tabs">
+            <button class="tab-btn active" data-players-tab="friends"><i data-hud="friends"></i>Arkadaşlar</button>
+            <button class="tab-btn" data-players-tab="world"><i data-hud="world"></i>Bu dünya (<span id="world-player-count">1</span>)</button>
+            <button class="tab-btn" data-players-tab="voice"><i data-hud="sound"></i>Ses</button>
+          </div>
           <button class="icon-close-btn" data-close="online-modal" aria-label="Kapat"><i class="px px-close"></i></button>
-        </div>
-        <div class="modal-tabs" id="players-tabs">
-          <button class="tab-btn active" data-players-tab="friends">Arkadaşlar</button>
-          <button class="tab-btn" data-players-tab="world">Bu dünya (<span id="world-player-count">1</span>)</button>
-          <button class="tab-btn" data-players-tab="voice">Ses</button>
         </div>
         <div class="modal-body players-body">
           <div class="menu-stack" data-players-pane="friends">
             <form id="friend-form" class="mod-row">
+              <i class="friend-search" data-hud="search"></i>
               <input id="friend-name" type="text" class="gt-input flex-1" placeholder="Oyuncu adı" aria-label="Oyuncu adı" maxlength="16" autocomplete="off" spellcheck="false" />
-              <button id="btn-friend-add" class="gt-btn gt-btn-green">Ekle</button>
+              <button id="btn-friend-add" class="gt-btn gt-btn-green">+ Ekle</button>
             </form>
             <div id="friend-list" class="player-list"></div>
           </div>
@@ -390,24 +397,20 @@
 
     <!-- 1. Oyun Menüsü (ESC) -->
     <div id="pause-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-sm">
+      <div class="slab modal-card pause-card" role="dialog" aria-label="Oyun menüsü">
         <div class="modal-header">
-          <span><i class="px px-menu"></i>OYUN MENÜSÜ</span>
-          <button class="icon-close-btn" data-close="pause-modal"><i class="px px-close"></i></button>
+          <span id="menu-world-name" class="win-title">START</span>
+          <button class="icon-close-btn" data-close="pause-modal" aria-label="Kapat"><i class="px px-close"></i></button>
         </div>
         <div class="modal-body menu-stack">
-          <div class="menu-subinfo">Dünya: <b id="menu-world-name">START</b> &bull; <span id="menu-coords">X: 50 Y: 23</span></div>
-          <button id="btn-menu-resume" class="gt-btn"><i class="px px-play"></i>Oyuna Devam Et</button>
-          <button id="btn-menu-profile" class="gt-btn"><i class="px px-person"></i>Profil &amp; Gardırop</button>
-          <button id="btn-menu-respawn" class="gt-btn"><i class="px px-door"></i>Respawn (White Door)</button>
-          <div class="mod-row">
-            <button id="btn-menu-mute" class="gt-btn flex-1"><i class="px px-sound"></i>Ses: Açık</button>
-            <button id="btn-menu-zoom-reset" class="gt-btn flex-1"><i class="px px-zoom"></i>Zoom: 2x</button>
+          <button id="btn-menu-resume" class="gt-btn gt-btn-green"><i data-hud="play"></i>Devam et</button>
+          <button id="btn-menu-respawn" class="gt-btn"><i data-hud="door"></i>Yeniden doğ</button>
+          <button id="btn-menu-mute" class="gt-btn"><i data-hud="sound"></i>Ses: Açık</button>
+          <button id="btn-menu-guide" class="gt-btn"><i data-hud="help"></i>Kontroller</button>
+          <div class="pause-exit">
+            <button id="btn-menu-exit" class="gt-btn gt-btn-danger"><i data-hud="exit"></i>Dünyadan çık</button>
+            <button id="btn-menu-logout" class="gt-btn">Hesaptan çık</button>
           </div>
-          <button id="btn-menu-guide" class="gt-btn gt-btn-cyan"><i class="px px-help"></i>Kontroller &amp; Rehber</button>
-          <div class="menu-subinfo">Hesap: <b id="menu-account-name" class="mod-name-inline">—</b></div>
-          <button id="btn-menu-exit" class="gt-btn gt-btn-danger"><i class="px px-exit"></i>Dünyadan Çık</button>
-          <button id="btn-menu-logout" class="gt-btn gt-btn-sm"><i class="px px-exit"></i>Hesaptan Çıkış Yap</button>
         </div>
       </div>
     </div>
@@ -447,7 +450,8 @@
           <div class="info-box">
             <div class="guide-h"><i class="px px-person"></i>Wrench &amp; Etkileşim</div>
             <ul>
-              <li><b>Wrench eldeyken isminin yanındaki anahtar:</b> Profil, Ten Rengi &amp; 9 Slot Gardırop</li>
+              <li><b>Wrench eldeyken isminin yanındaki anahtar:</b> Profil: hesap bilgilerin, efektlerin ve dünyaların</li>
+              <li><b>Wrench ile başka oyuncuya tıkla:</b> Seviyesi, takas ve arkadaş ekleme</li>
               <li><b>Çekiç:</b> Çimi kaldırır, birleşen renkli bloğu ayırır; tekrar vurunca geri döner</li>
               <li><b>Vending / Magplant / Gaia / UT:</b> Stokla, Remote al, gelir çek</li>
               <li><b>Kilitler:</b> Bronze 10 kare, Silver 200 kare, diğerleri bütün dünyayı korur; izinler anahtarla açılır</li>
@@ -459,33 +463,55 @@
     </div>
 
     <!-- 4. Dünya Seçim Ekranı -->
-    <div id="world-select-screen" class="hidden">
-      <div class="slab world-select-card">
+    <div id="world-select-screen" class="hidden" role="dialog" aria-label="Dünya seç">
+      <aside class="ws-side steel">
         <div class="auth-logo ws-logo">FLIX<span class="auth-logo-accent">TOPIA</span></div>
-        <div class="ws-title">DÜNYA SEÇ</div>
-        <div class="ws-subtitle">Bir dünya adı yazıp girin; kayıtlı dünyalar kaldığı yerden yüklenir, yeni isimler sıfırdan üretilir.</div>
-        <form id="ws-form" class="ws-form">
-          <input id="ws-input" type="text" maxlength="24" placeholder="DÜNYA ADI YAZ" autocomplete="off" />
-          <button type="submit" class="gt-btn gt-btn-gold ws-enter-btn">Dünyaya Gir</button>
+        <canvas class="ws-doll" data-doll="full" width="72" height="64"></canvas>
+        <b id="ws-player"></b>
+        <span class="ws-gems"><i data-hud="diamond"></i><span id="ws-gems">0</span></span>
+        <small id="ws-online"></small>
+        <button id="ws-logout" class="gt-btn"><i data-hud="exit"></i>Hesaptan çık</button>
+      </aside>
+      <main class="ws-main steel">
+        <form id="ws-form">
+          <label for="ws-input">Hangi dünyaya gidiyorsun?</label>
+          <div class="ws-go">
+            <input id="ws-input" type="text" maxlength="24" placeholder="DÜNYA ADI" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button type="submit" class="gt-btn gt-btn-green"><i data-hud="door"></i>Gir</button>
+          </div>
         </form>
-        <div id="ws-note" class="store-notice hidden" role="alert"></div>
-        <div class="ws-section-label">HAZIR &amp; SON GİRİLEN DÜNYALAR</div>
-        <div id="ws-cards" class="ws-cards"></div>
-      </div>
+        <div id="ws-note" class="hidden" role="alert"></div>
+        <div id="ws-lists"></div>
+      </main>
     </div>
 
     <!-- 5. Store -->
     <div id="store-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-lg">
+      <div class="slab modal-card shop" role="dialog" aria-label="Mağaza">
         <div class="modal-header">
-          <span>Mağaza</span>
+          <span class="win-title"><i data-hud="shop"></i>MAĞAZA</span>
           <div class="modal-header-right">
-            <span class="store-gem-badge"><b id="store-gem-count">0</b> Gem</span>
+            <span class="shop-gems"><i id="store-gem-icon"></i><b id="store-gem-count">0</b> Gem</span>
             <button class="icon-close-btn" data-close="store-modal" aria-label="Kapat"><i class="px px-close"></i></button>
           </div>
         </div>
         <div class="modal-tabs" id="store-tabs"></div>
-        <div id="store-grid" class="modal-body store-grid"></div>
+        <div class="shop-shelf">
+          <div id="store-grid" class="shop-grid"></div>
+          <div id="store-note" class="store-notice hidden" role="status"></div>
+        </div>
+        <div class="shop-detail">
+          <div id="store-detail-icon" class="shop-detail-icon"></div>
+          <div class="shop-detail-text">
+            <b id="store-detail-name"></b>
+            <p id="store-detail-desc"></p>
+            <ul id="store-detail-list"></ul>
+          </div>
+          <div class="shop-buy">
+            <span class="shop-gems"><i id="store-price-icon"></i><b id="store-price">0</b> Gem</span>
+            <button id="store-buy">SATIN AL</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -518,39 +544,117 @@
       </div>
     </div>
 
-    <!-- 8. Trade Modalı -->
+    <!-- 8. Takas (TradeWindow.js) -->
     <div id="trade-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-lg">
+      <div class="slab modal-card trade" role="dialog" aria-label="Takas">
         <div class="modal-header">
-          <span id="trade-modal-title">TRADE</span>
-          <button class="icon-close-btn" data-close="trade-modal"><i class="px px-close"></i></button>
+          <span class="win-title"><i data-hud="swap"></i>TAKAS</span>
+          <button class="icon-close-btn" data-close="trade-modal" aria-label="Kapat"><i class="px px-close"></i></button>
         </div>
-        <div id="trade-modal-body" class="modal-body"></div>
-      </div>
-    </div>
-
-    <!-- 9. Profil & Gardırop -->
-    <div id="profile-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-md">
-        <div class="modal-header">
-          <span><i class="px px-person"></i>PROFİL &amp; GARDIROP</span>
-          <button class="icon-close-btn" data-close="profile-modal"><i class="px px-close"></i></button>
-        </div>
-        <div id="profile-modal-body" class="modal-body"></div>
-      </div>
-    </div>
-
-    <!-- 10. Oyun İçi Wiki (KODEKS) -->
-    <div id="growpedia-modal" class="modal-backdrop hidden">
-      <div class="slab modal-card modal-xl">
-        <div class="modal-header">
-          <span><i class="px px-book"></i>FLIXTOPIA KODEKS</span>
-          <div class="modal-header-right">
-            <span id="growpedia-progress" class="store-gem-badge">0 / 47</span>
-            <button class="icon-close-btn" data-close="growpedia-modal"><i class="px px-close"></i></button>
+        <div class="trade-body">
+          <div class="trade-columns">
+            <div id="trade-my-side" class="trade-side">
+              <div class="trade-side-title"><b>Sen</b><small id="trade-my-state"></small></div>
+              <div id="trade-mine" class="trade-slots"></div>
+            </div>
+            <div id="trade-their-side" class="trade-side">
+              <div class="trade-side-title"><b id="trade-their-name"></b><small id="trade-their-state"></small></div>
+              <div id="trade-theirs" class="trade-slots"></div>
+            </div>
+          </div>
+          <div id="trade-qty-row" class="trade-qty">
+            <span id="trade-picked"></span>
+            <button id="trade-minus" class="gt-btn" aria-label="Azalt">−</button>
+            <input id="trade-qty" type="number" min="1" max="200" class="gt-input gt-input-sm" aria-label="Adet" />
+            <button id="trade-plus" class="gt-btn" aria-label="Artır">+</button>
+            <button id="trade-all" class="gt-btn">Hepsi</button>
+            <button id="trade-remove" class="gt-btn">Çıkar</button>
+          </div>
+          <div id="trade-note" class="mod-note" aria-live="polite"></div>
+          <div class="trade-foot">
+            <button id="trade-cancel" class="gt-btn gt-btn-danger">İptal</button>
+            <button id="trade-accept" class="gt-btn gt-btn-green">Kabul et</button>
           </div>
         </div>
-        <div id="growpedia-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Oyuncu kartı: anahtarla başka oyuncuya tıklayınca (PlayerCard.js) -->
+    <div id="player-modal" class="modal-backdrop hidden">
+      <div class="slab modal-card pcard" role="dialog" aria-label="Oyuncu">
+        <div class="modal-header">
+          <span class="win-title"><i data-hud="person"></i>OYUNCU</span>
+          <button class="icon-close-btn" data-close="player-modal" aria-label="Kapat"><i class="px px-close"></i></button>
+        </div>
+        <div class="pcard-body">
+          <canvas class="profile-doll" data-doll="peer" width="72" height="64"></canvas>
+          <div class="pcard-info">
+            <b id="pcard-name"></b>
+            <span id="pcard-level"></span>
+            <small id="pcard-role"></small>
+            <dl>
+              <dt>Katıldı</dt><dd id="pcard-since"></dd>
+              <dt>Oynadı</dt><dd id="pcard-time"></dd>
+            </dl>
+          </div>
+        </div>
+        <div class="pcard-foot">
+          <button id="pcard-trade" class="gt-btn gt-btn-green"><i data-hud="swap"></i><span id="pcard-trade-text">Takas</span></button>
+          <button id="pcard-friend" class="gt-btn"><i data-hud="friends"></i><span id="pcard-friend-text">Arkadaş ekle</span></button>
+        </div>
+        <div id="pcard-note" class="mod-note" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- 9. Profil (ProfileWindow.js) -->
+    <div id="profile-modal" class="modal-backdrop hidden">
+      <div class="slab modal-card shop profile" role="dialog" aria-label="Profil">
+        <div class="modal-header">
+          <span class="win-title"><i data-hud="person"></i>PROFİL</span>
+          <button class="icon-close-btn" data-close="profile-modal" aria-label="Kapat"><i class="px px-close"></i></button>
+        </div>
+        <div class="profile-body">
+          <div class="profile-side">
+            <canvas class="profile-doll" data-doll="full" width="72" height="64"></canvas>
+            <div class="profile-who"><b id="profile-name"></b><span id="profile-level"></span></div>
+            <div class="goal-bar"><i id="profile-xp-fill"></i></div>
+            <small id="profile-xp"></small>
+            <h4>Ten rengi</h4>
+            <div id="profile-skins" class="skin-swatch-row"></div>
+          </div>
+          <div class="profile-main">
+            <div id="profile-facts" class="profile-facts"></div>
+            <h4>Üzerimdeki efektler</h4>
+            <div id="profile-effects" class="profile-list"></div>
+            <h4>Dünyalarım <small id="profile-world-count"></small></h4>
+            <div id="profile-worlds" class="profile-list profile-worlds"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. Kodeks (Codex.js) -->
+    <div id="growpedia-modal" class="modal-backdrop hidden">
+      <div class="slab modal-card shop codex" role="dialog" aria-label="Kodeks">
+        <div class="modal-header">
+          <span class="win-title"><i data-hud="book"></i>KODEKS</span>
+          <div class="modal-header-right">
+            <span id="growpedia-progress" class="shop-gems"></span>
+            <button class="icon-close-btn" data-close="growpedia-modal" aria-label="Kapat"><i class="px px-close"></i></button>
+          </div>
+        </div>
+        <div class="modal-tabs" id="codex-tabs">
+          <button class="tab-btn" data-codex-tab="items">Eşyalar</button>
+          <button class="tab-btn" data-codex-tab="recipes">Tarifler</button>
+          <button class="tab-btn" data-codex-tab="goals">Başarımlar</button>
+        </div>
+        <div class="shop-shelf">
+          <div id="codex-bar" class="codex-bar">
+            <label class="search-box"><i data-hud="search"></i><input id="codex-search" type="text" class="gt-input" aria-label="Ara" autocomplete="off" spellcheck="false" /></label>
+            <div id="codex-chips" class="pill-tabs wrap-pills"></div>
+          </div>
+          <div id="codex-body" class="codex-body"></div>
+        </div>
       </div>
     </div>
 

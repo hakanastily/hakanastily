@@ -225,6 +225,11 @@ export class AudioEngine {
     this._dust(3800, 990, 0.078, 0.36, 0.09);
   }
 
+  playDeath() {
+    this._tone(430, 82, 0.42, 0.4, 0, 'triangle');
+    this._dust(2600, 420, 0.24, 0.6, 0.2);
+  }
+
   playLock() {
     this._tone(218, 135, 0.13, 0.46, 0, 'triangle');
     this._dust(2500, 610, 0.093, 0.62, 0.05);

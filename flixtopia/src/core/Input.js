@@ -60,7 +60,7 @@ export class Input {
 
       if (code === 'Enter' && !editing && !this.modalBlocked) {
         e.preventDefault();
-        if (this.onEnterKey) this.onEnterKey();
+        if (!e.repeat && this.onEnterKey) this.onEnterKey();
         return;
       }
 

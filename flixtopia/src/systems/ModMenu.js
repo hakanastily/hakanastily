@@ -1,7 +1,8 @@
 import { WEATHER_NAMES } from '../core/Constants.js';
 // Moderatör menüsü (F2): Eşya, Güçler, İsim, Dünya. Seyrek işler sohbet komutlarında: /level, /set, /unlockrecipes, /al.
 import { getAllSpawnableItems, getItemKind, getItemTypeMeta } from '../data/ItemDatabase.js';
-import { NAME_COLORS, NAME_EFFECTS, NAME_TITLES, nameCss, titledName } from './NameLook.js';
+import { NAME_COLORS, NAME_EFFECTS, NAME_TITLES, nameCss, titledName, worldNameColor } from './NameLook.js';
+import { worldLockOf } from './Locks.js';
 import { drawNameTag } from '../graphics/NameTag.js';
 import { worldRules } from './Locks.js';
 import { World } from '../world/World.js';
@@ -232,7 +233,7 @@ export class ModMenu {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.setTransform(3, 0, 0, 3, c.width / 2, c.height / 2);
-    drawNameTag(ctx, titledName(player.displayName, player.look), 4, player.isModerator ? '#c084fc' : '#fef08a', player.look, t);
+    drawNameTag(ctx, titledName(player.displayName, player.look), 4, worldNameColor(worldLockOf(this.game.world.locks), player.displayName), player.look, t);
   }
 
   // ---------- Dünya ----------

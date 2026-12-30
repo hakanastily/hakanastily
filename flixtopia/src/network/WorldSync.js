@@ -8,7 +8,7 @@ const META = [
   'locks', 'signs', 'doors', 'vendingMachines', 'magplants', 'gaias', 'uts', 'displayBoxes',
   'donationBoxes', 'mannequins', 'jammers', 'atms', 'tackleBoxes', 'gravityWells', 'teleporters',
   'storageChests', 'securityCameras', 'bulletinBoards', 'noteBlocks', 'switches',
-  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed',
+  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids',
 ];
 
 const treeKey = (t) => (t ? `${t.blockId}|${t.plantedAtMs}|${t.growTimeSec}|${t.fruitCount}` : '');

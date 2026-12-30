@@ -20,7 +20,6 @@ export class Inventory {
     this.selectedItemId = ITEM_ID.FIST;
     this.maxSlots = START_SLOTS; // araçlar dışındaki slotlar, mağazadan artar
     this.hotbar = []; // 2–6. gözlerdeki eşya ID'leri
-    this.recent = []; // son dokunulan eşyalar, en yenisi sonda
   }
 
 
@@ -77,19 +76,14 @@ export class Inventory {
     return [tools.find((s) => s.itemId === this.selectedItemId) || tools[0], ...this.hotbar.map((id) => owned.get(id))];
   }
 
-  /** Yerden alınan ya da seçilen eşyayı kemere getirir; en uzun süredir dokunulmayanın yerine geçer. */
+  /** Kemerde olmayan eşya en sağa gelir, ötekiler sola kayar, en soldaki çıkar. Eldeki eşya kemerden çıkmaz. */
   touchHotbar(itemId) {
     if (isTool(itemId) || isWearable(getItem(itemId)) || this.getCount(itemId) <= 0) return;
-    this.recent = [...this.recent.filter((id) => id !== itemId), itemId];
-    // Önce boş gözler dolsun; yeni alınan eşya buraya kendiliğinden girebilir
-    this.getHotbarSlots();
     if (this.hotbar.includes(itemId)) return;
-    let oldest = -1;
-    this.hotbar.forEach((id, i) => {
-      if (id === this.selectedItemId) return;
-      if (oldest < 0 || this.recent.indexOf(id) <= this.recent.indexOf(this.hotbar[oldest])) oldest = i;
-    });
-    this.hotbar[oldest] = itemId;
+    this.getHotbarSlots(); // boş gözler dolsun; yeni eşya buraya kendiliğinden girebilir
+    this.hotbar = this.hotbar.filter((id) => id !== itemId);
+    if (this.hotbar.length >= 5) this.hotbar.splice(this.hotbar.findIndex((id) => id !== this.selectedItemId), 1);
+    this.hotbar.push(itemId);
   }
 
   /** Tab ve 1 tuşu: Yumruk ile Anahtar arasında geçer, elde başka şey varsa Yumruk. Çekiç yalnız fareyle seçilir. */
@@ -422,7 +416,6 @@ export class Inventory {
       linkedMagplant: this.linkedMagplant,
       selectedItemId: this.selectedItemId,
       hotbar: [...this.hotbar],
-      recent: [...this.recent],
     };
   }
 
@@ -457,7 +450,6 @@ export class Inventory {
     this.equipSeq = Math.max(maxOrd, Number(data.equipSeq) || 0);
     this.linkedMagplant = data.linkedMagplant || null;
     this.hotbar = Array.isArray(data.hotbar) ? [...new Set(data.hotbar)].slice(0, 5) : [];
-    this.recent = Array.isArray(data.recent) ? data.recent.filter((id) => this.getCount(id) > 0) : [];
     this.selectItem(data.selectedItemId || ITEM_ID.FIST);
   }
 }

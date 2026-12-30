@@ -1,11 +1,12 @@
 import { treePalette, TREE_STAGES, seedPalette, SEED_PIXELS } from './TreePixels.js';
 import { drawCaveTile } from './CaveBg.js';
 import { drawUserMainDoor, drawUserSign, drawUserGemFrames } from './UserArt.js';
-import { BlobTiles } from './BlobTiles.js';
+import { BlobTiles, NATURAL_TURF } from './BlobTiles.js';
 import { TILE_SIZE, ITEM_ID, isSeedId } from '../core/Constants.js';
-import { ITEMS, FRAME_BLOCKS, LOCKS, getItem } from '../data/ItemDatabase.js';
+import { ITEMS, FRAME_BLOCKS, GEM_BLOCKS, LOCKS, getItem } from '../data/ItemDatabase.js';
 import { buildLockArt, drawLock } from './LockArt.js';
 import { frameTile, framePalette, rainbowSprite, OPAL } from './FrameBlock.js';
+import { gemTile } from './GemBlock.js';
 import { drawLog, leafTile } from './WoodLeaf.js';
 import { createOffscreen, compileMatrix } from './PixelMatrix.js';
 import { registerParametricSprites } from './ParametricSpriteGen.js';
@@ -96,7 +97,7 @@ export class SpriteAtlas {
 
   build() {
     // 1. 16 durumlu Auto-Tile bloklar (16×16 pixel-art doku -> 32×32 keskin render)
-    this._buildAutoTile(ITEM_ID.DIRT, (ctx, ox, m) => this._drawDirt(ctx, ox, m, !(m & 1)));
+    this._buildAutoTile(ITEM_ID.DIRT, (ctx, ox, m) => this._drawDirt(ctx, ox, m, m & 1 ? 0 : NATURAL_TURF));
     this._buildAutoTile(ITEM_ID.ROCK, (ctx, ox, m) => this._drawRock(ctx, ox, m));
 
     // 2. 3 Karelik Canlı Animasyonlu Lav (Auto-Tile!)
@@ -127,6 +128,7 @@ export class SpriteAtlas {
 
     // Çerçeveli renkli bloklar
     for (const [id] of FRAME_BLOCKS) this.staticTiles.set(id, frameTile(id));
+    for (const [id] of GEM_BLOCKS) this.staticTiles.set(id, gemTile(id));
 
     // Odun ve yaprak, arka planlarıyla
     this._buildStatic(ITEM_ID.LOG_BLOCK, (ctx) => drawLog(ctx, false));
@@ -216,12 +218,12 @@ export class SpriteAtlas {
     this.staticTiles.set(itemId, c);
   }
 
-  _drawDirt(ctx, ox, mask, grass = false) {
-    ctx.drawImage(this.blobTiles.get(ITEM_ID.DIRT, mask, 0, grass, 0, 0, 0), ox, 0);
+  _drawDirt(ctx, ox, mask, turf = 0) {
+    ctx.drawImage(this.blobTiles.get(ITEM_ID.DIRT, mask, 0, turf, 0, 0, 0), ox, 0);
   }
 
   _drawRock(ctx, ox, mask) {
-    ctx.drawImage(this.blobTiles.get(ITEM_ID.ROCK, mask, 0, false, 0, 0, 0), ox, 0);
+    ctx.drawImage(this.blobTiles.get(ITEM_ID.ROCK, mask, 0, 0, 0, 0, 0), ox, 0);
   }
 
   _drawLava(ctx, ox, mask, frame = 0) {

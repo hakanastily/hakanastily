@@ -2,6 +2,8 @@
  * NameLook.js — moderatörlere özel isim rengi, efekti ve unvanı.
  * Sunucu yalnız bu listedeki değerleri ve yalnız moderatörden kabul eder. Çizim: graphics/NameTag.js
  */
+import { cleanName, mayBuild } from './Locks.js';
+
 export const NAME_COLORS = {
   red: ['Kırmızı', ['#ff6b5e']],
   orange: ['Turuncu', ['#ff9d3c']],
@@ -30,6 +32,17 @@ export const NAME_TITLES = {
   drlegend: ['Dr. + Legend', 'Dr. ', ' of Legend'],
   mod: ['[MOD]', '[MOD] ', ''],
 };
+
+/**
+ * Seçilmiş rengi olmayan ismin rengi: herkes beyaz, dünyanın sahibi mavi, dünya kilidinde izni olan açık mavi.
+ * lock: dünya kilidi (Locks.js worldLockOf) ya da null.
+ */
+export function worldNameColor(lock, displayName) {
+  const name = cleanName(displayName);
+  if (!lock || !name) return '#ffffff';
+  if (lock.owner === name) return '#4d9bff';
+  return mayBuild({ ...lock, isPublic: false }, name) ? '#a9dcff' : '#ffffff';
+}
 
 export function cleanLook(raw) {
   const pick = (list, v) => (typeof v === 'string' && Object.hasOwn(list, v) ? v : '');

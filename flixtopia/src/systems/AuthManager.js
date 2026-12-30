@@ -97,7 +97,7 @@ export class AuthManager {
 
   _accept(data, remember) {
     this.sessionToken = data.token;
-    this.currentUser = { username: data.user.username, isModerator: Boolean(data.user.isModerator), mode: 'server' };
+    this.currentUser = { username: data.user.username, isModerator: Boolean(data.user.isModerator), createdAt: data.user.createdAt, mode: 'server' };
     this._persistRemembered(remember);
     return { ok: true, user: this.currentUser, serverState: data.user.state || null, mode: 'server' };
   }
@@ -125,7 +125,7 @@ export class AuthManager {
         const res = await this._postApi('/api/me', { token: saved.token });
         if (res.data && res.data.ok) {
           this.sessionToken = saved.token;
-          this.currentUser = { username: res.data.user.username, isModerator: Boolean(res.data.user.isModerator), mode: 'server' };
+          this.currentUser = { username: res.data.user.username, isModerator: Boolean(res.data.user.isModerator), createdAt: res.data.user.createdAt, mode: 'server' };
           return { ok: true, user: this.currentUser, serverState: res.data.user.state || null, mode: 'server' };
         }
         return null;

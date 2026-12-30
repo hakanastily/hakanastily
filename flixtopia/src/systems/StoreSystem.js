@@ -3,15 +3,33 @@ import { ITEM_ID } from '../core/Constants.js';
 import { SLOT_STEP } from './Slots.js';
 import { perksOf } from './Locks.js';
 
+// Karttaki kurdele yazısı ve kısa açıklama; uzun açıklama kart seçilince altta çıkar
+const LOCK_CARDS = {
+  [ITEM_ID.SMALL_LOCK]: ['KÜÇÜK', '10 kareyi korur'],
+  [ITEM_ID.HUGE_LOCK]: ['DEV', '200 kareyi korur'],
+  [ITEM_ID.WORLD_LOCK]: ['DÜNYA', 'Bütün dünyayı korur'],
+  [ITEM_ID.RUBY_LOCK]: ['PARLAK', 'Uzun izin listesi'],
+  [ITEM_ID.RAINBOW_LOCK]: ['ÖZEL', 'Dünyanın havasını seçersin'],
+  [ITEM_ID.AMETHYST_LOCK]: ['ASİL', 'Girenlere karşılama mesajı'],
+  [ITEM_ID.STAR_LOCK]: ['EFEKTLİ', 'Çevresinde yıldızlar döner'],
+  [ITEM_ID.OPAL_LOCK]: ['AKICI', 'Çevresini aydınlatır'],
+  [ITEM_ID.OBSIDIAN_LOCK]: ['KARANLIK', 'Girişte yıldızlı karşılama'],
+  [ITEM_ID.DRAGON_LOCK]: ['EFSANE', 'Yalnız izinliler girebilir'],
+  [ITEM_ID.DIAMOND_LOCK]: ['EN DEĞERLİ', '100 World Lock eder'],
+};
+
 export const STORE_CATALOG = [
-  // Fiyat ve özellikler: Locks.js. Diamond Lock satılmaz, 100 World Lock'tan çevrilir.
-  ...LOCKS.filter(([id]) => id !== ITEM_ID.DIAMOND_LOCK).sort((a, b) => perksOf(a[0]).price - perksOf(b[0]).price).map(([id, key, name, , , , desc]) => ({
+  // Fiyat ve özellikler: Locks.js. Diamond Lock 100 World Lock fiyatınadır, sunucu da öyle sayar (hile.js WORTH).
+  ...[...LOCKS].sort((a, b) => perksOf(a[0]).price - perksOf(b[0]).price).map(([id, key, name, color, , , desc]) => ({
     id: key,
     tab: 'locks',
     currency: 'gems',
     name,
     desc,
     price: perksOf(id).price,
+    tag: LOCK_CARDS[id][0],
+    short: LOCK_CARDS[id][1],
+    color,
     features: perksOf(id).labels,
     iconItemId: id,
     rewards: [{ itemId: id, count: 1 }],
@@ -24,10 +42,16 @@ export const STORE_CATALOG = [
     desc: `Envanterine kalıcı ${SLOT_STEP} slot ekler. Her alışta fiyatı 100 Gem artar.`,
     slots: SLOT_STEP, // fiyat: Slots.js slotPrice
     icon: 'bag',
+    tag: 'ÇANTA',
+    short: `Kalıcı ${SLOT_STEP} yeni slot`,
+    color: '#d08a4a',
   },
   {
     id: 'pickaxe',
     tab: 'wearables',
+    tag: 'EL',
+    short: 'Blokları 2 kat hızlı kırar',
+    color: '#9fb0bd',
     currency: 'gems',
     name: 'Pickaxe (Kazma)',
     desc: 'Blok kırma hızını 2 katına çıkarır!',
@@ -38,6 +62,9 @@ export const STORE_CATALOG = [
   {
     id: 'angel_wings',
     tab: 'wearables',
+    tag: 'SIRT',
+    short: 'Çift zıplama verir',
+    color: '#cfe0ee',
     currency: 'gems',
     name: 'Angel Wings',
     desc: 'Çift zıplama (Double Jump) verir!',
@@ -48,6 +75,9 @@ export const STORE_CATALOG = [
   {
     id: 'air_robinsons',
     tab: 'wearables',
+    tag: 'AYAK',
+    short: '%25 daha hızlı yürürsün',
+    color: '#e2574a',
     currency: 'gems',
     name: 'Air Robinsons',
     desc: 'Yürüme hızını +%25 artırır ve rüzgar tozu saçar!',
@@ -58,6 +88,9 @@ export const STORE_CATALOG = [
   {
     id: 'top_hat',
     tab: 'wearables',
+    tag: 'ŞAPKA',
+    short: 'Klasik silindir şapka',
+    color: '#7a8496',
     currency: 'gems',
     name: 'Top Hat',
     desc: 'Kırmızı kurdeleli klasik siyah silindir şapka.',
@@ -68,6 +101,9 @@ export const STORE_CATALOG = [
   {
     id: 'spiky_hair',
     tab: 'wearables',
+    tag: 'SAÇ',
+    short: 'Sarı dikenli saç',
+    color: '#f2c02e',
     currency: 'gems',
     name: 'Anime Spiky Hair',
     desc: 'Klasik sarı dikenli Growtopia saçı.',
@@ -78,6 +114,9 @@ export const STORE_CATALOG = [
   {
     id: 'cool_shades',
     tab: 'wearables',
+    tag: 'YÜZ',
+    short: 'Siyah güneş gözlüğü',
+    color: '#6f8fb0',
     currency: 'gems',
     name: 'Cool Shades',
     desc: 'Klasik siyah güneş gözlüğü.',
@@ -88,6 +127,9 @@ export const STORE_CATALOG = [
   {
     id: 'red_hoodie',
     tab: 'wearables',
+    tag: 'ÜST',
+    short: 'Kırmızı kapüşonlu',
+    color: '#d8393f',
     currency: 'gems',
     name: 'Red Hoodie',
     desc: 'Şık kırmızı kapüşonlu.',
@@ -98,6 +140,9 @@ export const STORE_CATALOG = [
   {
     id: 'blue_jeans',
     tab: 'wearables',
+    tag: 'ALT',
+    short: 'Mavi kot pantolon',
+    color: '#4f7fd0',
     currency: 'gems',
     name: 'Blue Jeans',
     desc: 'Klasik mavi kot pantolon.',

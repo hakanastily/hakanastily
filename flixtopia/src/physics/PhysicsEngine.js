@@ -233,7 +233,7 @@ export class PhysicsEngine {
     }
 
     // Havada tüm kanat & pelerinlerin kendi renginde partikül izi
-    if (!entity.onGround && particles && wingsDef && wingsDef.trailColors) {
+    if (!entity.onGround && particles && wingsDef && wingsDef.trailColors && !wingsDef.noAirTrail) {
       if (Math.random() < 0.24) {
         const col = wingsDef.trailColors[Math.floor(Math.random() * wingsDef.trailColors.length)];
         particles.spawnDust(entity.x + entity.w / 2, entity.y + 12, 1, col);

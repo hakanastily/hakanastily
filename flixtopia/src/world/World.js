@@ -6,13 +6,15 @@ import {
   TILE_HEAL_DELAY,
   LAYER,
   WEATHER,
+  REMOVED_BLOCKS,
   MAX_MACHINE_STOCK,
   isSeedId,
   getSeedId,
+  getBlockIdFromSeed,
 } from '../core/Constants.js';
 import { getItem, isWearable } from '../data/ItemDatabase.js';
 import { findSpliceResult } from '../data/SplicingRecipes.js';
-import { cleanName, lockArea, lockPlaceError, perksOf, worldLockOf } from '../systems/Locks.js';
+import { cleanName, lockArea, lockAt, lockPlaceError, mayBuild, perksOf, worldLockOf } from '../systems/Locks.js';
 import { WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities/WorldDrop.js';
 
 /** Toprak, içine gömülü kaya ve lavla kontursuz birleşir. */
@@ -86,7 +88,9 @@ export class World {
     this.rouletteStates = new Map();   // idx -> { value: 0, color: 'Yeşil', spinTimer: 0 }
     this.openPortcullises = new Set();
     this.hammered = new Set(); // çekiçle çimi kaldırılan ya da komşularından ayrılan kareler
-    this.grassed = new Set(); // üstünde blok varken çekiçle çim eklenen topraklar
+    this.grassed = new Set(); // kendiliğinden çimlenmeyen yerde çekiçle çim koyulan topraklar
+    this.snowed = new Set(); // kendiliğinden karlanmayan yerde çekiçle kar koyulan topraklar
+    this.openLids = new Set(); // kapağı açık sandıklar
     this.tvChannels = new Map();
     this.neonSignColors = new Map();
     this.bioLabs = new Map();          // idx -> { lastCollectMs }
@@ -213,6 +217,8 @@ export class World {
     this.openPortcullises.delete(idx);
     this.hammered.delete(idx);
     this.grassed.delete(idx);
+    this.snowed.delete(idx);
+    this.openLids.delete(idx);
     this.tvChannels.delete(idx);
     this.neonSignColors.delete(idx);
     this.bioLabs.delete(idx);
@@ -221,6 +227,7 @@ export class World {
 
   setFG(tx, ty, itemId) {
     if (!this.inBounds(tx, ty)) return false;
+    if (REMOVED_BLOCKS.has(itemId)) itemId = ITEM_ID.AIR;
     const idx = this.getIndex(tx, ty);
     const prev = this.fg[idx];
     if (prev !== itemId) {
@@ -438,7 +445,38 @@ export class World {
     const fgId = this.fg[idx];
     if (fgId === ITEM_ID.PORTCULLIS && this.openPortcullises.has(idx)) return false;
     const def = getItem(fgId);
-    return def.solid;
+    return def.solid && !def.dropBox; // sahibi içine girip eşyasını alır
+  }
+
+  // ---- Eşya bırakma ve kaplar (sandık, cam). İstemci ve sunucu aynı kuralı kullanır.
+
+  /** Karedeki kabın türü: 'lid', 'open' ya da null. */
+  boxAt(tx, ty) {
+    return getItem(this.getFG(tx, ty)).dropBox;
+  }
+
+  /** Kapağı kapalı sandık: içine eşya girmez, içinden çıkmaz ve içi görünmez. */
+  isBoxShut(tx, ty) {
+    return this.boxAt(tx, ty) === 'lid' && !this.openLids.has(this.getIndex(tx, ty));
+  }
+
+  /** Oyuncunun bıraktığı eşyanın düşeceği kare: baktığı yöndeki komşu kare. */
+  dropTile(x, y, facing) {
+    return { tx: Math.max(0, Math.min(this.width - 1, Math.floor(x / TILE_SIZE) + facing)), ty: Math.floor(y / TILE_SIZE) };
+  }
+
+  /** Eşya bu kareye neden bırakılamaz: 'solid', 'shut' ya da null. */
+  dropError(tx, ty) {
+    if (this.isSolid(tx, ty)) return 'solid';
+    return this.isBoxShut(tx, ty) ? 'shut' : null;
+  }
+
+  /** Oyuncu bu karedeki eşyayı toplayabilir mi? Kaptan yalnız kilidin sahibi, izinlisi ve moderatör alır. */
+  mayTakeDrop(tx, ty, name, isMod = false, locks = this.locks) {
+    if (this.dropError(tx, ty)) return false;
+    if (!this.boxAt(tx, ty) || isMod) return true;
+    const lock = lockAt(locks, this.getIndex(tx, ty));
+    return !lock || mayBuild({ ...lock, isPublic: false }, name);
   }
 
   /** Doğma yeri: beyaz kapı. Kapı yoksa dünyanın sol köşesine en yakın, ayakta durulabilen kare. */
@@ -736,6 +774,7 @@ export class World {
       return { hit: true, broken: true, unbreakable: false, item, layer: targetLayer };
     }
 
+    if (item.dropBox === 'lid' && !this.openLids.delete(idx)) this.openLids.add(idx); // her vuruş kapağı açar ya da kapatır
     this.damages.set(idx, entry);
     this.tileShakes.set(idx, { timer: 0.09, maxTimer: 0.09, flashTimer: 0.08 });
     return {
@@ -843,7 +882,8 @@ export class World {
       const d = this.drops[i];
       if (d.collected || d.type !== 'item' || d.age < 0.35) continue;
 
-      if (this.isSolid(Math.floor(d.x / TILE_SIZE), Math.floor(d.y / TILE_SIZE))) continue;
+      const dx = Math.floor(d.x / TILE_SIZE), dy = Math.floor(d.y / TILE_SIZE);
+      if (this.isSolid(dx, dy) || this.boxAt(dx, dy)) continue; // kaptaki eşya makineye gitmez
       if (isSeedId(d.itemId) && firstGaia) {
         const [gIdx, gaia] = firstGaia;
         if (gaia.total + d.count <= MAX_MACHINE_STOCK) {
@@ -935,7 +975,7 @@ export class World {
       const tx = Math.floor(d.x / TILE_SIZE);
       const ty = Math.floor(d.y / TILE_SIZE);
       if (!pc || d.pickupDelay > 0 || Math.floor(pc.x / TILE_SIZE) !== tx ||
-          Math.floor(pc.y / TILE_SIZE) !== ty || this.isSolid(tx, ty)) continue;
+          Math.floor(pc.y / TILE_SIZE) !== ty || !this.mayTakeDrop(tx, ty, player.accountName, player.isMod)) continue;
       if (this.dropSync) this.dropSync.take(d);
       else if (!onPickupDrop || onPickupDrop(d)) {
         d.collected = true;
@@ -993,6 +1033,8 @@ export class World {
       openPortcullises: Array.from(this.openPortcullises.values()),
       hammered: Array.from(this.hammered),
       grassed: Array.from(this.grassed),
+      snowed: Array.from(this.snowed),
+      openLids: Array.from(this.openLids),
       tvChannels: Array.from(this.tvChannels.entries()),
       neonSignColors: Array.from(this.neonSignColors.entries()),
       bioLabs: Array.from(this.bioLabs.entries()),
@@ -1035,11 +1077,22 @@ export class World {
     if (Array.isArray(data.openPortcullises)) w.openPortcullises = new Set(data.openPortcullises);
     if (Array.isArray(data.hammered)) w.hammered = new Set(data.hammered);
     if (Array.isArray(data.grassed)) w.grassed = new Set(data.grassed);
+    if (Array.isArray(data.snowed)) w.snowed = new Set(data.snowed);
+    if (Array.isArray(data.openLids)) w.openLids = new Set(data.openLids);
     if (Array.isArray(data.tvChannels)) w.tvChannels = new Map(data.tvChannels);
     if (Array.isArray(data.neonSignColors)) w.neonSignColors = new Map(data.neonSignColors);
     if (Array.isArray(data.bioLabs)) w.bioLabs = new Map(data.bioLabs);
     if (Array.isArray(data.aquariums)) w.aquariums = new Map(data.aquariums);
     if (Array.isArray(data.drops)) w.drops = data.drops.map((d) => WorldDrop.fromJSON(d));
+
+    // Oyundan kaldırılan blokların kareleri, ağaçları ve yerdeki eşyaları kalmaz
+    for (let idx = 0; idx < w.fg.length; idx++) {
+      if (!REMOVED_BLOCKS.has(w.fg[idx])) continue;
+      w.fg[idx] = ITEM_ID.AIR;
+      w._clearTileMetadata(idx);
+    }
+    for (const [idx, tree] of w.trees) if (REMOVED_BLOCKS.has(tree.blockId)) w.trees.delete(idx);
+    w.drops = w.drops.filter((d) => !REMOVED_BLOCKS.has(isSeedId(d.itemId) ? getBlockIdFromSeed(d.itemId) : d.itemId));
 
     // Eski v2 dünyasında zaten koyulmuş Vending/Display Box varsa varsayılan metadata ata
     for (let idx = 0; idx < w.fg.length; idx++) {

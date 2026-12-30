@@ -79,6 +79,7 @@ export class Player {
     this.jumpBufferTimer = 0;
     this.doubleJumpUsed = false;
     this.hazardCooldown = 0;
+    this.dying = null; // ölüm efekti sürerken durumu (DeathFx.js)
 
     this.emote = null;
     this.emoteTimer = 0;
@@ -396,6 +397,7 @@ export class Player {
   }
 
   respawn(spawnTileX, spawnTileY) {
+    this.dying = null;
     this.x = spawnTileX * TILE_SIZE + (TILE_SIZE - this.w) / 2;
     this.y = spawnTileY * TILE_SIZE + (TILE_SIZE - this.h);
     this.vx = 0;
@@ -441,6 +443,11 @@ export class Player {
     return grip ? grip.style : 'bare_fist';
   }
 
+  /** Vurma ve koyma menzili, kare olarak. */
+  getReach(world = null) {
+    return INTERACT_RANGE_TILES + this.getExtraRange() + (this.isNightBoostActive(world) ? 1 : 0);
+  }
+
   canReachTile(tx, ty, mod, world = null) {
     if (mod && mod.infiniteRange) return true;
     const center = this.getCenter();
@@ -448,8 +455,7 @@ export class Player {
     const tileCy = (ty + 0.5) * TILE_SIZE;
     const dx = (tileCx - center.x) / TILE_SIZE;
     const dy = (tileCy - center.y) / TILE_SIZE;
-    const nightRange = this.isNightBoostActive(world) ? 1 : 0;
-    return Math.hypot(dx, dy) <= INTERACT_RANGE_TILES + this.getExtraRange() + nightRange;
+    return Math.hypot(dx, dy) <= this.getReach(world);
   }
 
   overlapsTile(tx, ty) {
@@ -465,6 +471,7 @@ export class Player {
 
   update(dt, ctx) {
     const { world, input, physics, camera, viewW, viewH, particles, effects, atlas, mod, audio, nowSec, callbacks } = ctx;
+    if (this.dying) return; // ölüyken hareket ve vuruş yok
 
     this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
     physics.stepEntity(this, world, input, dt, particles, mod, audio, callbacks);
@@ -603,6 +610,7 @@ export class Player {
 
     if (selectedId === ITEM_ID.WRENCH && input.mouse.leftJustPressed) {
       if (callbacks.onWrenchSelf && callbacks.onWrenchSelf(worldPos.x, worldPos.y)) return;
+      if (callbacks.onWrenchPlayer && callbacks.onWrenchPlayer(worldPos.x, worldPos.y)) return;
     }
 
     const selDefPre = getItem(selectedId);
@@ -628,6 +636,12 @@ export class Player {
       // Yumruk basılı tutulurken neden aynı ileti tekrar tekrar yazılmaz
       if (!toy && !callbacks.canEdit(tx, ty, punching ? null : item, punching && !input.mouse.leftJustPressed)) {
         if (punching) this._punchLocked(tx, ty, targetCx, targetCy, world, particles, audio, callbacks);
+        else if (selectedId === ITEM_ID.HAMMER && input.mouse.leftJustPressed) {
+          this._swingHammer(tx, ty, targetCx, targetCy, callbacks);
+        }
+        else if (!this.placeCooldown && (item.layer === LAYER.FG || item.layer === LAYER.BG || selectedId === ITEM_ID.MAGPLANT_REMOTE)) {
+          this._placeMotion(tx, ty, world, particles, callbacks);
+        }
         return;
       }
     }
@@ -677,9 +691,7 @@ export class Player {
 
     if (selectedId === ITEM_ID.HAMMER) {
       if (!input.mouse.leftJustPressed) return; // basılı tutunca aynı blok gidip gelmesin
-      const swing = { style: this._getCurrentSwingStyle(ITEM_ID.HAMMER), aimAngle: this._computeAimAngle(targetCx, targetCy) };
-      this.anim.triggerSwing({ ...swing, duration: 0.2 });
-      if (callbacks.onNetworkPunch) callbacks.onNetworkPunch({ tx, ty, swingStyle: swing.style, aimAngle: swing.aimAngle });
+      this._swingHammer(tx, ty, targetCx, targetCy, callbacks);
       if (callbacks.onHammerTile) callbacks.onHammerTile(tx, ty);
       return;
     }
@@ -838,17 +850,20 @@ export class Player {
     }
   }
 
-  /** Elde alet yoksa (çıplak el / Nova Gauntlet) kol fareye doğru uzar ve ucunda bulut çıkar. */
-  _stretchFist(tx, ty, world, particles) {
+  _swingHammer(tx, ty, targetCx, targetCy, callbacks) {
+    const swing = { style: this._getCurrentSwingStyle(ITEM_ID.HAMMER), aimAngle: this._computeAimAngle(targetCx, targetCy) };
+    this.anim.triggerSwing({ ...swing, duration: 0.2 });
+    callbacks.onNetworkPunch?.({ tx, ty, swingStyle: swing.style, aimAngle: swing.aimAngle });
+  }
+
+  /** Çıplak el veya Nova Gauntlet hedefe uzar. Bulutu vuruşun sonucu belirler. */
+  _stretchFist(tx, ty) {
     const hand = this.inventory && this.inventory.equipped.hand;
     if (hand && hand !== ITEM_ID.RAYMAN_FIST) return;
     // Fare karenin neresinde olursa olsun yumruk o karenin ortasına gider
     const x = (tx + 0.5) * TILE_SIZE;
     const y = (ty + 0.5) * TILE_SIZE;
     this.anim.startStretch(x, y);
-    // Bulut yalnız vurulan karede blok (ön/arka) ya da ağaç varsa çıkar
-    const hasBlock = world.getFG(tx, ty) !== ITEM_ID.AIR || world.getBG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty);
-    if (particles && hasBlock) particles.spawnPunchPuffs(x, y);
   }
 
   /** Değiştirme izni olmayan kareye vuruş: canlandırma ve ses var, hasar yok. */
@@ -860,7 +875,7 @@ export class Player {
     this.punchTargetX = targetX;
     this.punchTargetY = targetY;
     this.anim.triggerSwing({ style: swingStyle, aimAngle, duration: PUNCH_COOLDOWN * 0.96 });
-    this._stretchFist(tx, ty, world, particles);
+    this._stretchFist(tx, ty);
     if (callbacks.onNetworkPunch) callbacks.onNetworkPunch({ tx, ty, targetX, targetY, aimAngle, swingStyle });
     if (world.getFG(tx, ty) === ITEM_ID.AIR && world.getBG(tx, ty) === ITEM_ID.AIR && !world.getTree(tx, ty)) return;
     if (particles) particles.spawnPunchSparks(targetX, targetY, true);
@@ -880,7 +895,7 @@ export class Player {
       if (this.punchCooldown > 0) return;
       this.punchCooldown = 0.28;
       this.anim.triggerSwing({ style: this._getCurrentSwingStyle(), aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.20 });
-      this._stretchFist(tx, ty, world, particles);
+      this._stretchFist(tx, ty);
       if (callbacks.onInteractivePunch) callbacks.onInteractivePunch('biolab', tx, ty, clickedIdx);
       return;
     }
@@ -893,7 +908,7 @@ export class Player {
         aimAngle: this._computeAimAngle(targetCx, targetCy),
         duration: 0.20,
       });
-      this._stretchFist(tx, ty, world, particles);
+      this._stretchFist(tx, ty);
       if (callbacks.onInteractivePunch) {
         callbacks.onInteractivePunch('atm', tx, ty, clickedIdx);
       }
@@ -924,7 +939,7 @@ export class Player {
         aimAngle: this._computeAimAngle(targetCx, targetCy),
         duration: 0.20,
       });
-      this._stretchFist(tx, ty, world, particles);
+      this._stretchFist(tx, ty);
       if (callbacks.onInteractivePunch) {
         callbacks.onInteractivePunch(clickedDef.machineType, tx, ty, clickedIdx);
       }
@@ -1016,7 +1031,7 @@ export class Player {
       },
     });
 
-    this._stretchFist(tx, ty, world, particles);
+    this._stretchFist(tx, ty);
 
     // Anında tetiklenen görsel efekt (en son takılan aktif efekt!)
     const isDelayedSlash =
@@ -1049,19 +1064,7 @@ export class Player {
       );
     }
 
-    // Online mod: Diğer oyunculara vuruş animasyonunu ve aktif görsel efekti yayınla
-    if (callbacks.onNetworkPunch) {
-      callbacks.onNetworkPunch({
-        tx,
-        ty,
-        targetX: targetCx,
-        targetY: targetCy,
-        aimAngle,
-        swingStyle,
-        visualEffect: activeVisual,
-      });
-    }
-
+    let puff = false;
     let anyHit = false;
     let anyBroken = false;
     let anyHarvested = false;
@@ -1105,6 +1108,11 @@ export class Player {
         }
         particles.spawnPunchSparks(tcx, tcy, true);
         continue;
+      }
+
+      if (!result.unbreakable && t.tx === tx && t.ty === ty) {
+        puff = true;
+        particles.spawnPunchPuffs(tcx, tcy);
       }
 
       // Multi-break karelerinin her birinde aktif görsele uygun halka/kıvılcım
@@ -1159,6 +1167,20 @@ export class Player {
       }
     }
 
+    // Online mod: Diğer oyunculara vuruş animasyonunu ve aktif görsel efekti yayınla
+    if (callbacks.onNetworkPunch) {
+      callbacks.onNetworkPunch({
+        tx,
+        ty,
+        targetX: targetCx,
+        targetY: targetCy,
+        aimAngle,
+        swingStyle,
+        visualEffect: activeVisual,
+        puff,
+      });
+    }
+
     if (!anyHit) return;
     if (damaged.length && callbacks.onNetworkDamage) callbacks.onNetworkDamage(damaged);
 
@@ -1178,6 +1200,22 @@ export class Player {
       if (audio && !isDragonSound) (activeVisual === 'rayman' || activeVisual === 'zeus') ? audio.playRaymanPunch() : audio.playPunch(false);
       if (callbacks.onImpact) callbacks.onImpact(0.022);
     }
+  }
+
+  // Başarısız denemede de kol hareket eder. Envanter ve dünya bu işlevde değişmez.
+  _placeMotion(tx, ty, world, particles, callbacks, placed = false, seedId = 0, spliced = false) {
+    const targetX = (tx + 0.5) * TILE_SIZE;
+    const targetY = (ty + 0.5) * TILE_SIZE;
+    const aimAngle = this._computeAimAngle(targetX, targetY);
+    this.placeCooldown ||= PLACE_COOLDOWN;
+    this.punchTargetX = targetX;
+    this.punchTargetY = targetY;
+    this.anim.triggerSwing({ style: 'bare_fist', aimAngle, duration: 0.15 });
+    if (seedId) particles.launchSeed(this, world, tx, ty, seedId, spliced);
+    else if (placed) particles.spawnPunchPuffs(targetX, targetY);
+    else this._stretchFist(tx, ty);
+    callbacks.onNetworkPunch?.({ tx, ty, targetX, targetY, aimAngle, swingStyle: 'bare_fist',
+      placed, seedId, spliced, puff: placed && !seedId });
   }
 
   _tryMagplantRemotePlace(tx, ty, targetCx, targetCy, world, particles, mod, audio, callbacks) {
@@ -1205,15 +1243,13 @@ export class Player {
       const blockId = getBlockIdFromSeed(itemId);
       const res = world.plantOrSplice(tx, ty, blockId, Date.now());
       this.placeCooldown = 0.14;
-      if (!res.ok) return;
+      if (!res.ok) return this._placeMotion(tx, ty, world, particles, callbacks);
       if (!isCreative) mag.stock = Math.max(0, mag.stock - 1);
-      this.anim.triggerSwing({ style: 'bare_fist', aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.13 });
+      this._placeMotion(tx, ty, world, particles, callbacks, true, itemId, res.spliced);
       if (res.spliced) {
-        particles.spawnSpliceSparkles(targetCx, targetCy);
         if (audio) audio.playSplice();
         if (callbacks.onSpliceSuccess) callbacks.onSpliceSuccess(res, targetCx, targetCy);
       } else {
-        particles.spawnDust(targetCx, targetCy, 5, '#38bdf8');
         if (audio) audio.playPlant();
       }
       if (callbacks.onNetworkPlant) callbacks.onNetworkPlant(tx, ty, res.resultBlockId, res.tree);
@@ -1224,20 +1260,18 @@ export class Player {
 
     const item = getItem(itemId);
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
-      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return;
+      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
       world.setFG(tx, ty, item.id);
     } else if (item.layer === LAYER.BG) {
-      if (world.getBG(tx, ty) !== ITEM_ID.AIR) return;
-      world.setBG(tx, ty, item.id);
+      if (world.getBG(tx, ty) === item.id || !world.setBG(tx, ty, item.id)) return this._placeMotion(tx, ty, world, particles, callbacks);
     } else {
       return;
     }
 
     if (!isCreative) mag.stock = Math.max(0, mag.stock - 1);
     this.placeCooldown = 0.10;
-    this.anim.triggerSwing({ style: 'bare_fist', aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.12 });
-    particles.spawnDust(targetCx, targetCy, 4, '#38bdf8');
+    this._placeMotion(tx, ty, world, particles, callbacks, true);
     if (audio) audio.playPlace();
     if (callbacks.onNetworkTilePlace) callbacks.onNetworkTilePlace(tx, ty, item.layer, item.id);
     if (callbacks.onInventoryChanged) callbacks.onInventoryChanged();
@@ -1252,6 +1286,7 @@ export class Player {
     const blockId = getBlockIdFromSeed(seedId);
     const res = world.plantOrSplice(tx, ty, blockId, Date.now());
     this.placeCooldown = 0.22;
+    this._placeMotion(tx, ty, world, particles, callbacks, res.ok, res.ok ? seedId : 0, res.spliced);
 
     if (!res.ok) {
       if (res.reason === 'no_recipe' && callbacks.onNotice) {
@@ -1267,12 +1302,7 @@ export class Player {
       if (callbacks.onInventoryChanged) callbacks.onInventoryChanged();
     }
 
-    this.anim.triggerSwing({ style: 'bare_fist', aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.15 });
-    this.punchTargetX = targetCx;
-    this.punchTargetY = targetCy;
-
     if (res.spliced) {
-      particles.spawnSpliceSparkles(targetCx, targetCy);
       const smithChance = this.getSpliceDoubleChance();
       if (smithChance > 0 && Math.random() < smithChance) {
         world.spawnItemDrop(getSeedId(res.resultBlockId), 1, targetCx, targetCy - 8, 0);
@@ -1281,7 +1311,6 @@ export class Player {
       if (audio) audio.playSplice();
       if (callbacks.onSpliceSuccess) callbacks.onSpliceSuccess(res, targetCx, targetCy);
     } else {
-      particles.spawnDust(targetCx, targetCy, 5, '#86efac');
       if (audio) audio.playPlant();
     }
     if (callbacks.onNetworkPlant) callbacks.onNetworkPlant(tx, ty, res.resultBlockId, res.tree);
@@ -1294,19 +1323,21 @@ export class Player {
     if (!isCreative && this.inventory.getCount(item.id) <= 0) return;
     if (MOD_ONLY.has(item.id) && !this.isMod) {
       this.placeCooldown = 0.38;
+      this._placeMotion(tx, ty, world, particles, callbacks);
       if (callbacks.onNotice) callbacks.onNotice(`${item.name} yalnız moderatörler tarafından koyulabilir.`, 'error');
       return;
     }
 
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
-      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return;
+      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
 
       if (item.isLock) {
         const owner = this.accountName || this.displayName;
         const lockRes = world.placeLock(tx, ty, item, owner);
         if (!lockRes.ok) {
           this.placeCooldown = 0.38;
+          this._placeMotion(tx, ty, world, particles, callbacks);
           if (audio) audio.playPunch(true);
           particles.spawnPunchSparks(targetCx, targetCy, true);
           if (callbacks.onNotice) {
@@ -1343,8 +1374,7 @@ export class Player {
         if (audio) audio.playPlace();
       }
     } else if (item.layer === LAYER.BG) {
-      if (world.getBG(tx, ty) !== ITEM_ID.AIR) return;
-      world.setBG(tx, ty, item.id);
+      if (world.getBG(tx, ty) === item.id || !world.setBG(tx, ty, item.id)) return this._placeMotion(tx, ty, world, particles, callbacks);
       if (audio) audio.playPlace();
     } else {
       return;
@@ -1361,10 +1391,7 @@ export class Player {
     }
 
     this.placeCooldown = PLACE_COOLDOWN;
-    this.anim.triggerSwing({ style: 'bare_fist', aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.13 });
-    this.punchTargetX = targetCx;
-    this.punchTargetY = targetCy;
-    particles.spawnDust(targetCx, targetCy, 3);
+    this._placeMotion(tx, ty, world, particles, callbacks, true);
     if (callbacks.onNetworkTilePlace) callbacks.onNetworkTilePlace(tx, ty, item.layer, item.id);
     if (callbacks.onWorldChanged) callbacks.onWorldChanged();
   }

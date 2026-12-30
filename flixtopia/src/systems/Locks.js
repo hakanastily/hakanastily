@@ -13,7 +13,7 @@ export const WELCOME_MAX = 80;
 /**
  * Kilit kademeleri, ucuzdan pahalıya. World Lock yalnız kilitler; her pahalı kilit öncekinin bütün
  * özelliklerini taşır ve bir yenisini ekler. price: Gem, access: izin listesinin boyu.
- * Fiyatlar server/hile.js PRICES ile aynı olmalı. Diamond satılmaz, 100 World Lock'tan çevrilir.
+ * Fiyatlar server/hile.js PRICES ile aynı olmalı. Diamond 100 World Lock eder: mağazadan alınır ya da çevrilir.
  */
 const PERK_STEPS = [
   [ITEM_ID.SMALL_LOCK, 50, 20],

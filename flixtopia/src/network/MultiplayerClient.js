@@ -3,6 +3,7 @@ import { PHYSICS } from '../core/Constants.js';
 import { getItem } from '../data/ItemDatabase.js';
 import { AnimationController } from '../entities/AnimationController.js';
 import { Player } from '../entities/Player.js';
+import { startDeath, updateDeath } from '../graphics/DeathFx.js';
 import { WorldSync } from './WorldSync.js';
 
 export class MultiplayerClient {
@@ -95,6 +96,7 @@ export class MultiplayerClient {
     }
     this.connected = false;
     this.selfId = null;
+    this.game.trade?.reset();
     this.sync.reset();
     this.remotePlayers.clear();
     if (this.game.voice) this.game.voice.closeAllPeers();
@@ -120,7 +122,9 @@ export class MultiplayerClient {
   }
 
   askWorlds() {
-    this.send({ type: 'worlds' });
+    const token = this.game.auth.sessionToken;
+    this.send({ type: 'worlds', token });
+    this.send({ type: 'my_worlds', token });
   }
 
   send(obj) {
@@ -150,7 +154,7 @@ export class MultiplayerClient {
       isFlying: Boolean(this.game.mod && this.game.mod.flyNoClip),
       invisible: Boolean(this.game.mod && this.game.mod.invisible),
       modMode: Boolean(this.game.mod && this.game.mod.modMode),
-      emote: p.emote,
+      emote: p.dying ? 'dead' : p.emote, // ölümü diğer oyuncular buradan görür
       equipped: { ...this.game.inventory.getShownEquipment() },
       isSpeaking: Boolean(p.isSpeaking),
       voiceActive: Boolean(this.game.voice && this.game.voice.enabled),
@@ -158,6 +162,7 @@ export class MultiplayerClient {
   }
 
   joinWorld(worldName) {
+    this.pull = null; // yarım kalan çekilme sonraki girişi etkilemesin
     this.sync.reset();
     this.remotePlayers.clear();
     if (this.game.voice) this.game.voice.closeAllPeers();
@@ -211,7 +216,8 @@ export class MultiplayerClient {
       inWater: Boolean(st?.inWater),
       isFlying: Boolean(st?.isFlying),
       invisible: Boolean(st?.invisible),
-      emote: st?.emote || null,
+      emote: st?.emote === 'dead' ? null : st?.emote || null,
+      dying: null,
       equipped: { ...(st?.equipped || {}) },
       isSpeaking: Boolean(st?.isSpeaking),
       voiceActive: Boolean(st?.voiceActive),
@@ -237,8 +243,17 @@ export class MultiplayerClient {
     rp.inWater = Boolean(st.inWater);
     rp.isFlying = Boolean(st.isFlying);
     rp.invisible = Boolean(st.invisible);
-    rp.emote = st.emote || null;
     if (st.equipped) rp.equipped = { ...st.equipped };
+    const dead = st.emote === 'dead';
+    rp.emote = dead ? null : st.emote || null;
+    if (dead && !rp.dying) {
+      rp.dying = startDeath(this.game.renderer, rp, this.game.simTimeSec);
+    } else if (!dead && rp.dying) {
+      rp.dying = null;
+      rp.x = rp.targetX; // doğduğu yerde belirir, oraya kaymaz
+      rp.y = rp.targetY;
+      this.game.reviveFx(rp);
+    }
     if (typeof st.isSpeaking === 'boolean') rp.isSpeaking = st.isSpeaking;
     if (typeof st.voiceActive === 'boolean') rp.voiceActive = st.voiceActive;
   }
@@ -248,7 +263,9 @@ export class MultiplayerClient {
 
     switch (msg.type) {
       case 'world_joined': {
+        if (game.inWorldMenu) break; // giriş bitmeden dünyadan çıkıldı
         this.selfId = msg.selfId;
+        game.trade?.invites.clear();
         this.remotePlayers.clear();
         for (const p of msg.players || []) {
           const rp = this._createRemotePlayer(p.id, p.state);
@@ -290,10 +307,12 @@ export class MultiplayerClient {
 
       case 'friends':
         game.players?.setData(msg);
+        game.playerCard?.render();
         break;
 
       case 'friend_note':
         game.players?.note(msg.text, msg.ok);
+        game.playerCard?.note(msg.text, msg.ok);
         if (msg.push) game.chat.addSystem(msg.text, 'success');
         break;
 
@@ -312,6 +331,8 @@ export class MultiplayerClient {
 
       case 'player_left': {
         this.remotePlayers.delete(msg.id);
+        game.playerCard?.left(msg.id);
+        game.trade?.invites.delete(msg.id);
         if (game.voice) game.voice.removePeer(msg.id);
         game.chat.addSystem(`[ONLINE] ${msg.name || 'Bir oyuncu'} dünyadan ayrıldı.`, 'system');
         game.updateOnlineUI();
@@ -353,11 +374,13 @@ export class MultiplayerClient {
             duration: 0.20,
           });
           const hand = rp.equipped && rp.equipped.hand;
-          if ((!hand || hand === ITEM_ID.RAYMAN_FIST) && Number.isFinite(d.targetX) && Number.isFinite(d.targetY)) {
-            rp.anim.startStretch(d.targetX, d.targetY);
-            const w = game.world;
-            const hasBlock = w && w.inBounds(d.tx, d.ty) && (w.getFG(d.tx, d.ty) !== ITEM_ID.AIR || w.getBG(d.tx, d.ty) !== ITEM_ID.AIR || w.getTree(d.tx, d.ty));
-            if (hasBlock) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
+          if (Number.isFinite(d.targetX) && Number.isFinite(d.targetY)) {
+            if (!d.placed && (!hand || hand === ITEM_ID.RAYMAN_FIST)) rp.anim.startStretch(d.targetX, d.targetY);
+            if (d.puff === true) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
+            if (d.placed && Number.isInteger(d.seedId) && getItem(d.seedId).isSeed &&
+                Number.isInteger(d.tx) && Number.isInteger(d.ty) && game.world.inBounds(d.tx, d.ty)) {
+              game.particles.launchSeed(rp, game.world, d.tx, d.ty, d.seedId, d.spliced);
+            }
           }
           if (d.visualEffect) {
             const cx = rp.x + rp.w / 2;
@@ -398,10 +421,16 @@ export class MultiplayerClient {
         this.sync.receive(msg.cells || []);
         break;
 
+      case 'my_worlds':
+        game.ui.profile.setWorlds(msg.worlds || []);
+        game.worldMenu?.setMine(msg.worlds || []);
+        break;
+
       case 'worlds':
         this.worlds = msg.worlds || [];
         this.onlineTotal = msg.total || 0;
-        if (game.inWorldMenu) game._renderWorldSelectCards();
+        this._retry = 0;
+        if (game.inWorldMenu) game.worldMenu.render();
         break;
 
       case 'join_denied':
@@ -428,11 +457,32 @@ export class MultiplayerClient {
         if (game.world?.name === msg.worldName && !game.inWorldMenu && this.sync.ready) {
           this._placeSelf(msg);
         } else {
-          this.pull = { worldName: msg.worldName, x: msg.x, y: msg.y };
           game.closeWindows();
           game.enterWorld(msg.worldName, true);
+          this.pull = { worldName: msg.worldName, x: msg.x, y: msg.y };
         }
         game.chat.addSystem(`${msg.by} seni yanına çekti.`, 'system');
+        break;
+
+      case 'player_card':
+        game.playerCard.setData(msg);
+        break;
+
+      case 'trade':
+        game.trade.setData(msg);
+        break;
+
+      case 'trade_invite':
+        game.trade.invite(msg.id, msg.on);
+        break;
+
+      case 'trade_end':
+        game.trade.end(msg.text, msg.ok);
+        break;
+
+      case 'trade_save':
+        // Yere bırakma sürerken kayıt gitmez; sunucu yanıt gelmeyince takası onaylatmaz
+        if (!game.dropping) game.saveAll(true)?.then((res) => { if (res?.data?.ok) this.send({ type: 'trade_saved', ver: msg.ver }); });
         break;
 
       case 'save_now':
@@ -479,12 +529,12 @@ export class MultiplayerClient {
   /** Moderatörün ya da dünya sahibinin çektiği yere geçer. */
   _placeSelf({ x, y }) {
     const game = this.game;
-    Object.assign(game.player, { x, y, vx: 0, vy: 0 });
+    Object.assign(game.player, { x, y, vx: 0, vy: 0, dying: null });
     const c = game.player.getCenter();
     game.camera.snapTo(c.x, c.y, game.viewW, game.viewH);
   }
 
-  /** Moderatörün verdiği ya da aldığı eşya ve Gem. */
+  /** Moderatörün verdiği ya da aldığı eşya ve Gem, tamamlanan takas. */
   _applyInventoryChange(msg) {
     const game = this.game;
     if (msg.n <= game.giftSeq) return game.saveAll(true); // zaten uygulandı, sunucu kaydını bekliyor
@@ -508,6 +558,12 @@ export class MultiplayerClient {
       else taken = true;
     }
     game.refreshInventoryUI();
+    if (msg.trade) {
+      game.progression.recordAction('trade', 1);
+      game.saveAll(true);
+      game.chat.addSystem(`${msg.by} ile takas tamamlandı. ${given.length ? `Aldığın: ${given.join(', ')}.` : 'Karşılığında eşya almadın.'}`, 'success');
+      return;
+    }
     game.saveAll(true);
     for (const what of given) game.chat.addSystem(`Bir moderatör sana ${what} verdi.`, 'success');
     if (taken) game.chat.addSystem('Bir moderatör envanterini değiştirdi.', 'system');
@@ -517,6 +573,10 @@ export class MultiplayerClient {
     // 1. Uzak oyuncuları 60 FPS yumuşak interpolasyon + AnimationController ile güncelle
     const lerp = 1 - Math.exp(-15 * dt);
     for (const rp of this.remotePlayers.values()) {
+      if (rp.dying) {
+        updateDeath(rp.dying, dt, this.game.particles);
+        continue;
+      }
       if (Math.hypot(rp.targetX - rp.x, rp.targetY - rp.y) > 220) {
         rp.x = rp.targetX;
         rp.y = rp.targetY;

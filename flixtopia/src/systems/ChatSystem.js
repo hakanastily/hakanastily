@@ -216,7 +216,7 @@ export class ChatSystem {
         break;
       }
       case 'respawn': {
-        game.respawnPlayer("White Door'a ışınlandın.");
+        game.killPlayer();
         break;
       }
       case 'dance':

@@ -24,6 +24,20 @@ const EDGE = {
   stone: { outline: '#31343e', hi: '#a5a8b3', side: '#5f626d', foot: '#585b65', lip: '#bfc2cc' },
 };
 const GRASS = { outline: '#243e14', light: '#affc46', main: '#86db2f', dark: '#3a7c1c' };
+const SNOW = { outline: '#54789a', light: '#ffffff', main: '#eaf5ff', dark: '#9fc3e0' };
+
+/** Toprağın üst örtüsü: 0 çıplak, 1 çim, 2 kar. */
+export const TURF = { BARE: 0, GRASS: 1, SNOW: 2 };
+/** Üstü açık toprağın kendiliğinden aldığı örtü. Çime dönmek için TURF.GRASS yaz. */
+export const NATURAL_TURF = TURF.SNOW;
+export const TURF_TOPS = [null, 'grassTop', 'snowTop']; // TERRAIN_PIXELS adları
+const TURF_COLORS = [null, GRASS, SNOW];
+
+/** İç köşeye kıvrılan küçük püskülün satırları. */
+export function turfTuft(kind) {
+  const c = TURF_COLORS[kind];
+  return [[c.outline, c.outline, c.light], [c.light, c.main], [c.main, c.dark], [c.main], [c.dark]];
+}
 
 
 export class BlobTiles {
@@ -44,17 +58,20 @@ export class BlobTiles {
     return ty >= 1 && world.getFG(tx, ty) === ITEM_ID.DIRT && !(world.getAutoTileMask(tx, ty) & TOP);
   }
 
-  /** Çekiç olmasaydı kendiliğinden çimlenir miydi? Arka plan yalnız ItemDatabase'de blocksGrass: true ise engeller. */
+  /** Çekiç olmasaydı kendiliğinden örtülür müydü (NATURAL_TURF)? Arka plan yalnız ItemDatabase'de blocksGrass: true ise engeller. */
   static growsGrass(world, tx, ty) {
     if (!BlobTiles.hasTopEdge(world, tx, ty) || getItem(world.getBG(tx, ty - 1)).blocksGrass) return false;
     const above = world.getFG(tx, ty - 1);
     return above === ITEM_ID.AIR || Boolean(getItem(above).transparent);
   }
 
-  static hasGrass(world, tx, ty) {
+  /** Karedeki örtü (TURF). Çekiçle konan çim ve kar kendiliğinden gelenin önündedir. */
+  static turfAt(world, tx, ty) {
+    if (!BlobTiles.hasTopEdge(world, tx, ty)) return TURF.BARE;
     const idx = world.getIndex(tx, ty);
-    if (world.grassed.has(idx)) return BlobTiles.hasTopEdge(world, tx, ty);
-    return !world.hammered.has(idx) && BlobTiles.growsGrass(world, tx, ty);
+    if (world.snowed.has(idx)) return TURF.SNOW;
+    if (world.grassed.has(idx)) return TURF.GRASS;
+    return !world.hammered.has(idx) && BlobTiles.growsGrass(world, tx, ty) ? NATURAL_TURF : TURF.BARE;
   }
 
   /** İki komşusu birleşen ama çaprazı boş olan köşeler. */
@@ -73,28 +90,28 @@ export class BlobTiles {
   forWorld(world, id, tx, ty) {
     const mask = world.getAutoTileMask(tx, ty);
     const corners = BlobTiles.openCorners(world, id, tx, ty);
-    const grass = BlobTiles.hasGrass(world, tx, ty);
-    let tufts = 0;
-    if (id === ITEM_ID.DIRT && (corners & NW) && BlobTiles.hasGrass(world, tx - 1, ty)) tufts |= NW;
-    if (id === ITEM_ID.DIRT && (corners & NE) && BlobTiles.hasGrass(world, tx + 1, ty)) tufts |= NE;
-    return this.get(id, mask, corners, grass, tufts, tx, ty);
+    const turf = BlobTiles.turfAt(world, tx, ty);
+    let tufts = 0; // komşu örtüler: sol + 3 × sağ
+    if (id === ITEM_ID.DIRT && (corners & NW)) tufts += BlobTiles.turfAt(world, tx - 1, ty);
+    if (id === ITEM_ID.DIRT && (corners & NE)) tufts += 3 * BlobTiles.turfAt(world, tx + 1, ty);
+    return this.get(id, mask, corners, turf, tufts, tx, ty);
   }
 
-  get(id, mask, corners, grass, tufts, tx, ty) {
+  get(id, mask, corners, turf, tufts, tx, ty) {
     const dirt = id === ITEM_ID.DIRT;
     const strip = mask & TOP ? 0 : ((tx % 6) + 6) % 6;
     // Toprak dokusu dağınık, taşın çatlakları ise 2×2 blokluk desende sürer
     const variant = dirt ? (Math.imul(tx + 7, 73) ^ Math.imul(ty + 3, 151)) & 15 : (tx & 1) | ((ty & 1) << 1);
-    const key = (((((((((dirt ? 1 : 0) * 16 + mask) * 16 + corners) * 2 + (grass ? 1 : 0)) * 4 + tufts) * 8) + strip) * 16) + variant);
+    const key = (((((((((dirt ? 1 : 0) * 16 + mask) * 16 + corners) * 3 + turf) * 9 + tufts) * 8) + strip) * 16) + variant);
     let tile = this.cache.get(key);
     if (!tile) {
-      tile = this._compose(dirt, mask, corners, grass, tufts, strip, variant);
+      tile = this._compose(dirt, mask, corners, turf, tufts, strip, variant);
       this.cache.set(key, tile);
     }
     return tile;
   }
 
-  _compose(dirt, mask, corners, grass, tufts, strip, variant) {
+  _compose(dirt, mask, corners, turf, tufts, strip, variant) {
     const g = Array.from({ length: N }, () => new Array(N).fill(null));
     const e = dirt ? EDGE.dirt : EDGE.stone;
     const src = dirt ? this.px.dirt : this.px.stone;
@@ -123,12 +140,12 @@ export class BlobTiles {
     }
     if (b) for (let x = l ? 1 : 0; x < (r ? N - 1 : N); x++) g[N - 2][x] = e.foot;
 
-    // 3. Üst kenar: çimen, taş pahı ya da çıplak toprak
+    // 3. Üst kenar: çimen ya da kar, taş pahı ya da çıplak toprak
     if (n && !dirt) {
       this.px.stoneTop.forEach((row, y) => {
         for (let x = 0; x < N; x++) g[y][x] = row[strip * N + x];
       });
-    } else if (n && !grass) {
+    } else if (n && !turf) {
       for (let x = 0; x < N; x++) g[1][x] = e.lip;
     }
 
@@ -137,18 +154,18 @@ export class BlobTiles {
       if (l) g[i][0] = e.outline;
       if (r) g[i][N - 1] = e.outline;
       if (b) g[N - 1][i] = e.outline;
-      if (n && !grass) g[0][i] = e.outline;
+      if (n && !turf) g[0][i] = e.outline;
     }
-    if (grass) {
-      this.px.grassTop.forEach((row, y) => {
+    if (turf) {
+      this.px[TURF_TOPS[turf]].forEach((row, y) => {
         for (let x = 0; x < N; x++) {
           const col = row[strip * N + x];
           if (col) g[y][x] = col;
         }
       });
       for (let y = 1; y < 7; y++) {
-        if (l) g[y][0] = GRASS.outline;
-        if (r) g[y][N - 1] = GRASS.outline;
+        if (l) g[y][0] = TURF_COLORS[turf].outline;
+        if (r) g[y][N - 1] = TURF_COLORS[turf].outline;
       }
     }
 
@@ -157,22 +174,21 @@ export class BlobTiles {
     if (n && r) g[0][N - 1] = null;
     if (b && l) g[N - 1][0] = null;
     if (b && r) g[N - 1][N - 1] = null;
-    if (n && l && !grass) g[1][1] = e.lip;
+    if (n && l && !turf) g[1][1] = e.lip;
 
-    // 6. İç köşeler: komşu çimen köşeden içeri kıvrılır
-    const inner = (bit, x, y, dx, dy) => {
+    // 6. İç köşeler: komşu örtü köşeden içeri kıvrılır
+    const inner = (bit, x, y, dx, dy, tuft = 0) => {
       if (!(corners & bit)) return;
-      if (tufts & bit) {
-        const tuft = [[GRASS.outline, GRASS.outline, GRASS.light], [GRASS.light, GRASS.main], [GRASS.main, GRASS.dark], [GRASS.main], [GRASS.dark]];
-        tuft.forEach((row, yy) => row.forEach((col, xx) => { g[y + yy][x + xx * dx] = col; }));
+      if (tuft) {
+        turfTuft(tuft).forEach((row, yy) => row.forEach((col, xx) => { g[y + yy][x + xx * dx] = col; }));
       } else {
         g[y][x] = e.outline;
         g[y + dy][x] = dy > 0 ? e.lip : e.foot;
         g[y][x + dx] = dx > 0 ? e.hi : e.side;
       }
     };
-    inner(NW, 0, 0, 1, 1);
-    inner(NE, N - 1, 0, -1, 1);
+    inner(NW, 0, 0, 1, 1, tufts % 3);
+    inner(NE, N - 1, 0, -1, 1, Math.floor(tufts / 3));
     inner(SW, 0, N - 1, 1, -1);
     inner(SE, N - 1, N - 1, -1, -1);
 

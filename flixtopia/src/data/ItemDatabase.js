@@ -36,6 +36,7 @@ export function makeBlock(def) {
     alwaysDropBlock: false,
     hazard: null,
     isDoor: false,
+    dropBox: null, // içine eşya bırakılan kap: 'lid' yumrukla açılıp kapanır, 'open' hep açık (World.js boxAt)
     isSign: false,
     isLock: false,
     lockSize: 0, // alan kilidinin aldığı kare sayısı
@@ -168,7 +169,7 @@ export const ITEMS = {
     rarity: 0,
     wlValue: 0,
     desc: 'Kendine tıklayınca Profili ve Gardırobu açar.',
-    hint: 'Kendine: Profil & Gardırop',
+    hint: 'Kendine: Profil',
   }),
   [ITEM_ID.HAMMER]: makeBlock({
     id: ITEM_ID.HAMMER,
@@ -184,8 +185,8 @@ export const ITEMS = {
     color: '#b45309',
     rarity: 0,
     wlValue: 0,
-    desc: 'Toprağın çimini kaldırır ya da ekler, birleşen bloğu komşularından ayırır.',
-    hint: 'Tekrar vurunca eski hâline döner.',
+    desc: 'Toprağın üstünü çim, düz ve kar arasında değiştirir, birleşen bloğu komşularından ayırır.',
+    hint: 'Vurmaya devam edince eski hâline döner.',
   }),
 
   // --- DÜNYADA OLUŞAN ANA BLOKLAR ---
@@ -466,6 +467,29 @@ export const ITEMS = {
     desc: 'Havada ikinci kez zıplama (Double Jump) veren klasik melek kanadı (Kanat Slotu).',
     hint: 'Çift tıkla veya "Giy" butonuna bas.',
   }),
+  [ITEM_ID.ECLIPSE_WINGS]: makeBlock({
+    id: ITEM_ID.ECLIPSE_WINGS,
+    key: 'eclipse_wings',
+    name: 'Eclipse Wings',
+    layer: LAYER.WEARABLE,
+    category: CATEGORY.WEARABLE,
+    solid: false,
+    breakable: false,
+    farmable: false,
+    equipSlot: 'wings',
+    doubleJump: true,
+    wingKind: 'wing',
+    trailColors: ['#ffffff', '#eef3f8', '#c3d0dd'], // yalnız ikinci zıplama kıvılcımı
+    noAirTrail: true,
+    growTime: 1800,
+    color: '#ffffff',
+    seedColor1: '#f8fafc',
+    seedColor2: '#a9b9ca',
+    rarity: 80,
+    wlValue: 20,
+    desc: 'Havada çırpılan, ikinci kez zıplama (Double Jump) veren bembeyaz yarasa kanadı (Kanat Slotu).',
+    hint: 'Çift tıkla veya "Giy" butonuna bas.',
+  }),
 };
 
 // Aynı çizimin renkleri. Çizim: graphics/FrameBlock.js
@@ -506,6 +530,30 @@ for (const [id, key, name, color] of FRAME_BLOCKS) {
     seedStyle: id === ITEM_ID.FRAME_RAINBOW ? 'rainbow' : null,
     family: 2,
     desc: 'Çerçeveli renkli yapı bloğu.',
+  });
+}
+
+// Mücevher blokları: [id, anahtar, ad, renk, tohumun ikinci rengi]. Çizim: graphics/GemBlock.js
+export const GEM_BLOCKS = [
+  [ITEM_ID.GEM_EMERALD, 'zumrut_blok', 'Zümrüt Blok', '#13dc4c', '#00542b'],
+  [ITEM_ID.GEM_AMETHYST, 'ametist_blok', 'Ametist Blok', '#963eef', '#eac3ff'],
+  [ITEM_ID.GEM_DIAMOND, 'elmas_blok', 'Elmas Blok', '#0caaed', '#d6ffff'],
+  [ITEM_ID.GEM_GOLD, 'altin_blok', 'Altın Blok', '#ffb714', '#fff9c2'],
+  [ITEM_ID.GEM_RUBY, 'yakut_blok', 'Yakut Blok', '#dc1839', '#600d28'],
+];
+for (const [id, key, name, color, seedColor2] of GEM_BLOCKS) {
+  ITEMS[id] = makeBlock({
+    id, key, name, color, seedColor2,
+    hardness: 5,
+    rarity: 4,
+    growTime: 60,
+    gemChance: 0.25,
+    gemMin: 1,
+    gemMax: 2,
+    wlValue: 0.01,
+    joinsSame: true,
+    family: 3,
+    desc: `${name.split(' ')[0]} yapı bloğu. Yan yana gelince birleşir.`,
   });
 }
 
@@ -573,6 +621,10 @@ const REMOVED_SLOTS = ['hair', 'hat', 'face', 'shirt', 'pants', 'shoes'];
 for (const [id, item] of Object.entries(ITEMS)) {
   if (REMOVED_SLOTS.includes(item.equipSlot)) delete ITEMS[id];
 }
+
+// Deneme: false yapılınca Eclipse Wings oyundan kalkar, envanterlerdeki kopyaları da silinir
+const ECLIPSE_WINGS_ON = true;
+if (!ECLIPSE_WINGS_ON) delete ITEMS[ITEM_ID.ECLIPSE_WINGS];
 
 export const ITEM_KEY_MAP = {};
 for (const item of Object.values(ITEMS)) {

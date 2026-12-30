@@ -1,4 +1,7 @@
+import { TILE_SIZE } from '../core/Constants.js';
+
 const MAX_PARTICLES = 180;
+const SEED_TIME = 0.32;
 
 export class ParticleSystem {
   constructor() {
@@ -19,9 +22,11 @@ export class ParticleSystem {
     }));
     this.activeCount = 0;
     this._cursor = 0;
+    this.seedFlights = new Map();
   }
 
   clear() {
+    this.seedFlights.clear();
     for (let i = 0; i < MAX_PARTICLES; i++) {
       this.pool[i].active = false;
     }
@@ -335,7 +340,38 @@ export class ParticleSystem {
     }
   }
 
+  launchSeed(player, world, tx, ty, id, spliced) {
+    const endX = (tx + 0.5) * TILE_SIZE;
+    const cx = player.x + player.w / 2;
+    this.seedFlights.set(world.getIndex(tx, ty), {
+      id, spliced, age: 0, x: cx + (endX >= cx ? 10 : -10), y: player.y + player.h / 2,
+      endX, endY: (ty + 1) * TILE_SIZE - 2,
+    });
+  }
+
+  renderSeeds(ctx, atlas) {
+    for (const f of this.seedFlights.values()) {
+      const t = f.age / SEED_TIME;
+      const arc = 4 * t * (1 - t);
+      const x = Math.round(f.x + (f.endX - f.x) * t);
+      const y = Math.round(f.y + (f.endY - f.y) * t - 24 * arc);
+      const size = Math.round(20 - 12 * t ** 4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sign(f.endX - f.x) * Math.floor(t * 8) * Math.PI / 4);
+      ctx.drawImage(atlas.getIconCanvas(f.id), -Math.floor(size / 2), -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+
   update(dt) {
+    for (const [idx, f] of this.seedFlights) {
+      f.age += dt;
+      if (f.age < SEED_TIME) continue;
+      this.seedFlights.delete(idx);
+      if (f.spliced) this.spawnSpliceSparkles(f.endX, f.endY - 12);
+      else this.spawnDust(f.endX, f.endY, 5, '#86efac');
+    }
     if (this.activeCount === 0) return;
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const p = this.pool[i];
