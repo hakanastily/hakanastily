@@ -41,6 +41,77 @@ const DRAGON = ramp('#3d0a08', '#8c1712', '#cf3022', '#f2604a', '#ffb09a');
 const PEARL = ramp('#373a5c', '#a5a9cb', '#d9dcf0', '#f0f2fd', '#ffffff');
 const RAINBOW = ['#ee3346', '#ff8c12', '#ffd91c', '#44c73f', '#2390f0', '#8b2fe0'].map(rgb);
 
+// Kullanıcının verdiği 32×32 anahtar. Beş ton kilidin malzemesine göre değişir.
+const KEY_PIXELS = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '........................ooo.....',
+  '.......................ommdo....',
+  '......................omldmdo...',
+  '.....................ommdmlo....',
+  '....................omllldmdo...',
+  '...................ommdmmodmdo..',
+  '..................omldmdo.odddo.',
+  '.................ommlmdmdo.odo..',
+  '................omlllmodddo.o...',
+  '...............ommlmmo.odo......',
+  '..............omlllmo...o.......',
+  '.............ommlmmo............',
+  '........ooooomlllmo.............',
+  '......oolllllmlmmo..............',
+  '.....ollhhlhhllmo...............',
+  '.....olhlooolhlo................',
+  '....omllo...ollmo...............',
+  '....omlo.....olmo...............',
+  '....omlo.....olmo...............',
+  '....omlo.....olmo...............',
+  '....omllo...ommmo...............',
+  '.....omlmooommdo................',
+  '.....ommmmmmmddo................',
+  '......oodddddoo.................',
+  '........ooooo...................',
+  '................................',
+  '................................',
+  '................................',
+];
+const KEY_GOLD = ramp('#241810', '#b6761c', '#eeb22c', '#ffe058', '#fff8ac');
+const KEY_METALS = new Map([
+  [ITEM_ID.RUBY_LOCK, RUBY], [ITEM_ID.DIAMOND_LOCK, DIAMOND], [ITEM_ID.AMETHYST_LOCK, AMETHYST],
+  [ITEM_ID.OBSIDIAN_LOCK, OBSIDIAN], [ITEM_ID.DRAGON_LOCK, DRAGON], [ITEM_ID.STAR_LOCK, PEARL],
+]);
+
+export function worldKeyIcon(key) {
+  const id = typeof key === 'number' ? key : Number(key.split(':')[2]);
+  const metal = KEY_METALS.get(id) || KEY_GOLD;
+  const icon = createOffscreen(32, 32);
+  const ctx = icon.getContext('2d');
+  KEY_PIXELS.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const tone = row[x];
+      if (tone === '.') continue;
+      let color = metal[tone];
+      const light = 'odmlh'.indexOf(tone);
+      if (id === ITEM_ID.OBSIDIAN_LOCK && light >= 2) {
+        color = mix(color, OBSIDIAN.h, .42);
+      } else if (id === ITEM_ID.RAINBOW_LOCK) {
+        const band = RAINBOW[Math.min(5, Math.floor((x - y + 24) / 8))];
+        color = tone === 'o' ? rgb('#33071f') : mix(band, light < 2 ? BLACK : WHITE, [0, .38, 0, .32, .77][light]);
+      } else if (id === ITEM_ID.OPAL_LOCK) {
+        color = tone === 'o' ? rgb('#2c2462') : hsl((300 + x * 9 + y * 11) % 360, .85, .24 + light * .17);
+      } else if ((id === ITEM_ID.DRAGON_LOCK || id === ITEM_ID.RUBY_LOCK) && y < 16) {
+        color = GOLD[tone];
+      } else if (id === ITEM_ID.STAR_LOCK && y >= 16 && tone !== 'o') {
+        color = GOLD[tone];
+      }
+      ctx.fillStyle = 'rgb(' + color.join(',') + ')';
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return icon;
+}
+
 const KEYHOLE_HALF = [2, 3, 3, 3, 2, 2, 2, 3, 3];
 const inKeyhole = (x, y, top) => {
   const half = KEYHOLE_HALF[y - top];

@@ -160,7 +160,7 @@ class Trades {
       const keys = [];
       for (const [from, to] of [[a, b], [b, a]]) {
         for (const [id] of t.offers.get(from)) {
-          if (typeof id === 'string') keys.push({ from, to, id, room: await io.getRoom(id.split(':')[1]) });
+          if (typeof id === 'string') keys.push({ from, to, id, room: from.room });
         }
       }
       if (t.ended) return '';

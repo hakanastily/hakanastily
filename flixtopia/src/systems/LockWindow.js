@@ -1,7 +1,7 @@
 // Kilit ayarları: solda kilit, sahibi ve izinli oyuncular, sağda seçenekler. Kilide anahtarla tıklayınca açılır.
 // Wrench penceresinin içine çizilir; kapanması ve dünya değişince kapanması oradan gelir.
 import { WEATHER_NAMES } from '../core/Constants.js';
-import { drawLockStage, LOCK_FPS, LOCK_STAGE } from '../graphics/LockArt.js';
+import { worldKeyIcon, drawLockStage, LOCK_FPS, LOCK_STAGE } from '../graphics/LockArt.js';
 import { hudIcon } from '../graphics/HudIcons.js';
 import { WELCOME_MAX, cleanAccess, cleanLockExtras, cleanName, mayBuild, perksOf } from './Locks.js';
 
@@ -162,9 +162,10 @@ export class LockWindow {
       const take = button('gt-btn-gold', taken ? 'Anahtar çantanda' : 'Anahtarı al', () => {
         this.game.net.send({ type: 'world_key_take', idx: this.idx });
         this.ui.closeModal(this.ui.wrenchModal);
-      }, 'key');
+      });
+      take.prepend(worldKeyIcon(lock.itemId));
       take.disabled = taken;
-      main.append(make('div', 'lock-field', take, make('small', '', 'Anahtarı takas edersen dünya ve kilit alıcıya geçer.')));
+      main.append(make('div', 'lock-field', take, make('small', '', 'Çıkınca anahtar gider. Takas edersen dünya ve kilit alıcıya geçer.')));
     }
     if (!lock.wholeWorld) {
       main.append(this._toggle('Boş kareleri atla', lock.ignoreAir ? 'Alan yalnız dolu karelere yayılır' : 'Alan boş kareleri de sayar', Boolean(lock.ignoreAir), (on) => {

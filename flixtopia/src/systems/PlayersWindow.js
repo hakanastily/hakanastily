@@ -147,34 +147,34 @@ export class PlayersWindow {
       const waiting = has(this.data.sent, name);
       const sub = [friend && 'Arkadaşın', waiting && 'İstek yollandı', rp.voiceActive && 'Sesli sohbette'].filter(Boolean).join(' · ') || 'Bu dünyada';
       const buttons = friend || waiting ? [] : [['Arkadaş ekle', 'gt-btn-green', () => this.act('friend_add', name)]];
-      this.worldList.append(this._row(rp.displayName, sub, true, [...buttons, ...this._adminButtons(name)]));
+      this.worldList.append(this._row(rp.displayName, sub, true, [...buttons, ...this.adminButtons(name, rp.id)]));
     }
   }
 
   /** Dünya sahibi ve moderatör: çek, at, banla; moderatör ayrıca envanter. Yetkiyi sunucu denetler. */
-  _adminButtons(name) {
+  adminButtons(name, id, panel = this) {
     const { game } = this;
     const owner = game.world && worldLockOf(game.world.locks)?.owner === game.auth.currentUser?.username;
     if (!game.online || !(game.isMod || owner)) return [];
     const send = (type) => {
-      this.confirming = '';
-      game.net.send({ type, name });
-      this.render();
+      panel.confirming = '';
+      game.net.send({ type, name, id });
+      panel.render();
     };
     // Atma ve banlama ikinci tıklamayı bekler
     const sure = (type, label) => {
-      const key = `${type}:${name}`;
-      const armed = this.confirming === key;
+      const key = `${type}:${id}`;
+      const armed = panel.confirming === key;
       return [armed ? 'Emin misin?' : label, armed ? 'gt-btn-danger' : '', () => {
         if (armed) return send(type);
-        this.confirming = key;
-        this.render();
+        panel.confirming = key;
+        panel.render();
       }];
     };
     const buttons = [['Çek', '', () => send('pull')], sure('kick', 'At'), sure('ban', 'Banla')];
-    if (game.isMod) {
+    if (game.isMod && panel === this) {
       buttons.push(['Envanter', 'gt-btn-cyan', () => {
-        game.ui.closeModal(this.modal);
+        game.ui.closeModal(panel.modal);
         game.inspector.open(name);
       }]);
     }

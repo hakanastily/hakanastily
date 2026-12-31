@@ -147,7 +147,7 @@ export class ChatSystem {
 
     // Yetkiyi sunucu denetler; burada yalnız iletilir
     const online = Boolean(game.online && game.net?.connected);
-    if (!online && [...ADMIN, 'mgive', 'inv'].includes(cmd)) {
+    if (!online && [...ADMIN, 'mban', 'mpull', 'mgive', 'inv'].includes(cmd)) {
       this.addSystem('Bu komut yalnız online oyunda çalışır.', 'error');
       return;
     }
@@ -155,7 +155,7 @@ export class ChatSystem {
     switch (cmd) {
       case 'help': {
         this.addSystem(
-          'Komutlar: /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Dünya sahibi: /kick, /ban, /unban, /bans, /pull | Mod: /mod, /mgive, /inv, /resetworld, /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
+          'Komutlar: /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Dünya sahibi: /kick, /ban, /unban, /bans, /pull | Mod: /mban tam_ad, /mpull tam_ad, /mod, /mgive, /inv, /resetworld, /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
           'system'
         );
         break;
@@ -164,13 +164,15 @@ export class ChatSystem {
         game.net.send({ type: 'bans' });
         break;
       }
+      case 'mban':
+      case 'mpull':
       case 'kick':
       case 'ban':
       case 'unban':
       case 'pull': {
         const name = (args[0] || '').replace(/["@]/g, '');
-        if (!name) {
-          this.addSystem(`Kullanım: /${cmd} oyuncu`, 'error');
+        if (!name || args.length !== 1) {
+          this.addSystem(`Kullanım: /${cmd} ${cmd === 'mban' || cmd === 'mpull' ? 'tam_ad' : 'oyuncu'}`, 'error');
           return;
         }
         game.net.send({ type: cmd, name });

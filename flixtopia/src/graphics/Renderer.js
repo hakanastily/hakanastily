@@ -241,7 +241,7 @@ export class Renderer {
             look: rp.look,
             nameColor: worldNameColor(worldLock, rp.displayName),
             isSpeaking: Boolean(rp.isSpeaking),
-            speechText: rp.speechText,
+            speech: rp.speech,
             invisible: Boolean(rp.invisible),
             dying: rp.dying,
             wrench: holdingWrench,
@@ -273,7 +273,7 @@ export class Renderer {
         nameColor: worldNameColor(worldLock, player.displayName),
         isSpeaking: Boolean(player.isSpeaking),
         wrench: holdingWrench,
-        speechText: player.speechText,
+        speech: player.speech,
         eyesOnly: Boolean(mod && mod.invisible), // görünmezken kendinde yalnız gözler
         dying: player.dying,
       },
@@ -742,7 +742,7 @@ export class Renderer {
             const pkTxt = bestPk ? `${(bestPk / 1000).toFixed(2)}s` : '--';
             const fishTxt = progression.stats.bestFishLb ? `${progression.stats.bestFishLb} lb` : '--';
             const label = `${player.displayName} • LV ${progression.level} • Balık: ${fishTxt} • Parkur: ${pkTxt}`;
-            this._drawBubble(ctx, (tx + 0.5) * TILE_SIZE, ty * TILE_SIZE - 8, label, 'rgba(20, 14, 34, 0.94)', '#facc15', '#fef08a');
+            this.labels.push({ x: (tx + 0.5) * TILE_SIZE, y: ty * TILE_SIZE - 8, text: label, info: true, color: '#ffcf72' });
           }
         }
       }
@@ -760,7 +760,7 @@ export class Renderer {
               ? `${getItem(vend.itemId).name}: ${vend.price}/1 WL (Stok: ${vend.stock})`
               : `${getItem(vend.itemId).name}: ${vend.price} WL/Adet (Stok: ${vend.stock})`
             : 'Vending Machine (Boş • Wrench ile stokla)';
-        this._drawBubble(ctx, sx, sy - 8, label, 'rgba(7, 45, 76, 0.94)', '#38bdf8', '#fef08a');
+        this.labels.push({ x: sx, y: sy - 8, text: label, info: true, color: '#91ddd1' });
       }
     }
   }
@@ -786,16 +786,17 @@ export class Renderer {
         remMs <= 0
           ? `${item.name} Ağacı (%100 • HAZIR!)`
           : `${item.name} Ağacı (%${pct} • ${growText(Math.ceil(remMs / 1000))})`;
-      this._drawBubble(ctx, x + TILE_SIZE / 2, y - 6, label, '#2b1e1c', '#4cc9f0', remMs <= 0 ? '#86efac' : '#e0f2fe');
+      this.labels.push({ x: x + TILE_SIZE / 2, y: y - 6, text: label, info: true, color: remMs <= 0 ? '#a1dd82' : '#ddd' });
     }
   }
 
   // Ekran pikselinde yerleştir. Önce kendi konuşmamız, sonra diğer oyuncular ve tabelalar.
-  _renderLabels(ctx, matrix, { dpr, viewW: width, viewH: height, player, chatHeight = 0 }) {
+  _renderLabels(ctx, matrix, { dpr, viewW: width, viewH: height, player }) {
     const scale = matrix.a / dpr;
     const feet = Math.round((player.y + player.h) * scale + matrix.f / dpr);
     const nameTop = feet - Math.ceil(56 * scale);
-    const safeTop = Math.max(width < 600 ? 126 : 40, chatHeight + 38);
+    // Sohbet çekmecesi sahnenin üstüne açılır, balonları karakterin altına itmez.
+    const safeTop = width < 600 ? 36 : 8;
     const size = Math.max(13, Math.min(17, Math.round(8 * scale)));
     const line = size + 6;
     const placed = [];
@@ -806,128 +807,112 @@ export class Renderer {
     for (const label of this.labels.reverse()) {
       const cx = Math.round(label.x * scale + matrix.e / dpr);
       const anchor = Math.round(label.y * scale + matrix.f / dpr);
-      const icon = label.sign ? 24 : 0;
+      const icon = label.sign || label.info ? 24 : 0;
       const limit = Math.min(320, width - 44 - icon);
-      const lines = [];
-      let row = '';
-      for (const word of label.text.trim().split(/\s+/)) {
-        const next = row ? row + ' ' + word : word;
-        if (ctx.measureText(next).width <= limit) {
-          row = next;
-          continue;
+      // Ölçerken en yeni mesajdan başla. Yer daralırsa önce eski mesajlardan vazgeç.
+      const messages = label.messages || [label];
+      const boxes = [];
+      const bottom = Math.min(height - 10, icon ? Math.min(anchor, nameTop - 8) : anchor - 8);
+      let total = 0;
+      let left = width, right = 0, top = 0;
+      for (let i = messages.length - 1; i >= 0; i--) {
+        const { text } = messages[i];
+        const lines = [];
+        let row = '';
+        for (const word of text.trim().split(/\s+/)) {
+          const next = row ? row + ' ' + word : word;
+          if (ctx.measureText(next).width <= limit) {
+            row = next;
+            continue;
+          }
+          if (row) lines.push(row);
+          row = '';
+          for (const char of word) {
+            if (row && ctx.measureText(row + char).width > limit) {
+              lines.push(row);
+              row = '';
+            }
+            row += char;
+          }
         }
         if (row) lines.push(row);
-        row = '';
-        for (const char of word) {
-          if (row && ctx.measureText(row + char).width > limit) {
-            lines.push(row);
-            row = '';
-          }
-          row += char;
+        if (!lines.length) continue;
+        const w = Math.ceil(Math.max(...lines.map(s => ctx.measureText(s).width))) + 24 + icon;
+        const h = line * lines.length + 16;
+        const x = Math.max(10, Math.min(width - w - 10, Math.round(cx - w / 2)));
+        const nextHeight = total + (boxes.length ? 6 : 0) + h;
+        const nextLeft = Math.min(x, left), nextRight = Math.max(x + w, right);
+        const obstacles = placed.filter(b => nextLeft < b.right + 8 && nextRight + 8 > b.left);
+        let y = bottom - nextHeight;
+        for (const b of obstacles.sort((a, b) => b.top - a.top)) {
+          if (y < b.bottom + 10 && y + nextHeight + 10 > b.top) y = b.top - nextHeight - 10;
         }
+        if (y < safeTop && (obstacles.length || boxes.length)) break;
+        boxes.push({ x, w, h, lines });
+        [top, total, left, right] = [y, nextHeight, nextLeft, nextRight];
       }
-      if (row) lines.push(row);
-      if (!lines.length) continue;
-      const w = Math.ceil(Math.max(...lines.map(s => ctx.measureText(s).width))) + 24 + icon;
-      const h = line * lines.length + 12;
-      const x = Math.max(10, Math.min(width - w - 10, Math.round(cx - w / 2)));
-      const bottom = label.sign ? Math.min(anchor, nameTop - 8) : anchor - 8;
-      let y = Math.min(height - 10, bottom) - h;
-      const obstacles = placed.filter(b => x < b.right + 8 && x + w + 8 > b.left);
-      for (const b of obstacles.sort((a, b) => b.top - a.top)) {
-        if (y < b.bottom + 10 && y + h + 10 > b.top) y = b.top - h - 10;
+      if (!boxes.length) continue;
+      placed.push({ left, right, top, bottom: top + total });
+      let y = top;
+      for (let i = boxes.length - 1; i >= 0; i--) {
+        const box = boxes[i];
+        const tail = i === 0;
+        this._drawLabel(ctx, label, box, y, line, icon, cx, tail);
+        y += box.h + 6;
       }
-      // Yüksek yapılarda ve dar ekranlarda karakterin altındaki boşluğu kullan.
-      if (y < safeTop) {
-        y = Math.max(safeTop, feet + 12);
-        for (const b of obstacles.reverse()) {
-          if (y < b.bottom + 10 && y + h + 10 > b.top) y = b.bottom + 10;
-        }
-        if (y + h > height - 8 && placed.length) continue;
-        y = Math.max(8, Math.min(y, height - h - 8));
-      }
-      placed.push({ left: x, right: x + w, top: y, bottom: y + h });
-      const panel = (inset, color) => {
-        ctx.fillStyle = color;
-        const a = x + inset, b = y + inset, u = w - 2 * inset, v = h - 2 * inset;
-        ctx.beginPath();
-        ctx.rect(a + 4, b, u - 8, v);
-        ctx.rect(a + 2, b + 2, u - 4, v - 4);
-        ctx.rect(a, b + 4, u, v - 8);
-        ctx.fill();
-      };
-      panel(0, '#10171e');
-      panel(2, label.color);
-      panel(4, '#263039');
-      if (label.sign) {
-        const mid = Math.round(y + h / 2);
-        ctx.fillStyle = label.color;
-        ctx.fillRect(x + 12, mid - 7, 16, 10);
-        ctx.fillRect(x + 18, mid + 3, 4, 5);
-        ctx.fillStyle = '#263039';
-        ctx.fillRect(x + 15, mid - 3, 10, 2);
-      } else {
-        const tip = Math.max(x + 10, Math.min(cx, x + w - 10));
-        const down = y < anchor;
-        for (let i = 0; i < 4; i++) {
-          ctx.fillStyle = i === 3 ? '#10171e' : label.color;
-          ctx.fillRect(tip - 8 + 2 * i, down ? y + h - 2 + i * 2 : y - i * 2, 16 - i * 4, 2);
-        }
-      }
-      ctx.fillStyle = '#fff';
-      lines.forEach((s, i) => ctx.fillText(s, Math.round(x + (w + icon) / 2), y + 7 + (i + 0.5) * line));
     }
     ctx.restore();
   }
 
-  _drawBubble(ctx, cx, bottomY, text, bg, border, fg) {
-    ctx.save();
-    ctx.font = NAME_FONT;
-    const maxW = 195;
-    const words = text.split(' ');
-    const lines = [];
-    let current = '';
-    for (const w of words) {
-      const test = current ? `${current} ${w}` : w;
-      if (ctx.measureText(test).width > maxW && current) {
-        lines.push(current);
-        current = w;
+  _drawLabel(ctx, label, { x, w, h, lines }, y, line, icon, cx, tail) {
+    // Envanter ve sohbet paneliyle aynı kesik köşeler, üst ışık ve koyu kenar.
+    const panel = (inset, color, drop = 0) => {
+      const a = x + inset, b = y + inset + drop, u = w - 2 * inset, v = h - 2 * inset;
+      const r = Math.max(2, 7 - inset);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.rect(a + r, b, u - 2 * r, v);
+      ctx.rect(a + 2, b + 2, u - 4, v - 4);
+      ctx.rect(a, b + r, u, v - 2 * r);
+      ctx.fill();
+    };
+    panel(0, 'rgba(0,0,0,.27)', 3);
+    panel(0, '#101113');
+    panel(2, '#585b60');
+    panel(4, '#252628');
+    ctx.fillStyle = '#85888d';
+    ctx.fillRect(x + 8, y + 2, w - 16, 1);
+    const mid = Math.round(y + h / 2);
+    if (icon) {
+      ctx.fillStyle = label.color;
+      if (label.sign) {
+        ctx.fillRect(x + 12, mid - 7, 16, 10);
+        ctx.fillRect(x + 18, mid + 3, 4, 5);
+        ctx.fillStyle = '#252628';
+        ctx.fillRect(x + 15, mid - 3, 10, 2);
       } else {
-        current = test;
+        ctx.fillRect(x + 18, mid - 7, 4, 3);
+        ctx.fillRect(x + 18, mid - 2, 4, 8);
+        ctx.fillRect(x + 16, mid + 5, 8, 2);
+      }
+    } else if (tail) {
+      // Kuyruk yalnızca oyuncuya en yakın balonda çizilir.
+      const tip = Math.max(x + 12, Math.min(cx, x + w - 12));
+      for (let i = 0; i < 6; i++) {
+        const half = Math.floor(10 - i * 1.5);
+        const rowY = y + h - 4 + i * 2;
+        ctx.fillStyle = '#101113';
+        ctx.fillRect(tip - half, rowY, half * 2, 2);
+        ctx.fillStyle = '#585b60';
+        ctx.fillRect(tip - half + 2, rowY, half * 2 - 4, 2);
+        if (half > 4) {
+          ctx.fillStyle = '#252628';
+          ctx.fillRect(tip - half + 4, rowY, half * 2 - 8, 2);
+        }
       }
     }
-    if (current) lines.push(current);
-
-    let boxW = 0;
-    for (const l of lines) boxW = Math.max(boxW, ctx.measureText(l).width);
-    boxW = Math.ceil(boxW + 12);
-    const lineH = 11;
-    const boxH = lines.length * lineH + 8;
-
-    const bx = Math.round(cx - boxW / 2);
-    const by = Math.round(bottomY - boxH - 4);
-
-    // Kesik köşeli kemik levha ve basamaklı konuşma kuyruğu
-    const tail = Math.round(cx);
-    ctx.fillStyle = '#1a1014';
-    ctx.fillRect(bx - 1, by - 2, boxW + 2, boxH + 4);
-    ctx.fillRect(bx - 2, by - 1, boxW + 4, boxH + 2);
-    ctx.fillRect(tail - 4, by + boxH + 2, 8, 2);
-    ctx.fillRect(tail - 2, by + boxH + 4, 4, 1);
-    ctx.fillStyle = border;
-    ctx.fillRect(bx, by - 1, boxW, boxH + 2);
-    ctx.fillRect(bx - 1, by, boxW + 2, boxH);
-    ctx.fillStyle = bg;
-    ctx.fillRect(bx, by, boxW, boxH);
-    ctx.fillStyle = border;
-    ctx.fillRect(tail - 3, by + boxH + 1, 6, 2);
-
-    ctx.fillStyle = fg;
-    ctx.textAlign = 'center';
-    for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], Math.round(cx), by + 11 + i * lineH);
-    }
-    ctx.restore();
+    ctx.fillStyle = label.moderator ? '#ebcfff' : '#fafafa';
+    lines.forEach((s, i) => ctx.fillText(s, Math.round(x + (w + icon) / 2), y + 9 + (i + 0.5) * line));
   }
 
   /** Kanat çifti gövdenin iki yanından çıkar; ölçek karakterin pikseliyle aynıdır. */
@@ -1125,9 +1110,9 @@ export class Renderer {
       this.selfWrench = { x: cx + wx, y: bottomY + wy };
     }
 
-    if (ch.speechText) this.labels.push({
-      x: cx, y: bottomY + nameY - 12, text: ch.speechText,
-      color: ch.isModerator ? '#b277e0' : '#c2d1da',
+    if (ch.speech?.messages.length) this.labels.push({
+      x: cx, y: bottomY + nameY - 12, messages: ch.speech.messages,
+      moderator: ch.isModerator,
     });
 
     ctx.restore();

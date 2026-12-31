@@ -56,6 +56,21 @@ export const DRAGON_BREATH_STYLES = {
   },
 };
 
+// Yerel ve uzak oyuncu aynı süreleri kullanır. Yeni mesaj eskisinin ömrünü uzatmaz.
+export class SpeechBubbles {
+  messages = [];
+
+  add(text, seconds = 5) {
+    this.messages.push({ text: text.slice(0, 120), remaining: seconds });
+  }
+
+  update(dt) {
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      if ((this.messages[i].remaining -= dt) <= 0) this.messages.splice(i, 1);
+    }
+  }
+}
+
 export class Player {
   constructor(spawnTileX, spawnTileY, inventory, skinTone = 0) {
     this.inventory = inventory;
@@ -83,8 +98,7 @@ export class Player {
 
     this.emote = null;
     this.emoteTimer = 0;
-    this.speechText = '';
-    this.speechTimer = 0;
+    this.speech = new SpeechBubbles();
     this.isSpeaking = false;
 
     this.punchCooldown = 0;
@@ -416,8 +430,7 @@ export class Player {
   }
 
   say(text) {
-    this.speechText = text.slice(0, 120);
-    this.speechTimer = 5.0;
+    this.speech.add(text);
   }
 
   triggerEmote(emoteName) {
@@ -483,10 +496,7 @@ export class Player {
       this.emoteTimer = Math.max(0, this.emoteTimer - dt);
       if (this.emoteTimer <= 0) this.emote = null;
     }
-    if (this.speechTimer > 0) {
-      this.speechTimer = Math.max(0, this.speechTimer - dt);
-      if (this.speechTimer <= 0) this.speechText = '';
-    }
+    this.speech.update(dt);
 
     this.anim.update(dt, {
       vx: this.vx,

@@ -1,4 +1,4 @@
-import { hudIcon } from '../graphics/HudIcons.js';
+import { worldKeyIcon } from '../graphics/LockArt.js';
 
 export class EffectsManager {
   constructor() {
@@ -17,7 +17,7 @@ export class EffectsManager {
   // Her yığın tek simgeyle uçar. Çıkış noktası sabit, varış oyuncuyu izler.
   addTrade(from, to, items, atlas, incoming = false) {
     items.forEach(([id, count], i) => {
-      const icon = typeof id === 'string' ? hudIcon('key') : atlas.getIconCanvas(id);
+      const icon = typeof id === 'string' ? worldKeyIcon(id) : atlas.getIconCanvas(id);
       if (!icon) return;
       this.trades.push({ icon, count, to, incoming,
         x: from.x + from.w / 2, y: from.y + from.h / 2,

@@ -469,6 +469,7 @@
         <canvas class="ws-doll" data-doll="full" data-zoom="4" width="288" height="256"></canvas>
         <b id="ws-player"></b>
         <span class="ws-gems"><i data-hud="diamond"></i><span id="ws-gems">0</span></span>
+        <small id="ws-lobby">Dünya seçimi</small>
         <small id="ws-online"></small>
         <button id="ws-logout" class="gt-btn"><i data-hud="exit"></i>Hesaptan çık</button>
       </aside>
@@ -564,15 +565,6 @@
               <div class="trade-keys"></div>
             </div>
           </div>
-          <div id="trade-qty-row" class="trade-qty">
-            <span id="trade-picked"></span>
-            <button id="trade-minus" class="gt-btn" aria-label="Azalt">−</button>
-            <input id="trade-qty" type="number" min="1" max="200" class="gt-input gt-input-sm" aria-label="Adet" />
-            <button id="trade-plus" class="gt-btn" aria-label="Artır">+</button>
-            <button id="trade-all" class="gt-btn">Hepsi</button>
-            <button id="trade-put" class="gt-btn gt-btn-green hidden">Koy</button>
-            <button id="trade-remove" class="gt-btn">Çıkar</button>
-          </div>
           <div id="trade-note" class="mod-note" aria-live="polite"></div>
           <div class="trade-foot">
             <button id="trade-cancel" class="gt-btn gt-btn-danger">İptal</button>
@@ -581,6 +573,23 @@
         </div>
       </div>
     </div>
+
+    <dialog id="trade-amount" class="steel" aria-labelledby="trade-amount-title">
+      <form id="trade-amount-form">
+        <h3 id="trade-amount-title"></h3>
+        <div class="trade-amount-item"><span id="trade-icon"></span><span id="trade-picked"></span></div>
+        <div class="trade-qty">
+          <button type="button" id="trade-minus" class="gt-btn" aria-label="Azalt">−</button>
+          <input id="trade-qty" type="number" min="1" step="1" inputmode="numeric" required class="gt-input" aria-label="Adet" />
+          <button type="button" id="trade-plus" class="gt-btn" aria-label="Artır">+</button>
+          <button type="button" id="trade-all" class="gt-btn">Hepsi</button>
+        </div>
+        <div class="trade-amount-actions">
+          <button type="button" id="trade-dismiss" class="gt-btn">Vazgeç</button>
+          <button type="submit" id="trade-put" class="gt-btn gt-btn-green">Koy</button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- Oyuncu kartı: anahtarla başka oyuncuya tıklayınca (PlayerCard.js) -->
     <div id="player-modal" class="modal-backdrop hidden">
@@ -605,6 +614,7 @@
           <button id="pcard-trade" class="gt-btn gt-btn-green"><i data-hud="swap"></i><span id="pcard-trade-text">Takas</span></button>
           <button id="pcard-friend" class="gt-btn"><i data-hud="friends"></i><span id="pcard-friend-text">Arkadaş ekle</span></button>
         </div>
+        <div id="pcard-admin" class="pcard-foot" role="group" aria-label="Dünya yönetimi"></div>
         <div id="pcard-note" class="mod-note" aria-live="polite"></div>
       </div>
     </div>

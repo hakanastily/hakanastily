@@ -45,6 +45,7 @@ export class PlayerCard {
 
   open(id) {
     this.id = id;
+    this.confirming = '';
     this.data = null;
     this.note('');
     this.game.net.send({ type: 'player_card', id });
@@ -86,6 +87,15 @@ export class PlayerCard {
     $('pcard-since').textContent = data?.createdAt ? new Date(data.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '…';
     $('pcard-time').textContent = data ? playTimeText(data.playSec) : '…';
     $('pcard-trade-text').textContent = game.trade.invites.has(this.id) ? 'Takası kabul et' : 'Takas';
+    const actions = game.players.adminButtons(this.name, this.id, this);
+    $('pcard-admin').replaceChildren(...actions.map(([label, style, run]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'gt-btn ' + style;
+      button.textContent = label;
+      button.addEventListener('click', run);
+      return button;
+    }));
     const state = this._friendState();
     $('pcard-friend-text').textContent = { friend: 'Arkadaşın', asked: 'İsteği kabul et', sent: 'İstek yollandı' }[state] || 'Arkadaş ekle';
     $('pcard-friend').disabled = state === 'friend' || state === 'sent';

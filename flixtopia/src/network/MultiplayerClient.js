@@ -2,7 +2,7 @@ import { ITEM_ID } from '../core/Constants.js';
 import { PHYSICS } from '../core/Constants.js';
 import { getItem } from '../data/ItemDatabase.js';
 import { AnimationController } from '../entities/AnimationController.js';
-import { Player } from '../entities/Player.js';
+import { Player, SpeechBubbles } from '../entities/Player.js';
 import { startDeath, updateDeath } from '../graphics/DeathFx.js';
 import { WorldSync } from './WorldSync.js';
 
@@ -97,6 +97,7 @@ export class MultiplayerClient {
     this.connected = false;
     this.selfId = null;
     this.game.trade?.reset();
+    this._clearWorldKey();
     this.sync.reset();
     this.remotePlayers.clear();
     if (this.game.voice) this.game.voice.closeAllPeers();
@@ -112,7 +113,15 @@ export class MultiplayerClient {
     this.game.updateOnlineUI();
   }
 
+  _clearWorldKey() {
+    if (!this.game.worldKeys?.length) return;
+    this.game.worldKeys = [];
+    this.game.refreshInventoryUI?.();
+  }
+
   leaveWorld() {
+    this.pull = null;
+    this._clearWorldKey();
     this.sync.flush();
     this.sync.reset();
     this.remotePlayers.clear();
@@ -162,6 +171,7 @@ export class MultiplayerClient {
   }
 
   joinWorld(worldName) {
+    this._clearWorldKey();
     this.pull = null; // yarım kalan çekilme sonraki girişi etkilemesin
     this.sync.reset();
     this.remotePlayers.clear();
@@ -221,8 +231,7 @@ export class MultiplayerClient {
       equipped: { ...(st?.equipped || {}) },
       isSpeaking: Boolean(st?.isSpeaking),
       voiceActive: Boolean(st?.voiceActive),
-      speechText: '',
-      speechTimer: 0,
+      speech: new SpeechBubbles(),
       anim: new AnimationController(),
       petState: { x: (st?.x ?? 1600) - 24, y: (st?.y ?? 700) - 6, facing: 1 },
     };
@@ -352,10 +361,7 @@ export class MultiplayerClient {
 
       case 'chat': {
         const rp = this.remotePlayers.get(msg.id);
-        if (rp) {
-          rp.speechText = msg.text;
-          rp.speechTimer = 5.0;
-        }
+        rp?.speech.add(msg.text);
         game.chat.addRemoteChat(msg.sender, msg.text, msg.isModerator, msg.look);
         break;
       }
@@ -423,6 +429,7 @@ export class MultiplayerClient {
         break;
 
       case 'world_keys':
+        if (game.inWorldMenu || (msg.worldName && game.world?.name !== msg.worldName)) break;
         game.worldKeys = msg.keys;
         game.refreshInventoryUI?.();
         break;
@@ -457,9 +464,11 @@ export class MultiplayerClient {
         game.chat.addSystem(msg.text, msg.ok ? 'success' : 'error');
         game.inspector?.note(msg.text, msg.ok);
         game.players?.note(msg.text, msg.ok);
+        if (game.playerCard?.isOpen) game.playerCard.note(msg.text, msg.ok);
         break;
 
       case 'pulled':
+        if (game.inWorldMenu) break;
         if (game.world?.name === msg.worldName && !game.inWorldMenu && this.sync.ready) {
           this._placeSelf(msg);
         } else {
@@ -475,7 +484,7 @@ export class MultiplayerClient {
         break;
 
       case 'trade':
-        game.trade.setData(msg);
+        if (!game.inWorldMenu) game.trade.setData(msg);
         break;
 
       case 'trade_invite':
@@ -500,7 +509,7 @@ export class MultiplayerClient {
         break;
 
       case 'inv':
-        game.inspector?.setData(msg);
+        if (!game.inWorldMenu) game.inspector?.setData(msg);
         break;
 
       case 'kicked':
@@ -590,10 +599,7 @@ export class MultiplayerClient {
         rp.x += (rp.targetX - rp.x) * lerp;
         rp.y += (rp.targetY - rp.y) * lerp;
       }
-      if (rp.speechTimer > 0) {
-        rp.speechTimer = Math.max(0, rp.speechTimer - dt);
-        if (rp.speechTimer <= 0) rp.speechText = '';
-      }
+      rp.speech.update(dt);
       rp.anim.update(dt, {
         vx: rp.vx,
         vy: rp.vy,

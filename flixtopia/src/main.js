@@ -1,5 +1,6 @@
 import { installPixelIcons, iconHtml, setButtonLabel } from './graphics/PixelIcons.js';
 import { setupQuickMenu } from './systems/QuickMenu.js';
+import { worldKeyIcon } from './graphics/LockArt.js';
 import { fillHudIcons, hudIcon } from './graphics/HudIcons.js';
 import { AnimationController } from './entities/AnimationController.js';
 import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, MAX_STACK, isSeedId } from './core/Constants.js';
@@ -74,7 +75,7 @@ class Game {
     this.chatSheetEl = document.getElementById('hud-chat');
     this.chatDrawerEl = document.getElementById('chat-drawer');
     this.chatOpen = false;
-    this.chatHeight = 320; // oyuncunun çekip bıraktığı boy
+    this.chatHeight = null; // Oyuncu sürgüyü ayarlayana kadar baş üstü mesajlarına yer bırak.
 
     // Sağ Üst Minimal İkon Çubuğu & Aktif Mod Rozetleri
     this.btnOnline = document.getElementById('btn-online');
@@ -666,6 +667,9 @@ class Game {
   exitToWorldSelect() {
     this.saveAll();
     this.inWorldMenu = true;
+    this.hudWorldOwner.classList.add('hidden');
+    this.hudWorldOwner.replaceChildren();
+    this.hudWorldName.textContent = '';
     if (this.online) this.net.leaveWorld();
     this.setInventoryDrawerOpen(false);
     this.closeWindows();
@@ -1371,13 +1375,10 @@ class Game {
       el.dataset.item = slot.keyId;
       el.dataset.count = '1';
       el.title = slot.name + ' dünya anahtarı';
-      const label = document.createElement('span');
-      label.className = 'key-name';
-      label.textContent = slot.name;
       const bar = document.createElement('span');
       bar.className = 'cat-bar';
       bar.style.background = getItemTypeMeta(getItem(ITEM_ID.WORLD_LOCK)).color;
-      el.append(hudIcon('key'), label, bar);
+      el.append(worldKeyIcon(slot.keyId), bar);
       return el;
     }
     const item = getItem(slot.itemId);
@@ -1991,7 +1992,8 @@ class Game {
     if (this.inWorldMenu) return;
     this.chatOpen = true;
     this.chatSheetEl.classList.add('open');
-    this.chatDrawerEl.style.height = `${this.chatHeight}px`;
+    const height = this.chatHeight ?? Math.max(CHAT_MIN_H, Math.min(320, Math.round(this.viewH / 2) - 244));
+    this.chatDrawerEl.style.height = `${height}px`;
     document.body.classList.remove('chat-unread');
     this.renderChatLog();
     this.chatLogPanel.scrollTop = 0; // column-reverse: 0 en yeni mesajdır
@@ -2111,6 +2113,10 @@ class Game {
     // ESC: Önce en üstteki açık pencereyi kapat, yoksa Oyun Menüsü
     this.input.onEscapeKey = () => {
       if (!this.isAuthenticated) return;
+      if (this.trade?.amount?.open) {
+        this.trade._dismiss();
+        return;
+      }
       const closable = [
         this.qtyModal,
         this.onlineModal,
@@ -2753,7 +2759,6 @@ class Game {
 
     // Giriş ve dünya seçme ekranı tam ekrandır, arkada dünya çizilmez
     if (this.isAuthenticated && !this.inWorldMenu) this.renderer.render({
-      chatHeight: this.chatOpen ? Math.min(this.chatHeight, this.viewH * 0.6) : 0,
       world: this.world,
       remotePlayers: this.net.remotePlayers,
       player: this.player,

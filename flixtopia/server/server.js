@@ -385,7 +385,7 @@ async function getRoom(name) {
 const worldLocks = new Map();
 const lockSummary = (locks) => {
   const lock = Locks.worldLockOf(new Map(locks || []));
-  return lock ? { owner: lock.owner, itemId: lock.itemId, keyId: lock.keyId } : null;
+  return lock ? { owner: lock.owner, itemId: lock.itemId } : null;
 };
 const noteWorldLock = (room) => worldLocks.set(room.name, lockSummary(room.meta.get('locks')));
 
@@ -791,6 +791,7 @@ function leaveRoom(client) {
   client.joinSeq += 1;
   if (!room) return;
   trades.drop(client);
+  if (client.worldKey) clearKey(client);
   client.room = null;
   room.clients.delete(client);
   if (!room.clients.size) room.emptySince = Date.now();
@@ -844,7 +845,6 @@ async function handleJoin(client, msg) {
   client.playerState = state;
   room.clients.add(client);
   sendWorld(client, room);
-  scanWorldLocks().then(() => sendKeys(client)).catch(err => console.warn('[Anahtar]', err.message));
   broadcastFrom(client, room, { type: 'player_joined', id: client.id, state: client.playerState });
 }
 
@@ -953,6 +953,8 @@ async function inventoryOf(key) {
 async function handleInventory(client, msg, acc) {
   const key = acc.username.toLowerCase();
   const say = (text, ok = false) => client.sendJson({ type: 'notice', text, ok });
+  const inMenu = () => findOnline(key)?.room === null;
+  if (inMenu()) return say('Oyuncu dünya seçiminde.');
   /** Çevrimiçi oyuncunun son hâli kayda geçsin. */
   const fresh = async (ms) => {
     const online = findOnline(key);
@@ -963,6 +965,7 @@ async function handleInventory(client, msg, acc) {
   if (msg.type === 'inv_view') {
     await fresh(700);
     const inv = await inTurn(key, () => inventoryOf(key));
+    if (inMenu() || !client.room) return say('İşlem sırasında dünyadan çıkıldı.');
     client.sendJson({
       type: 'inv', name: acc.username, online: Boolean(findOnline(key)), gems: inv.gems, slots: inv.slots,
       items: Array.from(inv.items, ([itemId, count]) => ({ itemId, count })).filter((e) => e.count > 0),
@@ -981,13 +984,14 @@ async function handleInventory(client, msg, acc) {
   const by = actor(client);
   await fresh(400);
   await inTurn(key, async () => {
-    const target = findOnline(key);
     const inv = await inventoryOf(key);
     const have = gemEdit ? inv.gems : inv.items.get(id) || 0;
     const applied = amount < 0 ? -Math.min(-amount, have) : gemEdit ? amount : Math.min(amount, MAX_STACK - have);
     if (applied <= 0 && amount > 0) return say(`${acc.username} oyuncusunda bu eşyadan en fazla ${MAX_STACK} olabilir.`);
     if (!applied) return say(`${acc.username} oyuncusunda ${what} yok.`);
     const box = await loadGifts(key);
+    if (inMenu() || !client.room) return say('İşlem sırasında dünyadan çıkıldı.');
+    const target = findOnline(key);
     const gift = { n: box.last + 1, items: gemEdit ? [] : [[id, applied]], gems: gemEdit ? applied : 0, by, booked: false };
     box.last = gift.n;
     box.list.push(gift);
@@ -998,11 +1002,24 @@ async function handleInventory(client, msg, acc) {
   });
 }
 
+// Kart ve oyuncu listesi bağlantı kimliğini gönderir. Kısaltma yalnız sohbet komutları içindir.
+function localTarget(room, client, key, id) {
+  const visible = [...room.clients].filter(c => !c.closed && canSee(client, c));
+  if (id !== undefined) return visible.find(c => c.id === id);
+  const exact = visible.find(c => c.key === key);
+  if (exact) return exact;
+  const matches = visible.filter(c => c !== client && c.key.includes(key));
+  const rank = c => (c.key.startsWith(key) ? 0 : 100) + c.key.length;
+  matches.sort((a, b) => rank(a) - rank(b));
+  if (matches.length > 1 && rank(matches[0]) === rank(matches[1])) return null;
+  return matches[0];
+}
+
 async function handleAdmin(client, room, msg) {
   const say = (text, ok = false) => client.sendJson({ type: 'notice', text, ok });
   const announce = (text, except = null) => broadcast(room, { type: 'notice', text, ok: true }, except);
   if (!client.mod && tooMany(`yonet:${client.key}`, 30, 60000)) return say('Biraz yavaş, bir dakika sonra tekrar dene.');
-  const modOnly = ['reset_world', 'inv_view', 'inv_edit'].includes(msg.type);
+  const modOnly = ['mban', 'mpull', 'reset_world', 'inv_view', 'inv_edit'].includes(msg.type);
   const allowed = () => client.room === room && (client.mod || (!modOnly && isOwner(room, client)));
   if (!allowed()) return say(modOnly ? 'Bu yalnız moderatörlere açık.' : 'Bunu yalnız dünya sahibi yapabilir.');
 
@@ -1023,16 +1040,23 @@ async function handleAdmin(client, room, msg) {
   }
 
   const name = String(msg.name || '').trim().replace(/^@/, '');
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return say('Geçersiz oyuncu adı.');
-  const key = name.toLowerCase();
+  const local = ['kick', 'pull', 'ban'].includes(msg.type);
+  const validName = local ? msg.id !== undefined || /^[A-Za-z0-9_]{1,16}$/.test(name) : /^[A-Za-z0-9_]{3,16}$/.test(name);
+  if (!validName) {
+    return say('Geçersiz oyuncu adı.');
+  }
+  // Yerel komutta hesap kayıtlarına başvurulmaz.
+  const match = local ? localTarget(room, client, name.toLowerCase(), msg.id) : undefined;
+  if (match === null) return say('Birden fazla eşleşme var. Daha uzun bir ad yaz.');
+  if (local && !match) return say('Bu dünyada böyle bir oyuncu yok.');
+  const key = match?.key || name.toLowerCase();
 
-  if (msg.type === 'kick' || msg.type === 'pull') {
-    // Moderatör her dünyadan çekebilir; diğerleri yalnız bu dünyada gördükleri üzerinde
-    const anywhere = msg.type === 'pull' && client.mod;
-    const target = anywhere ? findOnline(key) : [...room.clients].find((c) => c.key === key);
-    if (!target || !canSee(client, target)) return say(anywhere ? 'Bu oyuncu çevrimiçi değil.' : 'Bu dünyada böyle bir oyuncu yok.');
+  if (msg.type === 'kick' || msg.type === 'pull' || msg.type === 'mpull') {
+    const anywhere = msg.type === 'mpull';
+    const target = anywhere ? findOnline(key) : match;
+    if (!target?.room || !canSee(client, target)) return say('Bu oyuncu bir dünyada değil.');
     if (target === client) return say(msg.type === 'kick' ? 'Kendini atamazsın.' : 'Kendini çekemezsin.');
-    if (!anywhere && guarded(target)) return say('Mod modu açık, işlemez.');
+    if (guarded(target) && (!client.mod || msg.type === 'kick')) return say('Mod modu açık, işlemez.');
     if (msg.type === 'kick') {
       removeFromRoom(target, 'kick', actor(client));
       return announce(`${target.username}, ${actor(client)} tarafından dünyadan atıldı.`);
@@ -1051,6 +1075,7 @@ async function handleAdmin(client, room, msg) {
 
   if (msg.type === 'inv_view' || msg.type === 'inv_edit') {
     const acc = await getAccount(key);
+    if (!allowed()) return;
     if (!acc) return say('Bu adda bir oyuncu yok.');
     return handleInventory(client, msg, acc);
   }
@@ -1064,11 +1089,12 @@ async function handleAdmin(client, room, msg) {
     return announce(`${ban.name} adlı oyuncunun banı ${actor(client)} tarafından kaldırıldı.`);
   }
 
-  const acc = await getAccount(key);
+  const acc = match || await getAccount(key);
   if (!allowed()) return;
   if (!acc) return say('Bu adda bir oyuncu yok.');
   if (key === client.key) return say('Kendini banlayamazsın.');
-  const target = findOnline(key);
+  const target = match || findOnline(key);
+  if (target && !target.room) return say('Oyuncu dünya seçiminde.');
   const spared = Boolean(target && guarded(target));
   if (spared && canSee(client, target)) return say('Mod modu açık, işlemez.');
   if (!room.bans.has(key) && room.bans.size >= MAX_BANS) {
@@ -1084,63 +1110,58 @@ async function handleAdmin(client, room, msg) {
 }
 
 // ==================== OYUNCU KARTI VE TAKAS ====================
-// Dünya anahtarı ayrı bir çanta kaydı değildir. Tek geçerli kimlik kilidin üzerinde tutulur.
-function sendKeys(client) {
-  const keys = [];
-  for (const lock of worldLocks.values()) if (lock?.owner === client.username && lock.keyId) keys.push(lock.keyId);
-  client.sendJson({ type: 'world_keys', keys: keys.sort() });
+// Sembol, ayar değişikliklerinde kilitle taşınır ama JSON kaydına ve diğer oyunculara gitmez.
+const keyStamp = Symbol('worldKey');
+
+function clearKey(client) {
+  client.worldKey = null;
+  if (!client.closed) client.sendJson({ type: 'world_keys', keys: [] });
 }
 
 function updateKeys(room) {
-  const old = worldLocks.get(room.name);
   noteWorldLock(room);
-  const next = worldLocks.get(room.name);
-  if (old?.keyId === next?.keyId) return;
-  for (const c of clients.values()) {
-    if (c.username === old?.owner || c.username === next?.owner) sendKeys(c);
+  for (const c of room.clients) {
+    if (c.worldKey && !validKey(c, c.worldKey.id, 1)) clearKey(c);
   }
 }
 
 function takeKey(room, client, idx) {
   const lock = room.meta.get('locks').get(idx);
   if (!lock?.wholeWorld || lock.owner !== client.username || room.f.get(idx) !== lock.itemId) return;
-  if (!lock.keyId) {
-    lock.keyId = 'key:' + room.name + ':' + crypto.randomBytes(12).toString('hex');
-    room.dirty = true;
-    updateKeys(room);
-  } else sendKeys(client);
-  client.sendJson({ type: 'notice', text: room.name + ' anahtarı çantanda. Takas edersen dünya ve kilit alıcıya geçer.', ok: true });
+  if (!client.worldKey) {
+    const id = 'key:' + room.name + ':' + lock.itemId + ':' + crypto.randomBytes(12).toString('hex');
+    lock[keyStamp] = id;
+    client.worldKey = { id, idx };
+  }
+  client.sendJson({ type: 'world_keys', keys: [client.worldKey.id], worldName: room.name });
+  client.sendJson({ type: 'notice', text: 'Dünya anahtarı çantanda. Dünyadan çıkınca geri alınır.', ok: true });
 }
 
 function validKey(client, id, n) {
-  if (typeof id !== 'string' || n !== 1) return false;
-  const lock = worldLocks.get(id.split(':')[1]);
-  return lock?.owner === client.username && lock?.keyId === id;
+  if (!client.room || !client.worldKey || client.worldKey.id !== id || n !== 1) return false;
+  const idx = client.worldKey.idx;
+  const lock = client.room.meta.get('locks').get(idx);
+  return lock?.wholeWorld && lock.owner === client.username && lock[keyStamp] === id && client.room.f.get(idx) === lock.itemId;
 }
 
-// Bütün dünyalar yüklenince sahipleri aynı turda denetle ve devret.
+// Bir dünyada tek dünya kilidi olabilir. Ödeme öncesinde iki taraf da hâlâ burada olmalı.
 function transferKeys(entries) {
-  const changes = [];
-  for (const { room, id, from, to } of entries) {
-    const locks = room.meta.get('locks');
-    const lock = Locks.worldLockOf(locks);
-    if (rooms.get(room.name) !== room || !lock || lock.keyId !== id || lock.owner !== from.username) return false;
-    const idx = [...locks].find(([, value]) => value === lock)[0];
-    if (room.f.get(idx) !== lock.itemId) return false;
-    changes.push({ room, idx, lock, to });
-  }
-  for (const { room, idx, lock, to } of changes) {
-    delete lock.keyId;
-    Object.assign(lock, { owner: to.username, access: [], isPublic: false });
-    room.dirty = true;
-    updateKeys(room);
-    broadcast(room, { type: 'cells', cells: [['locks', idx, lock]] });
-  }
+  if (entries.length !== 1) return false;
+  const [{ room, id, from, to }] = entries;
+  if (!room || from.room !== room || to.room !== room || !validKey(from, id, 1)) return false;
+  const idx = from.worldKey.idx;
+  const lock = room.meta.get('locks').get(idx);
+  delete lock[keyStamp];
+  delete lock.keyId; // Önceki sürümün kayıtları
+  Object.assign(lock, { owner: to.username, access: [], isPublic: false });
+  room.dirty = true;
+  updateKeys(room);
+  broadcast(room, { type: 'cells', cells: [['locks', idx, lock]] });
   return true;
 }
 
 const trades = new Trades({
-  validKey, getRoom, transferKeys, checkPrivacy: removeUninvited,
+  validKey, transferKeys, checkPrivacy: removeUninvited,
   canSee, hidden, tooMany, inTurn, inventoryOf, loadLedger, loadGifts, keepGifts, sendGifts, ledgerUnit,
   validItem: (id, n) => Number.isInteger(id) && id > 0 && getItem(id).id === id && !isTool(id) && Number.isInteger(n) && n > 0 && n <= MAX_STACK,
   itemName: (id) => getItem(id).name.replace(/ \(.*/, ''),
@@ -1205,6 +1226,7 @@ function handleMessage(client, msg) {
   }
   // Süren giriş de iptal olsun diye hesap denetiminden önce
   if (msg.type === 'leave_world') {
+    client.pullPass = null;
     leaveRoom(client);
     return;
   }
@@ -1260,6 +1282,8 @@ function handleMessage(client, msg) {
       if (client.spend(1)) trades.handle(client, msg);
       break;
 
+    case 'mpull':
+    case 'mban':
     case 'kick':
     case 'ban':
     case 'unban':
