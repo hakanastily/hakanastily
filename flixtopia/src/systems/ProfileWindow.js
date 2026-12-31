@@ -10,6 +10,8 @@ export const SLOT_LABELS = {
 };
 const $ = (id) => document.getElementById(id);
 const num = (n) => n.toLocaleString('tr-TR');
+/** Ten tonunun açıklığı: kutular koyudan açığa dizilir. */
+const brightness = (tone) => tone.base.slice(1).match(/../g).reduce((sum, c) => sum + parseInt(c, 16), 0);
 const pct = (n) => `%${Math.round(n * 100)}`;
 
 /** Eşya ya da geçici güç alanı → ekrandaki açıklaması. Yeni bir özellik eklenirse buraya da yazılır. */
@@ -83,7 +85,7 @@ export class ProfileWindow {
     $('profile-name').textContent = player.displayName;
     $('profile-level').textContent = `Seviye ${prog.level}`;
     $('profile-xp').textContent = `${num(prog.xp)} / ${num(nextXp)} XP`;
-    $('profile-xp-fill').style.width = `${Math.min(100, (prog.xp / nextXp) * 100)}%`;
+    $('profile-xp-fill').style.setProperty('--xp', `${prog.level >= prog.maxLevel ? 100 : Math.min(100, (prog.xp / nextXp) * 100)}%`);
 
     const created = auth.currentUser?.createdAt;
     $('profile-facts').replaceChildren(...[
@@ -99,10 +101,10 @@ export class ProfileWindow {
       return box;
     }));
 
-    $('profile-skins').replaceChildren(...SKIN_TONES.map((tone) => {
+    $('profile-skins').replaceChildren(...[...SKIN_TONES].sort((a, b) => brightness(a) - brightness(b)).map((tone) => {
       const on = prog.skinTone === tone.id;
       const b = make('button', `skin-swatch${on ? ' active' : ''}`);
-      b.style.background = tone.base;
+      b.style.setProperty('--skin', tone.base);
       b.title = tone.name;
       b.setAttribute('aria-label', `Ten rengi: ${tone.name}`);
       b.setAttribute('aria-pressed', String(on));

@@ -1,4 +1,4 @@
-import { ITEM_ID } from '../core/Constants.js';
+import { ITEM_ID, SKIN_TONES } from '../core/Constants.js';
 import { SPLICING_RECIPES } from '../data/SplicingRecipes.js';
 
 function getTodayKey() {
@@ -224,7 +224,7 @@ export class ProgressionSystem {
     this.level = Math.max(1, Math.min(this.maxLevel, Number(data.level) || 1));
     this.xp = Math.max(0, Number(data.xp) || 0);
     this.growtokens = Math.max(0, Math.floor(Number(data.growtokens) || 0));
-    this.skinTone = Math.max(0, Math.min(5, Number(data.skinTone) || 0));
+    this.skinTone = Math.max(0, Math.min(SKIN_TONES.length - 1, Number(data.skinTone) || 0));
     if (data.stats && typeof data.stats === 'object') {
       this.stats = {
         blocksBroken: Number(data.stats.blocksBroken) || 0,

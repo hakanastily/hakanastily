@@ -138,7 +138,7 @@ export class AnimationController {
     this.blinkTimer -= dt;
     if (this.blinkTimer <= 0) {
       this.isBlinking = !this.isBlinking;
-      this.blinkTimer = this.isBlinking ? 0.12 : 3.0 + Math.random() * 2.0;
+      this.blinkTimer = this.isBlinking ? 0.12 : 1.2 + Math.random() * 2.3;
     }
 
     // 4. Güvenli Squash & Stretch + Tilt (her karede üstel olarak 1.0'a döner)

@@ -17,6 +17,7 @@ import { BuffSystem } from './systems/BuffSystem.js';
 import { AuthManager } from './systems/AuthManager.js';
 import { ParallaxBg } from './graphics/ParallaxBg.js';
 import { LightingEngine } from './graphics/LightingEngine.js';
+import { hairRise } from './graphics/Hair.js';
 import { Renderer } from './graphics/Renderer.js';
 import { DEATH_TIME, startDeath, updateDeath } from './graphics/DeathFx.js';
 import { WorldGenerator } from './world/WorldGenerator.js';
@@ -2772,10 +2773,12 @@ class Game {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, el.width, el.height);
       const portrait = el.dataset.doll === 'portrait';
+      const equipped = peer ? peer.equipped : this.inventory.equipped;
+      const hairRoom = 34 + hairRise(equipped.hair); // küçük çerçevede saç kesileceğine ayaklar biraz aşağı iner
       ctx.save();
       const zoom = Number(el.dataset.zoom) || 1; // tuval ekrandakinden büyükse çizim keskin kalır
       ctx.scale(zoom, zoom);
-      ctx.translate(Math.floor(el.width / zoom / 2) - (portrait ? 2 : 0), portrait ? 45 : el.height / zoom - 4);
+      ctx.translate(Math.floor(el.width / zoom / 2) - (portrait ? 2 : 0), portrait ? 45 : Math.max(el.height / zoom - 4, hairRoom));
       this.renderer._renderCharacter(
         ctx,
         {
@@ -2786,7 +2789,7 @@ class Game {
           anim: this._dollAnim,
           emote: null,
           skinTone: peer ? peer.skinTone : this.player.skinTone,
-          equipped: peer ? peer.equipped : this.inventory.equipped,
+          equipped,
           displayName: '',
         },
         this.simTimeSec

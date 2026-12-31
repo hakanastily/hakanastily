@@ -1,19 +1,89 @@
 import { SKIN_TONES, TILE_SIZE } from '../core/Constants.js';
 import { getWeaponGrip } from './CharacterSprites.js';
+import { drawHair } from './Hair.js';
+
+// Ara ten tonları, ten renginde kenar, yumuşak ağız ve burun, göz kapağı. false yapınca eski çizim döner.
+const POLISH = true;
 
 const img = new Image();
 img.src = new URL('./hero/parts.png', import.meta.url).href;
 const variants = new Map();
 function palette(tone) {
-  if (!tone) return ['#f8c39a', '#ffd3a4', '#dba677'];
+  const {base, light, shade} = SKIN_TONES[tone];
+  return [base, light, shade];
+}
+
+const edgeOf = (tone) => (POLISH ? mix(SKIN_TONES[tone].outline, '#000000', 0.35) : '#000');
+function mix(a, b, t) {
+  const at = (hex, i) => parseInt(hex.slice(1 + i*2, 3 + i*2), 16);
+  return '#' + [0,1,2].map(i => Math.round(at(a,i)*(1-t) + at(b,i)*t).toString(16).padStart(2,'0')).join('');
+}
+
+// Göz kapağı ten renginden açıktır; koyu kapak yüzü ürkütücü gösterir
+// Ten koyulaştıkça kapağa daha az beyaz katılır, yoksa göz çevresi soluk durur
+const lidOf = (tone) => {
   const {base, light} = SKIN_TONES[tone];
-  return [base, light, '#' + base.slice(1).match(/../g).map(c =>
-    Math.max(0, parseInt(c,16)-29).toString(16).padStart(2,'0')).join('')];
+  return mix(light, '#ffffff', 0.2 * (parseInt(base.slice(1,3),16)/255)**2);
+};
+
+/** Siluet ve piksel ölçüsü aynı kalır, yalnız renkler zenginleşir. */
+function polish(pixels, tone) {
+  const {width, height, data} = pixels;
+  const [base, light, shade] = palette(tone);
+  const src = new Uint8ClampedArray(data);
+  // Sayfadaki renk türleri: ' ' boş, '#' çizgi, 'W' göz, '-' gölge, '+' ışık, '.' ten
+  const kind = (x, y, cx, cy) => {
+    if (x < cx || y < cy || x >= cx+42 || y >= cy+44) return ' ';
+    const i = (y*width + x)*4;
+    if (!src[i+3]) return ' ';
+    if (src[i+1] === 255) return 'W';
+    return src[i] < 100 ? '#' : src[i] < 230 ? '-' : src[i] >= 252 ? '+' : '.';
+  };
+  const colors = {
+    edge: edgeOf(tone), line: mix(shade, edgeOf(tone), 0.62), pupil: '#17100d', white: '#ffffff', dim: '#dfe3e8',
+    lid: lidOf(tone), '.': base, '-': shade, '+': light, soft: mix(base, shade, 0.5), glow: mix(base, light, 0.5),
+  };
+  for (const key in colors) colors[key] = colors[key].slice(1).match(/../g).map(c => parseInt(c,16));
+  // Gövde ve bacakların birleştiği kalça satırları her adımda aynı boyanır.
+  // Yoksa sayfadaki gölge ve ışık şeritleri yürürken yer değiştirir, gövde yırtılıyormuş gibi görünür.
+  const torso = (x, y, cx, cy) => {
+    if (cy === BODY*44) return true;
+    if (cy !== LEGS*44) return false;
+    let row = '';
+    for (let i = cx; i < cx+42; i++) row += kind(i, y, cx, cy);
+    return !/[-+.]#+ *#*[-+.]/.test(row);
+  };
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const cx = x - x%42, cy = y - y%44, head = cy === HEAD*44;
+    const at = (dx, dy) => kind(x+dx, y+dy, cx, cy);
+    const k = at(0,0);
+    if (k === ' ') continue;
+    const near = [at(-1,0), at(1,0), at(0,-1), at(0,1)];
+    let tint = k;
+    if (k === '#') {
+      if (!head || near.includes(' ')) tint = 'edge';
+      else {
+        // Göz bebeği 2×2'dir ve iki yanında göz akı vardır
+        const pupil = (at(-1,0) === 'W' && at(1,0) === '#' && at(2,0) === 'W') || (at(1,0) === 'W' && at(-1,0) === '#' && at(-2,0) === 'W');
+        tint = pupil ? 'pupil' : 'line';
+      }
+    } else if (k === 'W') {
+      // Üstteki iki satır göz kapağı, köşeler açık gri, kalanı göz akıdır
+      const row = y - cy - eyeRow(cx/42);
+      const side = at(-1,0) !== 'W' && at(-1,0) !== '#' || at(1,0) !== 'W' && at(1,0) !== '#';
+      tint = row < 2 ? 'lid' : side ? 'dim' : 'white';
+    } else if (torso(x,y,cx,cy)) {
+      const above = cy === BODY*44 ? at(0,-1) : '.';
+      tint = above === ' ' ? '-' : cy === BODY*44 && at(0,-2) === ' ' ? 'soft' : '#  '.includes(at(1,0)) ? 'glow' : '.';
+    }
+    else if (k === '.') tint = near.includes('-') ? 'soft' : near.includes('+') ? 'glow' : '.';
+    data.set(colors[tint], (y*width + x)*4);
+  }
 }
 
 function sheet(tone) {
   if (!img.complete || !img.naturalWidth) return null;
-  if (!tone) return img;
+  if (!tone && !POLISH) return img;
   if (variants.has(tone)) return variants.get(tone);
   const canvas = document.createElement('canvas');
   canvas.width = img.width;
@@ -26,6 +96,10 @@ function sheet(tone) {
     const red = pixels.data[i];
     const index = red < 100 ? -1 : red < 230 ? 2 : red >= 252 ? 1 : 0;
     if (index >= 0 && pixels.data[i+1] !== 255) pixels.data.set(colors[index],i);
+  }
+  if (POLISH) {
+    pixels.data.set(ctx.getImageData(0,0,img.width,img.height).data);
+    polish(pixels,tone);
   }
   ctx.putImageData(pixels,0,0);
   variants.set(tone,canvas);
@@ -169,7 +243,7 @@ function strike(output, anim, dx, dy, tone, shoulderY, scale) {
   mask.clearRect(0,0,w,h);
   mask.drawImage(layer,size+left,size+top,w,h,0,0,w,h);
   mask.globalCompositeOperation='source-in';
-  mask.fillStyle='#000';
+  mask.fillStyle=edgeOf(tone);
   mask.fillRect(0,0,w,h);
   mask.globalCompositeOperation='source-over';
   for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) {
@@ -194,6 +268,12 @@ function motionFrame(ch) {
   return state==='fly'||state==='swim' ? 2 : 0;
 }
 
+/** Havadayken kafanın kalktığı piksel; isim aynı kadar kalkar. Yürürken ve dururken 0'dır, isim oynamaz. */
+export function airLift(ch) {
+  const frame=motionFrame(ch);
+  return frame>0 && frame<4 ? neck[frame]-neck[0] : 0;
+}
+
 // Compose at native resolution so fractional camera zoom cannot expose pixel seams.
 // Reuse one transparent surface for sequential local and remote player draws.
 const composite = document.createElement('canvas');
@@ -204,13 +284,13 @@ const CENTER = 0.5;
 
 // Görünmez oyuncu kendini yalnız gözleriyle görür. Göz satırı her karede başka yükseklikte.
 const eyeRows = [];
-function eyeRow(parts, frame) {
+function eyeRow(frame) {
   if (eyeRows[frame] === undefined) {
     const c = document.createElement('canvas');
     c.width = 1;
     c.height = 44;
     const x = c.getContext('2d');
-    x.drawImage(parts, frame*42+17, HEAD*44, 1, 44, 0, 0, 1, 44);
+    x.drawImage(img, frame*42+17, HEAD*44, 1, 44, 0, 0, 1, 44);
     const px = x.getImageData(0, 0, 1, 44).data;
     let row = 0;
     while (row < 43 && !(px[row*4+3] && px[row*4+2] > 240)) row++;
@@ -219,14 +299,27 @@ function eyeRow(parts, frame) {
   return eyeRows[frame];
 }
 
+const EYE = [[1, 0, 4, 1], [0, 1, 6, 3], [1, 4, 4, 1]]; // göz yuvarlağının satırları
+
+/** Kapalı göz: kapak bütün gözü örter, altında ince bir kıvrım kalır. */
+function drawBlink(ctx, frame, tone) {
+  const top = eyeRow(frame) - 42;
+  for (const x of [14-18, 21-18]) {
+    ctx.fillStyle = lidOf(tone);
+    for (const [dx, dy, w, h] of EYE) ctx.fillRect(x+dx, top+dy, w, h);
+    ctx.fillStyle = palette(tone)[2];
+    ctx.fillRect(x, top+3, 6, 1);
+  }
+}
+
 function drawEyes(output, parts, frame, dir, scale) {
-  const top = eyeRow(parts, frame);
+  const top = eyeRow(frame);
   const ctx = poseContext;
   if (composite.width < 64) composite.width = 64;
   if (composite.height < 64) composite.height = 64;
   ctx.clearRect(0, 0, 42, 44);
   for (const x of [14, 21]) {
-    for (const [dx, dy, w, h] of [[1, 0, 4, 1], [0, 1, 6, 3], [1, 4, 4, 1]]) {
+    for (const [dx, dy, w, h] of EYE) {
       ctx.drawImage(parts, frame*42+x+dx, HEAD*44+top+dy, w, h, x+dx, top+dy, w, h);
     }
   }
@@ -282,7 +375,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     ctx.save();
     ctx.lineCap='round';
     for (const width of [6,4]) {
-      ctx.strokeStyle=width===6?'#000':skin[0];
+      ctx.strokeStyle=width===6?edgeOf(tone):skin[0];
       ctx.lineWidth=width;
       ctx.beginPath();
       ctx.moveTo(5,shoulderY+2);
@@ -299,12 +392,12 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     // Cover the far shoulder socket when its raised or swinging arm is replaced.
     ctx.fillStyle=skin[0];
     ctx.fillRect(5,shoulderY,1,8);
-    ctx.fillStyle='#000';
+    ctx.fillStyle=edgeOf(tone);
     ctx.fillRect(6,shoulderY,1,8);
     if (frame===4) {
       ctx.fillStyle=skin[0];
       ctx.fillRect(5,shoulderY+8,1,2);
-      ctx.fillStyle="#000";
+      ctx.fillStyle=edgeOf(tone);
       ctx.fillRect(6,shoulderY+8,1,2);
     } else if (frame===6) {
       ctx.fillRect(6,shoulderY+8,1,1);
@@ -312,7 +405,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     if (hit) {
       if (hit.behind) {
         // Only two shoulder pixels replace the outline at the neckline.
-        ctx.fillStyle="#000";
+        ctx.fillStyle=edgeOf(tone);
         ctx.fillRect(7,shoulderY-1,1,3);
       }
       hit.joint.forEach((color,row)=>{
@@ -325,13 +418,24 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     }
   }
   part(HEAD);
-  if (hit) {
+  if (POLISH && anim.isBlinking) drawBlink(ctx,frame,tone);
+  drawHair(ctx,eq.hair,neck[frame]-neck[0]);
+  drawHair(ctx,eq.hat,neck[frame]-neck[0]); // bandana saçın üstüne bağlanır
+  if (anim.swingActive) { // yumrukta da kazma ve çekiçte de dişlerini gösterip güler
     const mouthY=shoulderY-5;
-    ctx.fillStyle='#000';
+    ctx.fillStyle=edgeOf(tone);
     ctx.fillRect(-1,mouthY,6,2);
     ctx.fillRect(0,mouthY+2,4,1);
     ctx.fillStyle='#fff';
     ctx.fillRect(0,mouthY+1,4,1);
+  } else if (anim.state==='jump' || anim.state==='fall') {
+    // Havada Growtopia'daki gibi şaşırır: 5×4 koyu yuvarlak ağız. Burun yerinde kalır, ağız onun hemen altındadır.
+    const mouthY=shoulderY-6;
+    ctx.fillStyle=skin[0];
+    ctx.fillRect(-1,mouthY+1,5,2);
+    ctx.fillStyle=edgeOf(tone);
+    ctx.fillRect(1,mouthY,3,4);
+    ctx.fillRect(0,mouthY+1,5,2);
   }
   part(FRONT);
   ctx.restore();
@@ -340,6 +444,9 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   output.imageSmoothingEnabled=false;
   output.scale(facing*scale,scale);
   output.translate(CENTER,0);
+  // Yarım ekran pikseline denk gelirse ekran kartı sütunları farklı yöne yuvarlayabilir
+  const at=output.getTransform();
+  output.setTransform(at.a,at.b,at.c,at.d,Math.round(at.e),Math.round(at.f));
   output.drawImage(composite,0,0,width,height,-left,-top,width,height);
   if (tool) {
     // Rotate at screen resolution; the low-resolution composite would mangle the pixels.

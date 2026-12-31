@@ -440,6 +440,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 .codex-goal.done span { color: #a8df78; }
 .goal-bar { height: 14px; padding: 3px; background: var(--well); border: 2px solid var(--line); border-radius: 4px; }
 .goal-bar i { display: block; height: 100%; background: linear-gradient(#8fd35f, #5b9b3c); }
+/* XP barı: 21 bölme × 10 piksel, her bölme ayrı renk. Boş bölmeler aynı rengin koyusudur; dolu kısım --xp kadar açılır. */
+.xp-bar { --rain: linear-gradient(90deg, #f04242 0px 10px, #f07142 10px 20px, #f09f42 20px 30px, #f0cd42 30px 40px, #e4f042 40px 50px, #b6f042 50px 60px, #88f042 60px 70px, #59f042 70px 80px, #42f059 80px 90px, #42f088 90px 100px, #42f0b6 100px 110px, #42f0e4 110px 120px, #42cdf0 120px 130px, #5fadf2 130px 140px, #5f86f2 140px 150px, #5f5ff2 150px 160px, #865ff2 160px 170px, #ad5ff2 170px 180px, #d55ff2 180px 190px, #f25fe8 190px 200px, #f25fc1 200px 210px); --cut: repeating-linear-gradient(90deg, transparent 0 8px, #101113 8px 10px); align-self: center; width: 216px; height: 18px; border: 3px solid var(--line); border-radius: 4px; background: var(--cut), linear-gradient(rgba(13,14,16,.72), rgba(13,14,16,.72)), var(--rain); background-origin: content-box; }
+.xp-bar i { display: block; height: 100%; background: var(--cut), linear-gradient(rgba(255,255,255,.4) 0 3px, transparent 3px 9px, rgba(0,0,0,.28) 9px), var(--rain); clip-path: inset(0 calc(100% - var(--xp, 0%)) 0 0); transition: clip-path 0.35s var(--ease); }
 
 /* Profil (ProfileWindow.js) */
 .shop.profile { max-width: 860px; height: auto; }
@@ -670,9 +673,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 }
 
 .trade-picker { display: flex; flex-wrap: wrap; gap: 9px; max-height: 130px; overflow-y: auto; padding: 9px; background: var(--slab-lo); }
-.skin-swatch-row { display: flex; justify-content: space-between; padding: 3px; }
-.skin-swatch { border: 0; width: 30px; height: 30px; cursor: pointer; box-shadow: 0 0 0 3px var(--line), inset 0 -6px 0 rgba(26, 16, 20, 0.25); }
-.skin-swatch.active { box-shadow: 0 0 0 3px var(--line), 0 0 0 6px var(--gold); }
+.skin-swatch-row { align-self: center; display: grid; grid-template-columns: repeat(4, 48px); gap: 9px 8px; }
+/* Growtopia ten kutusu: çerçevesi ten renginde, içeride sol üstte ve dışarıda sağ altta siyah gölge. Seçili kutu sarı çerçeveli. */
+.skin-swatch { height: 36px; border: 3px solid var(--skin); border-radius: 5px; background: var(--skin); cursor: pointer; box-shadow: inset 2px 2px 0 #101113, 2px 2px 0 #08090a; }
+.skin-swatch:hover { filter: brightness(1.08); }
+.skin-swatch.active { outline: 3px solid var(--gold); }
 .wardrobe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; padding: 9px 3px 3px; }
 .wardrobe-slot { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; min-height: 90px; padding: 7px 4px; text-align: center; background: var(--well); box-shadow: 0 0 0 3px var(--line); cursor: pointer; }
 .wardrobe-slot:hover { background: #bbdfff22; }

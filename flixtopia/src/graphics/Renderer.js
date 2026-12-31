@@ -1,4 +1,5 @@
-import { drawHero } from './Hero.js';
+import { airLift, drawHero } from './Hero.js';
+import { hairRise } from './Hair.js';
 import { BlobTiles } from './BlobTiles.js';
 import { isFrameBlock, frameTileAt } from './FrameBlock.js';
 import { isGemBlock, gemTileAt } from './GemBlock.js';
@@ -557,7 +558,7 @@ export class Renderer {
     }
   }
 
-  /** Sınırsız menzilde tüm görünür alanı tara. Dolu ön kareleri yalnız duvar ve tohum için göster. */
+  /** Sınırsız menzilde tüm görünür alanı tara. Dolu ön kareler yalnız duvarda görünür; tohumda yalnız ekilebilir kareler görünür. */
   _renderPlaceRange(ctx, world, player, mod, startX, endX, startY, endY, nowSec = 0) {
     const id = player.selectedItemId;
     const layer = getItem(id).layer;
@@ -581,10 +582,8 @@ export class Renderer {
         if (!player.canReachTile(tx, ty, mod, world)) continue;
         const x = tx * TILE_SIZE;
         const y = ty * TILE_SIZE;
-        const free = layer === LAYER.BG && !seed
-          ? world.getBG(tx, ty) !== id
-          : world.getFG(tx, ty) === ITEM_ID.AIR && !world.getTree(tx, ty);
-        if (!free && !seed && layer === LAYER.FG) continue;
+        const free = !world.placeError(tx, ty, id);
+        if (!free && (seed || layer === LAYER.FG)) continue;
         if (free) {
           ctx.fillStyle = fill;
           ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
@@ -992,8 +991,10 @@ export class Renderer {
       drawDeath(ctx, ch.dying);
       return;
     }
-    const cx = Math.round(ch.x + ch.w / 2);
-    const bottomY = Math.round(ch.y + ch.h);
+    // Kamera gibi ekran pikseline yuvarlanır; dünya pikseline yuvarlanınca karakter yürürken titrer
+    const k = ctx.getTransform().a;
+    const cx = Math.round((ch.x + ch.w / 2) * k) / k;
+    const bottomY = Math.round((ch.y + ch.h) * k) / k;
     const dir = ch.facing >= 0 ? 1 : -1;
     const eq = ch.equipped || {};
     const anim = ch.anim;
@@ -1049,7 +1050,7 @@ export class Renderer {
     }
 
     // Kanat gövdenin arkasında durur
-    const heroScale = charScale * 49 / 32;
+    const heroScale = ringDef?.charScale || 1;
     if (!ch.eyesOnly) {
       ctx.save();
       ctx.scale(dir * heroScale, heroScale);
@@ -1061,7 +1062,7 @@ export class Renderer {
     drawHero(ctx, ch, cx, bottomY, dir, heroScale, this.charSprites, nowSec);
 
     // Emote üst ikonları
-    const topAnchorY = -32 + bobY;
+    const topAnchorY = -32 - hairRise(eq.hair) + bobY;
     if (ch.emote === 'love') {
       ctx.drawImage(getPixelIcon('heart'), -7, Math.round(topAnchorY - 8 - Math.abs(Math.sin(nowSec * 6)) * 4) - 12);
     } else if (ch.emote === 'mad') {
@@ -1085,7 +1086,7 @@ export class Renderer {
 
     // İsim Etiketi
     // Nefes ve yürüme sekmesine katılmaz, isim sabit durur
-    const nameY = -32 - (eq.hat ? 12 : 5);
+    const nameY = -37 - hairRise(eq.hair) + airLift(ch);
     const nameW = ch.eyesOnly ? 0 : drawNameTag(ctx, titledName(ch.displayName, ch.look), nameY, ch.nameColor, ch.look, nowSec);
     ctx.textAlign = 'center';
 

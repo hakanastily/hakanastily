@@ -633,10 +633,33 @@ for (const [id, key, name, color, lockSize, hardness, desc] of LOCKS) {
   });
 }
 
-// Kıyafetler oyundan kaldırıldı
+// Eski kıyafetler oyundan kaldırıldı; yenileri bunun altında eklenir
 const REMOVED_SLOTS = ['hair', 'hat', 'face', 'shirt', 'pants', 'shoes'];
 for (const [id, item] of Object.entries(ITEMS)) {
   if (REMOVED_SLOTS.includes(item.equipSlot)) delete ITEMS[id];
+}
+
+// Saçlar ve bandana yalnız görünüştür. Çizim: graphics/Hair.js
+export const HAIR_ITEMS = [
+  [ITEM_ID.HAIR_POMPADOUR, 'kabarik_sac', 'Kabarık Saç', '#522b16', '#e08a12', 'Öne doğru kabaran, parlak kahverengi saç.'],
+  [ITEM_ID.HAIR_SPIKY, 'dikenli_sac', 'Dikenli Saç', '#7c4019', '#b35c17', 'Dağınık dikenli kahverengi saç.'],
+  [ITEM_ID.HAIR_CURTAIN, 'percemli_sac', 'Perçemli Saç', '#5b3317', '#a8683c', 'Ortadan ayrılan perçemli kahverengi saç.'],
+  [ITEM_ID.BANDANA, 'bandana', 'Bandana', '#dc2626', '#f0504c', 'Her saçın üstüne bağlanan kırmızı bandana.', 'hat'],
+];
+for (const [id, key, name, color, seedColor2, desc, equipSlot = 'hair'] of HAIR_ITEMS) {
+  ITEMS[id] = makeBlock({
+    id, key, name, color, seedColor2, desc,
+    layer: LAYER.WEARABLE,
+    category: CATEGORY.WEARABLE,
+    solid: false,
+    breakable: false,
+    farmable: false,
+    equipSlot,
+    growTime: 1800,
+    rarity: 30,
+    wlValue: 4,
+    hint: 'Çift tıkla veya "Giy" butonuna bas.',
+  });
 }
 
 // Deneme: false yapılınca Eclipse Wings oyundan kalkar, envanterlerdeki kopyaları da silinir
@@ -789,7 +812,7 @@ export function findItemByName(query) {
     wings: ITEM_ID.ANGEL_WINGS,
     angel: ITEM_ID.ANGEL_WINGS,
     hat: ITEM_ID.TOP_HAT,
-    hair: ITEM_ID.SPIKY_HAIR,
+    hair: ITEM_ID.HAIR_POMPADOUR,
     shades: ITEM_ID.COOL_SHADES,
     hoodie: ITEM_ID.RED_HOODIE,
     jeans: ITEM_ID.BLUE_JEANS,

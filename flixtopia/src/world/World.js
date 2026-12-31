@@ -519,22 +519,37 @@ export class World {
     return this.autoTileMasks[this.getIndex(tx, ty)];
   }
 
+  /**
+   * Eşya (blok, kilit, duvar ya da tohum) bu kareye neden konamaz; konabiliyorsa null.
+   * Bütün koyma yolları ve menzil çerçevesi yalnız bunu sorar, ayrı doluluk denetimi yazılmaz.
+   * İzin, kilit kuralı ve oyuncunun karede durması ayrı denetlenir.
+   */
+  placeError(tx, ty, itemId, nowMs = Date.now()) {
+    if (!this.inBounds(tx, ty)) return 'bounds';
+    const idx = this.getIndex(tx, ty);
+    const tree = this.trees.get(idx);
+    if (!isSeedId(itemId)) {
+      if (getItem(itemId).layer === LAYER.BG) return this.bg[idx] === itemId ? 'same_wall' : null;
+      return tree || this.fg[idx] !== ITEM_ID.AIR ? 'occupied' : null;
+    }
+    const seedBlockId = getBlockIdFromSeed(itemId);
+    if (tree) {
+      if (this.isTreeReady(tree, nowMs)) return 'already_ready';
+      if (tree.blockId === seedBlockId) return 'same_seed';
+      return findSpliceResult(tree.blockId, seedBlockId) ? null : 'no_recipe';
+    }
+    if (this.fg[idx] !== ITEM_ID.AIR) return 'occupied';
+    return this.isSolid(tx, ty + 1) || this.isOneWay(tx, ty + 1) ? null : 'no_support';
+  }
+
   plantOrSplice(tx, ty, seedBlockId, nowMs = Date.now()) {
-    if (!this.inBounds(tx, ty)) return { ok: false, reason: 'bounds' };
+    const reason = this.placeError(tx, ty, getSeedId(seedBlockId), nowMs);
+    if (reason) return { ok: false, reason };
     const idx = this.getIndex(tx, ty);
     const existingTree = this.trees.get(idx);
 
     if (existingTree) {
-      if (this.isTreeReady(existingTree, nowMs)) {
-        return { ok: false, reason: 'already_ready' };
-      }
-      if (existingTree.blockId === seedBlockId) {
-        return { ok: false, reason: 'same_seed' };
-      }
       const resultBlockId = findSpliceResult(existingTree.blockId, seedBlockId);
-      if (!resultBlockId) {
-        return { ok: false, reason: 'no_recipe' };
-      }
       const resItem = getItem(resultBlockId);
       const newTree = {
         blockId: resultBlockId,
@@ -552,14 +567,6 @@ export class World {
         resultBlockId,
         tree: newTree,
       };
-    }
-
-    if (this.fg[idx] !== ITEM_ID.AIR) {
-      return { ok: false, reason: 'occupied' };
-    }
-    const hasSupport = this.isSolid(tx, ty + 1) || this.isOneWay(tx, ty + 1);
-    if (!hasSupport) {
-      return { ok: false, reason: 'no_support' };
     }
 
     const baseItem = getItem(seedBlockId);

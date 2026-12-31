@@ -641,8 +641,19 @@ export class Player {
 
     const placingId = selectedId === ITEM_ID.MAGPLANT_REMOTE
       ? world.magplants.get(this.inventory.linkedMagplant?.tileIndex)?.itemId : selectedId;
-    if (!forcePunch && placingId && !isSeedId(placingId) && getItem(placingId).layer === LAYER.FG &&
-        (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty))) return;
+    // Dolu kareye hiçbir eşya yeniden denenmez: kol oynamaz, basılı tutunca ileti tekrarlanmaz.
+    // Altı boş kareye tohum denemesinde kol hareketi kalır.
+    const placing = !forcePunch && placingId && (isSeedId(placingId) || [LAYER.FG, LAYER.BG].includes(getItem(placingId).layer));
+    // Bir basışta aynı kareye tek ekim yapılır; birleşen ağaca ikinci tohum kendiliğinden gitmez
+    if (input.mouse.leftJustPressed) this._plantedIdx = -1;
+    if (placing && isSeedId(placingId) && this._plantedIdx === world.getIndex(tx, ty)) return;
+    const placeError = placing ? world.placeError(tx, ty, placingId) : null;
+    if (placeError && placeError !== 'no_support') {
+      if (placeError === 'no_recipe' && input.mouse.leftJustPressed) {
+        callbacks.onNotice?.('Bu iki tohum birbiriyle aşılanamıyor (tarif yok).', 'error');
+      }
+      return;
+    }
 
     // Ortak dünyada başkasının kilitli yeri değişmez, yumruk yalnız vurur (Wrench kendi penceresinde ayrılır)
     if (callbacks.canEdit && selectedId !== ITEM_ID.WRENCH) {
@@ -717,6 +728,9 @@ export class Player {
     }
 
     if (isSeedId(selectedId)) {
+      if (placeError && input.mouse.leftJustPressed) {
+        callbacks.onNotice?.('Tohum ekmek için altında zemin veya platform olmalı.', 'error');
+      }
       this._tryPlantOrSplice(tx, ty, targetCx, targetCy, selectedId, world, particles, mod, audio, callbacks);
       return;
     }
@@ -1226,8 +1240,10 @@ export class Player {
     this.punchTargetX = targetX;
     this.punchTargetY = targetY;
     this.anim.triggerSwing({ style: 'bare_fist', aimAngle, duration: 0.15 });
-    if (seedId) particles.launchSeed(this, world, tx, ty, seedId, spliced);
-    else {
+    if (seedId) {
+      this._plantedIdx = world.getIndex(tx, ty);
+      particles.launchSeed(this, world, tx, ty, seedId, spliced);
+    } else {
       this._stretchFist(tx, ty);
       if (placed) particles.spawnPlacePuffs(targetX, targetY);
     }
@@ -1276,12 +1292,12 @@ export class Player {
     }
 
     const item = getItem(itemId);
+    if (world.placeError(tx, ty, itemId)) return;
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
       if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
       world.setFG(tx, ty, item.id);
     } else if (item.layer === LAYER.BG) {
-      if (world.getBG(tx, ty) === item.id || !world.setBG(tx, ty, item.id)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      world.setBG(tx, ty, item.id);
     } else {
       return;
     }
@@ -1305,14 +1321,7 @@ export class Player {
     this.placeCooldown = 0.22;
     this._placeMotion(tx, ty, world, particles, callbacks, res.ok, res.ok ? seedId : 0, res.spliced);
 
-    if (!res.ok) {
-      if (res.reason === 'no_recipe' && callbacks.onNotice) {
-        callbacks.onNotice('Bu iki tohum birbiriyle aşılanamıyor (tarif yok).', 'error');
-      } else if (res.reason === 'no_support' && callbacks.onNotice) {
-        callbacks.onNotice('Tohum ekmek için altında zemin veya platform olmalı.', 'error');
-      }
-      return;
-    }
+    if (!res.ok) return;
 
     if (!isCreative) {
       this.inventory.removeItem(seedId, 1);
@@ -1345,8 +1354,8 @@ export class Player {
       return;
     }
 
+    if (world.placeError(tx, ty, item.id)) return;
     if (item.layer === LAYER.FG) {
-      if (world.getFG(tx, ty) !== ITEM_ID.AIR || world.getTree(tx, ty)) return;
       if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
 
       if (item.isLock) {
@@ -1391,7 +1400,7 @@ export class Player {
         if (audio) audio.playPlace();
       }
     } else if (item.layer === LAYER.BG) {
-      if (world.getBG(tx, ty) === item.id || !world.setBG(tx, ty, item.id)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      world.setBG(tx, ty, item.id);
       if (audio) audio.playPlace();
     } else {
       return;
