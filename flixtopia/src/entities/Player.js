@@ -1,4 +1,4 @@
-import { MOD_ONLY } from '../world/World.js';
+import { MOD_ONLY, bodyInTile } from '../world/World.js';
 import {
   TILE_SIZE,
   PHYSICS,
@@ -472,14 +472,12 @@ export class Player {
   }
 
   overlapsTile(tx, ty) {
-    const tileLeft = tx * TILE_SIZE;
-    const tileTop = ty * TILE_SIZE;
-    return (
-      this.x < tileLeft + TILE_SIZE &&
-      this.x + this.w > tileLeft &&
-      this.y < tileTop + TILE_SIZE &&
-      this.y + this.h > tileTop
-    );
+    return bodyInTile(this.x, this.y, tx, ty);
+  }
+
+  /** Katı blok, içinde bir oyuncu duran kareye konmaz (kendisi ya da başkası). */
+  _bodyInWay(item, tx, ty, mod, callbacks) {
+    return item.solid && ((!mod?.flyNoClip && this.overlapsTile(tx, ty)) || Boolean(callbacks.playerAt?.(tx, ty)));
   }
 
   update(dt, ctx) {
@@ -1294,7 +1292,7 @@ export class Player {
     const item = getItem(itemId);
     if (world.placeError(tx, ty, itemId)) return;
     if (item.layer === LAYER.FG) {
-      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (this._bodyInWay(item, tx, ty, mod, callbacks)) return this._placeMotion(tx, ty, world, particles, callbacks);
       world.setFG(tx, ty, item.id);
     } else if (item.layer === LAYER.BG) {
       world.setBG(tx, ty, item.id);
@@ -1356,7 +1354,7 @@ export class Player {
 
     if (world.placeError(tx, ty, item.id)) return;
     if (item.layer === LAYER.FG) {
-      if (item.solid && (!mod || !mod.flyNoClip) && this.overlapsTile(tx, ty)) return this._placeMotion(tx, ty, world, particles, callbacks);
+      if (this._bodyInWay(item, tx, ty, mod, callbacks)) return this._placeMotion(tx, ty, world, particles, callbacks);
 
       if (item.isLock) {
         const owner = this.accountName || this.displayName;

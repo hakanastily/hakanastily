@@ -333,6 +333,7 @@ let NameLook = null;
 let getItem = null;
 let hasSeed = null;
 let MOD_ONLY = null;
+let bodyInTile = null;
 let BLOCK_META = null; // yalnız kendi bloğunun üstünde durabilen kayıtlar
 let RoomDrops = null;
 let isTool = null;
@@ -354,7 +355,7 @@ async function getRoom(name) {
       Doors = await import('../src/systems/Doors.js');
       NameLook = await import('../src/systems/NameLook.js');
       ({ getItem, hasSeed, isTool } = await import('../src/data/ItemDatabase.js'));
-  ({ MOD_ONLY } = await import('../src/world/World.js'));
+  ({ MOD_ONLY, bodyInTile } = await import('../src/world/World.js'));
       const constants = await import('../src/core/Constants.js');
       const { ITEM_ID } = constants;
       MAX_STACK = constants.MAX_STACK;
@@ -484,6 +485,21 @@ function guestMetaOk(name, old, val) {
       const rest = n.slice(d);
       if (same(rest, o.slice(0, rest.length)) && (rest.length === o.length || n.length === 10)) return true;
     }
+  }
+  return false;
+}
+
+/**
+ * Katı blok başka oyuncunun içinde durduğu kareye mi konuyor? Moderatör toplu işlem yapabildiği için sınanmaz.
+ * Görünmez moderatörün yeri belli olmasın diye o sayılmaz. İstemciden 2 piksel daha hoşgörülüdür.
+ */
+function onPlayer(room, client, idx, id) {
+  if (client.mod || !Number.isInteger(idx) || idx < 0 || idx >= W * H) return false;
+  if (!Number.isInteger(id) || MOD_ONLY.has(id) || !getItem(id).solid) return false;
+  if (getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]).solid) return false;
+  for (const c of room.clients) {
+    const p = c.playerState;
+    if (c !== client && p && !hidden(c) && p.emote !== 'dead' && bodyInTile(p.x, p.y, idx % W, Math.floor(idx / W), 4)) return true;
   }
   return false;
 }
@@ -1385,13 +1401,16 @@ function handleMessage(client, msg) {
       const locked = new Set(); // kilit kaydı kabul edilen kareler
       const refused = new Set(); // kilit kaydı reddedilen kareler
       const affordable = client.spend(list.length);
+      const blocked = []; // oyuncunun üstüne konmak istenen bloklar, çantaya döner
       const before = new Map(); // kilit bloğu konmadan hemen önceki kare: blok ve üstündeki kayıtlar
       for (const [kind, idx, val] of list) {
         if (kind === 'f' && Number.isInteger(val) && getItem(val).isLock && !before.has(idx)) {
           before.set(idx, { f: room.f.get(idx), okAt: ok.length, meta: META.filter((m) => room.meta.get(m).has(idx)).map((m) => [m, room.meta.get(m).get(idx)]) });
         }
         const source = Number.isInteger(idx) ? room.drops.source(kind, idx) : null;
-        const done = affordable ? applyCell(room, client, kind, idx, val) : null;
+        const inBody = affordable && kind === 'f' && onPlayer(room, client, idx, val);
+        if (inBody && !getItem(val).isLock) blocked.push(val); // kilidi aşağıdaki kilit denetimi geri verir
+        const done = affordable && !inBody ? applyCell(room, client, kind, idx, val) : null;
         if (kind === 'locks' && val) (done ? locked : refused).add(idx);
         if (done) {
           ok.push(done);
@@ -1431,6 +1450,7 @@ function handleMessage(client, msg) {
         });
       }
       if (bad.length) client.sendJson({ type: 'cells', cells: bad, rejected: true });
+      for (const itemId of blocked) client.sendJson({ type: 'lock_returned', itemId, rejected: true });
       // Konamayan kilit çantaya döner; defterden düşmediği için deftere de yazılmaz
       const lockBlocks = new Map(list.filter(([kind, , val]) => kind === 'f' && Number.isInteger(val) && getItem(val).isLock)
         .map(([, idx, val]) => [idx, val]));

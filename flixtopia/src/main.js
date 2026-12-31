@@ -1988,9 +1988,9 @@ class Game {
     return false;
   }
 
-  /** Kırılan kilidi doğrudan envantere koyar (online'da sunucu onaylayınca çağrılır). rejected: sunucu koydurmadı. */
+  /** Kırılan kilidi ya da sunucunun koydurmadığı (rejected) eşyayı doğrudan envantere koyar. */
   returnLock(itemId, rejected = false) {
-    if (rejected) this.chat.addSystem('Kilit koyulamadı, çantana geri geldi.', 'error');
+    if (rejected) this.chat.addSystem(`${getItem(itemId).name} koyulamadı, çantana geri geldi.`, 'error');
     this.inventory.addItem(itemId, 1, true);
     this.inventory.touchHotbar(itemId);
     this.audio.playItemPickup();
@@ -2592,6 +2592,7 @@ class Game {
         onNetworkDamage: (hits) => this.net.send({ type: 'damage', hits }),
         onNetworkPunch: (data) => { if (this.net && this.net.connected) this.net.sendPunch(data); },
         canEdit: (tx, ty, item, quiet) => this.canEdit(tx, ty, item, quiet),
+        playerAt: (tx, ty) => this.net.playerAt(tx, ty),
         onNetworkTilePlace: () => this.net.sync.flush(),
         onNetworkTileBreak: () => this.net.sync.flush(),
         onNetworkPlant: () => this.net.sync.flush(),

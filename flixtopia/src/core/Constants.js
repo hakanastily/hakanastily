@@ -39,17 +39,17 @@ export const MAX_STACK = 200;
 export const MAX_MACHINE_STOCK = 5000;
 export const SEED_OFFSET = 1000;
 
-// Ana renkler kullanıcının Growtopia ten seçme görüntülerinden ölçüldü. shade her tonda yazılır.
-// Numara oyuncunun kaydında durur: sıra değişmez, yeni ton sona eklenir. Ekranda koyudan açığa dizilir (ProfileWindow.js).
+// base ve shade kullanıcının verdiği sekiz Growtopia karakterinin yüzünden ölçüldü. Gölge ana renkten yalnız %10 koyu, ışık %7 açıktır;
+// fark büyürse ten şeritli görünür. Numara oyuncunun kaydında durur: sıra değişmez, yeni ton sona eklenir. Ekranda koyudan açığa dizilir (ProfileWindow.js).
 export const SKIN_TONES = [
-  { id: 0, name: 'Klasik Açık', base: '#ffceb3', light: '#ffe2d1', shade: '#dba58c', outline: '#3d2214' },
-  { id: 1, name: 'Porselen', base: '#ffe5c8', light: '#ffefde', shade: '#dbb79c', outline: '#4a2b1d' },
-  { id: 2, name: 'Buğday', base: '#e1ab97', light: '#ebc7ba', shade: '#c28976', outline: '#3b2112' },
-  { id: 3, name: 'Bronz', base: '#c49582', light: '#d5b3a6', shade: '#a97765', outline: '#331a0d' },
-  { id: 4, name: 'Esmer', base: '#977263', light: '#ae9185', shade: '#825b4d', outline: '#2a170d' },
-  { id: 5, name: 'Koyu Kahve', base: '#785c51', light: '#917a71', shade: '#674a3f', outline: '#20120c' },
-  { id: 6, name: 'Şeftali', base: '#ffc4aa', light: '#ffdccc', shade: '#db9d85', outline: '#3d2214' },
-  { id: 7, name: 'Kestane', base: '#b58a79', light: '#c8a99c', shade: '#9c6e5e', outline: '#2f190e' },
+  { id: 0, name: 'Klasik Açık', base: '#c8a28d', light: '#d6ad97', shade: '#b59280', outline: '#3d2214' },
+  { id: 1, name: 'Porselen', base: '#c8b49d', light: '#d6c1a8', shade: '#b5a28e', outline: '#3a2a1c' },
+  { id: 2, name: 'Buğday', base: '#b08776', light: '#bc907e', shade: '#a07a6a', outline: '#3b2112' },
+  { id: 3, name: 'Bronz', base: '#997566', light: '#a47d6d', shade: '#8a6a5c', outline: '#331a0d' },
+  { id: 4, name: 'Esmer', base: '#76594e', light: '#7e5f53', shade: '#6b5147', outline: '#2a170d' },
+  { id: 5, name: 'Koyu Kahve', base: '#5e483f', light: '#654d43', shade: '#554139', outline: '#20120c' },
+  { id: 6, name: 'Şeftali', base: '#c89985', light: '#d6a48e', shade: '#b58a79', outline: '#3d2214' },
+  { id: 7, name: 'Kestane', base: '#8d6c5e', light: '#977465', shade: '#806255', outline: '#2f190e' },
 ];
 
 export const EQUIP_SLOTS = ['hat', 'hair', 'face', 'shirt', 'pants', 'shoes', 'hand', 'wings', 'ring', 'relic', 'pet'];

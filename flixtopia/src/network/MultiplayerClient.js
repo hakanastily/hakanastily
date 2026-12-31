@@ -1,3 +1,4 @@
+import { bodyInTile } from '../world/World.js';
 import { ITEM_ID } from '../core/Constants.js';
 import { PHYSICS } from '../core/Constants.js';
 import { getItem } from '../data/ItemDatabase.js';
@@ -204,6 +205,14 @@ export class MultiplayerClient {
 
   sendRtcSignal(type, targetId, payload) {
     this.send({ type, targetId, payload });
+  }
+
+  /** Bu karede başka bir oyuncu duruyor mu? Sunucudan gelen son konuma bakar. */
+  playerAt(tx, ty) {
+    for (const rp of this.remotePlayers.values()) {
+      if (!rp.dying && !rp.invisible && bodyInTile(rp.targetX, rp.targetY, tx, ty, 2)) return true;
+    }
+    return false;
   }
 
   _createRemotePlayer(id, st) {

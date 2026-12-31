@@ -2,7 +2,7 @@ import { SKIN_TONES, TILE_SIZE } from '../core/Constants.js';
 import { getWeaponGrip } from './CharacterSprites.js';
 import { drawHair } from './Hair.js';
 
-// Ara ten tonları, ten renginde kenar, yumuşak ağız ve burun, göz kapağı. false yapınca eski çizim döner.
+// Ten renginde kenar, yumuşak ağız ve burun, göz kapağı. false yapınca eski çizim döner.
 const POLISH = true;
 
 const img = new Image();
@@ -26,7 +26,7 @@ const lidOf = (tone) => {
   return mix(light, '#ffffff', 0.2 * (parseInt(base.slice(1,3),16)/255)**2);
 };
 
-/** Siluet ve piksel ölçüsü aynı kalır, yalnız renkler zenginleşir. */
+/** Siluet ve piksel ölçüsü aynı kalır, yalnız renkler değişir. Ten düz durur: ana renk, tek gölge, tek ışık; ara ton yoktur. */
 function polish(pixels, tone) {
   const {width, height, data} = pixels;
   const [base, light, shade] = palette(tone);
@@ -41,7 +41,7 @@ function polish(pixels, tone) {
   };
   const colors = {
     edge: edgeOf(tone), line: mix(shade, edgeOf(tone), 0.62), pupil: '#17100d', white: '#ffffff', dim: '#dfe3e8',
-    lid: lidOf(tone), '.': base, '-': shade, '+': light, soft: mix(base, shade, 0.5), glow: mix(base, light, 0.5),
+    lid: lidOf(tone), '.': base, '-': shade, '+': light,
   };
   for (const key in colors) colors[key] = colors[key].slice(1).match(/../g).map(c => parseInt(c,16));
   // Gövde ve bacakların birleştiği kalça satırları her adımda aynı boyanır.
@@ -74,9 +74,8 @@ function polish(pixels, tone) {
       tint = row < 2 ? 'lid' : side ? 'dim' : 'white';
     } else if (torso(x,y,cx,cy)) {
       const above = cy === BODY*44 ? at(0,-1) : '.';
-      tint = above === ' ' ? '-' : cy === BODY*44 && at(0,-2) === ' ' ? 'soft' : '#  '.includes(at(1,0)) ? 'glow' : '.';
+      tint = above === ' ' ? '-' : '.';
     }
-    else if (k === '.') tint = near.includes('-') ? 'soft' : near.includes('+') ? 'glow' : '.';
     data.set(colors[tint], (y*width + x)*4);
   }
 }
@@ -419,8 +418,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   }
   part(HEAD);
   if (POLISH && anim.isBlinking) drawBlink(ctx,frame,tone);
-  drawHair(ctx,eq.hair,neck[frame]-neck[0]);
-  drawHair(ctx,eq.hat,neck[frame]-neck[0]); // bandana saçın üstüne bağlanır
+  drawHair(ctx,eq,neck[frame]-neck[0]);
   if (anim.swingActive) { // yumrukta da kazma ve çekiçte de dişlerini gösterip güler
     const mouthY=shoulderY-5;
     ctx.fillStyle=edgeOf(tone);
@@ -429,13 +427,12 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     ctx.fillStyle='#fff';
     ctx.fillRect(0,mouthY+1,4,1);
   } else if (anim.state==='jump' || anim.state==='fall') {
-    // Havada Growtopia'daki gibi şaşırır: 5×4 koyu yuvarlak ağız. Burun yerinde kalır, ağız onun hemen altındadır.
-    const mouthY=shoulderY-6;
+    // Havada şaşırır: 3×2 piksellik küçük açık ağız. Burunla arasında bir satır ten kalır, yoksa ikisi tek leke gibi durur.
+    const mouthY=shoulderY-5;
     ctx.fillStyle=skin[0];
-    ctx.fillRect(-1,mouthY+1,5,2);
+    ctx.fillRect(-1,mouthY,5,2);
     ctx.fillStyle=edgeOf(tone);
-    ctx.fillRect(1,mouthY,3,4);
-    ctx.fillRect(0,mouthY+1,5,2);
+    ctx.fillRect(1,mouthY,3,2);
   }
   part(FRONT);
   ctx.restore();

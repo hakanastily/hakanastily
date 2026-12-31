@@ -1,7 +1,7 @@
 import {
   WORLD_WIDTH,
   WORLD_HEIGHT,
-  TILE_SIZE,
+  PHYSICS, TILE_SIZE,
   ITEM_ID,
   TILE_HEAL_DELAY,
   LAYER,
@@ -20,6 +20,13 @@ import { WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities
 /** Toprak, içine gömülü kaya ve lavla kontursuz birleşir. */
 /** Yalnız moderatörün kırıp koyabildiği bloklar. Sunucu da denetler (server.js applyCell). */
 export const MOD_ONLY = new Set([ITEM_ID.BEDROCK, ITEM_ID.WHITE_DOOR]);
+
+/** Sol üst köşesi (x, y) olan oyuncunun gövdesi bu karede mi? slack: kareye bu kadar piksel taşması sayılmaz. İstemci ve sunucu kullanır. */
+export function bodyInTile(x, y, tx, ty, slack = 0) {
+  const left = tx * TILE_SIZE, top = ty * TILE_SIZE;
+  return x + slack < left + TILE_SIZE && x + PHYSICS.PLAYER_WIDTH - slack > left
+    && y + slack < top + TILE_SIZE && y + PHYSICS.PLAYER_HEIGHT - slack > top;
+}
 /** Kodeksi yalnız moderatöre açık eşya: bedrock, beyaz kapı ve bunların, kilitlerin, giyilebilirlerin tohumu. */
 export const hiddenInCodex = (item) => {
   const base = item.isSeed ? getItem(item.blockId) : item;
