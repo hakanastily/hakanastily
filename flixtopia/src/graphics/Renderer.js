@@ -2,6 +2,7 @@ import { drawHero } from './Hero.js';
 import { BlobTiles } from './BlobTiles.js';
 import { isFrameBlock, frameTileAt } from './FrameBlock.js';
 import { isGemBlock, gemTileAt } from './GemBlock.js';
+import { doorTargetText, isLinkDoor } from '../systems/Doors.js';
 import { drawCaveWorld } from './CaveBg.js';
 import { drawSeam } from './SeamBlend.js';
 import { drawLock, drawLockAura, shackleLift, LOCK_FPS } from './LockArt.js';
@@ -547,7 +548,7 @@ export class Renderer {
 
     if (holdingWrench) {
       const def = getItem(fgId);
-      if (def.machineType || def.isLock || def.isSign || (def.isDoor && fgId !== ITEM_ID.WHITE_DOOR) || def.weatherType) {
+      if (def.machineType || def.isLock || def.isSign || isLinkDoor(def) || def.weatherType) {
         const a = 0.45 + 0.45 * Math.sin(nowSec * 7);
         ctx.strokeStyle = `rgba(253, 224, 71, ${a.toFixed(2)})`;
         ctx.lineWidth = 1.5;
@@ -731,6 +732,11 @@ export class Renderer {
         this.labels.push({ x: sx, y: sy - 8, text, color, sign: true });
       }
     }
+
+    // Kapının önünde durunca gittiği yer yazar
+    const front = world.doors.get(world.getIndex(Math.floor(pc.x / TILE_SIZE), Math.floor(pc.y / TILE_SIZE)));
+    const goal = doorTargetText(front, world.name);
+    if (goal) this.labels.push({ x: pc.x, y: Math.floor(pc.y / TILE_SIZE) * TILE_SIZE - 8, text: `W: ${goal}`, info: true, color: '#ffcf72' });
 
     if (progression) {
       const ptx = Math.floor(pc.x / TILE_SIZE);

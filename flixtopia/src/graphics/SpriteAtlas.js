@@ -7,6 +7,7 @@ import { ITEMS, FRAME_BLOCKS, GEM_BLOCKS, LOCKS, getItem } from '../data/ItemDat
 import { buildLockArt, drawLock } from './LockArt.js';
 import { frameTile, framePalette, rainbowSprite, OPAL } from './FrameBlock.js';
 import { gemTile } from './GemBlock.js';
+import { drawLinkDoor } from './DoorArt.js';
 import { drawLog, leafTile } from './WoodLeaf.js';
 import { createOffscreen, compileMatrix } from './PixelMatrix.js';
 import { registerParametricSprites } from './ParametricSpriteGen.js';
@@ -119,6 +120,7 @@ export class SpriteAtlas {
 
     this.staticTiles.set(ITEM_ID.WHITE_DOOR, drawUserMainDoor());
     this.staticTiles.set(ITEM_ID.SIGN, drawUserSign());
+    this.staticTiles.set(ITEM_ID.LINK_DOOR, drawLinkDoor());
 
     // 4. Araç ikonları
     this.icons.set(ITEM_ID.FIST, compileMatrix(ICON_FIST, { a: '#221414', b: '#fdd6bc', c: '#f29970', d: '#be6141' }, { scale: 2 }));

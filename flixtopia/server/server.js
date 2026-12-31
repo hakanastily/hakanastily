@@ -328,6 +328,7 @@ function serializeRoom(room) {
 
 // Ortak ES modülleri ilk dünya açılırken yüklenir
 let Locks = null;
+let Doors = null;
 let NameLook = null;
 let getItem = null;
 let hasSeed = null;
@@ -350,6 +351,7 @@ async function getRoom(name) {
     room.loading = (async () => {
       ({ RoomDrops } = await import('./drops.mjs'));
       Locks = await import('../src/systems/Locks.js');
+      Doors = await import('../src/systems/Doors.js');
       NameLook = await import('../src/systems/NameLook.js');
       ({ getItem, hasSeed, isTool } = await import('../src/data/ItemDatabase.js'));
   ({ MOD_ONLY } = await import('../src/world/World.js'));
@@ -606,6 +608,11 @@ function applyCell(room, client, kind, idx, raw) {
         area: roomLockArea(room, idx, item, false),
       };
     }
+  }
+  // Kapı bağı yalnız ayarlanabilen kapıda durur, alanları temizlenir
+  if (kind === 'doors') {
+    if (!Doors.isLinkDoor(getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]))) return null;
+    val = Doors.cleanDoor(val);
   }
   if (kind === 'vendingMachines' && old && old.owner !== client.username && old.stock > val.stock) {
     creditItem(client.key, old.itemId, old.stock - val.stock);
@@ -1389,8 +1396,8 @@ function handleMessage(client, msg) {
         if (done) {
           ok.push(done);
           sources.set(done, source);
-          // Kilidin sahibini ve karelerini sunucu belirler; farklıysa gönderene de bildir
-          if (done[2] && (kind === 'locks' || (kind === 't' && isPriced(done[2].blockId))) && !same(done[2], val)) bad.push(done);
+          // Kilidin sahibini ve karelerini, kapının temizlenmiş bağını sunucu belirler; farklıysa gönderene de bildir
+          if (done[2] && (kind === 'locks' || kind === 'doors' || (kind === 't' && isPriced(done[2].blockId))) && !same(done[2], val)) bad.push(done);
         }
         else if (kind === 'w' || (Number.isInteger(idx) && idx >= 0 && idx < W * H)) {
           bad.push(currentCell(room, kind, idx));

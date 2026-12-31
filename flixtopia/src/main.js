@@ -7,6 +7,7 @@ import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP
 import { getItem, getItemTypeMeta, growText, isTool } from './data/ItemDatabase.js';
 import { nameCss, worldNameColor } from './systems/NameLook.js';
 import { perksOf, worldLockOf } from './systems/Locks.js';
+import { doorTargetText, findDoor, isLinkDoor, isLinked } from './systems/Doors.js';
 import { Input } from './core/Input.js';
 import { Camera } from './core/Camera.js';
 import { AudioEngine } from './audio/AudioEngine.js';
@@ -202,6 +203,8 @@ class Game {
       document.getElementById('inspect-modal'),
       document.getElementById('player-modal'),
     ];
+    this.walkModals = new Set([document.getElementById('trade-modal'), document.getElementById('player-modal')]);
+    this._doorStep = -1; // bu adımda geçilen kapı
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -499,9 +502,14 @@ class Game {
   syncInputLock() {
     const anyModal = this.blockingModals.some((el) => el && !el.classList.contains('hidden'));
     const locked = anyModal || Boolean(this._draggingInvDrawer) || !this.netOverlay.classList.contains('hidden');
+    // Yalnız takas ya da oyuncu kartı açıksa fare kilitlenir, yürüme sürer
+    const walk = locked && this.netOverlay.classList.contains('hidden')
+      && this.blockingModals.every((el) => !el || el.classList.contains('hidden') || this.walkModals.has(el));
     this.input.modalBlocked = locked;
+    this.input.walkBehind = walk;
     if (locked) {
-      this.input.clearAll();
+      if (walk) this.input.releaseMouse();
+      else this.input.clearAll();
       if (this._worldTooltipActive) {
         this._worldTooltipActive = false;
         this.ui.hideTooltip();
@@ -509,7 +517,9 @@ class Game {
     }
   }
 
-  enterWorld(rawName, playSound = true) {
+  /** doorId: varılacak kapının adı; boşsa dünyanın girişinde doğulur. */
+  enterWorld(rawName, playSound = true, doorId = '') {
+    this._arriveDoor = doorId;
     const name = rawName.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 24) || 'START';
     this._saveWorldLocal();
     this.net.sync.flush();
@@ -527,6 +537,7 @@ class Game {
     if (this.online) loaded.dropSync = this.net.sync;
     const spawn = this.world.getSpawn();
     this.player = new Player(spawn.tx, spawn.ty, this.inventory, this.progression.skinTone);
+    if (!this.online) this._toArrival();
     this.player.buffs = this.buffs;
     this._applyPlayerIdentity();
     this.particles.clear();
@@ -686,11 +697,53 @@ class Game {
     this.player.respawn(tx, ty);
   }
 
+  /** Girişte: kapıdan gelindiyse o kapının önüne, yoksa dünyanın girişine. */
+  _toArrival() {
+    const id = this._arriveDoor;
+    this._arriveDoor = '';
+    const idx = findDoor(this.world.doors, id);
+    if (idx >= 0) {
+      this.player.respawn(idx % this.world.width, Math.floor(idx / this.world.width));
+      return;
+    }
+    this._toSpawn();
+    if (id) this.chat.addSystem(`${this.world.name} dünyasında ${id} adında kapı yok, girişten girdin.`, 'error');
+  }
+
+  /** Kapıdan geçer: aynı dünyada öteki kapıya, yoksa hedef dünyaya. */
+  useDoor(idx) {
+    const { world } = this;
+    const door = world.doors.get(idx);
+    if (!isLinked(door)) return;
+    if (door.targetWorld && door.targetWorld !== world.name) {
+      if (this.trade?.data) {
+        this.chat.addSystem('Takas sürerken başka dünyaya geçemezsin.', 'error');
+        return;
+      }
+      this.closeWindows();
+      this.enterWorld(door.targetWorld, true, door.targetId);
+      return;
+    }
+    const from = this.player.getCenter();
+    if (door.targetId) {
+      const to = findDoor(world.doors, door.targetId, idx);
+      if (to < 0) {
+        this.chat.addSystem(`Bu dünyada ${door.targetId} adında kapı yok.`, 'error');
+        return;
+      }
+      this.player.respawn(to % world.width, Math.floor(to / world.width));
+    } else this._toSpawn();
+    const c = this.player.getCenter();
+    this.camera.snapTo(c.x, c.y, this.viewW, this.viewH);
+    for (const p of [from, c]) this.particles.spawnColoredSparks(p.x, p.y, ['#ffcf72', '#8ec2fc', '#ffffff'], 12);
+    this.audio.playWarp();
+  }
+
   /** Online girişte kapının gerçek yeri sunucudan gelince belli olur; oyuncu oraya taşınır. */
   settleSpawn() {
     if (!this._spawnPending) return;
     this._spawnPending = false;
-    this._toSpawn();
+    this._toArrival();
     const c = this.player.getCenter();
     this.camera.snapTo(c.x, c.y, this.viewW, this.viewH);
   }
@@ -936,6 +989,8 @@ class Game {
       extraSig = d ? String(d.itemId) : '0';
     } else if (item.isSign) {
       extraSig = this.world.signs.get(idx) || '';
+    } else if (item.isDoor) {
+      extraSig = JSON.stringify(this.world.doors.get(idx) || '');
     }
 
     const key = `tile_${idx}_${activeId}_${extraSig}`;
@@ -982,6 +1037,11 @@ class Game {
       } else if (item.isSign) {
         const txt = this.world.signs.get(idx);
         desc = txt ? `"${txt}"` : 'Boş tabela.';
+      } else if (isLinkDoor(item)) {
+        const door = this.world.doors.get(idx);
+        const goal = doorTargetText(door, this.world.name);
+        desc = `${door?.id ? `Adı: ${door.id} • ` : ''}${goal ? `Gittiği yer: ${goal}` : 'Henüz bir yere bağlı değil'}`;
+        hint = goal ? 'Önünde W: Geç' : 'Anahtarla tıkla: Bağla';
       }
 
       return {
@@ -2560,6 +2620,12 @@ class Game {
           this.ui.openProfileModal();
           return true;
         },
+        // Dünya, oyuncu adımını bitirmeden değişmesin
+        onDoor: (idx) => {
+          if (!isLinked(this.world.doors.get(idx))) return false;
+          this._doorStep = idx;
+          return true;
+        },
         onWrenchPlayer: (x, y) => this.playerCard.openAt(x, y),
         onParkourFlag: (type, tx, ty) => this._handleParkourFlag(type, tx, ty),
         canTakeLock: (item, x, y) => this.canTakeLock(item, x, y),
@@ -2608,6 +2674,12 @@ class Game {
         onHazardRespawn: (hazard) => this.killPlayer(hazard),
       },
     });
+
+    if (this._doorStep >= 0) {
+      const idx = this._doorStep;
+      this._doorStep = -1;
+      this.useDoor(idx);
+    }
 
     // Yürürken her iki adımda bir ayak sesi ve toz
     const step = Math.floor((this.player.anim.walkPhase * 0.95) / Math.PI);

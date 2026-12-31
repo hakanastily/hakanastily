@@ -791,6 +791,9 @@ export const ITEM_ID = {
   GEM_DIAMOND: 702,
   GEM_GOLD: 703,
   GEM_RUBY: 704,
+
+  // Dünyalar ve kapılar arasında geçiş (çizim: graphics/DoorArt.js, kurallar: systems/Doors.js)
+  LINK_DOOR: 705,
 };
 
 /** Oyundan kaldırılan bloklar; eski dünyalarda kalan kareleri, ağaçları ve yerdeki eşyaları temizlenir. */

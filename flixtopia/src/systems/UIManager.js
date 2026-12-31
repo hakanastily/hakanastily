@@ -9,6 +9,8 @@ import { getItem, getItemTypeMeta } from '../data/ItemDatabase.js';
 import { SPLICING_RECIPES } from '../data/SplicingRecipes.js';
 import { Codex } from './Codex.js';
 import { LockWindow } from './LockWindow.js';
+import { DoorWindow } from './DoorWindow.js';
+import { isLinkDoor } from './Doors.js';
 import { ProfileWindow, SLOT_LABELS } from './ProfileWindow.js';
 import { ProfessionMiniGames } from './ProfessionMiniGames.js';
 
@@ -25,6 +27,7 @@ export class UIManager {
     this.game = game;
     this.professions = new ProfessionMiniGames(game, this);
     this.lockWindow = new LockWindow(game, this);
+    this.doorWindow = new DoorWindow(game, this);
 
     this.wrenchModal = document.getElementById('wrench-modal');
     this.wrenchTitle = document.getElementById('wrench-modal-title');
@@ -349,8 +352,8 @@ export class UIManager {
       this.lockWindow.open(idx, item);
       return;
     }
-    if (item.isDoor && fgId !== ITEM_ID.WHITE_DOOR) {
-      this._openDoorModal(idx, item);
+    if (isLinkDoor(item)) {
+      this.doorWindow.open(idx, item);
       return;
     }
   }
@@ -1012,35 +1015,6 @@ export class UIManager {
       this.closeModal(this.wrenchModal);
     };
   }
-
-  _openDoorModal(idx, item) {
-    const game = this.game;
-    const door = game.world.doors.get(idx) || { targetWorld: '', label: '' };
-    this.wrenchTitle.textContent = `${item.name} Bağlantısı`;
-    this.wrenchBody.innerHTML = `
-      <div class="menu-subinfo">Hedef dünya adını yazın:</div>
-      <input id="wrench-door-target" type="text" maxlength="24" class="gt-input" placeholder="HEDEF DÜNYA (örn: PARKOUR)" value="${escapeHtml(door.targetWorld)}" />
-      <div class="mod-row">
-        <button id="wrench-door-save" class="gt-btn gt-btn-gold flex-1">Kaydet</button>
-        <button id="wrench-door-enter" class="gt-btn flex-1">Kapıdan Gir</button>
-      </div>
-    `;
-    this._showModal(this.wrenchModal);
-    const inp = document.getElementById('wrench-door-target');
-    document.getElementById('wrench-door-save').onclick = () => {
-      const dest = inp.value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
-      game.world.doors.set(idx, { targetWorld: dest, label: dest });
-      game.audio.playPlace();
-      game.saveAll();
-      this.closeModal(this.wrenchModal);
-    };
-    document.getElementById('wrench-door-enter').onclick = () => {
-      const dest = inp.value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
-      this.closeModal(this.wrenchModal);
-      if (dest) game.enterWorld(dest, true);
-    };
-  }
-
 
   // ================== FAZ 1 YENİ MAKİNE & MANTIK MODALLARI ==================
   _openAtmModal(idx) {

@@ -322,6 +322,23 @@ export const ITEMS = {
     wlValue: 0,
     desc: 'Dünyanın giriş kapısı, oyuncular burada doğar. Yalnız moderatörler kırıp koyabilir.',
   }),
+  [ITEM_ID.LINK_DOOR]: makeBlock({
+    id: ITEM_ID.LINK_DOOR,
+    key: 'kapi',
+    name: 'Ahşap Kapı',
+    solid: false,
+    hardness: 4,
+    transparent: true,
+    castsShadow: false,
+    farmable: false,
+    alwaysDropBlock: true,
+    isDoor: true,
+    growTime: 60,
+    color: '#8c5928',
+    seedColor2: '#8ec2fc',
+    rarity: 5,
+    desc: 'Başka bir dünyaya ya da kapıya açılır. Anahtarla ayarlanır, önünde W ile geçilir.',
+  }),
 
   // --- 1 KAZMA (EL SLOTU) ---
   [ITEM_ID.PICKAXE]: makeBlock({

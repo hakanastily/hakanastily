@@ -1,3 +1,5 @@
+const MOVE_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
@@ -18,6 +20,7 @@ export class Input {
 
     this.textInputActive = false;
     this.modalBlocked = false;
+    this.walkBehind = false;
 
     this.onZoomWheel = null;
     this.onZoomReset = null;
@@ -40,6 +43,11 @@ export class Input {
 
   isInputLocked() {
     return this.textInputActive || this.modalBlocked || this._isEditableFocused();
+  }
+
+  /** Takas ve oyuncu kartı açıkken fare kilitlidir ama yürünür (walkBehind). */
+  isMoveLocked() {
+    return this.textInputActive || (this.modalBlocked && !this.walkBehind) || this._isEditableFocused();
   }
 
   _bindEvents() {
@@ -76,7 +84,11 @@ export class Input {
         return;
       }
 
-      if (this.isInputLocked()) return;
+      if (this.isMoveLocked()) return;
+      if (this.modalBlocked) {
+        if (!MOVE_KEYS.has(code)) return;
+        document.activeElement?.blur?.(); // boşluk zıplatsın, son basılan düğmeye yeniden basmasın
+      }
 
       if (code === 'Digit0' || code === 'Numpad0') {
         e.preventDefault();
@@ -174,6 +186,10 @@ export class Input {
   clearAll() {
     this.keys.clear();
     this.justPressed.clear();
+    this.releaseMouse();
+  }
+
+  releaseMouse() {
     this.mouse.leftDown = false;
     this.mouse.rightDown = false;
     this.mouse.leftJustPressed = false;
@@ -181,32 +197,37 @@ export class Input {
   }
 
   isLeft() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return this.keys.has('KeyA') || this.keys.has('ArrowLeft');
   }
 
   isRight() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return this.keys.has('KeyD') || this.keys.has('ArrowRight');
   }
 
   isUp() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return this.keys.has('KeyW') || this.keys.has('ArrowUp');
   }
 
+  /** Kapıdan geçiş: yalnız W ve yukarı ok, zıplamaya yarayan boşluk değil. */
+  wasUpPressed() {
+    return !this.isMoveLocked() && (this.justPressed.has('KeyW') || this.justPressed.has('ArrowUp'));
+  }
+
   isDown() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return this.keys.has('KeyS') || this.keys.has('ArrowDown');
   }
 
   isJumpHeld() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.keys.has('Space');
   }
 
   wasJumpPressed() {
-    if (this.isInputLocked()) return false;
+    if (this.isMoveLocked()) return false;
     return (
       this.justPressed.has('KeyW') ||
       this.justPressed.has('ArrowUp') ||

@@ -41,77 +41,6 @@ const DRAGON = ramp('#3d0a08', '#8c1712', '#cf3022', '#f2604a', '#ffb09a');
 const PEARL = ramp('#373a5c', '#a5a9cb', '#d9dcf0', '#f0f2fd', '#ffffff');
 const RAINBOW = ['#ee3346', '#ff8c12', '#ffd91c', '#44c73f', '#2390f0', '#8b2fe0'].map(rgb);
 
-// Kullanıcının verdiği 32×32 anahtar. Beş ton kilidin malzemesine göre değişir.
-const KEY_PIXELS = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '........................ooo.....',
-  '.......................ommdo....',
-  '......................omldmdo...',
-  '.....................ommdmlo....',
-  '....................omllldmdo...',
-  '...................ommdmmodmdo..',
-  '..................omldmdo.odddo.',
-  '.................ommlmdmdo.odo..',
-  '................omlllmodddo.o...',
-  '...............ommlmmo.odo......',
-  '..............omlllmo...o.......',
-  '.............ommlmmo............',
-  '........ooooomlllmo.............',
-  '......oolllllmlmmo..............',
-  '.....ollhhlhhllmo...............',
-  '.....olhlooolhlo................',
-  '....omllo...ollmo...............',
-  '....omlo.....olmo...............',
-  '....omlo.....olmo...............',
-  '....omlo.....olmo...............',
-  '....omllo...ommmo...............',
-  '.....omlmooommdo................',
-  '.....ommmmmmmddo................',
-  '......oodddddoo.................',
-  '........ooooo...................',
-  '................................',
-  '................................',
-  '................................',
-];
-const KEY_GOLD = ramp('#241810', '#b6761c', '#eeb22c', '#ffe058', '#fff8ac');
-const KEY_METALS = new Map([
-  [ITEM_ID.RUBY_LOCK, RUBY], [ITEM_ID.DIAMOND_LOCK, DIAMOND], [ITEM_ID.AMETHYST_LOCK, AMETHYST],
-  [ITEM_ID.OBSIDIAN_LOCK, OBSIDIAN], [ITEM_ID.DRAGON_LOCK, DRAGON], [ITEM_ID.STAR_LOCK, PEARL],
-]);
-
-export function worldKeyIcon(key) {
-  const id = typeof key === 'number' ? key : Number(key.split(':')[2]);
-  const metal = KEY_METALS.get(id) || KEY_GOLD;
-  const icon = createOffscreen(32, 32);
-  const ctx = icon.getContext('2d');
-  KEY_PIXELS.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const tone = row[x];
-      if (tone === '.') continue;
-      let color = metal[tone];
-      const light = 'odmlh'.indexOf(tone);
-      if (id === ITEM_ID.OBSIDIAN_LOCK && light >= 2) {
-        color = mix(color, OBSIDIAN.h, .42);
-      } else if (id === ITEM_ID.RAINBOW_LOCK) {
-        const band = RAINBOW[Math.min(5, Math.floor((x - y + 24) / 8))];
-        color = tone === 'o' ? rgb('#33071f') : mix(band, light < 2 ? BLACK : WHITE, [0, .38, 0, .32, .77][light]);
-      } else if (id === ITEM_ID.OPAL_LOCK) {
-        color = tone === 'o' ? rgb('#2c2462') : hsl((300 + x * 9 + y * 11) % 360, .85, .24 + light * .17);
-      } else if ((id === ITEM_ID.DRAGON_LOCK || id === ITEM_ID.RUBY_LOCK) && y < 16) {
-        color = GOLD[tone];
-      } else if (id === ITEM_ID.STAR_LOCK && y >= 16 && tone !== 'o') {
-        color = GOLD[tone];
-      }
-      ctx.fillStyle = 'rgb(' + color.join(',') + ')';
-      ctx.fillRect(x, y, 1, 1);
-    }
-  });
-  return icon;
-}
-
 const KEYHOLE_HALF = [2, 3, 3, 3, 2, 2, 2, 3, 3];
 const inKeyhole = (x, y, top) => {
   const half = KEYHOLE_HALF[y - top];
@@ -352,38 +281,36 @@ function starBody(wave) {
   };
 }
 
-const solidShackle = (p) => (x, y) => {
-  const k = shackleTone(x, y);
-  return k && p[k];
-};
+/** Kemerin ve anahtar milinin malzemesi: ton harfi ve yerine göre renk. */
+const solid = (p) => (k) => p[k];
+const tinted = (outline, tone) => (k, x, y) => (k === 'o' ? outline : tone(x, y, { d: 0.18, m: 0.5, l: 0.78, h: 1 }[k]));
 
-const tintedShackle = (outline, tone) => (x, y) => {
+const shackleOf = (metal) => (x, y) => {
   const k = shackleTone(x, y);
-  return k && (k === 'o' ? outline : tone(x, y, { d: 0.18, m: 0.5, l: 0.78, h: 1 }[k]));
+  return k && metal(k, x, y);
 };
-
 /** Kilidin bu karedeki parçaları ve parıltı ayarı. turn: 0–1 döngü, wave: 0–1–0 nabız. */
 function design(id, turn, wave) {
   switch (id) {
-    case ITEM_ID.SMALL_LOCK: return { shackle: solidShackle(BRONZE), body: metalBody(BRONZE, null) };
-    case ITEM_ID.HUGE_LOCK: return { shackle: solidShackle(SILVER), body: metalBody(SILVER, GOLD) };
-    case ITEM_ID.WORLD_LOCK: return { shackle: solidShackle(GOLD), body: metalBody(GOLD, PEARL) };
-    case ITEM_ID.RUBY_LOCK: return { shackle: solidShackle(GOLD), body: gemBody(RUBY.o, rampTone(RUBY)), glint: true };
-    case ITEM_ID.DIAMOND_LOCK: return { shackle: solidShackle(DIAMOND), body: prism(diamondBody(DIAMOND), turn), glint: true, sparkles: [[6, 17], [22, 23], [25, 18], [15, 28]] };
-    case ITEM_ID.AMETHYST_LOCK: return { shackle: solidShackle(AMETHYST), body: gemBody(AMETHYST.o, rampTone(AMETHYST)), glint: true };
+    case ITEM_ID.SMALL_LOCK: return { metal: solid(BRONZE), body: metalBody(BRONZE, null) };
+    case ITEM_ID.HUGE_LOCK: return { metal: solid(SILVER), body: metalBody(SILVER, GOLD) };
+    case ITEM_ID.WORLD_LOCK: return { metal: solid(GOLD), body: metalBody(GOLD, PEARL) };
+    case ITEM_ID.RUBY_LOCK: return { metal: solid(GOLD), body: gemBody(RUBY.o, rampTone(RUBY)), glint: true };
+    case ITEM_ID.DIAMOND_LOCK: return { metal: solid(DIAMOND), body: prism(diamondBody(DIAMOND), turn), glint: true, sparkles: [[6, 17], [22, 23], [25, 18], [15, 28]] };
+    case ITEM_ID.AMETHYST_LOCK: return { metal: solid(AMETHYST), body: gemBody(AMETHYST.o, rampTone(AMETHYST)), glint: true };
     case ITEM_ID.OPAL_LOCK: {
       const outline = rgb('#2c2462');
       const tone = (x, y, k) => hsl((300 + x * 9 + y * 11 + turn * 360) % 360, 0.85, 0.66 + k * 0.3);
-      return { shackle: tintedShackle(outline, tone), body: gemBody(outline, tone) };
+      return { metal: tinted(outline, tone), body: gemBody(outline, tone) };
     }
     case ITEM_ID.RAINBOW_LOCK: {
       const shift = turn * 18;
       const band = (x, y, k) => mix(RAINBOW[Math.floor(((y * 1.5 + 17 + shift) % 18) / 3)], k > 0.5 ? WHITE : BLACK, Math.abs(k - 0.5) * 0.7);
-      return { shackle: tintedShackle(rgb('#33071f'), band), body: rainbowBody(shift) };
+      return { metal: tinted(rgb('#33071f'), band), body: rainbowBody(shift) };
     }
-    case ITEM_ID.OBSIDIAN_LOCK: return { shackle: solidShackle(OBSIDIAN), body: obsidianBody(wave) };
-    case ITEM_ID.DRAGON_LOCK: return { shackle: solidShackle(GOLD), body: dragonBody(36 - turn * 28), glint: true };
-    case ITEM_ID.STAR_LOCK: return { shackle: solidShackle(PEARL), body: starBody(wave), glint: true, sparkles: [[6, 17], [25, 20], [8, 27]] };
+    case ITEM_ID.OBSIDIAN_LOCK: return { metal: solid(OBSIDIAN), body: obsidianBody(wave) };
+    case ITEM_ID.DRAGON_LOCK: return { metal: solid(GOLD), body: dragonBody(36 - turn * 28), glint: true };
+    case ITEM_ID.STAR_LOCK: return { metal: solid(PEARL), body: starBody(wave), glint: true, sparkles: [[6, 17], [25, 20], [8, 27]] };
     default: return null;
   }
 }
@@ -413,6 +340,40 @@ function paint(colorAt, glintAt, sparkles, frame) {
   return canvas;
 }
 
+// Dünya anahtarının mili ve dişleri; başı kilidin kendi gövdesidir
+const KEY_SHAFT = [
+  '...oooooooo........',
+  '...olhllmdo........',
+  '...oooooooo........',
+  '....olhmdo.........',
+  '....olhmdo.........',
+  '....olhmdoooooo....',
+  '....olhmmmllmdo....',
+  '....olhmdooomdo....',
+  '....olhmdo.oooo....',
+  '....olhmdoooo......',
+  '....olhmmmldo......',
+  '....olmddoooo......',
+  '.....oooo..........',
+];
+const KEY_CUT = 3; // başın her yanından çıkarılan sütun: kilitten dar durur
+
+/** Dünya anahtarı: kilidin gövdesi baş, kemerin malzemesi mil olur. key: kilit ID'si ya da "key:DÜNYA:KİLİT:kod". */
+export function worldKeyIcon(key) {
+  const id = typeof key === 'number' ? key : Number(key.split(':')[2]);
+  const { metal, body } = design(id, 0, 0.5) || design(ITEM_ID.WORLD_LOCK, 0, 0.5);
+  const top = id === ITEM_ID.DRAGON_LOCK ? 9 : 13; // boynuzlar gövdeden yukarı çıkar
+  const cut = id === ITEM_ID.DIAMOND_LOCK || id === ITEM_ID.DRAGON_LOCK ? 0 : KEY_CUT;
+  const keep = id === ITEM_ID.STAR_LOCK ? 9 : 5; // ortadaki desen bozulmaz
+  const start = SIZE - KEY_SHAFT.length;
+  return paint((x, y) => {
+    const side = x < MID ? -1 : 1;
+    const bow = Math.abs(x - MID) < 16 - cut && y + top < SIZE && body(Math.abs(x - MID) > keep ? x + side * cut : x, y + top);
+    if (bow) return bow;
+    const k = KEY_SHAFT[y - start]?.[x - 9];
+    return k && k !== '.' ? metal(k, x, y) : null;
+  }, null, [], 0);
+}
 /** Kilidin bütün karelerini üretir: { shackle: [canvas], body: [canvas] } ya da null. */
 export function buildLockArt(id) {
   if (!design(id, 0, 0)) return null;
@@ -421,7 +382,7 @@ export function buildLockArt(id) {
     const turn = f / LOCK_FRAMES;
     const d = design(id, turn, 0.5 - 0.5 * Math.cos(turn * Math.PI * 2));
     const glintAt = d.glint && f > 20 ? (f - 20) * 6 : null;
-    art.shackle.push(paint(d.shackle, glintAt, [], f));
+    art.shackle.push(paint(shackleOf(d.metal), glintAt, [], f));
     art.body.push(paint(d.body, glintAt, d.sparkles || [], f));
   }
   return art;

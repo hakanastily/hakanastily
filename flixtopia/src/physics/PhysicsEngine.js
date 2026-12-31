@@ -1,5 +1,6 @@
 import { TILE_SIZE, WORLD_WIDTH, WORLD_HEIGHT, PHYSICS, ITEM_ID } from '../core/Constants.js';
 import { getItem } from '../data/ItemDatabase.js';
+import { isLinkDoor } from '../systems/Doors.js';
 
 export class PhysicsEngine {
   stepEntity(entity, world, input, dt, particles, mod, audio, callbacks = {}) {
@@ -14,6 +15,13 @@ export class PhysicsEngine {
     const relicGrav = entity.getGravityScale ? entity.getGravityScale() : 1;
     const gravMult = (mod ? (mod.gravityMult || 1) : 1) * wellMult * relicGrav;
     const wingsId = entity.inventory ? entity.inventory.equipped.wings : null;
+
+    // Bağlı kapının önünde W ya da yukarı ok: geçiş adımın sonunda yapılır (main.js useDoor)
+    if (callbacks.onDoor && input.wasUpPressed()) {
+      const tx = Math.floor((entity.x + entity.w / 2) / TILE_SIZE);
+      const ty = Math.floor((entity.y + entity.h / 2) / TILE_SIZE);
+      if (isLinkDoor(getItem(world.getFG(tx, ty))) && callbacks.onDoor(world.getIndex(tx, ty))) return;
+    }
 
     // 1. Mod Fly / NoClip modu (yöne göre hafif yatma / tilt)
     if (mod && mod.flyNoClip) {
