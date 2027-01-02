@@ -3,11 +3,12 @@ import { setupQuickMenu } from './systems/QuickMenu.js';
 import { worldKeyIcon } from './graphics/LockArt.js';
 import { fillHudIcons, hudIcon } from './graphics/HudIcons.js';
 import { AnimationController } from './entities/AnimationController.js';
-import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, MAX_STACK, isSeedId } from './core/Constants.js';
+import { FIXED_DT, MAX_FRAME_DT, TILE_SIZE, ITEM_ID, LAYER, CATEGORY, SORT_GROUP, MAX_STACK, isSeedId, WEATHER_NAMES } from './core/Constants.js';
 import { getItem, getItemTypeMeta, growText, isTool } from './data/ItemDatabase.js';
 import { nameCss, worldNameColor } from './systems/NameLook.js';
-import { perksOf, worldLockOf } from './systems/Locks.js';
+import { lockAt, perksOf, worldLockOf } from './systems/Locks.js';
 import { doorTargetText, findDoor, isLinkDoor, isLinked } from './systems/Doors.js';
+import { vendAct, vendHolds } from './systems/Vend.js';
 import { Input } from './core/Input.js';
 import { Camera } from './core/Camera.js';
 import { AudioEngine } from './audio/AudioEngine.js';
@@ -38,7 +39,7 @@ import { ProgressionSystem } from './systems/ProgressionSystem.js';
 import { StoreWindow } from './systems/StoreWindow.js';
 import { WorldMenu } from './systems/WorldMenu.js';
 import { MAX_SLOTS, slotPrice } from './systems/Slots.js';
-import { ChatSystem } from './systems/ChatSystem.js';
+import { ChatSystem, typingMode } from './systems/ChatSystem.js';
 import { UIManager } from './systems/UIManager.js';
 import { MultiplayerClient } from './network/MultiplayerClient.js';
 import { VoiceChatManager } from './network/VoiceChatManager.js';
@@ -205,6 +206,8 @@ class Game {
       document.getElementById('player-modal'),
     ];
     this.walkModals = new Set([document.getElementById('trade-modal'), document.getElementById('player-modal')]);
+    // Bunlar açıkken sohbet açılmaz ve dünya yakınlaştırılmaz
+    this.quietModals = new Set([this.authScreenEl, this.pauseModal, this.worldSelectScreen, this.qtyModal]);
     this._doorStep = -1; // bu adımda geçilen kapı
 
     this.viewW = window.innerWidth;
@@ -508,6 +511,12 @@ class Game {
       && this.blockingModals.every((el) => !el || el.classList.contains('hidden') || this.walkModals.has(el));
     this.input.modalBlocked = locked;
     this.input.walkBehind = walk;
+    // Oyun içi pencerelerde sohbet ve tekerlek çalışır
+    const talk = anyModal && this.netOverlay.classList.contains('hidden')
+      && this.blockingModals.every((el) => !el || el.classList.contains('hidden') || !this.quietModals.has(el));
+    this.input.talkBehind = talk;
+    document.body.classList.toggle('win-chat', talk);
+    document.body.classList.toggle('win-walk', talk && walk);
     if (locked) {
       if (walk) this.input.releaseMouse();
       else this.input.clearAll();
@@ -518,7 +527,7 @@ class Game {
     }
   }
 
-  /** doorId: varılacak kapının adı; boşsa dünyanın girişinde doğulur. */
+  /** doorId: varılacak kapının ID’si; boşsa dünyanın girişinde doğulur. */
   enterWorld(rawName, playSound = true, doorId = '') {
     this._arriveDoor = doorId;
     const name = rawName.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 24) || 'START';
@@ -643,8 +652,46 @@ class Game {
 
   /** Ortak dünyada bu kareyi değiştirebilir miyim? Değilse nedenini söyler. */
   canEdit(tx, ty, item = null, quiet = false) {
-    if (!this.online) return true;
-    const reason = this.net.sync.blockReason(tx, ty, item);
+    return !this.online || this._allowed(this.net.sync.blockReason(tx, ty, item), quiet);
+  }
+
+  /** Bu karedeki tabela, kapı ya da makineyi ayarlayabilir miyim (Locks.js mayManage)? */
+  canManage(tx, ty, quiet = false) {
+    return !this.online || this._allowed(this.net.sync.manageReason(tx, ty), quiet);
+  }
+
+  /** Otomat işlemi. Sonuç sunucudan gelecekse undefined, yoksa hata metni ya da '' döner. */
+  async vendAct(msg) {
+    if (this.online) {
+      // Sunucu çantanın son kaydına göre karar verir
+      const saved = await this.saveAll(true);
+      if (!saved?.data?.ok || !this.net.connected) return 'Çantan kaydedilemedi, tekrar dene.';
+      this.net.send({ type: 'vend', ...msg });
+      return undefined;
+    }
+    const { world, inventory } = this;
+    if (msg.act === 'put' && !lockAt(world.locks, msg.idx)) return 'Önce burayı kilitle.';
+    const res = vendAct(world.vendingMachines.get(msg.idx), msg, { items: new Map(inventory.items.map((e) => [e.itemId, e.count])), slots: inventory.maxSlots });
+    if (res.error) return res.error;
+    world.vendingMachines.set(msg.idx, res.vend);
+    for (const [id, n] of res.items) if (n < 0) inventory.removeItem(id, -n);
+    for (const [id, n] of res.items) if (n > 0) inventory.addItem(id, n, true);
+    this.vendDone(res.text);
+    this.saveAll();
+    return '';
+  }
+
+  /** Çanta otomat işlemiyle değişti. */
+  vendDone(text) {
+    if (text) {
+      this.audio.playBuy();
+      this.chat.addSystem(text, 'success');
+    } else this.audio.playPlace();
+    this.refreshInventoryUI();
+    this.ui.vendWindow.changed(this.ui.vendWindow.idx);
+  }
+
+  _allowed(reason, quiet) {
     if (!reason) return true;
     const now = performance.now();
     if (!quiet && now - (this._lastBlockNote || 0) > 2500) {
@@ -708,7 +755,7 @@ class Game {
       return;
     }
     this._toSpawn();
-    if (id) this.chat.addSystem(`${this.world.name} dünyasında ${id} adında kapı yok, girişten girdin.`, 'error');
+    if (id) this.chat.addSystem(`${this.world.name} dünyasında ${id} ID’li kapı yok, girişten girdin.`, 'error');
   }
 
   /** Kapıdan geçer: aynı dünyada öteki kapıya, yoksa hedef dünyaya. */
@@ -729,7 +776,7 @@ class Game {
     if (door.targetId) {
       const to = findDoor(world.doors, door.targetId, idx);
       if (to < 0) {
-        this.chat.addSystem(`Bu dünyada ${door.targetId} adında kapı yok.`, 'error');
+        this.chat.addSystem(`Bu dünyada ${door.targetId} ID’li kapı yok.`, 'error');
         return;
       }
       this.player.respawn(to % world.width, Math.floor(to / world.width));
@@ -975,7 +1022,7 @@ class Game {
     let extraSig = '';
     if (item.machineType === 'vending') {
       const v = this.world.vendingMachines.get(idx);
-      extraSig = v ? `${v.itemId}_${v.stock}_${v.price}_${v.earnedWLs}` : '0';
+      extraSig = v ? `${v.itemId}_${v.stock}_${v.price}` : '0';
     } else if (activeId === ITEM_ID.MAGPLANT_5000) {
       const m = this.world.magplants.get(idx);
       extraSig = m ? `${m.itemId}_${m.stock}` : '0';
@@ -990,6 +1037,8 @@ class Game {
       extraSig = d ? String(d.itemId) : '0';
     } else if (item.isSign) {
       extraSig = this.world.signs.get(idx) || '';
+    } else if (item.isGate) {
+      extraSig = String(this.world.lockedGates.has(idx));
     } else if (item.isDoor) {
       extraSig = JSON.stringify(this.world.doors.get(idx) || '');
     }
@@ -1002,10 +1051,7 @@ class Game {
 
       if (item.machineType === 'vending') {
         const v = this.world.vendingMachines.get(idx);
-        desc = v && v.itemId > 0 && v.stock > 0
-          ? `Satışta: ${getItem(v.itemId).name} (${v.stock} stok) • ${v.mode === 'per_wl' ? `${v.price}/1 WL` : `${v.price} WL/Adet`} • Biriken: ${v.earnedWLs} WL`
-          : 'Vending Machine boş. Wrench ile stoklayıp fiyat belirle.';
-        hint = 'Wrench: Stokla / Satın Al / WL Topla';
+        desc = v?.stock > 0 ? `${getItem(v.itemId).name} · tanesi ${v.price} WL · stok ${v.stock}` : 'Boş';
       } else if (activeId === ITEM_ID.MAGPLANT_5000) {
         const m = this.world.magplants.get(idx);
         desc = m && m.itemId > 0 ? `Yüklü: ${getItem(m.itemId).name} (${m.stock} adet)` : 'Magplant 5000 deposu boş.';
@@ -1031,18 +1077,22 @@ class Game {
         desc = `${this.player.displayName} • Level ${this.progression.level} • Balık Rekoru: ${fishTxt} • Parkur: ${pkTxt}`;
       } else if (activeId === ITEM_ID.PORTCULLIS) {
         const open = this.world.openPortcullises.has(idx);
-        desc = `Durum: ${open ? 'AÇIK (İçinden geçilebilir)' : 'KAPALI (Duvar)'} • Sol Tık / Wrench: Aç-Kapa • Sağ Tık: Kır`;
+        desc = `Durum: ${open ? 'AÇIK (İçinden geçilebilir)' : 'KAPALI (Duvar)'} • Vur / Wrench: Aç-Kapa • Vurmaya devam et: Kır`;
       } else if (activeId === ITEM_ID.TELEVISION) {
         const ch = (this.world.tvChannels.get(idx) || 0) + 1;
-        desc = `Aktif Kanal: Kanal ${ch} / 3 • Sol Tık / Wrench: Kanal Değiştir • Sağ Tık: Kır`;
+        desc = `Aktif Kanal: Kanal ${ch} / 3 • Vur / Wrench: Kanal Değiştir • Vurmaya devam et: Kır`;
+      } else if (item.isGate) {
+        desc = !this.world.lockedGates.has(idx) ? 'Kilitli değil: herkes geçer.'
+          : this.world.gateAllows(idx) ? 'Kilitli: kilitte izni olanlar geçer. Senin iznin var.'
+            : 'Kilitli: geçemezsin.';
       } else if (item.isSign) {
         const txt = this.world.signs.get(idx);
         desc = txt ? `"${txt}"` : 'Boş tabela.';
       } else if (isLinkDoor(item)) {
         const door = this.world.doors.get(idx);
         const goal = doorTargetText(door, this.world.name);
-        desc = `${door?.id ? `Adı: ${door.id} • ` : ''}${goal ? `Gittiği yer: ${goal}` : 'Henüz bir yere bağlı değil'}`;
-        hint = goal ? 'Önünde W: Geç' : 'Anahtarla tıkla: Bağla';
+        desc = [door?.name, door?.id && 'ID: ' + door.id, goal ? 'Hedef: ' + goal : 'Henüz bir yere bağlı değil'].filter(Boolean).join(' • ');
+        hint = goal ? 'Tıkla: Geç • Yandan vur: Kır' : 'Anahtarla tıkla: Bağla';
       }
 
       return {
@@ -1222,8 +1272,7 @@ class Game {
   _updateParkourHUD() {
     if (!this.world) return;
     const best = this.progression.parkourBestMs[this.world.name];
-    const show = this.progression.parkourActive || this.world.name === 'PARKOUR' || Boolean(best);
-    if (!show) {
+    if (!this.progression.parkourActive) {
       this.parkourHudEl.classList.add('hidden');
       return;
     }
@@ -2054,23 +2103,39 @@ class Game {
     this.chatOpen = true;
     this.chatSheetEl.classList.add('open');
     const height = this.chatHeight ?? Math.max(CHAT_MIN_H, Math.min(320, Math.round(this.viewH / 2) - 244));
-    this.chatDrawerEl.style.height = `${height}px`;
+    this._setChatHeight(height);
     document.body.classList.remove('chat-unread');
     this.renderChatLog();
     this.chatLogPanel.scrollTop = 0; // column-reverse: 0 en yeni mesajdır
   }
 
+  /** --chat-space: açık sohbetin kapladığı yükseklik; açık pencere bu kadar aşağı iner (style.css .win-chat). */
+  _setChatHeight(px) {
+    this.chatDrawerEl.style.height = `${px}px`;
+    document.documentElement.style.setProperty('--chat-space', px ? `min(${px + 29}px, 60vh + 29px)` : '0px');
+  }
+
   openChatInput(prefill = '') {
-    if (this.inWorldMenu || this.input.modalBlocked) return;
+    if (this.inWorldMenu || (this.input.modalBlocked && !this.input.talkBehind)) return;
     this.openChat();
     if (prefill) this.chatInput.value = prefill;
     this.chatInput.focus({ preventScroll: true });
   }
 
+  /** Bir tuşa basıldı: sohbette kafadan harf fışkırır, özel mesajda telefon tıklar. ch: ben ya da başka oyuncu. */
+  typeKey(ch) {
+    if (ch.dying) return;
+    if (ch.anim.typing === 1) this.particles.spawnTypeLetter(ch);
+    if (ch.anim.typing !== 2) return;
+    ch.anim.tap();
+    const far = ch === this.player ? 0 : Math.hypot(ch.x - this.player.x, ch.y - this.player.y) / (TILE_SIZE * 12);
+    if (far < 1) this.audio.playPhoneTap(ch === this.player ? 1 : 0.6 * (1 - far));
+  }
+
   closeChat() {
     this.chatOpen = false;
     this.chatSheetEl.classList.remove('open');
-    this.chatDrawerEl.style.height = '0px';
+    this._setChatHeight(0);
     this.chatInput.blur();
   }
 
@@ -2104,7 +2169,7 @@ class Game {
         this.chatSheetEl.classList.add('dragging');
       }
       drag.h = Math.max(0, Math.min(window.innerHeight * 0.6, drag.from + dy));
-      this.chatDrawerEl.style.height = `${Math.round(drag.h)}px`;
+      this._setChatHeight(Math.round(drag.h));
     });
     const end = () => {
       if (!drag) return;
@@ -2132,6 +2197,20 @@ class Game {
     this._renderActiveModChips();
   }
 
+  /** Açık pencerede tekerlek: altında kaydırılacak liste varsa listeyi, yoksa haritayı büyütüp küçültür. */
+  _bindWindowZoom() {
+    for (const modal of this.blockingModals) {
+      if (!modal || this.quietModals.has(modal)) continue;
+      modal.addEventListener('wheel', (e) => {
+        for (let el = e.target; el && el !== modal; el = el.parentElement) {
+          if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+        }
+        e.preventDefault();
+        this.input.onZoomWheel(e.deltaY);
+      }, { passive: false });
+    }
+  }
+
   // ================== EVENT BAĞLANTILARI ==================
   _bindUI() {
     // Scroll Kamera Zoom & Middle Click / 0 Reset
@@ -2145,6 +2224,8 @@ class Game {
       this.camera.resetZoom();
       this._updateZoomIndicator();
     };
+
+    this._bindWindowZoom();
 
     // Tab: Yumruk/Anahtar, 1-6: kemer, I: envanter çekmecesi
     this.input.onToolKey = () => {
@@ -2167,7 +2248,7 @@ class Game {
     };
 
     this.input.onEnterKey = () => {
-      if (!this.inWorldMenu && !this.input.modalBlocked) this.openChatInput();
+      this.openChatInput();
     };
     this.input.onModMenuKey = () => { if (this.isAuthenticated) this.modMenu.toggle(); };
 
@@ -2176,6 +2257,11 @@ class Game {
       if (!this.isAuthenticated) return;
       if (this.trade?.amount?.open) {
         this.trade._dismiss();
+        return;
+      }
+      // Pencerenin yanında sohbet açıksa önce o kapanır, takas yanlışlıkla iptal olmasın
+      if (this.chatOpen && this.input.talkBehind) {
+        this.closeChat();
         return;
       }
       const closable = [
@@ -2274,6 +2360,13 @@ class Game {
       else this.closeChat();
     });
     this.chatInput.addEventListener('focus', () => this.input.clearAll());
+    this.chatInput.addEventListener('input', (e) => {
+      const { anim } = this.player;
+      anim.setTyping(typingMode(this.chatInput.value));
+      if (!anim.typing || (anim.typing === 1 && e.inputType?.startsWith('delete'))) return;
+      this.player.typed = (this.player.typed + 1) % 256;
+      this.typeKey(this.player);
+    });
 
     // Sürgülü Envanter & Tek Tıkla Temizleme Olayları
     this.btnInvClearAll.addEventListener('click', () => this.clearInventoryOneClick());
@@ -2374,7 +2467,11 @@ class Game {
       this.updateGemsUI();
       this.audio.playGemPickup(drop.gemValue);
       const colors = { 1: '#facc15', 5: '#38bdf8', 10: '#ef4444', 50: '#22c55e', 100: '#a855f7' };
-      this.particles.spawnGemSpark(drop.x, drop.y, colors[drop.gemValue] || '#facc15');
+      const gem = this.atlas.getDropGem(drop.gemValue);
+      this.effects.addPickup(gem, gem.width, drop.x, drop.y, this.player, () => {
+        const at = this.player.getCenter();
+        this.particles.spawnGemSpark(at.x, at.y, colors[drop.gemValue] || '#facc15');
+      });
       if (drop.gemValue >= 5) {
         const pc = this.player.getCenter();
         this.effects.addText(pc.x, this.player.y - 12, `+${drop.gemValue} Gem`, colors[drop.gemValue] || '#fef08a', 10);
@@ -2388,6 +2485,7 @@ class Game {
       return false;
     }
     drop.count -= added;
+    this.effects.addPickup(this.atlas.getIconCanvas(drop.itemId), 14, drop.x, drop.y, this.player);
     this.inventory.touchHotbar(drop.itemId);
     this.audio.playItemPickup();
     this.refreshInventoryUI();
@@ -2432,6 +2530,23 @@ class Game {
     }
   }
 
+
+  /** Hava makinesi açılır ya da kapanır. */
+  switchWeather(def, tx, ty) {
+    if (!this.canManage(tx, ty)) return;
+    const done = this.world.switchWeather(def.weatherType, (lock) => this.ownsLock(lock));
+    if (done === 'lock') {
+      this.chat.addSystem('Bu dünyanın havası kilit ayarından seçilmiş. Onu yalnız kilidin sahibi değiştirebilir.', 'error');
+      return;
+    }
+    if (!done) return;
+    const wx = (tx + 0.5) * TILE_SIZE;
+    this.particles.spawnSpliceSparkles(wx, ty * TILE_SIZE + 12);
+    this.effects.addText(wx, ty * TILE_SIZE - 8, WEATHER_NAMES[this.world.sky], '#fef08a', 11);
+    this.audio.playLock();
+    this.net.sync.flush();
+    this.saveAll();
+  }
 
   _handleInteractivePunch(machineType, tx, ty, idx) {
     const wx = (tx + 0.5) * TILE_SIZE;
@@ -2568,6 +2683,7 @@ class Game {
     }
 
     if (this.player.dying) this._updateDeath(dt);
+    this.world.setWalker(this.player, this.player.accountName, this.isMod);
     this.player.update(dt, {
       world: this.world,
       input: this.input,
@@ -2603,18 +2719,7 @@ class Game {
         onFossilKitRock: (tx, ty) => this._handleFossilKitRock(tx, ty),
         onUseItem: (id) => this.useItem(id),
         onFishWater: (isGolden) => this.ui.professions.openFishingMiniGame(isGolden),
-        onWeatherPunch: (weatherDef, tx, ty) => {
-          if (this.world.weather !== weatherDef.weatherType) {
-            this.world.weather = weatherDef.weatherType;
-            const wx = (tx + 0.5) * TILE_SIZE;
-            const wy = ty * TILE_SIZE;
-            this.particles.spawnSpliceSparkles(wx, wy + 12);
-            this.effects.addText(wx, wy - 8, weatherDef.name.replace('Weather Machine - ', ''), '#fef08a', 11);
-            this.audio.playLock();
-            this.chat.addSystem(`Hava durumu değiştirildi: ${weatherDef.name}`, 'success');
-            this.saveAll();
-          }
-        },
+        onWeatherPunch: (def, tx, ty) => this.switchWeather(def, tx, ty),
         // Yalnız ismin yanındaki anahtar simgesi profili açar
         onWrenchSelf: (x, y) => {
           const icon = this.renderer.selfWrench;
@@ -2623,6 +2728,13 @@ class Game {
           return true;
         },
         // Dünya, oyuncu adımını bitirmeden değişmesin
+        onVend: (tx, ty) => {
+          if (this.canManage(tx, ty, true)) return false;
+          this.ui.openWrenchForTile(tx, ty);
+          return true;
+        },
+        vendKept: (tx, ty) => vendHolds(this.world.vendingMachines.get(this.world.getIndex(tx, ty)))
+          && !this._allowed('Önce otomatın içindekileri ve kazancı al.', false),
         onDoor: (idx) => {
           if (!isLinked(this.world.doors.get(idx))) return false;
           this._doorStep = idx;
@@ -2633,6 +2745,7 @@ class Game {
         canTakeLock: (item, x, y) => this.canTakeLock(item, x, y),
         onBlockBroken: (item, x, y) => {
           if (item.isLock && !this.world.dropSync) this.returnLock(item.id);
+          if (item.weatherType) this.world.weatherMachineGone(item.weatherType);
           this.progression.recordAction('break', 1);
           const xp = Math.max(1, Math.round(1 + (item.rarity || 1) * 0.4));
           this.grantXp(xp, x, y);
@@ -2691,6 +2804,7 @@ class Game {
     }
     this._lastStep = step;
 
+    this.world.swingGates(dt, [this.player, ...[...this.net.remotePlayers.values()].filter((p) => !p.invisible && !p.dying)]);
     this.world.update(
       this.simTimeSec,
       dt,
@@ -2702,6 +2816,7 @@ class Game {
     this.world.guest = this.online && !this.canEdit(this.world.spawnX, this.world.spawnY, null, true);
     this.buffs.update(dt);
     this.buffs.renderHUD(this.activeBuffBarEl);
+    this.player.anim.setTyping(document.activeElement === this.chatInput && !this.player.dying ? typingMode(this.chatInput.value) : 0);
     this.net.update(dt);
     this.voice.update();
     this._syncVoiceDockButton();

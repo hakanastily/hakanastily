@@ -1,7 +1,10 @@
 import { TILE_SIZE, MAX_STACK } from '../core/Constants.js';
 
+/** Kırılan bloktan çıkan eşya ve gem bu kadar saniye sonra alınabilir. Sunucu da bunu kullanır (drops.mjs). */
+export const BREAK_PICKUP_SEC = 0.06;
+
 export class WorldDrop {
-  constructor({ type, itemId = 0, count = 1, gemValue = 1, x, y, id = null, pickupDelay = 0.25 }) {
+  constructor({ type, itemId = 0, count = 1, gemValue = 1, x, y, id = null, pickupDelay = BREAK_PICKUP_SEC }) {
     this.type = type; // 'item' | 'gem'
     this.itemId = itemId;
     this.count = count;
@@ -40,7 +43,7 @@ export class WorldDrop {
       x: d.x,
       y: d.y,
       id: d.id,
-      pickupDelay: 0.1,
+      pickupDelay: BREAK_PICKUP_SEC,
     });
   }
 }
@@ -58,7 +61,6 @@ export function splitGemsIntoDrops(totalGems, worldX, worldY) {
           gemValue: tier,
           x: worldX,
           y: worldY,
-          pickupDelay: 0.2,
         })
       );
     }

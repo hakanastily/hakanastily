@@ -556,7 +556,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 .lock-empty { margin: auto; font-size: 17px; color: var(--bone-low); }
 .lock-person { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 8px; }
 .lock-person span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lock-nearby { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-height: 86px; overflow-y: auto; padding: 3px; }
+.lock-nearby, .door-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-height: 86px; overflow-y: auto; padding: 3px; }
 .lock-nearby small { font-size: 16px; color: var(--bone-dim); }
 .lock-line { display: flex; gap: 8px; }
 .lock-line .gt-input { flex: 1; width: 0; }
@@ -578,8 +578,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 /* Kapı ayarları (DoorWindow.js) */
 #wrench-modal:has(.door-body) .modal-card { --steel-a: 0.88; max-width: 460px; }
 .door-body { display: flex; flex-direction: column; gap: 12px; }
-.door-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow-y: auto; }
-.door-chips .picked { --c: #447f38; --h: #78b85f; --d: #2b5424; }
+.door-ids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.door-ids .gt-input { min-width: 0; width: 100%; }
+.door-chips .gt-btn { overflow-wrap: anywhere; white-space: normal; max-width: 100%; }
 .door-note { padding: 9px 12px 10px; text-align: center; font-size: 17px; color: #a8df78; background: var(--well); border-radius: 4px; overflow-wrap: anywhere; }
 .door-note.bad { color: #ff9a8f; }
 
@@ -625,7 +626,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 .trade-keys { color: #ffdf86; font-size: 15px; overflow-wrap: anywhere; }
 .trading .inv-slot.trade-selected { outline: 3px solid #a8df78; outline-offset: -3px; }
 #trade-modal { padding-bottom: calc(var(--drawer-space, 0px) + 14px); }
-#trade-modal .trade { max-height: calc(100vh - var(--drawer-space, 0px) - 62px); }
+#trade-modal .trade { max-height: calc(100vh - var(--drawer-space, 0px) - var(--chat-space, 0px) - 62px); }
 #hud-bottom.trading { z-index: 43; }
 #hud-bottom.trading :is(.inv-drag-handle, .hotbar-strip, .inv-side) { display: none; }
 #hud-bottom.trading .inv-drawer-content { transition: none; }
@@ -641,7 +642,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 3px s
 .trade-foot .gt-btn { min-width: 170px; min-height: 46px; font-size: 18px; }
 
 /* Bu iki pencere açıkken yürünür: arkası kararmaz, pencere karakterin üstünde durur */
-#trade-modal, #player-modal { place-items: start center; padding-top: 44px; background: none; }
+#trade-modal, #player-modal { place-items: start center; padding-top: calc(var(--chat-space, 0px) + 44px); background: none; }
 
 /* Oyuncu kartı (PlayerCard.js) */
 .pcard { --steel-a: 0.86; max-width: 440px; }
@@ -876,25 +877,25 @@ body.auth-locked #hud-top, body.auth-locked #hud-bottom, body.auth-locked #hud-c
 .inv-sheet.min .inv-tab i { transform: none; }
 /* Sağ üst düğmeler ve MENU paneli (QuickMenu.js) */
 /* Sol üst oyuncu kartı */
-.player-card.steel { position: absolute; top: 8px; left: 8px; z-index: 22; display: flex; align-items: center; gap: 13px; min-width: 226px; max-width: 320px; padding: 9px 16px 9px 10px; text-align: left; color: #e8ecee; cursor: pointer; }
+.player-card.steel { position: absolute; top: 8px; left: 8px; z-index: 22; display: flex; align-items: center; gap: 10px; min-width: 172px; max-width: 260px; padding: 6px 12px 6px 7px; text-align: left; color: #e8ecee; cursor: pointer; }
 .player-card:hover { filter: brightness(1.15); }
-.player-card > canvas { flex: none; width: 68px; height: 68px; background: rgba(16,17,19,0.45); border: 3px solid #797c81; border-radius: 4px; box-shadow: 0 0 0 2px #101113, inset 0 0 0 2px #101113; }
-.pc-info { min-width: 0; display: flex; flex-direction: column; gap: 9px; }
-#hud-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; line-height: 1.2; text-shadow: 0 2px 0 #101113; }
-.pc-gems { display: flex; align-items: center; gap: 9px; font-size: 20px; line-height: 1; text-shadow: 0 2px 0 #101113; }
+.player-card > canvas { flex: none; width: 52px; height: 52px; background: rgba(16,17,19,0.45); border: 3px solid #797c81; border-radius: 4px; box-shadow: 0 0 0 2px #101113, inset 0 0 0 2px #101113; }
+.pc-info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#hud-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 1.2; text-shadow: 0 2px 0 #101113; }
+.pc-gems { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 1; text-shadow: 0 2px 0 #101113; }
 .pc-gems i { display: inline-flex; }
-#hud-bar { position: absolute; top: 8px; right: 8px; z-index: 30; display: flex; gap: 6px; }
-#hud-bar .hud-btn { width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #e8ecee; font-weight: 400; font-size: 17px; line-height: 1; letter-spacing: 0; text-shadow: 0 2px 0 #101113; cursor: pointer; }
+#hud-bar { position: absolute; top: 8px; right: 8px; z-index: 30; display: flex; gap: 5px; }
+#hud-bar .hud-btn { width: 52px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #e8ecee; font-weight: 400; font-size: 13px; line-height: 1; letter-spacing: 0; text-shadow: 0 2px 0 #101113; cursor: pointer; }
 #hud-bar canvas { filter: drop-shadow(0 2px 0 #101113); }
 #hud-bar .hud-btn:hover { filter: brightness(1.25); }
 #hud-bar .hud-btn:active { transform: translateY(2px); }
-#qm { position: absolute; top: 78px; right: 8px; z-index: 30; width: 274px; max-height: calc(100% - 160px); overflow: auto; padding: 14px; color: #e8ecee; }
+#qm { position: absolute; top: 66px; right: 8px; z-index: 30; width: 274px; max-height: calc(100% - 160px); overflow: auto; padding: 14px; color: #e8ecee; }
 #qm[hidden], body.auth-locked :is(#qm, #hud-bar, #hud-xp-box), #game-wrapper:has(#world-select-screen:not(.hidden)) :is(#qm, #hud-bar, #hud-xp-box) { display: none; }
 .qm-info { margin-bottom: 10px; font-size: 17px; color: #b4bec4; }
 .qm-grid { display: grid; gap: 8px; }
 .qm-grid button { height: 42px; cursor: pointer; }
 .qm-grid button:hover { filter: brightness(1.2); }
-#hud-btn-codex { font-size: 14px !important; }
+#hud-btn-codex { font-size: 11px !important; }
 
 #toast { position: absolute; bottom: 190px; left: 50%; translate: -50% 0; z-index: 25; width: max-content; max-width: min(620px, 90vw); padding: 9px 18px 11px; text-align: center; font-size: 19px; line-height: 1.3; color: #ffb3a7; background: rgba(13,14,16,.86); border: 3px solid #585b60; border-radius: 4px; pointer-events: none; transition: opacity 0.18s, transform 0.18s var(--ease), display 0.18s allow-discrete; }
 #toast.hidden { opacity: 0; transform: translateY(8px); }
@@ -913,6 +914,7 @@ body.auth-locked #hud-top, body.auth-locked #hud-bottom, body.auth-locked #hud-c
 #chat-log-panel .chat-line.success { color: #a8df78; }
 #chat-log-panel .chat-line:is(.error, .ban) { color: #ff9384; }
 #chat-log-panel .chat-line.sb { color: var(--gold); }
+#chat-log-panel .chat-line.pm { color: #8fdcff; }
 .chat-field { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 4px 0 10px; border: 3px solid #585b60; border-radius: 4px; background: rgba(13,14,16,.55); }
 .chat-field:focus-within { border-color: #8797a2; }
 .chat-field #chat-input { font-size: 18px; color: #fff; }
@@ -931,11 +933,21 @@ body.auth-locked #hud-top, body.auth-locked #hud-bottom, body.auth-locked #hud-c
   #hud-chat { left: 8px; transform: none; align-items: flex-end; width: min(860px, calc(100vw - 374px)); }
 }
 @media (max-width: 640px) {
-  #hud-bar { zoom: 0.75; }
-  .player-card.steel { top: 78px; left: 10px; zoom: 0.75; } /* sohbet sürgüsünün altında */
+  #hud-bar { zoom: 0.92; }
+  .player-card.steel { top: 62px; } /* sohbet sürgüsünün altında */
   #qm { top: 62px; }
   /* Telefonda panel tam genişlikte, düğmelerin üstüne iner */
   #hud-chat { z-index: 31; width: calc(100vw - 16px); align-items: flex-start; }
+}
+/* Pencere açıkken sohbet öne gelir, pencere onun altına iner (main.js syncInputLock) */
+.win-chat #hud-chat { z-index: 43; }
+.win-chat .modal-backdrop:not(#trade-modal, #player-modal) { padding-top: calc(var(--chat-space, 0px) + 14px); }
+.win-chat .modal-backdrop:not(#trade-modal) .modal-card { max-height: calc(100vh - var(--chat-space, 0px) - 34px); }
+/* Takas ve oyuncu kartında yer varsa sohbet pencerenin soluna geçer, karakter görünür kalır */
+@media (min-width: 1221px) {
+  body.win-walk { --chat-space: 0px; }
+  .win-walk #hud-chat { top: 82px; left: 8px; transform: none; width: min(420px, calc(50vw - 378px)); }
+  .win-walk .chat-prefix { display: none; }
 }
 #qm #active-mod-bar, #qm #active-buff-bar { position: static; transform: none; display: flex; flex-wrap: wrap; justify-content: flex-start; margin-top: 8px; }
 #qm #active-mod-bar.hidden, #qm #active-buff-bar.hidden { display: none; }
@@ -1046,3 +1058,16 @@ body.auth-locked #hud-top, body.auth-locked #hud-bottom, body.auth-locked #hud-c
 #hud-bottom .inv-act:nth-child(-n+3) { font-size: 17px; }
 #hud-bottom .inv-act-info { --c: #5a5e64; --h: #8b9097; --d: #3b3e43; }
 #hud-bottom .inv-act-drop { --c: #87333b; --h: #c05a62; --d: #571f25; }
+
+/* Otomat */
+.vend-head { display: flex; align-items: center; gap: 14px; padding: 9px 12px; background: var(--well); border-radius: 4px; }
+.vend-head .inv-slot { flex: none; cursor: default; }
+.vend-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vend-info b { font-size: 20px; font-weight: 400; overflow-wrap: anywhere; }
+.vend-info span { font-size: 18px; color: var(--gold); }
+.vend-info small { font-size: 16px; color: var(--bone-dim); }
+.vend-bag .inv-slot { border: 0; padding: 0; color: var(--bone); font: inherit; }
+.vend .trade-qty .gt-input { flex: 1; width: 0; min-width: 0; text-align: center; appearance: textfield; }
+.vend .trade-qty .gt-input::-webkit-inner-spin-button { appearance: none; }
+.vend-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.vend-foot .gt-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }

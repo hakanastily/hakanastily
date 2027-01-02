@@ -100,7 +100,6 @@ export class TradeWindow {
       this.selected = 0;
     }
     if (first) {
-      this.game.closeChat();
       this.drawer = { open: this.game.invDrawerOpen, min: this.game.invSheetEl.classList.contains('min') };
       $('hud-bottom').classList.add('trading');
       this.game.setInventoryDrawerOpen(true);

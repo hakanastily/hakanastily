@@ -35,6 +35,7 @@ export const INTERACT_RANGE_TILES = 2.85;
 export const PUNCH_COOLDOWN = 0.21;
 export const PLACE_COOLDOWN = 0.13;
 export const TILE_HEAL_DELAY = 4.0;
+export const USE_AGAIN_SEC = 1; // açılıp kapanan eşyaya bu kadar ara verilince vuruş kırmaz, yeniden çalıştırır
 export const MAX_STACK = 200;
 export const MAX_MACHINE_STOCK = 5000;
 export const SEED_OFFSET = 1000;
@@ -114,6 +115,9 @@ export const WEATHER = {
   PARTY: 'party',
   VOLCANIC: 'volcanic',
 };
+
+/** Ana hava: yeni dünya bununla açılır, çalışan makine kapanınca buna dönülür. Örtü karşılığı: BlobTiles.js NATURAL_TURF. */
+export const DEFAULT_WEATHER = WEATHER.SNOWY;
 
 /** Seçim listelerindeki hava adları. */
 export const WEATHER_NAMES = {
@@ -804,7 +808,16 @@ export const ITEM_ID = {
   HAIR_SPIKY: 707,
   HAIR_CURTAIN: 708,
   BANDANA: 709,
+
+  // Kilitlenip açılan geçit (çizim: graphics/DoorArt.js drawGate, kural: World.js gateShut)
+  GATE: 710,
+
+  // Satış otomatı (çizim: graphics/VendArt.js, kurallar: systems/Vend.js)
+  OTOMAT: 711,
 };
+
+/** Geçit kapısının kanadı, içindeki oyuncu çıktıktan bu kadar saniye sonra kapanır. */
+export const GATE_CLOSE_SEC = 0.15;
 
 /** Oyundan kaldırılan bloklar; eski dünyalarda kalan kareleri, ağaçları ve yerdeki eşyaları temizlenir. */
 export const REMOVED_BLOCKS = new Set([693, 694, 695, 696, 697, 698, 699]);

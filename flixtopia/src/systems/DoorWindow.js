@@ -1,5 +1,5 @@
 // Kapı ayarları: kapının adı ve gideceği yer. Kapıya anahtarla tıklayınca wrench penceresinin içinde açılır.
-import { DOOR_NAME_MAX, WORLD_NAME_MAX, cleanDoor, cleanDoorName, cleanTargetWorld, doorTargetText, findDoor, freeDoorName, isLinked } from './Doors.js';
+import { DOOR_NAME_MAX, DOOR_ID_MAX, WORLD_NAME_MAX, cleanDoor, cleanDoorName, cleanDoorId, cleanTargetWorld, doorError, doorTargetText, findDoor, freeDoorId, isLinked } from './Doors.js';
 
 function make(tag, cls, ...children) {
   const e = document.createElement(tag);
@@ -37,71 +37,69 @@ export class DoorWindow {
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._save(); });
       return [input, make('label', 'lock-field', label, input)];
     };
-    const [id, idField] = field('Bu kapının adı', 'KAPI1', door.id || freeDoorName(world.doors), DOOR_NAME_MAX, cleanDoorName);
+    const [name, nameField] = field('Kapı adı', 'Örn. Pazar Girişi', door.name, DOOR_NAME_MAX, cleanDoorName);
+    const [id, idField] = field('Kapı ID', 'Örn. A', door.id || freeDoorId(world.doors), DOOR_ID_MAX, cleanDoorId);
     const [toWorld, worldField] = field('Gideceği dünya', 'Boş bırak: bu dünya', door.targetWorld, WORLD_NAME_MAX, cleanTargetWorld);
-    const [toDoor, doorField] = field('Gideceği kapı', 'Boş bırak: dünyanın girişi', door.targetId, DOOR_NAME_MAX, cleanDoorName);
-    this.inputs = { id, toWorld, toDoor };
+    const [toDoor, doorField] = field('Hedef ID', 'Örn. B', door.targetId, DOOR_ID_MAX, cleanDoorId);
+    this.inputs = { name, id, toWorld, toDoor };
 
     // Bu dünyadaki öteki kapılar tek tıkla seçilir
-    const others = Array.from(world.doors).filter(([i, d]) => i !== idx && d.id).map(([, d]) => d.id).sort();
-    this.chips = others.map((name) => {
-      const chip = make('button', 'gt-btn gt-btn-sm', name);
+    const others = Array.from(world.doors).filter(([i, d]) => i !== idx && d.id).map(([, d]) => cleanDoor(d)).sort((a, b) => a.id.localeCompare(b.id));
+    this.chips = others.map(other => {
+      const label = other.name && other.name !== other.id ? other.name + ' · ' + other.id : other.id;
+      const chip = make('button', 'gt-btn', label);
+      chip.dataset.doorId = other.id;
       chip.type = 'button';
       chip.addEventListener('click', () => {
         toWorld.value = '';
-        toDoor.value = name;
+        toDoor.value = other.id;
         this._sync();
       });
       return chip;
     });
 
     this.note = make('div', 'door-note');
-    const save = make('button', 'gt-btn gt-btn-green', 'Kaydet');
+    const save = make('button', 'gt-btn gt-btn-gold', 'Kaydet');
     save.addEventListener('click', () => this._save());
     ui.wrenchTitle.replaceChildren(make('span', 'win-title', ui._makeIconClone(item.id), 'KAPI'));
     ui.wrenchBody.replaceChildren(make('div', 'door-body',
-      idField, worldField, doorField,
+      nameField, make('div', 'door-ids', idField, doorField), worldField,
       ...(this.chips.length ? [make('div', 'lock-field', 'Bu dünyadaki kapılar', make('div', 'door-chips', ...this.chips))] : []),
-      this.note, save));
+      this.note, make('div', 'lock-foot', save)));
     this._sync();
     ui._showModal(ui.wrenchModal);
   }
 
   _read() {
-    const { id, toWorld, toDoor } = this.inputs;
-    const door = cleanDoor({ id: id.value, targetWorld: toWorld.value, targetId: toDoor.value });
+    const { name, id, toWorld, toDoor } = this.inputs;
+    const door = cleanDoor({ name: name.value, id: id.value, targetWorld: toWorld.value, targetId: toDoor.value });
     if (door.targetWorld === this.world.name && door.targetId) door.targetWorld = '';
     return door;
-  }
-
-  _error(door) {
-    if (door.id && findDoor(this.world.doors, door.id, this.idx) >= 0) return 'Bu dünyada aynı adda başka bir kapı var.';
-    if (!door.targetWorld && door.targetId && door.targetId === door.id) return 'Kapı kendisine bağlanamaz.';
-    if (!door.targetWorld && door.targetId && findDoor(this.world.doors, door.targetId, this.idx) < 0) return `Bu dünyada ${door.targetId} adında kapı yok.`;
-    return '';
   }
 
   /** Alttaki satır, kaydedince kapının nereye gideceğini yazar. */
   _sync(error = '') {
     const door = this._read();
-    this.note.textContent = error || (isLinked(door) ? `Gittiği yer: ${doorTargetText(door, this.world.name)}` : 'Henüz bir yere bağlı değil');
+    const pending = !door.targetWorld && door.targetId && findDoor(this.world.doors, door.targetId, this.idx) < 0;
+    const hint = pending ? door.targetId + ' henüz yok. Bu ID ile bir kapı oluşturunca bağlanır.' : '';
+    this.note.textContent = error || hint || (isLinked(door) ? `Gittiği yer: ${doorTargetText(door, this.world.name)}` : 'Henüz bir yere bağlı değil');
     this.note.classList.toggle('bad', Boolean(error));
-    for (const chip of this.chips) chip.classList.toggle('picked', !door.targetWorld && chip.textContent === door.targetId);
+    for (const chip of this.chips) {
+      const picked = !door.targetWorld && chip.dataset.doorId === door.targetId;
+      chip.classList.toggle('gt-btn-cyan', !picked);
+      chip.classList.toggle('gt-btn-green', picked);
+      chip.setAttribute('aria-pressed', String(picked));
+    }
   }
 
   _save() {
     const { game, ui, idx, world } = this;
     if (game.world !== world) return;
     const door = this._read();
-    const error = this._error(door);
+    const error = doorError(world.doors, idx, door, world.name);
     if (error) return this._sync(error);
     world.doors.set(idx, door);
-    // Karşı kapı boştaysa geri dönüş de kurulur
-    const back = door.targetWorld ? -1 : findDoor(world.doors, door.targetId, idx);
-    if (back >= 0 && door.id && !isLinked(world.doors.get(back)) && game.canEdit(back % world.width, Math.floor(back / world.width), null, true)) {
-      world.doors.set(back, { ...cleanDoor(world.doors.get(back)), targetId: door.id });
-      game.chat.addSystem(`${door.targetId} kapısı da buraya bağlandı.`, 'success');
-    }
+    // Yalnız bu kapının çıkışı değişir. Karşı kapı kendi hedefini korur.
     game.audio.playPlace();
     game.saveAll();
     ui.closeModal(ui.wrenchModal);

@@ -1,5 +1,5 @@
-import { ITEMS, LOCKS } from '../data/ItemDatabase.js';
-import { ITEM_ID } from '../core/Constants.js';
+import { ITEMS, LOCKS, WEATHER_MACHINES } from '../data/ItemDatabase.js';
+import { ITEM_ID, WEATHER_NAMES } from '../core/Constants.js';
 import { SLOT_STEP } from './Slots.js';
 import { perksOf } from './Locks.js';
 
@@ -17,6 +17,8 @@ const LOCK_CARDS = {
   [ITEM_ID.DRAGON_LOCK]: ['EFSANE', 'Yalnız izinliler girebilir'],
   [ITEM_ID.DIAMOND_LOCK]: ['EN DEĞERLİ', '100 World Lock eder'],
 };
+
+const WEATHER_MACHINE_PRICE = 1000; // server/hile.js PRICES ile aynı tut
 
 export const STORE_CATALOG = [
   // Fiyat ve özellikler: Locks.js. Diamond Lock 100 World Lock fiyatınadır, sunucu da öyle sayar (hile.js WORTH).
@@ -46,15 +48,28 @@ export const STORE_CATALOG = [
     short: `Kalıcı ${SLOT_STEP} yeni slot`,
     color: '#d08a4a',
   },
+  ...WEATHER_MACHINES.map(([id, weather, color]) => ({
+    id: `hava_${weather}`,
+    tab: 'weather',
+    currency: 'gems',
+    name: WEATHER_NAMES[weather],
+    desc: ITEMS[id].desc,
+    price: WEATHER_MACHINE_PRICE,
+    tag: 'HAVA',
+    short: 'Hava makinesi',
+    color,
+    iconItemId: id,
+    rewards: [{ itemId: id, count: 1 }],
+  })),
   {
     id: 'pickaxe',
     tab: 'wearables',
     tag: 'EL',
-    short: 'Blokları 2 kat hızlı kırar',
+    short: 'Sert blokları 8 yerine 6 vuruşta kırar',
     color: '#9fb0bd',
     currency: 'gems',
     name: 'Pickaxe (Kazma)',
-    desc: 'Blok kırma hızını 2 katına çıkarır!',
+    desc: 'Kazma efekti verir: taş ve renkli bloklar 8 yerine 6 vuruşta kırılır.',
     price: 1600,
     iconItemId: ITEM_ID.PICKAXE,
     rewards: [{ itemId: ITEM_ID.PICKAXE, count: 1 }],

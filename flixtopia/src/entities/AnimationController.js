@@ -40,6 +40,13 @@ export class AnimationController {
     this.blinkTimer = 2.8 + Math.random() * 2.0;
     this.isBlinking = false;
 
+    // Sohbet: balon durdukça konuşur; typing 1 sohbete, 2 telefona yazıyor (ChatSystem.js typingMode)
+    this.talking = false;
+    this.typing = 0;
+    this.phone = 0; // 0 cepte, 1 elde (Hero.js drawPhone)
+    this.tapTime = -1;
+    this.taps = 0;
+
     // Güvenli Squash & Stretch + Tilt (her karede üstel olarak 1.0 / target'a döner)
     this.scaleX = 1.0;
     this.scaleY = 1.0;
@@ -55,6 +62,16 @@ export class AnimationController {
     this.swingAimAngle = 0;
     this.swingImpactFired = false;
     this._pendingImpactCallback = null;
+  }
+
+  setTyping(mode) {
+    this.typing = mode;
+  }
+
+  /** Telefonda bir tuşa basıldı. */
+  tap() {
+    this.tapTime = this.time;
+    this.taps++;
   }
 
   triggerSquashStretch(sx, sy) {
@@ -92,6 +109,7 @@ export class AnimationController {
     } = motion;
 
     this.time += dt;
+    this.phone = Math.max(0, Math.min(1, this.phone + (this.typing === 2 ? dt / 0.34 : -dt / 0.24)));
     this.breathPhase += dt * 3.0;
 
     // 1. Kesin Öncelikli Durum Makinesi

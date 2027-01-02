@@ -25,6 +25,9 @@ const PRICES = {
   686: 35000, // Dragon Lock
 };
 
+// Hava makineleri (src/systems/StoreSystem.js WEATHER_MACHINE_PRICE)
+for (const id of [70, 71, 72, 73, ...Array.from({ length: 16 }, (_, i) => 430 + i)]) PRICES[id] = 1000;
+
 // Birbirine çevrilen eşyalar tek kalemde sayılır: 1 Diamond Lock = 100 World Lock
 const WORTH = { 64: ['63', 100] };
 

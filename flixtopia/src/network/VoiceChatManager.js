@@ -35,7 +35,7 @@ export class VoiceChatManager {
 
   _bindPTT() {
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyV' && !this.game.input.isInputLocked()) {
+      if (e.code === 'KeyV' && !this.game.input.isTalkLocked()) {
         if (!this.pttHeld) {
           this.pttHeld = true;
           this._syncTrackEnabled();

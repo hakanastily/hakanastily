@@ -22,6 +22,20 @@ export function parseGive(text) {
   return item?.id > 0 && !isTool(item.id) ? { name, itemId: item.id, count } : { name, missing: query };
 }
 
+/** /msg "oyuncu" mesaj; tırnak isteğe bağlı. Döner: { name, text } ya da null. */
+export function parseMsg(raw) {
+  const m = /^\/msg\s+(?:["“”]([^"“”]*)["“”]|(\S+))\s+(\S[\s\S]*)$/i.exec(String(raw || '').trim());
+  const name = (m?.[1] ?? m?.[2] ?? '').trim().replace(/^@/, '');
+  return /^[A-Za-z0-9_]{3,16}$/.test(name) ? { name, text: m[3] } : null;
+}
+
+/** Yazı kutusundaki metne göre karakterin ne yaptığı: 0 hiçbir şey, 1 sohbete yazıyor, 2 telefondan özel mesaj yazıyor. */
+export function typingMode(value) {
+  const text = String(value || '').trimStart();
+  if (!text) return 0;
+  return text[0] !== '/' ? 1 : /^\/msg(\s|$)/i.test(text) ? 2 : 0;
+}
+
 const ADMIN = ['kick', 'ban', 'unban', 'bans', 'pull'];
 
 export class ChatSystem {
@@ -56,6 +70,16 @@ export class ChatSystem {
     if (this.messages.length > this.maxMessages) this.messages.shift();
     this.game.renderChatLog();
     this.game.markChatUnread();
+  }
+
+  /** Özel mesaj; out: gönderen benim. Metin yalnız iki kişiye gider. */
+  addPrivate(name, text, out) {
+    this.messages.push({ type: 'pm', text: out ? `[Telefon] Sen, ${name} için: ${text}` : `[Telefon] ${name}: ${text}`, time: Date.now() });
+    if (this.messages.length > this.maxMessages) this.messages.shift();
+    this.game.renderChatLog();
+    if (out) return this.game.audio.playPhoneSend();
+    this.game.markChatUnread();
+    this.game.audio.playPhoneMessage();
   }
 
   addModChat(text) {
@@ -138,7 +162,7 @@ export class ChatSystem {
     const cmd = (parts[0] || '').toLowerCase();
     const args = parts.slice(1);
     const game = this.game;
-    const herkes = ['respawn', 'dance', 'wave', 'mad', 'love', 'cry', 'laugh', 'sleep', 'warp', ...ADMIN];
+    const herkes = ['msg', 'respawn', 'dance', 'wave', 'mad', 'love', 'cry', 'laugh', 'sleep', 'warp', ...ADMIN];
 
     if (!game.isMod && !herkes.includes(cmd)) {
       this.addSystem(`Komutlar: ${herkes.map((c) => '/' + c).join(', ')}`, 'system');
@@ -147,7 +171,7 @@ export class ChatSystem {
 
     // Yetkiyi sunucu denetler; burada yalnız iletilir
     const online = Boolean(game.online && game.net?.connected);
-    if (!online && [...ADMIN, 'mban', 'mpull', 'mgive', 'inv'].includes(cmd)) {
+    if (!online && [...ADMIN, 'msg', 'mban', 'mpull', 'mgive', 'inv'].includes(cmd)) {
       this.addSystem('Bu komut yalnız online oyunda çalışır.', 'error');
       return;
     }
@@ -155,9 +179,18 @@ export class ChatSystem {
     switch (cmd) {
       case 'help': {
         this.addSystem(
-          'Komutlar: /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Dünya sahibi: /kick, /ban, /unban, /bans, /pull | Mod: /mban tam_ad, /mpull tam_ad, /mod, /mgive, /inv, /resetworld, /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
+          'Komutlar: /msg "arkadaş" mesaj, /respawn, /dance, /wave, /mad, /love, /cry, /laugh, /sleep | Dünya sahibi: /kick, /ban, /unban, /bans, /pull | Mod: /mban tam_ad, /mpull tam_ad, /mod, /mgive, /inv, /resetworld, /ver (/give), /al, /gems, /warp, /fly, /onehit, /modlock, /clearworld, /growall, /sb, /level, /set, /test items',
           'system'
         );
+        break;
+      }
+      case 'msg': {
+        const msg = parseMsg(raw);
+        if (!msg) {
+          this.addSystem('Kullanım: /msg "arkadaşının adı" mesaj', 'error');
+          return;
+        }
+        game.net.send({ type: 'msg', ...msg });
         break;
       }
       case 'bans': {
@@ -186,9 +219,14 @@ export class ChatSystem {
         break;
       }
       case 'resetworld': {
+        // Geri dönüşü yok: aynı dünyada 15 saniye içinde ikinci kez yazılınca sıfırlar. Adı yazmak da onaydır.
         const { name } = game.world;
-        if ((args[0] || '').toUpperCase() !== name) {
-          this.addSystem(`Kilitler dahil her şey silinir. Eminsen /resetworld ${name} yaz.`, 'error');
+        const typed = (args[0] || '').toUpperCase();
+        const sure = typed === name || (!typed && this._resetAsk?.name === name && Date.now() - this._resetAsk.at < 15000);
+        this._resetAsk = null;
+        if (!sure) {
+          this._resetAsk = { name, at: Date.now() };
+          this.addSystem(`${name} ilk hâline döner, kilitler dahil her şey silinir. Eminsen 15 saniye içinde yeniden /resetworld yaz.`, 'error');
           return;
         }
         game.resetWorld();

@@ -1,13 +1,15 @@
 import { treePalette, TREE_STAGES, seedPalette, SEED_PIXELS } from './TreePixels.js';
 import { drawCaveTile } from './CaveBg.js';
-import { drawUserMainDoor, drawUserSign, drawUserGemFrames } from './UserArt.js';
+import { drawUserMainDoor, drawUserSign, drawUserGemFrames, drawDropGemFrames } from './UserArt.js';
 import { BlobTiles, NATURAL_TURF } from './BlobTiles.js';
 import { TILE_SIZE, ITEM_ID, isSeedId } from '../core/Constants.js';
-import { ITEMS, FRAME_BLOCKS, GEM_BLOCKS, LOCKS, getItem } from '../data/ItemDatabase.js';
+import { ITEMS, FRAME_BLOCKS, GEM_BLOCKS, LOCKS, WEATHER_MACHINES, getItem } from '../data/ItemDatabase.js';
 import { buildLockArt, drawLock } from './LockArt.js';
 import { frameTile, framePalette, rainbowSprite, OPAL } from './FrameBlock.js';
 import { gemTile } from './GemBlock.js';
-import { drawLinkDoor } from './DoorArt.js';
+import { drawGate, drawLinkDoor } from './DoorArt.js';
+import { drawVend } from './VendArt.js';
+import { drawWeatherMachine } from './WeatherMachine.js';
 import { drawLog, leafTile } from './WoodLeaf.js';
 import { createOffscreen, compileMatrix } from './PixelMatrix.js';
 import { registerParametricSprites } from './ParametricSpriteGen.js';
@@ -89,11 +91,14 @@ export class SpriteAtlas {
     this.icons = new Map();                // itemId -> canvas (32×32)
     this.seedIcons = new Map();
     this.treeCache = new Map();
+    this.shapedCracks = new Map();         // eşyanın biçimine göre kesilmiş çatlaklar
+    this.dropGemFrames = new Map();        // yerdeki gem: boyu değere göre
     this.gemFrames = new Map();            // value (1,5,10,50,100) -> [f0, f1, f2]
     this.blockPalettes = new Map();
     this.lockArt = new Map();              // itemId -> { shackle: [canvas], body: [canvas] }
     this.cracks = [];
     this.growtokenIcon = null;
+    this.weatherOff = new Map();           // kapalı hava makinesi; simge ve staticTiles açık hâlidir
   }
 
   build() {
@@ -121,6 +126,12 @@ export class SpriteAtlas {
     this.staticTiles.set(ITEM_ID.WHITE_DOOR, drawUserMainDoor());
     this.staticTiles.set(ITEM_ID.SIGN, drawUserSign());
     this.staticTiles.set(ITEM_ID.LINK_DOOR, drawLinkDoor());
+    this.gates = { open: drawGate(true), shut: drawGate(false) };
+    this.staticTiles.set(ITEM_ID.GATE, this.gates.shut);
+    this.icons.set(ITEM_ID.GATE, this.gates.open); // yandan görünüşü simgede tanınmaz, ön yüzü kullanılır
+
+    this.vendFull = drawVend(true);
+    this.staticTiles.set(ITEM_ID.OTOMAT, drawVend(false));
 
     // 4. Araç ikonları
     this.icons.set(ITEM_ID.FIST, compileMatrix(ICON_FIST, { a: '#221414', b: '#fdd6bc', c: '#f29970', d: '#be6141' }, { scale: 2 }));
@@ -131,6 +142,11 @@ export class SpriteAtlas {
     // Çerçeveli renkli bloklar
     for (const [id] of FRAME_BLOCKS) this.staticTiles.set(id, frameTile(id));
     for (const [id] of GEM_BLOCKS) this.staticTiles.set(id, gemTile(id));
+
+    for (const [id, weather] of WEATHER_MACHINES) {
+      this.staticTiles.set(id, drawWeatherMachine(weather));
+      this.weatherOff.set(id, drawWeatherMachine(weather, false));
+    }
 
     // Odun ve yaprak, arka planlarıyla
     this._buildStatic(ITEM_ID.LOG_BLOCK, (ctx) => drawLog(ctx, false));
@@ -164,11 +180,14 @@ export class SpriteAtlas {
       this._extractPalette(id, this.icons.get(id));
     }
 
-    // 4 Aşamalı çatlak kaplamaları
-    for (let stage = 0; stage < 4; stage++) this.cracks.push(this._createCrackStage(stage));
+    // Çatlak kaplamaları
+    for (let stage = 0; stage < Terrain.CRACK_STAGES; stage++) this.cracks.push(this._createCrackStage(stage));
 
     // 5 Seviye Fasetli Gemler (Her biri 3 parıltı karesi!)
-    for (const val of [1, 5, 10, 50, 100]) this.gemFrames.set(val, drawUserGemFrames(val));
+    for (const val of [1, 5, 10, 50, 100]) {
+      this.gemFrames.set(val, drawUserGemFrames(val));
+      this.dropGemFrames.set(val, drawDropGemFrames(val));
+    }
     this.growtokenIcon = this._createGrowtokenSprite();
   }
 
@@ -285,9 +304,27 @@ export class SpriteAtlas {
     return null;
   }
 
-  getCrackSprite(ratio) {
+  /** Kırılma çizgisi. Kareyi doldurmayan eşyada (tabela, kapı) yalnız eşyanın üstünde görünür. */
+  getCrackSprite(ratio, itemId = 0) {
     if (ratio <= 0) return null;
-    return this.cracks[Math.min(3, Math.floor(ratio * 4))];
+    const stage = Terrain.crackStage(ratio);
+    const shape = this.staticTiles.get(itemId);
+    if (!shape) return this.cracks[stage];
+    const key = itemId * Terrain.CRACK_STAGES + stage;
+    if (!this.shapedCracks.has(key)) {
+      const c = createOffscreen(TILE_SIZE, TILE_SIZE);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(this.cracks[stage], 0, 0);
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(shape, 0, 0);
+      this.shapedCracks.set(key, c);
+    }
+    return this.shapedCracks.get(key);
+  }
+
+  /** Yerdeki gem: boyu değerine göredir. Arayüz simgeleri getGemSprite ile hep 16 pikseldir. */
+  getDropGem(value, frame = 0) {
+    return (this.dropGemFrames.get(value) || this.dropGemFrames.get(1))[frame];
   }
 
   getGemSprite(value, frame = 0) {

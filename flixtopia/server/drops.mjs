@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { WorldGenerator } from '../src/world/WorldGenerator.js';
 import { getItem, isTool } from '../src/data/ItemDatabase.js';
 import hile from './hile.js';
-import { mergeGemDrops } from '../src/entities/WorldDrop.js';
+import { mergeGemDrops, BREAK_PICKUP_SEC } from '../src/entities/WorldDrop.js';
 import { ITEM_ID, TILE_SIZE, PHYSICS, MAX_STACK, getSeedId } from '../src/core/Constants.js';
 
 const tile = x => Math.floor(x / TILE_SIZE);
@@ -120,10 +120,10 @@ export class RoomDrops {
           giveLock?.(d.itemId);
           continue;
         }
-        this.add(x, y, { type: 'item', itemId: d.itemId, count: d.count, ...(a.tree && { transfer: true }) }, 250); // transfer: toplayanın defterine işlenir
+        this.add(x, y, { type: 'item', itemId: d.itemId, count: d.count, ...((a.tree || getItem(d.itemId).weatherType) && { transfer: true }) }, BREAK_PICKUP_SEC * 1000); // transfer: toplayanın defterine işlenir
       } else if (d.type === 'gem' && [1,5,10,50,100].includes(d.gemValue) && a.gems >= d.gemValue) {
         a.gems -= d.gemValue;
-        this.add(x, y, { type: 'gem', gemValue: d.gemValue, count: 1 }, 200);
+        this.add(x, y, { type: 'gem', gemValue: d.gemValue, count: 1 }, BREAK_PICKUP_SEC * 1000);
       }
     }
     this.mergeGems();

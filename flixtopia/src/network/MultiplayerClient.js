@@ -166,6 +166,8 @@ export class MultiplayerClient {
       modMode: Boolean(this.game.mod && this.game.mod.modMode),
       emote: p.dying ? 'dead' : p.emote, // ölümü diğer oyuncular buradan görür
       equipped: { ...this.game.inventory.getShownEquipment() },
+      typing: p.anim?.typing || 0, // ne yazdığı değil, yalnız yazdığı ve tuş sayısı gider
+      typed: p.typed || 0,
       isSpeaking: Boolean(p.isSpeaking),
       voiceActive: Boolean(this.game.voice && this.game.voice.enabled),
     };
@@ -216,8 +218,11 @@ export class MultiplayerClient {
   }
 
   _createRemotePlayer(id, st) {
+    const anim = new AnimationController();
+    anim.setTyping(st?.typing || 0);
     return {
       id,
+      typed: st?.typed ?? 0,
       displayName: st?.displayName || `Oyuncu#${id}`,
       look: st?.look || null,
       isModerator: Boolean(st?.isModerator),
@@ -241,7 +246,7 @@ export class MultiplayerClient {
       isSpeaking: Boolean(st?.isSpeaking),
       voiceActive: Boolean(st?.voiceActive),
       speech: new SpeechBubbles(),
-      anim: new AnimationController(),
+      anim,
       petState: { x: (st?.x ?? 1600) - 24, y: (st?.y ?? 700) - 6, facing: 1 },
     };
   }
@@ -261,6 +266,10 @@ export class MultiplayerClient {
     rp.inWater = Boolean(st.inWater);
     rp.isFlying = Boolean(st.isFlying);
     rp.invisible = Boolean(st.invisible);
+    rp.anim.setTyping(st.typing || 0);
+    const keys = ((st.typed ?? rp.typed) - rp.typed + 256) % 256;
+    rp.typed = st.typed ?? rp.typed;
+    for (let i = 0; i < Math.min(3, keys); i++) this.game.typeKey(rp);
     if (st.equipped) rp.equipped = { ...st.equipped };
     const dead = st.emote === 'dead';
     rp.emote = dead ? null : st.emote || null;
@@ -375,6 +384,10 @@ export class MultiplayerClient {
         break;
       }
 
+      case 'msg':
+        game.chat.addPrivate(msg.name, msg.text, Boolean(msg.out));
+        break;
+
       case 'sb':
         game.chat.showSB(msg.sender, msg.world, msg.text);
         break;
@@ -392,7 +405,9 @@ export class MultiplayerClient {
           if (Number.isFinite(d.targetX) && Number.isFinite(d.targetY)) {
             if (!d.seedId && (!hand || hand === ITEM_ID.RAYMAN_FIST)) rp.anim.startStretch(d.targetX, d.targetY);
             if (d.puff === true && d.placed) game.particles.spawnPlacePuffs(d.targetX, d.targetY);
-            else if (d.puff === true) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
+            else if (d.puff === true && Number.isInteger(d.broke) && d.broke > 0) {
+              game.particles.spawnBlockDebris(d.targetX, d.targetY, game.atlas.getBlockPalette(d.broke), 12);
+            } else if (d.puff === true) game.particles.spawnPunchPuffs(d.targetX, d.targetY);
             if (d.placed && Number.isInteger(d.seedId) && getItem(d.seedId).isSeed &&
                 Number.isInteger(d.tx) && Number.isInteger(d.ty) && game.world.inBounds(d.tx, d.ty)) {
               game.particles.launchSeed(rp, game.world, d.tx, d.ty, d.seedId, d.spliced);
@@ -509,6 +524,10 @@ export class MultiplayerClient {
         if (!game.dropping) game.saveAll(true)?.then((res) => { if (res?.data?.ok) this.send({ type: 'trade_saved', ver: msg.ver }); });
         break;
 
+      case 'vend_result':
+        game.ui.vendWindow.result(msg.idx, msg.error);
+        break;
+
       case 'save_now':
         game.saveAll(true);
         break;
@@ -581,6 +600,11 @@ export class MultiplayerClient {
       if (msg.gems > 0) given.push(`${msg.gems} Gem`);
       else taken = true;
     }
+    if (msg.vend !== undefined) {
+      game.vendDone(msg.vend);
+      game.saveAll(true);
+      return;
+    }
     game.refreshInventoryUI();
     if (msg.trade) {
       game.progression.recordAction('trade', 1);
@@ -609,6 +633,7 @@ export class MultiplayerClient {
         rp.y += (rp.targetY - rp.y) * lerp;
       }
       rp.speech.update(dt);
+      rp.anim.talking = rp.speech.talking;
       rp.anim.update(dt, {
         vx: rp.vx,
         vy: rp.vy,

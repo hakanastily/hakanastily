@@ -6,6 +6,7 @@ import { isGemBlock, gemTileAt } from './GemBlock.js';
 import { doorTargetText, isLinkDoor } from '../systems/Doors.js';
 import { drawCaveWorld } from './CaveBg.js';
 import { drawSeam } from './SeamBlend.js';
+import { VEND_SLOT } from './VendArt.js';
 import { drawLock, drawLockAura, shackleLift, LOCK_FPS } from './LockArt.js';
 import { perksOf } from '../systems/Locks.js';
 import { isLeaf, drawLeafBg, drawLeafFg } from './WoodLeaf.js';
@@ -167,6 +168,11 @@ export class Renderer {
               drawLeafFg(ctx, world, tx, ty, px, py);
             } else if (!sp && BlobTiles.handles(fgId)) {
               ctx.drawImage(this.atlas.blobTiles.forWorld(world, fgId, tx, ty), px, py);
+            } else if (item.isGate) {
+              const at = world.getIndex(tx, ty);
+              ctx.drawImage(this.atlas.gates[world.swungGates.has(at) ? 'open' : 'shut'], px, py);
+            } else if (item.weatherType && item.weatherType !== world.sky) {
+              ctx.drawImage(this.atlas.weatherOff.get(fgId), px, py);
             } else if (sp) {
               ctx.drawImage(sp.image, sp.sx, sp.sy, sp.sw, sp.sh, px, py, TILE_SIZE, TILE_SIZE);
             }
@@ -185,7 +191,7 @@ export class Renderer {
 
         const dmgRatio = world.getTileDamageRatio(tx, ty);
         if (dmgRatio > 0) {
-          const crackImg = this.atlas.getCrackSprite(dmgRatio);
+          const crackImg = this.atlas.getCrackSprite(dmgRatio, fgId);
           if (crackImg) ctx.drawImage(crackImg, tx * TILE_SIZE + ox, ty * TILE_SIZE + oy);
         }
       }
@@ -293,23 +299,12 @@ export class Renderer {
   }
 
   _renderAnimatedTileDetails(ctx, world, fgId, idx, px, py, nowSec, holdingWrench, player = null) {
-    if (fgId === ITEM_ID.VENDING_MACHINE || fgId === ITEM_ID.DIGI_VEND) {
+    if (fgId === ITEM_ID.OTOMAT) {
       const vend = world.vendingMachines.get(idx);
-      if (vend && vend.itemId > 0 && vend.stock > 0) {
+      if (vend?.stock > 0) {
+        ctx.drawImage(this.atlas.vendFull, px, py, TILE_SIZE, TILE_SIZE);
         const icon = this.atlas.getIconCanvas(vend.itemId);
-        if (icon) {
-          ctx.drawImage(icon, 0, 0, TILE_SIZE, TILE_SIZE, px + 8, py + 9, 10, 10);
-        }
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(px + 24, py + 10, 2, 2);
-      } else {
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(px + 24, py + 10, 2, 2);
-      }
-      if (vend && vend.earnedWLs > 0) {
-        const pulse = 0.5 + 0.5 * Math.sin(nowSec * 7);
-        ctx.fillStyle = `rgba(250, 204, 21, ${(0.5 + pulse * 0.5).toFixed(2)})`;
-        ctx.fillRect(px + 24, py + 8, 2, 2);
+        if (icon) ctx.drawImage(icon, 0, 0, TILE_SIZE, TILE_SIZE, px + VEND_SLOT[0], py + VEND_SLOT[1], 16, 16);
       }
     } else if (fgId === ITEM_ID.DISPLAY_BOX) {
       const disp = world.displayBoxes.get(idx);
@@ -691,8 +686,8 @@ export class Renderer {
       if (d.type === 'gem') {
         const glintCycle = Math.floor(nowSec * 5 + d.bobPhase * 2) % 8;
         const frame = glintCycle === 0 ? 1 : glintCycle === 1 ? 2 : 0;
-        const sp = this.atlas.getGemSprite(d.gemValue, frame);
-        if (sp) ctx.drawImage(sp, dx - 8, dy - 8, 16, 16);
+        const sp = this.atlas.getDropGem(d.gemValue, frame);
+        ctx.drawImage(sp, dx - sp.width / 2, dy - sp.height / 2);
       } else {
         const icon = this.atlas.getIconCanvas(d.itemId);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
@@ -719,23 +714,21 @@ export class Renderer {
   _renderNearbyWorldBubbles(ctx, world, player, progression = null) {
     const pc = player.getCenter();
     const neonHex = { purple: '#c084fc', cyan: '#22d3ee', pink: '#f472b6', gold: '#facc15' };
-    for (const [idx, text] of world.signs.entries()) {
-      if (!text) continue;
-      const tx = idx % world.width;
-      const ty = Math.floor(idx / world.width);
-      const sx = (tx + 0.5) * TILE_SIZE;
-      const sy = ty * TILE_SIZE;
-      if (Math.hypot(pc.x - sx, pc.y - (sy + 16)) < 78) {
-        const isNeon = world.fg[idx] === ITEM_ID.NEON_SIGN;
-        const color = isNeon ? neonHex[world.neonSignColors.get(idx)] || '#22d3ee' : '#ffcf72';
-        this.labels.push({ x: sx, y: sy - 8, text, color, sign: true });
-      }
+    // Tabela ve kapı yazısı yalnız oyuncu o karenin içindeyken görünür
+    const ownX = Math.floor(pc.x / TILE_SIZE);
+    const ownY = Math.floor(pc.y / TILE_SIZE);
+    const own = world.inBounds(ownX, ownY) ? world.getIndex(ownX, ownY) : -1;
+    const label = { x: (ownX + 0.5) * TILE_SIZE, y: ownY * TILE_SIZE - 8 };
+    const text = world.signs.get(own);
+    if (text) {
+      const isNeon = world.fg[own] === ITEM_ID.NEON_SIGN;
+      const color = isNeon ? neonHex[world.neonSignColors.get(own)] || '#22d3ee' : '#ffcf72';
+      this.labels.push({ ...label, text, color, sign: true });
     }
-
-    // Kapının önünde durunca gittiği yer yazar
-    const front = world.doors.get(world.getIndex(Math.floor(pc.x / TILE_SIZE), Math.floor(pc.y / TILE_SIZE)));
-    const goal = doorTargetText(front, world.name);
-    if (goal) this.labels.push({ x: pc.x, y: Math.floor(pc.y / TILE_SIZE) * TILE_SIZE - 8, text: `W: ${goal}`, info: true, color: '#ffcf72' });
+    const door = world.doors.get(own);
+    const goal = doorTargetText(door, world.name);
+    const caption = (door?.name ?? door?.id) || goal;
+    if (caption) this.labels.push({ ...label, x: pc.x, text: goal ? caption + ' · Geçmek için tıkla' : caption, info: true, color: '#ffcf72' });
 
     if (progression) {
       const ptx = Math.floor(pc.x / TILE_SIZE);
@@ -753,21 +746,8 @@ export class Renderer {
       }
     }
 
-    for (const [idx, vend] of world.vendingMachines.entries()) {
-      const tx = idx % world.width;
-      const ty = Math.floor(idx / world.width);
-      const sx = (tx + 0.5) * TILE_SIZE;
-      const sy = ty * TILE_SIZE;
-      if (Math.hypot(pc.x - sx, pc.y - (sy + 16)) < 72) {
-        const label =
-          vend.itemId > 0 && vend.stock > 0
-            ? vend.mode === 'per_wl'
-              ? `${getItem(vend.itemId).name}: ${vend.price}/1 WL (Stok: ${vend.stock})`
-              : `${getItem(vend.itemId).name}: ${vend.price} WL/Adet (Stok: ${vend.stock})`
-            : 'Vending Machine (Boş • Wrench ile stokla)';
-        this.labels.push({ x: sx, y: sy - 8, text: label, info: true, color: '#91ddd1' });
-      }
-    }
+    const vend = own >= 0 && world.fg[own] === ITEM_ID.OTOMAT ? world.vendingMachines.get(own) : null;
+    if (vend?.stock > 0) this.labels.push({ ...label, text: `${getItem(vend.itemId).name} · ${vend.price} WL`, info: true, color: '#91ddd1' });
   }
 
   _renderTargetReticle(ctx, world, player, camera, input, mod, viewW, viewH, nowMs) {

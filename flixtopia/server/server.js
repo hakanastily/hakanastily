@@ -14,6 +14,7 @@ const zlib = require('zlib');
 const { SEED_OFFSET, isPriced, ledgerUnit, limitState, checkItems, savedSlots } = require('./hile');
 const { Friends } = require('./arkadas');
 const { Trades } = require('./takas');
+const { Vends } = require('./otomat');
 const { promisify } = require('util');
 
 const scrypt = promisify(crypto.scrypt);
@@ -35,9 +36,11 @@ const META = [
   'locks', 'signs', 'doors', 'vendingMachines', 'magplants', 'gaias', 'uts', 'displayBoxes',
   'donationBoxes', 'mannequins', 'jammers', 'atms', 'tackleBoxes', 'gravityWells', 'teleporters',
   'storageChests', 'securityCameras', 'bulletinBoards', 'noteBlocks', 'switches',
-  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids',
+  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids', 'lockedGates',
 ];
 const META_SET = new Set(META);
+// Blok koyup kırma izniyle değişenler; kalan kare bilgileri anahtar ayarıdır ve canManage ister
+const BUILD_META = new Set(['locks', 'hammered', 'grassed', 'snowed', 'openLids', 'switches']);
 
 // ==================== KAYIT (Turso ya da dosya) ====================
 const TURSO_URL = String(process.env.TURSO_DATABASE_URL || '').trim().replace(/^libsql:/, 'https:').replace(/\/+$/, '');
@@ -299,6 +302,8 @@ function cleanState(st, client) {
     modMode: Boolean(client.mod && s.modMode),
     emote: typeof s.emote === 'string' ? s.emote.replace(/[^a-z_]/gi, '').slice(0, 20) : null,
     equipped,
+    typing: Math.floor(num(s.typing, 0, 2)),
+    typed: Math.floor(num(s.typed, 0, 255)),
     isSpeaking: Boolean(s.isSpeaking),
     voiceActive: Boolean(s.voiceActive),
   };
@@ -329,8 +334,10 @@ function serializeRoom(room) {
 // Ortak ES modülleri ilk dünya açılırken yüklenir
 let Locks = null;
 let Doors = null;
+let Vend = null;
 let NameLook = null;
 let getItem = null;
+let OTOMAT = 0;
 let hasSeed = null;
 let MOD_ONLY = null;
 let bodyInTile = null;
@@ -338,6 +345,7 @@ let BLOCK_META = null; // yalnız kendi bloğunun üstünde durabilen kayıtlar
 let RoomDrops = null;
 let isTool = null;
 let MAX_STACK = 200;
+let DEFAULT_WEATHER = '';
 
 async function getRoom(name) {
   let room = rooms.get(name);
@@ -353,13 +361,15 @@ async function getRoom(name) {
       ({ RoomDrops } = await import('./drops.mjs'));
       Locks = await import('../src/systems/Locks.js');
       Doors = await import('../src/systems/Doors.js');
+      Vend = await import('../src/systems/Vend.js');
       NameLook = await import('../src/systems/NameLook.js');
       ({ getItem, hasSeed, isTool } = await import('../src/data/ItemDatabase.js'));
   ({ MOD_ONLY, bodyInTile } = await import('../src/world/World.js'));
       const constants = await import('../src/core/Constants.js');
       const { ITEM_ID } = constants;
-      MAX_STACK = constants.MAX_STACK;
-      BLOCK_META = { vendingMachines: ITEM_ID.VENDING_MACHINE, displayBoxes: ITEM_ID.DISPLAY_BOX };
+      ({ MAX_STACK, DEFAULT_WEATHER } = constants);
+      BLOCK_META = { displayBoxes: ITEM_ID.DISPLAY_BOX };
+      OTOMAT = ITEM_ID.OTOMAT;
       let savedDrops = [];
       const raw = await dbGet(`world:${name}`);
       if (raw) {
@@ -441,6 +451,12 @@ function canEdit(room, client, idx) {
   return Locks.mayBuild(Locks.lockAt(room.meta.get('locks'), idx), client.username);
 }
 
+/** Tabela, kapı, geçit ve makine ayarı: kareyi ya da dünyayı kapsayan kilitte izni olan yapar. */
+function canManage(room, client, idx) {
+  if (client.mod) return true;
+  return Locks.worldRules(room.name, room.rules).build && Locks.mayManage(room.meta.get('locks'), idx, client.username);
+}
+
 // Kilidin karelerini istemci değil sunucu belirler
 function roomLockArea(room, idx, item, ignoreAir) {
   if (item.lockWholeWorld) return [];
@@ -453,7 +469,10 @@ function roomLockArea(room, idx, item, ignoreAir) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// Kilitli yerde misafirin yapabildikleri: satın almak, bağış bırakmak, panoya not asmak.
+/** Karede otomat var mı? Kaydı yalnız server/otomat.js yazar. */
+const isVend = (room, idx) => Number.isInteger(idx) && room.f.get(idx) === OTOMAT;
+
+// Kilitli yerde misafirin yapabildikleri: bağış bırakmak, panoya not asmak.
 function guestMetaOk(name, old, val) {
   if (!old || !val) return false;
   // Misafir yalnız var olan kameranın başına yeni kayıt ekleyebilir
@@ -465,13 +484,6 @@ function guestMetaOk(name, old, val) {
       if (same(rest, o.slice(0, rest.length)) && (rest.length === o.length || n.length === 40)) return true;
     }
     return false;
-  }
-  if (name === 'vendingMachines') {
-    if (old.itemId !== val.itemId || old.mode !== val.mode || old.price !== val.price) return false;
-    const qty = old.mode === 'per_wl' ? old.price : 1;
-    const cost = old.mode === 'per_wl' ? 1 : old.price;
-    const k = (val.earnedWLs - old.earnedWLs) / cost;
-    return Number.isInteger(k) && k >= 0 && val.stock >= 0 && old.stock - val.stock === k * qty;
   }
   if (name === 'donationBoxes') {
     const o = old.items || [];
@@ -509,7 +521,13 @@ function applyCell(room, client, kind, idx, raw) {
   if (kind === 'w') {
     if (typeof raw !== 'string' || !/^[a-z0-9_]{1,40}$/i.test(raw)) return null;
     if (!client.mod) {
-      if (!Locks.mayBuild(Locks.worldLockOf(room.meta.get('locks')), client.username)) return null;
+      const locks = room.meta.get('locks');
+      const member = Locks.mayBuild(Locks.worldLockOf(locks), client.username) || [...locks.values()].some((l) => Locks.mayBuild(l, client.username));
+      // Hava ancak dünyada duran, oyuncunun yönetebildiği bir makineyle açılır ve kapanır
+      const machines = (type) => (type ? [...room.f] : []).filter(([, id]) => getItem(id).weatherType === type).map(([i]) => i);
+      const running = machines(room.weather);
+      const mine = (list) => list.some((i) => canManage(room, client, i));
+      if (!(raw === DEFAULT_WEATHER ? (!running.length && member) || mine(running) || mine(machines(raw)) : mine(machines(raw)))) return null;
     }
     room.weather = raw;
     return ['w', 0, raw];
@@ -520,7 +538,10 @@ function applyCell(room, client, kind, idx, raw) {
     return ['r', 0, room.rules];
   }
   if (!Number.isInteger(idx) || idx < 0 || idx >= W * H) return null;
-  const allowed = canEdit(room, client, idx);
+  if (kind === 'vendingMachines') return null;
+  // İçinde eşya ya da kazanç olan otomatı moderatör de kıramaz
+  if (kind === 'f' && raw !== OTOMAT && isVend(room, idx) && Vend.vendHolds(room.meta.get('vendingMachines').get(idx))) return null;
+  const allowed = META_SET.has(kind) && !BUILD_META.has(kind) ? canManage(room, client, idx) : canEdit(room, client, idx);
   // Kilit karesini yalnız sahibi ya da moderatör değiştirebilir
   const lock = room.meta.get('locks').get(idx);
   if (lock && !client.mod && lock.owner !== client.username) {
@@ -532,6 +553,13 @@ function applyCell(room, client, kind, idx, raw) {
     if (kind === 'f' && !client.mod && Math.floor(idx / W) >= BEDROCK_Y) return null;
     // Bedrock ve beyaz kapıyı yalnız moderatör koyar ve kırar
     if (kind === 'f' && !client.mod && (MOD_ONLY.has(raw) || MOD_ONLY.has(room.drops.base.fg[idx]))) return null;
+    // Hava makinesinin bedeli kilitteki gibi konunca defterden düşer, kırılınca alana geri yazılır (drops.mjs transfer)
+    if (kind === 'f' && !client.mod && room.f.get(idx) !== raw && getItem(raw).weatherType) {
+      const ledger = ledgers.get(client.key);
+      if (!(ledger?.[raw] > 0)) return null;
+      ledger[raw] -= 1;
+      pending.set(`ledger:${client.key}`, JSON.stringify(ledger));
+    }
     if (kind === 'f' && room.f.get(idx) !== raw) for (const map of room.meta.values()) map.delete(idx);
     room[kind].set(idx, raw);
     return [kind, idx, raw];
@@ -574,6 +602,8 @@ function applyCell(room, client, kind, idx, raw) {
   }
   // Açık kapak ancak kapaklı bir kapta durur
   if (kind === 'openLids' && raw && getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]).dropBox !== 'lid') return null;
+
+  if (kind === 'lockedGates' && raw && !getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]).isGate) return null;
 
   const map = room.meta.get(kind);
   const old = map.get(idx);
@@ -629,10 +659,9 @@ function applyCell(room, client, kind, idx, raw) {
   if (kind === 'doors') {
     if (!Doors.isLinkDoor(getItem(room.f.has(idx) ? room.f.get(idx) : room.drops.base.fg[idx]))) return null;
     val = Doors.cleanDoor(val);
+    if (Doors.doorError(map, idx, val, room.name)) return null;
   }
-  if (kind === 'vendingMachines' && old && old.owner !== client.username && old.stock > val.stock) {
-    creditItem(client.key, old.itemId, old.stock - val.stock);
-  }
+  if (kind === 'lockedGates') val = true;
   map.set(idx, val);
   if (kind === 'locks' && val.isPrivate) removeUninvited(room);
   // Sahip yeniden kilitleyince eski banları da geri gelir
@@ -927,7 +956,7 @@ async function sendGifts(target, list) {
       }
     }
     g.booked = true;
-    target.sendJson({ type: 'inv_change', n: g.n, items: g.items, gems: g.gems, by: g.by, trade: g.trade });
+    target.sendJson({ type: 'inv_change', n: g.n, items: g.items, gems: g.gems, by: g.by, trade: g.trade, vend: g.vend });
   }
   pending.set(`ledger:${target.key}`, JSON.stringify(ledger));
   keepGifts(target.key);
@@ -1191,6 +1220,12 @@ const trades = new Trades({
   maxStack: () => MAX_STACK,
 });
 
+const vends = new Vends({
+  inTurn, inventoryOf, loadLedger, loadGifts, keepGifts, sendGifts, ledgerUnit, broadcast, canManage, isVend,
+  isLocked: (room, idx) => Boolean(Locks.lockAt(room.meta.get('locks'), idx)),
+  get rules() { return Vend; },
+});
+
 /** Anahtarla tıklanan oyuncunun herkese açık bilgileri. */
 async function sendPlayerCard(client, id) {
   const target = [...client.room.clients].find((c) => c.id === id);
@@ -1237,6 +1272,24 @@ async function handleFriends(client, msg) {
   await sendFriends(client);
 }
 
+/** Özel mesaj: yalnız arkadaşa, hangi dünyada olursa olsun. Saklanmaz, içeriği başka kimseye gitmez. */
+async function handlePrivate(client, msg) {
+  const say = (text) => client.sendJson({ type: 'notice', text, ok: false });
+  const text = String(msg.text || '').replace(/[<>]/g, '').trim().slice(0, 140);
+  const key = String(msg.name || '').trim().toLowerCase();
+  if (!text || !key) return;
+  const now = Date.now();
+  client.chatTimes = client.chatTimes.filter((t) => now - t < 5000);
+  if (client.chatTimes.length >= 6) return say('Biraz yavaş, mesajın gitmedi.');
+  client.chatTimes.push(now);
+  const name = (await friends.load(client.key)).friends.get(key);
+  if (!name) return say('Yalnız arkadaş listendeki oyunculara mesaj gönderebilirsin.');
+  const target = Array.from(clients.values()).find((c) => c.key === key && !c.closed && canSee(client, c));
+  if (!target) return say(`${name} şu an çevrimdışı, mesajın gitmedi.`);
+  target.sendJson({ type: 'msg', name: client.username, text });
+  client.sendJson({ type: 'msg', name, text, out: true });
+}
+
 function handleMessage(client, msg) {
   if (!msg || typeof msg.type !== 'string') return;
   if (msg.type === 'join_world') {
@@ -1266,6 +1319,13 @@ function handleMessage(client, msg) {
     handleFriends(client, msg).catch((err) => {
       console.warn('[Flixtopia] Arkadaş listesi:', err.message);
       client.sendJson({ type: 'friend_note', text: 'Şu an yapılamadı, tekrar dene.', ok: false });
+    });
+    return;
+  }
+  if (msg.type === 'msg') {
+    handlePrivate(client, msg).catch((err) => {
+      console.warn('[Flixtopia] Özel mesaj:', err.message);
+      client.sendJson({ type: 'notice', text: 'Mesajın gitmedi, tekrar dene.', ok: false });
     });
     return;
   }
@@ -1303,6 +1363,15 @@ function handleMessage(client, msg) {
     case 'trade_cancel':
     case 'trade_saved':
       if (client.spend(1)) trades.handle(client, msg);
+      break;
+
+    case 'vend':
+      if (client.spend(5)) {
+        vends.handle(client, room, msg).catch((err) => {
+          console.warn('[Flixtopia] Otomat:', err.message);
+          client.sendJson({ type: 'vend_result', idx: msg.idx, error: 'Şu an yapılamadı, tekrar dene.' });
+        });
+      } else client.sendJson({ type: 'vend_result', idx: msg.idx, error: 'Biraz yavaş, tekrar dene.' });
       break;
 
     case 'mpull':
@@ -1401,7 +1470,7 @@ function handleMessage(client, msg) {
       const locked = new Set(); // kilit kaydı kabul edilen kareler
       const refused = new Set(); // kilit kaydı reddedilen kareler
       const affordable = client.spend(list.length);
-      const blocked = []; // oyuncunun üstüne konmak istenen bloklar, çantaya döner
+      const blocked = []; // oyuncunun üstüne konmak istenen bloklar ve konamayan hava makineleri, çantaya döner
       const before = new Map(); // kilit bloğu konmadan hemen önceki kare: blok ve üstündeki kayıtlar
       for (const [kind, idx, val] of list) {
         if (kind === 'f' && Number.isInteger(val) && getItem(val).isLock && !before.has(idx)) {
@@ -1411,6 +1480,7 @@ function handleMessage(client, msg) {
         const inBody = affordable && kind === 'f' && onPlayer(room, client, idx, val);
         if (inBody && !getItem(val).isLock) blocked.push(val); // kilidi aşağıdaki kilit denetimi geri verir
         const done = affordable && !inBody ? applyCell(room, client, kind, idx, val) : null;
+        if (!done && kind === 'f' && Number.isInteger(val) && getItem(val).weatherType) blocked.push(val);
         if (kind === 'locks' && val) (done ? locked : refused).add(idx);
         if (done) {
           ok.push(done);

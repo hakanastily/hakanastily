@@ -2,6 +2,7 @@ import { TILE_SIZE } from '../core/Constants.js';
 
 const MAX_PARTICLES = 180;
 const SEED_TIME = 0.32;
+const LETTERS = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ?!'];
 
 export class ParticleSystem {
   constructor() {
@@ -14,6 +15,7 @@ export class ParticleSystem {
       vx: 0,
       vy: 0,
       swayPhase: 0,
+      char: '',
       size: 3,
       color: '#ffffff',
       life: 0,
@@ -155,13 +157,23 @@ export class ParticleSystem {
     );
   }
 
-  /** Yumruğun vurduğu yerde dışa dağılan 4 beyaz bulut. */
-  spawnPunchPuffs(worldX, worldY) {
+  /** Hasar veren vuruşta dışa dağılan beyaz bulutlar. Blok kırılınca bulut çıkmaz, yalnız parçaları saçılır. */
+  spawnPunchPuffs(x, y) {
     const turn = Math.random() * Math.PI * 2;
-    for (let i = 0; i < 4; i++) {
-      const a = turn + (i * Math.PI) / 2;
-      this._emit('puff', worldX + Math.cos(a) * 3, worldY + Math.sin(a) * 3, Math.cos(a) * 70, Math.sin(a) * 70, 13, '#ffffff', 0.26, 0.26, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = turn + (i * Math.PI) / 4;
+      const v = i % 2 ? 62 : 82;
+      this._emit('puff', x + Math.cos(a) * 4, y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v - 12, i % 2 ? 15 : 12, '#ffffff', 0.3, 0.3, 0);
     }
+  }
+
+  /** Sohbete yazarken kafanın üstünden fışkıran harf. Rastgeledir, yazılanı ele vermez. */
+  spawnTypeLetter(ch) {
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const life = 0.7 + Math.random() * 0.25;
+    this._emit('letter', ch.x + ch.w / 2 + (Math.random() - 0.5) * 8, ch.y + ch.h - 50,
+      (Math.random() - 0.5) * 96, -105 - Math.random() * 45, 9 + Math.floor(Math.random() * 3), '#ffffff', life, life, 290);
+    this.pool[(this._cursor + MAX_PARTICLES - 1) % MAX_PARTICLES].char = pick(LETTERS);
   }
 
   spawnPlacePuffs(x, y) {
@@ -427,15 +439,27 @@ export class ParticleSystem {
         const h = Math.floor(s / 2);
         ctx.globalAlpha = Math.min(1, alpha * 1.8);
         ctx.fillStyle = '#d4d4d8';
-        ctx.fillRect(rx - h, ry - h + 1, s, s - 2);
-        ctx.fillRect(rx - h + 1, ry - h, s - 2, s);
+        const cut = s >= 11 ? 3 : s >= 6 ? 2 : 1; // yuvarlak köşe
+        ctx.fillRect(rx - h, ry - h + cut, s, s - 2 * cut);
+        ctx.fillRect(rx - h + cut, ry - h, s - 2 * cut, s);
+        if (cut > 1) ctx.fillRect(rx - h + 1, ry - h + 1, s - 2, s - 2);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(rx - h + 1, ry - h + 1, Math.max(1, s - 3), Math.max(1, s - 3));
+        ctx.fillRect(rx - h + cut, ry - h + 1, Math.max(1, s - 2 * cut), Math.max(1, s - 3));
+        if (cut > 1) ctx.fillRect(rx - h + 1, ry - h + cut, s - 3, s - 2 * cut - 1);
       } else if (p.kind === 'feather') {
         ctx.fillStyle = '#334155';
         ctx.fillRect(rx - 3, ry - 1, 6, 3);
         ctx.fillStyle = p.color;
         ctx.fillRect(rx - 2, ry - 1, 4, 2);
+      } else if (p.kind === 'letter') {
+        ctx.globalAlpha = Math.min(1, alpha * 2.5); // sonuna kadar okunur, en sonda söner
+        ctx.font = `${p.size}px "Monocraft Isim", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1b1d21';
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(p.char, rx + dx, ry + dy);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.char, rx, ry);
+        ctx.textAlign = 'left';
       } else if (p.kind === 'bubble') {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(rx - 2, ry - 2, 4, 4);

@@ -1,41 +1,87 @@
-import { WEATHER, TILE_SIZE } from '../core/Constants.js';
-import { createOffscreen, PixelCanvas } from './PixelMatrix.js';
+import { DEFAULT_WEATHER, TILE_SIZE } from '../core/Constants.js';
+import {
+  ART_PX, STRIP_W, STRIP_H, THEMES, FLYERS, GLYPH_COUNT, mixHex, hazed, noise,
+  drawStrip, drawSky, drawOrb, drawCloud, drawOvercast, drawNebula, drawAurora, drawFlyer, drawGlyphs,
+} from './WeatherArt.js';
 
-const WEATHER_THEMES = {
-  [WEATHER.SUNNY]:           { sky: ['#3f8fd0', '#86c8ea', '#f3e3bd'], m1: '#8fb6cf', m2: '#5f9a94', m3: '#3f7a5c', cMain: 'rgba(255,255,255,0.95)', cSh: 'rgba(195,232,255,0.85)', orb: 'sun' },
-  [WEATHER.NIGHT]:           { sky: ['#050816', '#111b3d', '#203266'], m1: '#17234d', m2: '#101a3a', m3: '#0a1129', cMain: 'rgba(148,163,184,0.32)', cSh: 'rgba(71,85,105,0.28)', orb: 'moon', stars: '#fffce0' },
-  [WEATHER.RAINY]:           { sky: ['#1c354c', '#355670', '#5e7f99'], m1: '#385166', m2: '#2a4052', m3: '#1e2f3d', cMain: 'rgba(148,163,184,0.88)', cSh: 'rgba(71,85,105,0.92)', fx: 'rain' },
-  [WEATHER.SPOOKY]:          { sky: ['#120420', '#2b1245', '#193b33'], m1: '#2e1065', m2: '#1f0842', m3: '#14042b', cMain: 'rgba(192,132,252,0.38)', cSh: 'rgba(74,222,128,0.22)', orb: 'spooky', stars: '#f0abfc', fx: 'bats' },
-  [WEATHER.SNOWY]:           { sky: ['#334155', '#64748b', '#cbd5e1'], m1: '#94a3b8', m2: '#64748b', m3: '#475569', cMain: 'rgba(241,245,249,0.92)', cSh: 'rgba(203,213,225,0.85)', fx: 'snow' },
-  [WEATHER.SUNSET]:          { sky: ['#3b0764', '#be185d', '#fb923c'], m1: '#7c2d12', m2: '#5c1d0e', m3: '#3b1109', cMain: 'rgba(254,215,170,0.82)', cSh: 'rgba(249,115,22,0.68)', orb: 'sunset' },
-  [WEATHER.GALAXY]:          { sky: ['#04020d', '#170a36', '#2e1065'], m1: '#1a0a38', m2: '#110626', m3: '#090317', cMain: 'rgba(168,85,247,0.24)', cSh: 'rgba(56,189,248,0.18)', orb: 'nebula', stars: 'multi', fx: 'shooting' },
-  [WEATHER.WARP]:            { sky: ['#01040c', '#04122b', '#082f49'], m1: '#08203a', m2: '#051529', m3: '#030d1a', cMain: null, fx: 'warp', stars: '#bae6fd' },
-  [WEATHER.MIDNIGHT_PURPLE]: { sky: ['#07030f', '#190830', '#3b0764'], m1: '#230b42', m2: '#16062b', m3: '#0c0319', cMain: 'rgba(168,85,247,0.28)', cSh: 'rgba(76,29,149,0.32)', orb: 'purple_moon', stars: '#d8b4fe', fx: 'purple_sparks' },
-  [WEATHER.AUTUMN]:          { sky: ['#7c2d12', '#d97706', '#fde68a'], m1: '#b45309', m2: '#92400e', m3: '#78350f', cMain: 'rgba(254,243,199,0.88)', cSh: 'rgba(251,191,36,0.72)', orb: 'sun', fx: 'leaves' },
-  [WEATHER.HARVEST_MOON]:    { sky: ['#140a24', '#2e1647', '#582f5e'], m1: '#2a1640', m2: '#1c0e2b', m3: '#12081c', cMain: 'rgba(253,224,71,0.20)', cSh: 'rgba(88,28,135,0.30)', orb: 'harvest_moon', stars: '#fef08a', fx: 'lanterns' },
-  [WEATHER.VALENTINE]:       { sky: ['#831843', '#db2777', '#fbcfe8'], m1: '#be185d', m2: '#9d174d', m3: '#831843', cMain: 'rgba(255,241,242,0.92)', cSh: 'rgba(251,182,206,0.82)', orb: 'sun', fx: 'hearts' },
-  [WEATHER.ST_PATRICK]:      { sky: ['#065f46', '#10b981', '#a7f3d0'], m1: '#047857', m2: '#065f46', m3: '#064e3b', cMain: 'rgba(236,253,245,0.92)', cSh: 'rgba(167,243,208,0.82)', orb: 'rainbow', fx: 'gold_sparkle' },
-  [WEATHER.BEACH]:           { sky: ['#0284c7', '#38bdf8', '#bae6fd'], m1: '#0ea5e9', m2: '#0284c7', m3: '#0369a1', cMain: 'rgba(255,255,255,0.96)', cSh: 'rgba(224,242,254,0.88)', orb: 'sun', palms: true },
-  [WEATHER.CITY]:            { sky: ['#090b1a', '#1e1b4b', '#3b0764'], m1: '#1e293b', m2: '#0f172a', m3: '#020617', cMain: 'rgba(168,85,247,0.24)', cSh: 'rgba(34,211,238,0.22)', orb: 'moon', stars: '#e0e7ff', skyline: true, fx: 'rain' },
-  [WEATHER.UNDERWATER]:      { sky: ['#082f49', '#0369a1', '#0e7490'], m1: '#0c4a6e', m2: '#083344', m3: '#04202c', cMain: null, fx: 'bubbles' },
-  [WEATHER.MATRIX]:          { sky: ['#010802', '#031407', '#052e16'], m1: '#041f0c', m2: '#021407', m3: '#010a04', cMain: null, fx: 'matrix' },
-  [WEATHER.GHOST]:           { sky: ['#081a1f', '#134e4a', '#2dd4bf'], m1: '#115e59', m2: '#0f3d3a', m3: '#072422', cMain: 'rgba(153,246,228,0.34)', cSh: 'rgba(19,78,74,0.45)', orb: 'moon', fx: 'wisps' },
-  [WEATHER.PARTY]:           { sky: ['#140324', '#3b0764', '#831843'], m1: '#2e1065', m2: '#1f0842', m3: '#14042b', cMain: null, fx: 'party' },
-  [WEATHER.VOLCANIC]:        { sky: ['#1c0606', '#5c1010', '#b91c1c'], m1: '#450a0a', m2: '#2b0606', m3: '#180303', cMain: 'rgba(82,82,91,0.75)', cSh: 'rgba(39,39,42,0.85)', fx: 'embers' },
+/**
+ * Yağmur, kar ve öteki taneler, uzaktan yakına. Bir katmandaki bütün taneler aynı hızda ve aynı yöne gider.
+ * vx, vy: saniyede piksel. w, h: tanenin boyu. follow: kameraya uyma payı, 1 dünyayla birlikte kayar.
+ * sway: sağa sola salınım. slant: damla düştüğü yöne yatık. shape: [x, y, en, boy] parçaları, yoksa w×h kare.
+ * color: tek renk ya da tanelere sırayla dağıtılan liste.
+ */
+const FALL_SIZE = 480; // katmanın kendini tekrarladığı kare, ekran pikseli
+const LEAF = [[3, 0, 6, 3], [0, 3, 6, 3]];
+const LEAF_BIG = [[6, 0, 6, 3], [3, 3, 9, 3], [0, 6, 6, 3]];
+const HEART = [[0, 0, 3, 3], [6, 0, 3, 3], [0, 3, 9, 3], [3, 6, 3, 3]];
+const CLOVER = [[3, 0, 3, 3], [0, 3, 9, 3], [3, 6, 3, 3]];
+const BUBBLE = [[3, 0, 6, 3], [0, 3, 3, 6], [9, 3, 3, 6], [3, 9, 6, 3]];
+const AUTUMN = ['#d9652d', '#e5a035', '#bb4630', '#cf7d2a'];
+const CONFETTI = ['#f43f5e', '#22d3ee', '#facc15', '#c58af5', '#4ade80'];
+export const FALL = {
+  rain: [
+    { n: 34, vx: -90, vy: 540, w: 1, h: 8, follow: 0.4, slant: true, color: 'rgba(186, 230, 253, 0.30)' },
+    { n: 26, vx: -115, vy: 690, w: 2, h: 12, follow: 0.7, slant: true, color: 'rgba(186, 230, 253, 0.42)' },
+    { n: 16, vx: -140, vy: 840, w: 2, h: 18, follow: 1, slant: true, color: 'rgba(214, 240, 255, 0.55)' },
+  ],
+  snow: [
+    { n: 34, vx: -6, vy: 26, w: 2, h: 2, sway: 4, follow: 0.4, color: 'rgba(255, 255, 255, 0.50)' },
+    { n: 24, vx: -9, vy: 38, w: 3, h: 3, sway: 6, follow: 0.7, color: 'rgba(255, 255, 255, 0.72)' },
+    { n: 14, vx: -12, vy: 52, w: 4, h: 4, sway: 8, follow: 1, color: 'rgba(255, 255, 255, 0.92)' },
+  ],
+  leaves: [
+    { n: 13, vx: -22, vy: 30, shape: LEAF, sway: 12, follow: 0.5, color: AUTUMN },
+    { n: 9, vx: -32, vy: 44, shape: LEAF_BIG, sway: 18, follow: 1, color: AUTUMN },
+  ],
+  hearts: [
+    { n: 12, vx: 4, vy: -24, w: 3, h: 3, sway: 8, follow: 0.5, color: 'rgba(255, 255, 255, 0.75)' },
+    { n: 8, vx: 6, vy: -36, shape: HEART, sway: 12, follow: 1, color: ['#e8567f', '#ff9db8', '#ffffff'] },
+  ],
+  clovers: [
+    { n: 12, vx: -6, vy: 20, w: 3, h: 3, sway: 8, follow: 0.5, color: 'rgba(255, 226, 110, 0.85)' },
+    { n: 7, vx: -10, vy: 30, shape: CLOVER, sway: 14, follow: 1, color: ['#3da657', '#7bd184'] },
+  ],
+  sparks: [
+    { n: 16, vx: 3, vy: -14, w: 3, h: 3, sway: 10, follow: 0.5, color: 'rgba(200, 150, 255, 0.55)' },
+    { n: 9, vx: 5, vy: -22, w: 3, h: 3, sway: 16, follow: 1, color: 'rgba(240, 214, 255, 0.9)' },
+  ],
+  bubbles: [
+    { n: 16, vx: 0, vy: -34, w: 3, h: 3, sway: 5, follow: 0.5, color: 'rgba(206, 240, 252, 0.55)' },
+    { n: 8, vx: 0, vy: -52, shape: BUBBLE, sway: 8, follow: 1, color: 'rgba(224, 248, 255, 0.7)' },
+  ],
+  embers: [
+    { n: 18, vx: 10, vy: -34, w: 3, h: 3, sway: 8, follow: 0.5, color: ['#d9522a', '#f08a3a'] },
+    { n: 9, vx: 16, vy: -58, w: 3, h: 6, sway: 12, follow: 1, color: ['#ffc04a', '#ff8a3c'] },
+  ],
+  confetti: [
+    { n: 18, vx: -6, vy: 46, w: 3, h: 3, sway: 8, follow: 0.5, color: CONFETTI },
+    { n: 13, vx: -10, vy: 70, w: 3, h: 6, sway: 14, follow: 1, color: CONFETTI },
+  ],
+  warp: [
+    { n: 18, vx: -520, vy: 0, w: 24, h: 3, follow: 0.3, color: 'rgba(90, 176, 230, 0.45)' },
+    { n: 13, vx: -900, vy: 0, w: 54, h: 3, follow: 0.5, color: 'rgba(140, 220, 250, 0.6)' },
+    { n: 7, vx: -1500, vy: 0, w: 105, h: 3, follow: 0.7, color: 'rgba(232, 250, 255, 0.85)' },
+  ],
 };
 
-const HILL_H = 110; // tepe şeridinin yüksekliği
-const HILL_PX = 3; // şeridin bir pikselinin ekrandaki boyu
+/** Tanelerin katman içindeki yeri: üst üste yığılmasın diye altın oranla dağıtılır. */
+export const fallSpots = (n, seed) => Array.from({ length: n }, (_, i) => ({
+  x: ((i + 0.5) / n) * FALL_SIZE,
+  y: (((i + 1) * 0.618034 + seed * 0.37 + ((i * i * 7 + seed) % 11) * 0.013) % 1) * FALL_SIZE,
+  phase: (i * 2.4) % (Math.PI * 2),
+}));
 
-/** İki #rrggbb rengin karışımı. */
-function mixHex(a, b, t) {
-  const at = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
-  return '#' + [1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, '0')).join('');
-}
+const wrap = (v, size) => ((v % size) + size) % size;
+
+const HORIZON_DROP = 102; // manzara karaktere göre bu kadar aşağıda durur, ekran pikseli
+const MAX_STARS = 80;
+const CODE_STEP = 5 * ART_PX; // kod yağmurunda satır ve sütun aralığı
 
 export class ParallaxBg {
   constructor() {
     this.time = 0;
+    this.drift = { x: 0, y: 0 }; // kameranın gezdiği yol, ekran pikseli
+    this.fallSpots = Object.fromEntries(Object.entries(FALL).map(([fx, layers]) => [fx, layers.map((l, i) => fallSpots(l.n, i))]));
     this.clouds = [
       { x: 120, y: 65, w: 120, h: 32, speed: 12, layer: 0.12 },
       { x: 460, y: 108, w: 155, h: 38, speed: 8, layer: 0.1 },
@@ -43,338 +89,202 @@ export class ParallaxBg {
       { x: 1250, y: 122, w: 138, h: 34, speed: 10, layer: 0.11 },
       { x: 1620, y: 76, w: 126, h: 30, speed: 13, layer: 0.13 },
     ];
-    this.stars = Array.from({ length: 85 }, (_, i) => ({
-      x: (i * 197) % 1920,
-      y: (i * 73) % 480,
-      size: i % 4 === 0 ? 3 : 2,
-      phase: i * 0.7,
-      colIdx: i % 4,
-    }));
-    this.particles = Array.from({ length: 110 }, (_, i) => ({
-      x: (i * 89) % 1920,
-      y: (i * 53) % 1080,
-      speed: 90 + (i % 7) * 55,
-      size: 3 + (i % 3) * 2,
-      phase: i * 0.9,
-      colIdx: i % 5,
-    }));
+    // Yıldızların yeri ekranın oranıdır, geniş ekranda da her yere dağılır
+    this.stars = Array.from({ length: MAX_STARS }, (_, i) => ({ x: noise(i), y: noise(i + 500) ** 1.3 * 0.72, big: i % 9 === 0, phase: i % 5 }));
   }
 
   update(dt) {
     this.time += dt;
   }
 
-  render(ctx, camera, viewW, viewH, weather = WEATHER.SUNNY) {
-    const th = WEATHER_THEMES[weather] || WEATHER_THEMES[WEATHER.SUNNY];
+  render(ctx, camera, viewW, viewH, weather = DEFAULT_WEATHER) {
+    const key = THEMES[weather] ? weather : DEFAULT_WEATHER;
+    const th = THEMES[key];
+    ctx.imageSmoothingEnabled = false;
 
-    // 1. Gökyüzü Gradyanı
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-    skyGrad.addColorStop(0, th.sky[0]);
-    skyGrad.addColorStop(0.52, th.sky[1]);
-    skyGrad.addColorStop(1, th.sky[2]);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, viewW, viewH);
+    // 1. Gökyüzü
+    const skyH = Math.ceil(viewH / ART_PX);
+    if (this._sky?.key !== key || this._sky.h !== skyH) this._sky = { key, h: skyH, img: drawSky(th.sky, skyH) };
+    this._tile(ctx, this._sky.img, 0, 0, viewW);
 
-    // 2. Yıldızlar
-    if (th.stars) {
-      const multiCols = ['#ffffff', '#38bdf8', '#c084fc', '#fde047'];
-      for (const s of this.stars) {
-        const sx = ((s.x - camera.x * 0.02) % viewW + viewW) % viewW;
-        const twinkle = 0.35 + 0.65 * Math.sin(this.time * 2.4 + s.phase);
-        ctx.globalAlpha = twinkle;
-        ctx.fillStyle = th.stars === 'multi' ? multiCols[s.colIdx] : th.stars;
-        ctx.fillRect(Math.round(sx), Math.round(s.y), s.size, s.size);
-      }
-      ctx.globalAlpha = 1;
+    // 2. Uzaktakiler
+    if (th.nebula) this._drawNebula(ctx, camera, viewW, viewH, th.nebula);
+    if (th.stars) this._drawStars(ctx, camera, viewW, viewH, th.stars);
+    if (th.aurora) th.aurora.forEach((c, i) => this._tile(ctx, this._sprite(`aurora_${c}`, () => drawAurora(c)), i * 300 + this.time * (6 - i * 11) - camera.x * 0.03, 20 + i * 84, viewW));
+    if (th.shooting) this._drawShootingStar(ctx, viewW, viewH);
+    if (th.orb) this._drawOrb(ctx, camera, viewW, viewH, th.orb);
+    if (th.code) this._drawCode(ctx, viewW, viewH, th.code);
+    if (th.rays) this._drawRays(ctx, viewW, viewH, th.rays);
+
+    // 3. Bulutlar
+    if (th.overcast) {
+      const [main, shadow] = th.overcast;
+      this._tile(ctx, this._sprite(`over_${shadow}`, () => drawOvercast(shadow, mixHex(shadow, '#000000', 0.12), 3)), this.time * 5 - camera.x * 0.08, 0, viewW);
+      this._tile(ctx, this._sprite(`over_${main}`, () => drawOvercast(main, shadow, 40)), this.time * 9 - camera.x * 0.12, -36, viewW);
     }
-
-    // 3. Gök Cisimleri & Özel Gökyüzü Öğeleri
-    const orbX = viewW * 0.80 - camera.x * 0.03;
-    const orbY = Math.max(48, viewH * 0.17 - camera.y * 0.02);
-
-    if (th.orb === 'sun') {
-      const disc = this._sprite('sun', () => {
-        const pc = new PixelCanvas(48, 48);
-        pc.ellipse(23.5, 23.5, 23, 23, 'rgba(255, 244, 190, 0.16)');
-        pc.ellipse(23.5, 23.5, 17, 17, 'rgba(255, 240, 170, 0.3)');
-        pc.ellipse(23.5, 23.5, 11.5, 11.5, '#ffd35c');
-        pc.ellipse(22.5, 22.5, 10, 10, '#ffe88f');
-        pc.ellipse(20.5, 20.5, 6, 6, '#fff8d6');
-        return pc.toCanvas(1);
-      });
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(disc, Math.round(orbX - 72), Math.round(orbY - 72), 144, 144);
-    } else if (th.orb === 'sunset') {
-      const sy = viewH * 0.48;
-      ctx.fillStyle = 'rgba(251, 146, 60, 0.28)'; ctx.fillRect(Math.round(orbX - 64), Math.round(sy - 64), 128, 128);
-      ctx.fillStyle = '#f97316'; ctx.fillRect(Math.round(orbX - 36), Math.round(sy - 36), 72, 72);
-      ctx.fillStyle = '#fde047'; ctx.fillRect(Math.round(orbX - 24), Math.round(sy - 24), 48, 48);
-    } else if (th.orb === 'moon' || th.orb === 'purple_moon') {
-      ctx.fillStyle = th.orb === 'purple_moon' ? 'rgba(192,132,252,0.18)' : 'rgba(186,230,253,0.14)';
-      ctx.fillRect(Math.round(orbX - 42), Math.round(orbY - 42), 84, 84);
-      ctx.fillStyle = th.orb === 'purple_moon' ? '#e9d5ff' : '#e2e8f0';
-      ctx.fillRect(Math.round(orbX - 20), Math.round(orbY - 20), 40, 40);
-      ctx.fillStyle = th.orb === 'purple_moon' ? '#a855f7' : '#94a3b8';
-      ctx.fillRect(Math.round(orbX - 9), Math.round(orbY - 7), 8, 8);
-      ctx.fillRect(Math.round(orbX + 5), Math.round(orbY + 5), 6, 6);
-    } else if (th.orb === 'spooky') {
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.22)'; ctx.fillRect(Math.round(orbX - 48), Math.round(orbY - 48), 96, 96);
-      ctx.fillStyle = '#fb923c'; ctx.fillRect(Math.round(orbX - 24), Math.round(orbY - 24), 48, 48);
-      ctx.fillStyle = '#fed7aa'; ctx.fillRect(Math.round(orbX - 13), Math.round(orbY - 13), 16, 16);
-    } else if (th.orb === 'harvest_moon') {
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.20)'; ctx.fillRect(Math.round(orbX - 68), Math.round(orbY - 48), 136, 136);
-      ctx.fillStyle = '#facc15'; ctx.fillRect(Math.round(orbX - 42), Math.round(orbY - 22), 84, 84);
-      ctx.fillStyle = '#fef9c3'; ctx.fillRect(Math.round(orbX - 28), Math.round(orbY - 10), 56, 56);
-    } else if (th.orb === 'nebula') {
-      ctx.fillStyle = 'rgba(168, 85, 247, 0.16)'; ctx.fillRect(Math.round(viewW * 0.22), 60, 220, 120);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.fillRect(Math.round(viewW * 0.56), 110, 240, 110);
-    } else if (th.orb === 'rainbow') {
-      const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
-      const rx = Math.round(viewW * 0.52);
-      const ry = Math.round(viewH * 0.62);
-      cols.forEach((c, idx) => {
-        ctx.strokeStyle = c;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 8;
-        ctx.beginPath();
-        ctx.arc(rx, ry, 260 - idx * 8, Math.PI, 0);
-        ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-    }
-
-    // 4. Bulutlar
-    if (th.cMain) {
+    if (th.clouds) {
       const wrapW = Math.max(viewW + 400, 1920);
       for (const c of this.clouds) {
-        let cx = (c.x + this.time * c.speed - camera.x * c.layer) % wrapW;
-        if (cx < -c.w) cx += wrapW;
-        const cy = c.y - camera.y * 0.04;
-        this._drawPixelCloud(ctx, Math.round(cx), Math.round(cy), c.w, c.h, th.cMain, th.cSh);
+        const img = this._sprite(`cloud_${c.w}_${key}`, () => drawCloud(c.w, c.h, ...th.clouds));
+        const x = wrap(c.x + this.time * c.speed - camera.x * c.layer + 400, wrapW) - 400;
+        ctx.drawImage(img, Math.round(x), Math.round(c.y - camera.y * 0.04), img.width * ART_PX, img.height * ART_PX);
       }
     }
 
-    // 5. Paralaks Dağlar veya Neon Şehir Gökdelen Silueti
-    if (th.skyline) {
-      this._drawCitySkyline(ctx, camera, viewW, viewH);
-    } else if (th.palms) {
-      this._drawMountainLayer(ctx, camera, viewW, viewH, 0.12, th.m1, 200, 32, 0.004);
-      this._drawMountainLayer(ctx, camera, viewW, viewH, 0.24, th.m2, 130, 18, 0.007);
-      this._drawPalmSilhouettes(ctx, camera, viewW, viewH);
-    } else {
-      this._drawHills(ctx, camera, viewW, viewH, 0, 0.10, th.m1, weather);
-      this._drawHills(ctx, camera, viewW, viewH, 1, 0.22, th.m2, weather);
-      const bottom = this._drawHills(ctx, camera, viewW, viewH, 2, 0.38, th.m3, weather);
-      this._drawNearHills(ctx, camera, viewW, viewH, bottom, th, weather);
+    // 4. Tepeler, altta ekranın dibine kadar yaklaşan sıralar
+    if (th.far) {
+      this._drawHills(ctx, camera, viewW, viewH, 0.10, th.far, key);
+      if (th.fly && !FLYERS[th.fly].front) this._drawFlyers(ctx, camera, viewW, viewH, th.fly);
+      this._drawHills(ctx, camera, viewW, viewH, 0.22, th.mid, key);
+      const horizon = this._drawHills(ctx, camera, viewW, viewH, 0.38, th.near, key, true);
+      this._drawNearHills(ctx, camera, viewW, viewH, horizon, th, key);
+      if (th.fly && FLYERS[th.fly].front) this._drawFlyers(ctx, camera, viewW, viewH, th.fly);
     }
 
-    // 6. Canlı Hava Parçacıkları
-    if (th.fx) {
-      this._renderWeatherFx(ctx, viewW, viewH, th.fx);
+    // 5. Sis ve taneler
+    if (th.mist) this._drawMist(ctx, camera, viewW, viewH, th.mist);
+    for (const fx of th.fx || []) this._renderFall(ctx, camera, viewW, viewH, fx);
+  }
+
+  /** Yağış ve uçuşan taneler. Oyuncuyla sürüklenmez; yakınlaştırma ve ışınlanma onları sıçratmaz. */
+  _renderFall(ctx, camera, viewW, viewH, fx) {
+    const { drift, time } = this;
+    const dx = camera.renderX - (drift.camX ?? camera.renderX);
+    const dy = camera.renderY - (drift.camY ?? camera.renderY);
+    drift.camX = camera.renderX;
+    drift.camY = camera.renderY;
+    if (camera.zoom === drift.zoom && Math.hypot(dx, dy) < TILE_SIZE * 3) {
+      drift.x += dx * camera.zoom;
+      drift.y += dy * camera.zoom;
+    }
+    drift.zoom = camera.zoom;
+
+    FALL[fx].forEach((l, i) => {
+      const ox = l.vx * time - drift.x * l.follow;
+      const oy = l.vy * time - drift.y * l.follow;
+      const parts = l.shape || (l.slant
+        ? [[l.w, 0, l.w, l.h / 2], [0, l.h / 2, l.w, l.h / 2]] // damlanın üst yarısı bir basamak sağda
+        : [[0, 0, l.w, l.h]]);
+      this.fallSpots[fx][i].forEach((s, n) => {
+        ctx.fillStyle = Array.isArray(l.color) ? l.color[n % l.color.length] : l.color;
+        const sway = l.sway ? Math.sin(time * 0.9 + s.phase) * l.sway : 0;
+        const x0 = Math.round(wrap(s.x + ox + sway, FALL_SIZE)) - FALL_SIZE;
+        const y0 = Math.round(wrap(s.y + oy, FALL_SIZE)) - FALL_SIZE;
+        for (let y = y0; y < viewH; y += FALL_SIZE) {
+          for (let x = x0; x < viewW; x += FALL_SIZE) {
+            for (const [px, py, w, h] of parts) ctx.fillRect(x + px, y + py, w, h);
+          }
+        }
+      });
+    });
+  }
+
+  _drawStars(ctx, camera, viewW, viewH, colors) {
+    this.stars.forEach((s, i) => {
+      const x = Math.round(wrap(s.x * viewW - camera.x * 0.02, viewW));
+      const y = Math.round(s.y * viewH);
+      const blink = Math.floor(this.time * 1.4 + s.phase) % 5 === 0; // yumuşak değil, tek kare kısılma
+      ctx.globalAlpha = blink ? 0.35 : s.big ? 1 : 0.75;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x, y, ART_PX, ART_PX);
+      if (s.big && !blink) {
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(x - 3, y, 9, 3);
+        ctx.fillRect(x, y - 3, 3, 9);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  _drawOrb(ctx, camera, viewW, viewH, { kind, x = 0.8, y = 0.17 }) {
+    const img = this._sprite(`orb_${kind}`, () => drawOrb(kind));
+    const w = img.width * ART_PX, h = img.height * ART_PX;
+    let cx = viewW * x - camera.x * 0.03, cy = Math.max(48, viewH * y - camera.y * 0.02);
+    if (kind === 'rainbow') {
+      cx = viewW * 0.5 - camera.x * 0.05;
+      cy = viewH * 0.5 - h * 0.3;
+    } else if (kind === 'disco') {
+      cx = viewW * x;
+      cy = h / 2 - 6;
+    }
+    ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
+  }
+
+  _drawNebula(ctx, camera, viewW, viewH, colors) {
+    colors.forEach((c, i) => {
+      const img = this._sprite(`nebula_${c}`, () => drawNebula(c, i * 2 + 1));
+      const k = ART_PX * 2;
+      ctx.drawImage(img, Math.round(viewW * (i ? 0.45 : -0.12) - camera.x * 0.025), Math.round(viewH * (i ? 0.3 : 0.02)), img.width * k, img.height * k);
+    });
+  }
+
+  _drawShootingStar(ctx, viewW, viewH) {
+    const t = (this.time % 7) / 0.9;
+    if (t > 1) return;
+    for (let n = 0; n < 12; n++) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${((1 - n / 12) * (1 - t * 0.5)).toFixed(2)})`;
+      ctx.fillRect(Math.round(viewW * (0.75 - t * 0.35)) + n * 6, Math.round(viewH * (0.08 + t * 0.2)) - n * 3, 6, 3);
     }
   }
 
-  _drawCitySkyline(ctx, camera, viewW, viewH) {
-    const bw = 44;
-    const off = Math.floor(camera.x * 0.22);
-    const startIdx = Math.floor(off / bw) - 1;
-    const count = Math.ceil(viewW / bw) + 3;
-    for (let i = 0; i < count; i++) {
-      const idx = startIdx + i;
-      const sx = idx * bw - off;
-      const h = 130 + ((Math.abs(idx * 73 + 19) % 7) * 28);
-      const topY = viewH - h;
-      ctx.fillStyle = idx % 2 === 0 ? '#0f172a' : '#1e293b';
-      ctx.fillRect(sx, topY, bw - 3, h);
-      // Parlayan piksel pencereler
-      for (let wy = topY + 12; wy < viewH - 20; wy += 16) {
-        for (let wx = sx + 6; wx < sx + bw - 12; wx += 10) {
-          const lit = ((idx * 13 + wy * 7 + wx) % 5) !== 0;
-          if (lit) {
-            ctx.fillStyle = ((idx + wy) % 3 === 0) ? '#22d3ee' : ((idx + wy) % 3 === 1) ? '#c084fc' : '#f472b6';
-            ctx.fillRect(wx, wy, 5, 7);
-          }
+  /** Su altındaki ışık huzmeleri; kenarları piksel basamaklıdır. */
+  _drawRays(ctx, viewW, viewH, color) {
+    ctx.fillStyle = color;
+    for (let r = 0; r * 260 < viewW + 400; r++) {
+      const x0 = r * 260 - 260 + Math.round(Math.sin(this.time * 0.4 + r) * 8) * ART_PX;
+      const w = 54 + (r % 3) * 24;
+      for (let y = 0; y < viewH * 0.8; y += 12) ctx.fillRect(x0 + y / 2, y, w + Math.floor(y / 48) * 6, 12);
+    }
+  }
+
+  _drawMist(ctx, camera, viewW, viewH, color) {
+    ctx.fillStyle = color;
+    for (let b = 0; b < 9; b++) {
+      const w = 420 + (b % 3) * 180;
+      const span = viewW + w;
+      const x = Math.round(wrap(b * 377 + this.time * (7 + (b % 4) * 4) - camera.x * 0.2, span)) - w;
+      const y = Math.round(viewH * (0.34 + b * 0.07));
+      ctx.fillRect(x, y, w, 12);
+      ctx.fillRect(x + 48, y - 9, w - 132, 9);
+      ctx.fillRect(x + 90, y + 12, w - 150, 6);
+    }
+  }
+
+  /** Aşağı akan kod: her sütun kendi hızında, uç harf en parlak. */
+  _drawCode(ctx, viewW, viewH, colors) {
+    const img = this._sprite('code', () => drawGlyphs(colors));
+    const rows = Math.ceil(viewH / CODE_STEP) + 1;
+    const step = Math.floor(this.time * 12);
+    for (let c = 0; c * CODE_STEP < viewW; c++) {
+      for (const k of [0, 1]) { // her sütunda iki akıntı
+        const len = 9 + Math.floor(noise(c + k * 77) * 14);
+        const span = rows + len + 6;
+        const head = (Math.floor(step * (0.45 + noise(c * 3 + k) * 0.6)) + Math.floor(noise(c * 7 + k * 31) * span)) % span;
+        for (let n = 0; n < len; n++) {
+          const row = head - n;
+          if (row < 0 || row >= rows) continue;
+          const g = Math.floor(noise(c * 13 + row * 7 + (n === 0 ? step : 0)) * GLYPH_COUNT);
+          const shadeRow = n === 0 ? 0 : 1 + Math.floor((n / len) * (colors.length - 1));
+          ctx.drawImage(img, g * 4, shadeRow * 5, 3, 4, c * CODE_STEP + 3, row * CODE_STEP, 9, 12);
         }
       }
     }
   }
 
-
-  _drawPalmSilhouettes(ctx, camera, viewW, viewH) {
-    const spacing = 190;
-    const off = Math.floor(camera.x * 0.28);
-    const startIdx = Math.floor(off / spacing) - 1;
-    const count = Math.ceil(viewW / spacing) + 3;
-    const baseY = viewH - 96;
-    ctx.fillStyle = '#075985';
-    for (let i = 0; i < count; i++) {
-      const idx = startIdx + i;
-      const px = idx * spacing - off;
-      const h = 58 + (Math.abs(idx * 37) % 26);
-      const topY = baseY - h;
-      for (let s = 0; s < h; s += 6) {
-        const lean = Math.round(Math.sin(s * 0.04) * 5);
-        ctx.fillRect(px + lean, baseY - s, 5, 7);
-      }
-      const cx = px + 4;
-      ctx.fillRect(cx - 20, topY + 2, 18, 4);
-      ctx.fillRect(cx + 4, topY + 2, 18, 4);
-      ctx.fillRect(cx - 14, topY - 4, 14, 4);
-      ctx.fillRect(cx + 2, topY - 4, 14, 4);
-      ctx.fillRect(cx - 24, topY + 6, 8, 4);
-      ctx.fillRect(cx + 18, topY + 6, 8, 4);
+  /** Yarasa, martı, hayalet, balık ve balonlar. */
+  _drawFlyers(ctx, camera, viewW, viewH, kind) {
+    const f = FLYERS[kind];
+    ctx.globalAlpha = f.alpha || 1;
+    for (let i = 0; i < f.n; i++) {
+      const frame = Math.floor(this.time * f.fps + i * 0.7) % 2;
+      const pal = i % f.pal.length;
+      const img = this._sprite(`fly_${kind}_${pal}_${frame}`, () => drawFlyer(kind, pal, frame));
+      const span = viewW + 120;
+      const x = wrap((i + noise(i + 9) * 0.7) * (span / f.n) + this.time * f.v * (0.75 + noise(i) * 0.5) - camera.x * 0.15, span) - 60;
+      const y = viewH * (f.top + noise(i + 40) * f.tall) + Math.sin(this.time * 1.3 + i * 2) * f.bob;
+      ctx.drawImage(img, Math.round(x), Math.round(y), img.width * ART_PX, img.height * ART_PX);
     }
-  }
-
-  _renderWeatherFx(ctx, viewW, viewH, fx) {
-    const t = this.time;
-
-    if (fx === 'rain') {
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.52)';
-      for (const p of this.particles) {
-        const rx = ((p.x - t * 115) % viewW + viewW) % viewW;
-        const ry = ((p.y + t * (420 + p.speed)) % viewH + viewH) % viewH;
-        ctx.fillRect(Math.round(rx), Math.round(ry), 2, 12);
-      }
-    } else if (fx === 'snow') {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      for (const p of this.particles) {
-        const rx = ((p.x + Math.sin(t * 1.6 + p.phase) * 26) % viewW + viewW) % viewW;
-        const ry = ((p.y + t * (45 + p.speed * 0.25)) % viewH + viewH) % viewH;
-        ctx.fillRect(Math.round(rx), Math.round(ry), p.size - 1, p.size - 1);
-      }
-    } else if (fx === 'leaves') {
-      const cols = ['#f97316', '#ef4444', '#facc15', '#d97706', '#ea580c'];
-      for (let i = 0; i < 65; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + t * 38 + Math.sin(t * 2.2 + p.phase) * 28) % viewW + viewW) % viewW;
-        const ry = ((p.y + t * (42 + p.speed * 0.2)) % viewH + viewH) % viewH;
-        ctx.fillStyle = cols[p.colIdx];
-        ctx.fillRect(Math.round(rx), Math.round(ry), 5, 3);
-      }
-    } else if (fx === 'hearts') {
-      for (let i = 0; i < 45; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 1.8 + p.phase) * 22) % viewW + viewW) % viewW;
-        const ry = ((p.y - t * (35 + p.speed * 0.18)) % viewH + viewH) % viewH;
-        ctx.fillStyle = i % 2 === 0 ? '#f472b6' : '#fda4af';
-        const x = Math.round(rx), y = Math.round(ry);
-        ctx.fillRect(x, y, 2, 2); ctx.fillRect(x + 4, y, 2, 2);
-        ctx.fillRect(x + 1, y + 2, 4, 2); ctx.fillRect(x + 2, y + 4, 2, 2);
-      }
-    } else if (fx === 'matrix') {
-      for (const p of this.particles) {
-        const rx = Math.floor((p.x % viewW) / 14) * 14;
-        const ry = ((p.y + t * (160 + p.speed * 0.7)) % viewH + viewH) % viewH;
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
-        ctx.fillRect(rx, Math.round(ry - 18), 4, 18);
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(rx, Math.round(ry), 4, 5);
-      }
-    } else if (fx === 'warp') {
-      for (const p of this.particles) {
-        const rx = ((p.x - t * (650 + p.speed * 2)) % viewW + viewW) % viewW;
-        const ry = p.y % viewH;
-        ctx.fillStyle = p.colIdx % 2 === 0 ? 'rgba(34, 211, 238, 0.75)' : 'rgba(224, 242, 254, 0.85)';
-        ctx.fillRect(Math.round(rx), Math.round(ry), 26 + p.size * 4, 2);
-      }
-    } else if (fx === 'bubbles') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.08)';
-      for (let r = 0; r < 5; r++) {
-        const bx = ((r * 280 + Math.sin(t * 0.6 + r) * 40) % (viewW + 100)) - 50;
-        ctx.beginPath();
-        ctx.moveTo(bx, 0);
-        ctx.lineTo(bx + 54, 0);
-        ctx.lineTo(bx + 150, viewH);
-        ctx.lineTo(bx + 70, viewH);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-      for (let i = 0; i < 65; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 2 + p.phase) * 14) % viewW + viewW) % viewW;
-        const ry = ((p.y - t * (40 + p.speed * 0.25)) % viewH + viewH) % viewH;
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
-        ctx.fillRect(Math.round(rx), Math.round(ry), p.size, p.size);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(rx + 1), Math.round(ry + 1), 1, 1);
-      }
-    } else if (fx === 'embers') {
-      const cols = ['#ef4444', '#f97316', '#fde047', '#fb923c', '#ffffff'];
-      for (let i = 0; i < 75; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 3 + p.phase) * 20) % viewW + viewW) % viewW;
-        const ry = ((p.y - t * (55 + p.speed * 0.3)) % viewH + viewH) % viewH;
-        ctx.fillStyle = cols[p.colIdx];
-        ctx.fillRect(Math.round(rx), Math.round(ry), 3, 3);
-      }
-    } else if (fx === 'party') {
-      // Hareketli neon lazer huzmeleri + renkli konfeti
-      const cols = ['#f43f5e', '#22d3ee', '#facc15', '#a855f7', '#4ade80'];
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = cols[i];
-        ctx.lineWidth = 18;
-        ctx.beginPath();
-        ctx.moveTo(viewW * (0.15 + i * 0.23), 0);
-        ctx.lineTo(viewW * 0.5 + Math.sin(t * 1.4 + i * 1.7) * viewW * 0.45, viewH);
-        ctx.stroke();
-      }
-      ctx.restore();
-      for (let i = 0; i < 70; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 2 + p.phase) * 18) % viewW + viewW) % viewW;
-        const ry = ((p.y + t * (65 + p.speed * 0.3)) % viewH + viewH) % viewH;
-        ctx.fillStyle = cols[p.colIdx];
-        ctx.fillRect(Math.round(rx), Math.round(ry), 4, 4);
-      }
-    } else if (fx === 'wisps' || fx === 'lanterns' || fx === 'gold_sparkle') {
-      const col = fx === 'wisps' ? 'rgba(94,234,212,0.55)' : fx === 'lanterns' ? '#fb923c' : '#fde047';
-      for (let i = 0; i < 40; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 1.4 + p.phase) * 28) % viewW + viewW) % viewW;
-        const ry = ((p.y - t * (24 + p.speed * 0.12)) % viewH + viewH) % viewH;
-        ctx.fillStyle = col;
-        ctx.fillRect(Math.round(rx), Math.round(ry), 5, 6);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(rx + 1), Math.round(ry + 1), 2, 2);
-      }
-    } else if (fx === 'bats') {
-      ctx.fillStyle = '#090212';
-      for (let i = 0; i < 14; i++) {
-        const p = this.particles[i * 5];
-        const rx = ((p.x + t * (62 + (i % 4) * 18)) % (viewW + 60)) - 30;
-        const ry = 70 + ((i * 53) % Math.max(140, Math.floor(viewH * 0.45))) + Math.sin(t * 5 + i) * 14;
-        const flap = Math.sin(t * 14 + i * 2) > 0 ? -3 : 2;
-        const x = Math.round(rx), y = Math.round(ry);
-        ctx.fillRect(x, y, 4, 3);
-        ctx.fillRect(x - 5, y + flap, 5, 2);
-        ctx.fillRect(x + 4, y + flap, 5, 2);
-      }
-    } else if (fx === 'purple_sparks') {
-      for (let i = 0; i < 55; i++) {
-        const p = this.particles[i];
-        const rx = ((p.x + Math.sin(t * 1.5 + p.phase) * 20) % viewW + viewW) % viewW;
-        const ry = ((p.y - t * (26 + p.speed * 0.14)) % viewH + viewH) % viewH;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(192, 132, 252, 0.72)' : 'rgba(232, 121, 249, 0.58)';
-        ctx.fillRect(Math.round(rx), Math.round(ry), 3, 3);
-      }
-    } else if (fx === 'shooting') {
-      const cycle = (t * 0.6) % 4;
-      if (cycle < 1) {
-        const sx = viewW * 0.85 - cycle * 420;
-        const sy = 50 + cycle * 150;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + 48, sy - 16);
-        ctx.stroke();
-      }
-    }
+    ctx.globalAlpha = 1;
   }
 
   _sprite(key, build) {
@@ -383,153 +293,56 @@ export class ParallaxBg {
     return this._cache.get(key);
   }
 
-  _drawPixelCloud(ctx, x, y, w, h, main, shadow) {
-    const img = this._sprite(`cloud_${w}_${main}_${shadow}`, () => {
-      const cw = Math.round(w / 2.2);
-      const ch = Math.round(h / 1.3);
-      const pc = new PixelCanvas(cw, ch);
-      const base = ch * 0.68;
-      const puffs = [[0.16, 0.2], [0.36, 0.36], [0.58, 0.44], [0.78, 0.28], [0.9, 0.14]];
-      for (const [px, r] of puffs) pc.ellipse(cw * px, base - r * ch * 0.35, r * ch * 1.15, r * ch * 1.05, main);
-      pc.rect(2, Math.round(base), cw - 4, 2, main);
-      for (let cy = 0; cy < ch; cy++) {
-        for (let cx = 0; cx < cw; cx++) {
-          if (pc.get(cx, cy) === null) continue;
-          if (cy > base + 1) pc.set(cx, cy, null);
-          else if (cy > base - 2) pc.set(cx, cy, shadow);
-        }
-      }
-      return pc.toCanvas(1);
-    });
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, x, y, img.width * 3, img.height * 3);
+  /** Görseli ekran boyunca yan yana dizer. */
+  _tile(ctx, img, x, y, viewW) {
+    const w = img.width * ART_PX;
+    for (let sx = Math.round(wrap(x, w)) - w; sx < viewW; sx += w) ctx.drawImage(img, sx, y, w, img.height * ART_PX);
   }
 
   /**
    * Ufuk çizgisi yüzeye bağlıdır; tepeler zeminin arkasından görünür. Yerin altına inildikçe
    * kayma yavaşlayıp durur, manzara ekranda kalır. Döner: ufkun ekrandaki yüksekliği.
    */
-  _drawHills(ctx, camera, viewW, viewH, layer, parallax, color, key) {
+  _drawHills(ctx, camera, viewW, viewH, parallax, row, key, big = false) {
     const zoom = camera.zoom || 1;
     let shift = (24 * TILE_SIZE - camera.y) * zoom * (0.35 + parallax * 1.4);
     if (shift < 0) {
-      const limit = viewH * (0.02 + parallax * 0.2);
+      const limit = viewH * (0.01 + parallax * 0.07);
       shift = -limit * (1 - Math.exp(shift / limit));
     }
-    const horizon = viewH / 2 + shift;
-    this._drawHillRow(ctx, camera, viewW, viewH, layer, parallax, color, key, horizon - HILL_H * HILL_PX + 36, 0);
+    const horizon = viewH / 2 + shift + HORIZON_DROP;
+    this._drawHillRow(ctx, camera, viewW, viewH, parallax, row, row.color, key, big, horizon - STRIP_H * ART_PX + 36);
     return horizon;
   }
 
-  /** Bir tepe sırası. y: şeridin üstü; trim verilmezse y tepe çizgisinin üstüdür, şeridin boş üst kısmı atlanır. */
-  _drawHillRow(ctx, camera, viewW, viewH, layer, parallax, color, key, y, trim = 18) {
-    const PX = HILL_PX;
-    const W = 512;
-    const H = HILL_H;
-    const strip = this._sprite(`hill_${layer}_${color}_${key}`, () => {
-      const c = createOffscreen(W, H);
-      const x = c.getContext('2d');
-      const k = (Math.PI * 2) / W;
-      const shade = (hex, f) => {
-        const n = parseInt(hex.slice(1), 16);
-        const m = (sft) => Math.max(0, Math.min(255, Math.round(((n >> sft) & 255) * f)));
-        return `rgb(${m(16)},${m(8)},${m(0)})`;
-      };
-      const top = (i) => {
-        if (layer === 0) {
-          // Sivri dağ sırası
-          const tri = (p, o) => Math.abs((((i + o) % p) / p) * 2 - 1);
-          return Math.round(18 + tri(128, 20) * 38 + tri(64, 9) * 14 + Math.sin(i * k * 24) * 1.5);
-        }
-        if (layer === 1) return Math.round(52 + Math.sin(i * k * 3) * 13 + Math.sin(i * k * 7 + 1) * 6);
-        return Math.round(76 + Math.sin(i * k * 4 + 2) * 9 + Math.sin(i * k * 9) * 4);
-      };
-      const lit = shade(color, 1.14);
-      const dark = shade(color, 0.88);
-      for (let i = 0; i < W; i++) {
-        const t = top(i);
-        x.fillStyle = color;
-        x.fillRect(i, t, 1, H - t);
-        if (layer > 0) {
-          x.fillStyle = lit;
-          x.fillRect(i, t, 1, 2);
-          continue;
-        }
-        // Zirvenin güneş gören yüzü açık, arkası koyu; tepede testere ağızlı kar
-        const sunny = (i + 20) % 128 >= 64;
-        x.fillStyle = sunny ? lit : dark;
-        x.fillRect(i, t, 1, 26 + ((i * 5) % 7));
-        const snow = 40 - t + ((i * 7) % 5);
-        if (snow > 1) {
-          x.fillStyle = sunny ? '#f4f8fb' : '#c3d5e2';
-          x.fillRect(i, t, 1, snow);
-        }
-      }
-      if (layer > 0) {
-        // Çam ve meşe siluetleri
-        const step = layer === 1 ? 11 : 19;
-        for (let i = 4; i < W - 8; i += step) {
-          const h = (i * 7919) % 97;
-          if (h < 26) continue;
-          const px = i + (h % 5);
-          const by = top(px) + 2;
-          if (layer === 1) {
-            const th = 8 + (h % 6);
-            for (let r = 0; r < th; r++) {
-              const half = Math.floor((r % 4) * 0.6 + r * 0.28);
-              x.fillStyle = dark;
-              x.fillRect(px - half, by - th + r, half * 2 + 1, 1);
-            }
-          } else {
-            const r = 5 + (h % 4);
-            x.fillStyle = shade(color, 0.7);
-            x.fillRect(px - 1, by - r * 2, 2, r * 2);
-            x.fillStyle = dark;
-            for (let yy = -r; yy <= r; yy++) {
-              const hw = Math.floor(Math.sqrt(r * r - yy * yy) * 1.25);
-              x.fillRect(px - hw, by - r * 2 + yy, hw * 2, 1);
-            }
-            x.fillStyle = lit;
-            x.fillRect(px - r + 1, by - r * 3 + 3, r, 2);
-          }
-        }
-      }
-      return c;
-    });
+  /** Bir tepe sırası. y: şeridin üstü. */
+  _drawHillRow(ctx, camera, viewW, viewH, parallax, row, color, key, big, y) {
+    const strip = this._sprite(`hill_${key}_${row.shape}_${color}_${big}`, () => drawStrip(row, color, big));
     y = Math.round(y);
-    const h = (H - trim) * PX;
-    const span = W * PX;
-    let x = -Math.round((((camera.x * parallax * (camera.zoom || 1)) % span) + span) % span);
-    ctx.imageSmoothingEnabled = false;
-    for (; x < viewW; x += span) ctx.drawImage(strip, 0, trim, W, H - trim, x, y, span, h);
+    const h = STRIP_H * ART_PX;
+    const span = STRIP_W * ART_PX;
+    for (let x = -Math.round(wrap(camera.x * parallax * (camera.zoom || 1), span)); x < viewW; x += span) {
+      ctx.drawImage(strip, x, y, span, h);
+    }
     if (y + h < viewH) {
-      ctx.fillStyle = color;
+      ctx.fillStyle = hazed(row, color);
       ctx.fillRect(0, y + h, viewW, viewH - y - h);
     }
   }
 
   /** Ufkun altını ekranın dibine kadar yaklaşan tepe sıralarıyla doldurur; zemin olmayan yer boş kalmaz. */
   _drawNearHills(ctx, camera, viewW, viewH, horizon, th, key) {
-    const ROW = 132; // sıralar arası, ekran pikseli
+    const ROW = 183; // sıralar arası, ekran pikseli
     for (let n = 1; n <= 10; n++) {
-      const top = horizon - 96 + n * ROW;
-      if (top > viewH) break;
-      const layer = n % 2 ? 1 : 2;
-      const color = mixHex(th.m3, n % 2 ? th.m2 : '#000000', n % 2 ? 0.45 : 0.2);
-      this._drawHillRow(ctx, camera, viewW, viewH, layer, 0.38 + n * 0.05, color, key, top);
-    }
-  }
-
-  _drawMountainLayer(ctx, camera, viewW, viewH, parallax, color, baseOffset, amp, freq) {
-    const step = 16;
-    const camOffsetX = camera.x * parallax;
-    const baseY = viewH - baseOffset + (720 - camera.y) * parallax * 0.45;
-    ctx.fillStyle = color;
-    for (let sx = 0; sx < viewW + step; sx += step) {
-      const sampleX = sx + camOffsetX;
-      const h = Math.sin(sampleX * freq) * amp + Math.cos(sampleX * freq * 2.1 + 1.3) * (amp * 0.42);
-      const topY = Math.round((baseY - h) / 4) * 4;
-      ctx.fillRect(sx, topY, step, viewH - topY + 64);
+      const top = horizon - 201 + n * ROW;
+      if (top + 54 > viewH) break;
+      const odd = n % 2 === 1;
+      // deep verilen havada bütün alt sıralar yakın sıranın devamıdır (deniz ve gök yeniden başlamaz)
+      const row = odd && !th.deep ? { ...th.near, shape: th.mid.shape } : th.near;
+      const color = th.deep
+        ? mixHex(th.near.color, th.deep, Math.min(0.9, 0.2 + n * 0.12))
+        : mixHex(th.near.color, odd ? th.mid.color : '#0c1c30', odd ? 0.22 : 0.1);
+      this._drawHillRow(ctx, camera, viewW, viewH, 0.38 + n * 0.05, row, color, key, true, top);
     }
   }
 }

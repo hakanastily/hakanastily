@@ -32,10 +32,14 @@ function place(x, y, mask, corners) {
   return { t, r, b, l, u, v, d, lit: d === t || d === l };
 }
 
-function emerald(X, Y, { t, r, b, l, u, v, d, lit }) {
-  if (u + v < 8) return t < b ? 5 : 1;
-  if (d === 0) return t === 0 ? 5 : lit ? 3 : 0;
-  if (d < 4) return t === d ? 5 : l === d ? 4 : 1;
+function emerald(X, Y, { t, r, b, l, d, lit }) {
+  // Dört yüz köşelerde çapraz birleşir: üst en açık, sol, sağ, alt en koyu
+  if (d < 4) {
+    if (t === d) return 5;
+    if (b === d) return d === 0 ? 0 : 1;
+    if (l === d) return d === 0 ? 3 : 4;
+    return d === 0 ? 1 : 2;
+  }
   if (d === 4) return lit ? 1 : 4;
   if (t < 7 || l < 7) return l + t < 18 ? 7 : 5;
   if (b < 7 || r < 7) return 2;

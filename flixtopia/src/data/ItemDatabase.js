@@ -1,4 +1,5 @@
 import {
+  DEFAULT_WEATHER, WEATHER_NAMES,
   ITEM_ID,
   LAYER,
   CATEGORY,
@@ -90,6 +91,7 @@ export function makeBlock(def) {
     fishColor: null,
     speedBonus: 0,
     punchPower: 1,
+    digEffect: false, // kazma efekti: sert blok daha az vuruşta kırılır (digHits)
     punchEffectId: null,
     raymanPunch: false,
     flamePunch: false,
@@ -152,7 +154,7 @@ export const ITEMS = {
     rarity: 0,
     wlValue: 0,
     desc: 'Blok kırar ve olgunlaşmış ağaçları hasat eder.',
-    hint: 'Sol Tık (veya herhangi bir araçtayken Sağ Tık) ile yumruk at.',
+    hint: 'Tıklayarak yumruk at, basılı tutarsan vurmaya devam eder.',
   }),
   [ITEM_ID.WRENCH]: makeBlock({
     id: ITEM_ID.WRENCH,
@@ -215,7 +217,7 @@ export const ITEMS = {
     category: CATEGORY.BG,
     blocksGrass: false,
     solid: false,
-    hardness: 2,
+    hardness: 3,
     castsShadow: false,
     color: '#4e392a',
     seedColor1: '#4e392a',
@@ -232,7 +234,7 @@ export const ITEMS = {
     id: ITEM_ID.ROCK,
     key: 'rock',
     name: 'Rock',
-    hardness: 5,
+    hardness: 8,
     autoTile: true,
     color: '#7c858e',
     seedColor1: '#7c858e',
@@ -337,7 +339,46 @@ export const ITEMS = {
     color: '#8c5928',
     seedColor2: '#8ec2fc',
     rarity: 5,
-    desc: 'Başka bir dünyaya ya da kapıya açılır. Anahtarla ayarlanır, önünde W ile geçilir.',
+    desc: 'Başka bir dünyaya ya da kapıya açılır. Anahtarla ayarlanır. Önündeyken sol tıkla geçilir.',
+  }),
+
+  [ITEM_ID.GATE]: makeBlock({
+    id: ITEM_ID.GATE,
+    key: 'gecit_kapisi',
+    name: 'Ahşap Geçit',
+    solid: false, // kilitliyken izinsize katıdır (World.js gateShut)
+    hardness: 6,
+    transparent: true,
+    castsShadow: false,
+    farmable: false,
+    alwaysDropBlock: true,
+    isGate: true,
+    growTime: 60,
+    color: '#c08a4a',
+    seedColor2: '#4a5060',
+    rarity: 6,
+    desc: 'Yürüyünce kendiliğinden açılır, arkandan kapanır. Kilitlersen yalnız buradaki kilitte izni olanlar geçer.',
+    hint: 'Anahtarla tıkla: Kilitle ya da herkese aç',
+  }),
+
+  [ITEM_ID.OTOMAT]: makeBlock({
+    id: ITEM_ID.OTOMAT,
+    key: 'otomat',
+    name: 'Otomat',
+    category: CATEGORY.MACHINE,
+    machineType: 'vending',
+    solid: false, // önünden geçilir
+    transparent: true,
+    castsShadow: false,
+    hardness: 6,
+    farmable: false,
+    growTime: 600,
+    gemChance: 0,
+    color: '#2f8f8a',
+    seedColor2: '#e8793a',
+    rarity: 25,
+    desc: 'İçine bir tür eşya koyup World Lock ile satarsın.',
+    hint: 'Anahtarla tıkla: Eşya koy ya da satın al',
   }),
 
   // --- 1 KAZMA (EL SLOTU) ---
@@ -351,7 +392,7 @@ export const ITEMS = {
     breakable: false,
     farmable: false,
     equipSlot: 'hand',
-    punchPower: 2,
+    digEffect: true,
     punchEffectId: 'pickaxe',
     growTime: 1800,
     color: '#94a3b8',
@@ -359,7 +400,7 @@ export const ITEMS = {
     seedColor2: '#5f3a1c',
     rarity: 35,
     wlValue: 6,
-    desc: 'Blok kırma gücünü 2 katına çıkarır (hızlı kazma).',
+    desc: 'Kazma efekti verir: taş ve renkli bloklar 8 yerine 6 vuruşta kırılır.',
     hint: 'Çift tıkla veya "Giy" butonuna bas.',
   }),
 
@@ -536,7 +577,7 @@ export const FRAME_BLOCKS = [
 for (const [id, key, name, color] of FRAME_BLOCKS) {
   ITEMS[id] = makeBlock({
     id, key, name, color,
-    hardness: 4,
+    hardness: 8,
     rarity: 2,
     growTime: 30,
     gemChance: 0.25,
@@ -561,7 +602,7 @@ export const GEM_BLOCKS = [
 for (const [id, key, name, color, seedColor2] of GEM_BLOCKS) {
   ITEMS[id] = makeBlock({
     id, key, name, color, seedColor2,
-    hardness: 5,
+    hardness: 8,
     rarity: 4,
     growTime: 60,
     gemChance: 0.25,
@@ -585,7 +626,7 @@ for (const [id, key, name, color, isBg, isLeaf, desc] of WOOD_LEAF_BLOCKS) {
   ITEMS[id] = makeBlock({
     id, key, name, color, desc,
     family: 1,
-    hardness: (isLeaf ? 2 : 4) - (isBg ? 1 : 0),
+    hardness: isLeaf || isBg ? 3 : 4,
     rarity: 2,
     growTime: 30,
     gemChance: 0.25,
@@ -630,6 +671,36 @@ for (const [id, key, name, color, lockSize, hardness, desc] of LOCKS) {
     wlValue: perks.price / 2000, // listede ucuzdan pahalıya
     ...(perks.light && { lightRadius: 6, lightColor: [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) }),
     hint: 'İngiliz anahtarı: izinler ve ayarlar.',
+  });
+}
+
+// Hava makineleri: her hava için bir makine. Vurunca dünyanın havası değişir (World.js switchWeather).
+// Çizim: graphics/WeatherMachine.js. [hava, tohumun iki rengi]
+export const WEATHER_MACHINES = [
+  ['sunny', '#4f9fd8', '#ffd35c'], ['night', '#24386b', '#dde6f4'], ['rainy', '#6d8294', '#bae6fd'], ['snowy', '#a9c6da', '#ffffff'],
+  ['sunset', '#c9587a', '#ffbf6b'], ['autumn', '#d9652d', '#e5a035'], ['beach', '#2f97d8', '#ecd398'], ['city', '#3b2f6b', '#ffd66b'],
+  ['underwater', '#14638a', '#f5a24a'], ['galaxy', '#402163', '#f0a07a'], ['midnight_purple', '#5a3186', '#ecdcff'], ['harvest_moon', '#8f6a2c', '#f8c04f'],
+  ['spooky', '#33214c', '#f19a45'], ['ghost', '#4d8284', '#e9fff7'], ['volcanic', '#57282b', '#ee5f26'], ['valentine', '#d57fa4', '#e8567f'],
+  ['st_patrick', '#2f8046', '#7bd184'], ['party', '#7f2d88', '#22d3ee'], ['matrix', '#14713a', '#4ade80'], ['warp', '#15568a', '#8cdcfa'],
+].map(([weather, color, color2]) => [ITEM_ID[`WEATHER_${weather.toUpperCase()}`], weather, color, color2]);
+for (const [id, weather, color, seedColor2] of WEATHER_MACHINES) {
+  ITEMS[id] = makeBlock({
+    id, color, seedColor2,
+    key: `hava_${weather}`,
+    name: `Hava Makinesi: ${WEATHER_NAMES[weather]}`,
+    category: CATEGORY.WEATHER,
+    weatherType: weather,
+    solid: false, // önünden geçilir
+    transparent: true,
+    hardness: 6,
+    farmable: false,
+    growTime: 600,
+    gemChance: 0,
+    rarity: 25,
+    wlValue: 1,
+    castsShadow: false,
+    desc: `Vurunca dünyanın havasını değiştirir (${WEATHER_NAMES[weather]}).${weather === DEFAULT_WEATHER ? ' Oyunun ana havasıdır.' : ' Biraz bekleyip yeniden vurunca ana havaya döner.'}`,
+    hint: 'Vur: aç ya da kapat. Vurmaya devam edersen kırılır.',
   });
 }
 
@@ -684,6 +755,9 @@ const EQUIP_SLOT_ORDER = {
   relic: 10,
   pet: 11,
 };
+
+/** Kazma efektiyle kaç vuruşta kırılır. 3 vuruşluk yumuşak blok değişmez, serti dörtte bir azalır (8 → 6). */
+export const digHits = (hardness) => (hardness <= 3 ? hardness : Math.round(hardness * 0.75));
 
 /** Atılamayan, silinemeyen ve slot harcamayan sabit araçlar. */
 export const TOOL_IDS = [ITEM_ID.FIST, ITEM_ID.WRENCH, ITEM_ID.HAMMER];

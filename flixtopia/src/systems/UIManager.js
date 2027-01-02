@@ -10,6 +10,8 @@ import { SPLICING_RECIPES } from '../data/SplicingRecipes.js';
 import { Codex } from './Codex.js';
 import { LockWindow } from './LockWindow.js';
 import { DoorWindow } from './DoorWindow.js';
+import { GateWindow } from './GateWindow.js';
+import { VendWindow } from './VendWindow.js';
 import { isLinkDoor } from './Doors.js';
 import { ProfileWindow, SLOT_LABELS } from './ProfileWindow.js';
 import { ProfessionMiniGames } from './ProfessionMiniGames.js';
@@ -28,6 +30,8 @@ export class UIManager {
     this.professions = new ProfessionMiniGames(game, this);
     this.lockWindow = new LockWindow(game, this);
     this.doorWindow = new DoorWindow(game, this);
+    this.gateWindow = new GateWindow(game, this);
+    this.vendWindow = new VendWindow(game, this);
 
     this.wrenchModal = document.getElementById('wrench-modal');
     this.wrenchTitle = document.getElementById('wrench-modal-title');
@@ -277,10 +281,10 @@ export class UIManager {
     const item = getItem(fgId);
     this.wrenchIdx = idx;
 
-    // Başkasının kilitli yerinde yalnız müşteri/misafir işleri açık
-    this.guest = !game.canEdit(tx, ty, null, true);
+    // Kilitte izni olmayana yalnız müşteri/misafir işleri açık; kilidin penceresi yetkiyi kendi ayırır
+    this.guest = !game.canManage(tx, ty, true);
     if (this.guest && !item.isLock && !['vending', 'donation', 'bulletin_board', 'note_block', 'trophy', 'combiner', 'oven', 'surgery'].includes(item.machineType)) {
-      game.canEdit(tx, ty);
+      game.canManage(tx, ty);
       return;
     }
     if (this.guest && item.machineType === 'note_block') {
@@ -288,15 +292,17 @@ export class UIManager {
       return;
     }
 
-    if (item.weatherType) {
-      world.weather = item.weatherType;
-      game.audio.playLock();
-      game.chat.addSystem(`Hava durumu değiştirildi: ${item.name}`, 'success');
-      game.saveAll();
+    if (item.isGate) {
+      this.gateWindow.open(idx, item);
       return;
     }
 
-    if (item.machineType === 'vending') { this._openVendingModal(idx); return; }
+    if (item.weatherType) {
+      game.switchWeather(item, tx, ty);
+      return;
+    }
+
+    if (item.machineType === 'vending') { this.vendWindow.open(idx, item, this.guest); return; }
     if (item.machineType === 'magplant') { this._openMagplantModal(idx); return; }
     if (item.machineType === 'gaia') { this._openCollectorModal(idx, 'gaia'); return; }
     if (item.machineType === 'ut') { this._openCollectorModal(idx, 'ut'); return; }
@@ -356,168 +362,6 @@ export class UIManager {
       this.doorWindow.open(idx, item);
       return;
     }
-  }
-
-  // ================== 1. VENDING MACHINE ==================
-  _openVendingModal(idx) {
-    const game = this.game;
-    const world = game.world;
-    if (!world.vendingMachines.has(idx)) {
-      world.vendingMachines.set(idx, { itemId: 0, stock: 0, mode: 'per_wl', price: 20, earnedWLs: 0 });
-    }
-    const vend = world.vendingMachines.get(idx);
-
-    const render = () => {
-      this.wrenchTitle.textContent = this.guest ? 'Vending Machine' : 'Vending Machine Yönetimi';
-      this.wrenchBody.innerHTML = '';
-
-      const itemDef = vend.itemId ? getItem(vend.itemId) : null;
-      const statusBox = document.createElement('div');
-      statusBox.className = 'info-box';
-      statusBox.innerHTML = `
-        <div>Satılan Eşya: <b>${itemDef ? escapeHtml(itemDef.name) : 'Boş'}</b></div>
-        <div>Stok: <b>${vend.stock} / ${MAX_MACHINE_STOCK}</b> &bull; Biriken Gelir: <b>${vend.earnedWLs} WL</b></div>
-        <div>Fiyat: <b>${vend.mode === 'per_wl' ? `${vend.price} Adet = 1 WL` : `1 Adet = ${vend.price} WL`}</b></div>
-      `;
-      this.wrenchBody.appendChild(statusBox);
-
-      const priceRow = document.createElement('div');
-      priceRow.className = 'mod-row';
-      priceRow.innerHTML = `
-        <select id="vend-mode" class="gt-select">
-          <option value="per_wl" ${vend.mode === 'per_wl' ? 'selected' : ''}>X Adet = 1 WL</option>
-          <option value="wl_each" ${vend.mode === 'wl_each' ? 'selected' : ''}>1 Adet = X WL</option>
-        </select>
-        <input id="vend-price" type="number" min="1" max="5000" value="${vend.price}" class="gt-input" style="max-width:110px;" />
-        <button id="vend-save-price" class="gt-btn gt-btn-sm">Fiyat Kaydet</button>
-      `;
-      if (!this.guest) this.wrenchBody.appendChild(priceRow);
-
-      const actionRow = document.createElement('div');
-      actionRow.className = 'mod-row';
-      actionRow.innerHTML = `
-        <button id="vend-collect" class="gt-btn gt-btn-gold flex-1">Collect WLs (${vend.earnedWLs} WL)</button>
-        <button id="vend-withdraw" class="gt-btn flex-1">Stoku Çek</button>
-      `;
-      if (!this.guest) this.wrenchBody.appendChild(actionRow);
-
-      if (vend.itemId > 0 && vend.stock > 0) {
-        const buyBtn = document.createElement('button');
-        buyBtn.className = 'gt-btn gt-btn-green full-w';
-        buyBtn.textContent =
-          vend.mode === 'per_wl'
-            ? `Müşteri Olarak Satın Al (${vend.price}x ${itemDef.name} → 1 WL)`
-            : `Müşteri Olarak Satın Al (1x ${itemDef.name} → ${vend.price} WL)`;
-        buyBtn.onclick = () => {
-          const costWL = vend.mode === 'per_wl' ? 1 : vend.price;
-          const qty = vend.mode === 'per_wl' ? vend.price : 1;
-          if (vend.stock < qty) {
-            game.chat.addSystem('Vending Machine stoğu yetersiz!', 'error');
-            return;
-          }
-          if (!game.inventory.spendWLs(costWL)) {
-            game.chat.addSystem(`Yetersiz World Lock! (${costWL} WL gerekli)`, 'error');
-            return;
-          }
-          vend.stock -= qty;
-          vend.earnedWLs += costWL;
-          game.inventory.addItem(vend.itemId, qty);
-          game.audio.playBuy();
-          game.refreshInventoryUI();
-          game.saveAll();
-          game.chat.addSystem(`Vending'den ${qty}x ${itemDef.name} satın alındı!`, 'success');
-          render();
-        };
-        this.wrenchBody.appendChild(buyBtn);
-      }
-
-      if (this.guest) return;
-      const titleEl = document.createElement('div');
-      titleEl.className = 'mod-section-title';
-      titleEl.textContent = 'Envanterden Stokla (Maks 5.000)';
-      this.wrenchBody.appendChild(titleEl);
-
-      const list = document.createElement('div');
-      list.className = 'machine-list';
-      const invItems = game.inventory.items.filter(
-        (e) =>
-          e.itemId !== ITEM_ID.MAGPLANT_REMOTE &&
-          e.itemId !== ITEM_ID.BAN_WAND &&
-          (vend.itemId === 0 || vend.stock === 0 || vend.itemId === e.itemId)
-      );
-
-      if (invItems.length === 0) {
-        list.innerHTML = '<div class="menu-subinfo">Stoklanabilir uygun eşya yok (farklı eşya için önce mevcut stoku çekin).</div>';
-      } else {
-        for (const entry of invItems) {
-          const def = getItem(entry.itemId);
-          const row = document.createElement('div');
-          row.className = 'machine-item-row';
-          const left = document.createElement('div');
-          left.className = 'machine-item-left';
-          left.appendChild(this._makeIconClone(entry.itemId));
-          const span = document.createElement('span');
-          span.textContent = `${def.name} (${entry.count})`;
-          left.appendChild(span);
-          this.bindItemTooltip(left, entry.itemId);
-
-          const btn = document.createElement('button');
-          btn.className = 'gt-btn gt-btn-sm gt-btn-cyan';
-          btn.textContent = `Hepsini Stokla (+${entry.count})`;
-          btn.onclick = () => {
-            const space = MAX_MACHINE_STOCK - (vend.itemId === entry.itemId ? vend.stock : 0);
-            const move = Math.min(space, entry.count);
-            if (move <= 0) return;
-            vend.itemId = entry.itemId;
-            vend.stock += move;
-            game.inventory.removeItem(entry.itemId, move);
-            game.audio.playPlace();
-            game.refreshInventoryUI();
-            game.saveAll();
-            render();
-          };
-          row.append(left, btn);
-          list.appendChild(row);
-        }
-      }
-      this.wrenchBody.appendChild(list);
-
-      document.getElementById('vend-save-price').onclick = () => {
-        vend.mode = document.getElementById('vend-mode').value;
-        vend.price = Math.max(1, Math.min(5000, parseInt(document.getElementById('vend-price').value, 10) || 1));
-        game.audio.playPlace();
-        game.saveAll();
-        game.chat.addSystem('Vending Machine fiyatı güncellendi.', 'success');
-        render();
-      };
-      document.getElementById('vend-collect').onclick = () => {
-        if (vend.earnedWLs <= 0) return;
-        const collected = game.inventory.addWLs(vend.earnedWLs);
-        vend.earnedWLs -= collected;
-        if (collected > 0) {
-          game.audio.playConvertLock();
-          game.refreshInventoryUI();
-          game.saveAll();
-          game.chat.addSystem(`Vending Machine'den ${collected} WL gelir toplandı!`, 'success');
-        } else {
-          game.chat.addSystem('Envanterde yer yok!', 'error');
-        }
-        render();
-      };
-      document.getElementById('vend-withdraw').onclick = () => {
-        if (vend.itemId <= 0 || vend.stock <= 0) return;
-        const added = game.inventory.addItem(vend.itemId, vend.stock);
-        vend.stock -= added;
-        if (vend.stock <= 0) vend.itemId = 0;
-        game.audio.playItemPickup();
-        game.refreshInventoryUI();
-        game.saveAll();
-        render();
-      };
-    };
-
-    render();
-    this._showModal(this.wrenchModal);
   }
 
   // ================== 2. MAGPLANT 5000 ==================

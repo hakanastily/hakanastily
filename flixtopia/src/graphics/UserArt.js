@@ -17,6 +17,89 @@ function toCanvas(b64, size) {
 export const drawUserMainDoor = () => toCanvas(MAIN_DOOR, 32);
 export const drawUserSign = () => toCanvas(SIGN, 32);
 
+/**
+ * Yerdeki gemlerin küçük çizimleri: değer arttıkça boy büyür (8, 10, 12, 14), 100 Gem 16 piksellik asıl görseldir.
+ * K kenar, D gölge, M ana renk, H ışık. Renkler aynı gemin asıl görselinden.
+ */
+export const DROP_GEMS = {
+  1: { colors: { K: '#8f5d1b', D: '#de971b', M: '#f9c929', H: '#fff095' }, rows: [
+    '..KKKK..',
+    '.KMMMMK.',
+    'KMHHHMDK',
+    'KHMMMMDK',
+    'KDHMMDDK',
+    '.KDHDDK.',
+    '..KDDK..',
+    '...KK...',
+  ] },
+  5: { colors: { K: '#162348', D: '#2454a8', M: '#2b86cd', H: '#a2d5f4' }, rows: [
+    '...KKKK...',
+    '.KKMMMMKK.',
+    '.KMHHHHDK.',
+    'KMHMMMMDDK',
+    'KHMMMMMDDK',
+    'KDHHMMMHDK',
+    '.KDHDDMDK.',
+    '..KMHDDK..',
+    '...KDDK...',
+    '....KK....',
+  ] },
+  10: { colors: { K: '#550e1c', D: '#ac1534', M: '#e52942', H: '#fe9499' }, rows: [
+    '....KKKK....',
+    '..KKMMMMKK..',
+    '.KHMMMMMMHK.',
+    'KMMHHHHHDDMK',
+    'KMHMMMMMMDDK',
+    'KDHMMMMMMHDK',
+    'KMDHDDDDMHDK',
+    '.KMDHDDDMDK.',
+    '..KMDHDDDK..',
+    '...KMDDDK...',
+    '....KMDK....',
+    '.....KK.....',
+  ] },
+  50: { colors: { K: '#0c422b', D: '#10764f', M: '#16aa56', H: '#9be7b3' }, rows: [
+    '.....KKKK.....',
+    '...KKMMMMKK...',
+    '..KHMMMMMMHK..',
+    '.KHMMHHHHHDMK.',
+    'KMMMHMMMMMDDMK',
+    'KMMHMMMMMMMDDK',
+    'KDHHMMMMMMMHDK',
+    'KMDHDDDDDDMHDK',
+    '.KMDHDDDDMHDK.',
+    '..KMDHDDDMDK..',
+    '...KMDHDDDK...',
+    '....KMDDDK....',
+    '.....KMDK.....',
+    '......KK......',
+  ] },
+};
+
+/** Yerdeki gem + iki parıltı karesi. */
+export function drawDropGemFrames(value) {
+  const art = DROP_GEMS[value];
+  if (!art) return drawUserGemFrames(value);
+  const size = art.rows.length;
+  return [null, [0.33, 0.27], [0.58, 0.45]].map((glint) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    art.rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === '.') return;
+      ctx.fillStyle = art.colors[c];
+      ctx.fillRect(x, y, 1, 1);
+    }));
+    if (glint) {
+      const [x, y] = glint.map((v) => Math.round(v * size));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, y - 1, 1, 3);
+      ctx.fillRect(x - 1, y, 3, 1);
+    }
+    return canvas;
+  });
+}
+
 /** Gem + iki parıltı karesi. */
 export function drawUserGemFrames(value) {
   // Sıra: 1 sarı, 5 mavi, 10 kırmızı, 50 yeşil, 100 mor. Örneklenen 5/10 görselleri ters.

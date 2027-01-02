@@ -21,6 +21,7 @@ export class Input {
     this.textInputActive = false;
     this.modalBlocked = false;
     this.walkBehind = false;
+    this.talkBehind = false;
 
     this.onZoomWheel = null;
     this.onZoomReset = null;
@@ -50,6 +51,11 @@ export class Input {
     return this.textInputActive || (this.modalBlocked && !this.walkBehind) || this._isEditableFocused();
   }
 
+  /** Oyun içi pencereler açıkken de sohbet açılır ve konuşulur (talkBehind); yazı yazarken tuşlar metne gider. */
+  isTalkLocked() {
+    return this.textInputActive || (this.modalBlocked && !this.talkBehind) || this._isEditableFocused();
+  }
+
   _bindEvents() {
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -66,7 +72,7 @@ export class Input {
         return;
       }
 
-      if (code === 'Enter' && !editing && !this.modalBlocked) {
+      if (code === 'Enter' && !this.isTalkLocked()) {
         e.preventDefault();
         if (!e.repeat && this.onEnterKey) this.onEnterKey();
         return;
@@ -168,12 +174,12 @@ export class Input {
       e.preventDefault();
     });
 
-    // UI Scroll İzolasyonu: SADECE doğrudan canvas üzerindeyken (modal/UI kapalıyken) kamera zoom yapar!
+    // Yazı yazarken de yakınlaştırılır. Açık pencerelerin üstündeki tekerleği main.js _bindWindowZoom iletir.
     this.canvas.addEventListener(
       'wheel',
       (e) => {
         if (e.target !== this.canvas) return;
-        if (this.isInputLocked()) return;
+        if (this.modalBlocked) return;
         e.preventDefault();
         if (this.onZoomWheel) {
           this.onZoomWheel(e.deltaY);
@@ -209,11 +215,6 @@ export class Input {
   isUp() {
     if (this.isMoveLocked()) return false;
     return this.keys.has('KeyW') || this.keys.has('ArrowUp');
-  }
-
-  /** Kapıdan geçiş: yalnız W ve yukarı ok, zıplamaya yarayan boşluk değil. */
-  wasUpPressed() {
-    return !this.isMoveLocked() && (this.justPressed.has('KeyW') || this.justPressed.has('ArrowUp'));
   }
 
   isDown() {

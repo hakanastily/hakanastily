@@ -124,20 +124,37 @@ export function drawBedrock(ctx, ox, mask) {
 }
 
 // ==================== ÇATLAKLAR ====================
+// Yukarıdan aşağı tek ana yarık; yan kırıklar ona farklı yerlerden bağlanır. Kollar tek noktada buluşmaz, yoksa örümcek gibi durur.
+const CRACKS = [
+  [[14, 10, 13, 13, 16, 15, 15, 18, 18, 20]],
+  [[14, 10, 16, 8, 15, 5], [16, 15, 20, 14, 22, 12]],
+  [[15, 18, 12, 19, 10, 18, 7, 20], [18, 20, 18, 23, 20, 25]],
+  [[15, 5, 12, 3, 12, 0], [22, 12, 25, 12, 27, 9]],
+  [[20, 25, 19, 28, 20, 31], [7, 20, 5, 23, 2, 23, 0, 25]],
+  [[27, 9, 29, 8, 31, 5], [13, 13, 10, 12, 8, 9, 5, 9]],
+  [[5, 9, 3, 7, 0, 8], [18, 20, 22, 21, 24, 19, 27, 20, 31, 18]],
+  [[12, 19, 11, 23, 13, 26, 11, 31], [16, 8, 20, 7, 21, 3, 24, 0]],
+  [[24, 19, 23, 16, 25, 12], [27, 20, 26, 24, 29, 27, 31, 28], [8, 9, 6, 5, 7, 2, 5, 0]],
+];
+const CRACK_WIDE_AFTER = 3; // yalnız ilk yarık bu kadar aşama sonra genişler
+
+export const CRACK_STAGES = CRACKS.length;
+
+/** Hasar oranından (0–1) çatlak aşaması. 10 vuruşluk blokta bile her vuruş yeni aşamadır. */
+export const crackStage = (ratio) => Math.max(0, Math.min(CRACK_STAGES - 1, Math.ceil(ratio * CRACK_STAGES - 1e-6) - 1));
+
+/** Kırılma çizgileri. Koyu renk yarı saydamdır, bloğun kendi rengi alttan görünür. */
 export function drawCrack(stage) {
   const pc = new PixelCanvas(S, S);
-  const paths = [
-    [[16, 15, 12, 10], [16, 15, 21, 18], [16, 15, 15, 21]],
-    [[12, 10, 12, 5], [12, 10, 6, 11], [21, 18, 26, 16], [15, 21, 18, 26]],
-    [[6, 11, 2, 8], [12, 5, 16, 1], [26, 16, 30, 19], [18, 26, 15, 31], [21, 18, 24, 24], [15, 21, 9, 24]],
-    [[24, 24, 29, 28], [9, 24, 3, 27], [16, 15, 22, 9], [22, 9, 28, 6], [22, 9, 21, 3], [9, 24, 10, 30]],
-  ];
-  for (let s = 0; s <= stage; s++) {
-    for (const [a, b, c, d] of paths[s]) {
-      pc.line(a + 1, b + 1, c + 1, d + 1, 'rgba(255, 236, 200, 0.35)', 1);
-      pc.line(a, b, c, d, '#160d10', 1);
-      if (s < stage) pc.line(a, b + 1, c, d + 1, '#160d10', 1);
+  const trace = (dx, dy, color, upTo) => {
+    for (let s = 0; s <= upTo; s++) {
+      for (const p of CRACKS[s]) {
+        for (let i = 0; i + 3 < p.length; i += 2) pc.line(p[i] + dx, p[i + 1] + dy, p[i + 2] + dx, p[i + 3] + dy, color);
+      }
     }
-  }
+  };
+  trace(1, 1, 'rgba(255, 255, 255, 0.2)', stage);
+  if (stage >= CRACK_WIDE_AFTER) trace(1, 0, 'rgba(24, 14, 22, 0.5)', 0);
+  trace(0, 0, 'rgba(24, 14, 22, 0.8)', stage);
   return pc.toCanvas(1);
 }

@@ -1,5 +1,7 @@
 import { worldKeyIcon } from '../graphics/LockArt.js';
 
+const PICKUP_SEC = 0.14;
+
 export class EffectsManager {
   constructor() {
     this.texts = [];
@@ -12,6 +14,16 @@ export class EffectsManager {
     this.dragonBreaths = [];
     this.orbs = [];
     this.trades = [];
+    this.pickups = [];
+  }
+
+  /**
+   * Yerden alınan eşya ya da gem: hemen kalkıp oyuncunun gövdesine girer ve girerken küçülür.
+   * Aynı anda alınanlar sırayla kalkar, sırası gelmeyen yerinde bekler.
+   */
+  addPickup(icon, size, x, y, to, onArrive = null) {
+    const waiting = this.pickups.filter((p) => p.age < 0).length;
+    this.pickups.push({ icon, size, x, y, to, onArrive, age: -0.02 * Math.min(waiting + (this.pickups.length ? 1 : 0), 6) });
   }
 
   // Her yığın tek simgeyle uçar. Çıkış noktası sabit, varış oyuncuyu izler.
@@ -102,6 +114,12 @@ export class EffectsManager {
   }
 
   update(dt) {
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const p = this.pickups[i];
+      if ((p.age += dt) < PICKUP_SEC) continue;
+      this.pickups.splice(i, 1);
+      p.onArrive?.();
+    }
     for (let i = this.trades.length - 1; i >= 0; i--) {
       if ((this.trades[i].age += dt) >= 0.85) this.trades.splice(i, 1);
     }
@@ -344,6 +362,14 @@ export class EffectsManager {
       bolt.segments.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
       ctx.stroke();
       ctx.restore();
+    }
+
+    for (const p of this.pickups) {
+      const t = Math.max(0, p.age) / PICKUP_SEC;
+      const x = Math.round(p.x + (p.to.x + p.to.w / 2 - p.x) * t);
+      const y = Math.round(p.y + (p.to.y + p.to.h / 2 - p.y) * t);
+      const r = Math.max(1, Math.round((p.size / 2) * (1 - 0.75 * t)));
+      ctx.drawImage(p.icon, x - r, y - r, 2 * r, 2 * r);
     }
 
     for (const f of this.trades) {

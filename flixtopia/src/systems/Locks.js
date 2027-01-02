@@ -75,10 +75,10 @@ export const PRESET_WORLDS = new Set(['START', 'FARM', 'BUYWL', 'PARKOUR']);
 
 /**
  * Oyuncuların dünyada yapabildikleri; moderatör mod menüsünden değiştirir, moderatöre uygulanmaz.
- * lock: kilit koyma, build: blok koyup kırma. saved yoksa hazır dünyada kilit, PARKOUR'da blok kapalıdır.
+ * lock: kilit koyma, build: blok koyup kırma. saved yoksa yalnız hazır dünyada kilit kapalıdır.
  */
 export function worldRules(name, saved) {
-  return { lock: saved?.lock ?? !PRESET_WORLDS.has(name), build: saved?.build ?? name !== 'PARKOUR' };
+  return { lock: saved?.lock ?? !PRESET_WORLDS.has(name), build: saved?.build ?? true };
 }
 
 export function areaLockAt(locks, idx) {
@@ -96,7 +96,7 @@ export function worldLockOf(locks) {
   return null;
 }
 
-/** Bu karede sözü geçen kilit. */
+/** Bu karede sözü geçen kilit: alan kilidi dünya kilidinden önce gelir, yalnız onun izin listesi sayılır. */
 export const lockAt = (locks, idx) => areaLockAt(locks, idx) || worldLockOf(locks);
 
 /** Oyuncu bu kilidin altında blok koyup kırabilir mi? */
@@ -104,6 +104,16 @@ export function mayBuild(lock, name) {
   if (!lock || lock.isPublic || lock.owner === name) return true;
   const me = String(name).toLowerCase();
   return (lock.access || []).some((n) => n.toLowerCase() === me);
+}
+
+/**
+ * Anahtarla ayarlanan eşyayı (tabela, kapı, geçit, hava makinesi) oyuncu yönetebilir mi? Karede sözü geçen kilidin (lockAt)
+ * sahibi veya izinlisi yönetir; alan kilidinin içinde dünya kilidindeki izin sayılmaz. Herkese açık kilit blok koydurur,
+ * ayar yaptırmaz. Kilit yoksa herkes yönetir. Kilidin kendi ayarları bunun dışındadır, yalnız sahibinindir.
+ */
+export function mayManage(locks, idx, name) {
+  const lock = lockAt(locks, idx);
+  return !lock || mayBuild({ ...lock, isPublic: false }, name);
 }
 
 /** Yeni kilit buraya koyulabilir mi? Koyulamazsa nedenini döner. */

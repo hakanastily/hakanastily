@@ -1,4 +1,5 @@
 import { WORLD_WIDTH, WORLD_HEIGHT, ITEM_ID } from '../core/Constants.js';
+import { PRESET_WORLDS } from '../systems/Locks.js';
 import { World } from './World.js';
 
 function hashString(str) {
@@ -31,12 +32,7 @@ export class WorldGenerator {
     const lavaStartY = 48;
     const bedrockStartY = 54;
 
-    const spawnX =
-      cleanName === 'PARKOUR'
-        ? 8
-        : cleanName === 'START' || cleanName === 'FARM' || cleanName === 'BUYWL'
-          ? 50
-          : 32 + Math.floor(rng() * 36);
+    const spawnX = PRESET_WORLDS.has(cleanName) ? 50 : 32 + Math.floor(rng() * 36);
 
     world.spawnX = spawnX;
     world.spawnY = surfaceY - 1;

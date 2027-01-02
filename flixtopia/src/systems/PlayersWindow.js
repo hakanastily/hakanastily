@@ -86,7 +86,7 @@ export class PlayersWindow {
     const text = make('div', 'player-text');
     text.append(make('b', '', name), make('small', '', sub));
     row.append(make('i', live ? 'dot on' : 'dot'), text);
-    row.classList.toggle('manage', buttons.length > 2);
+    row.classList.toggle('manage', buttons.length > 3);
     for (const [label, cls, onClick] of buttons) {
       const b = make('button', `gt-btn gt-btn-sm ${cls}`, label);
       b.addEventListener('click', onClick);
@@ -118,6 +118,7 @@ export class PlayersWindow {
         this.confirming = f.name;
         this.render();
       }]];
+      if (f.online) buttons.unshift(['Mesaj', 'gt-btn-cyan', () => this._message(f.name)]);
       if (f.world && !here) buttons.unshift(['Yanına git', 'gt-btn-green', () => this._visit(f.world)]);
       this.list.append(this._row(f.name, sub, f.online, buttons));
     }
@@ -179,6 +180,12 @@ export class PlayersWindow {
       }]);
     }
     return buttons;
+  }
+
+  /** Sohbeti arkadaşın adı yazılı açar; gerisi /msg komutudur. */
+  _message(name) {
+    this.game.ui.closeModal(this.modal);
+    this.game.openChatInput(`/msg "${name}" `);
   }
 
   _visit(world) {

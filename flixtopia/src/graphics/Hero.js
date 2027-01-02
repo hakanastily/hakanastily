@@ -298,6 +298,68 @@ function eyeRow(frame) {
   return eyeRows[frame];
 }
 
+// Konuşurken ağzın sırası (0 kapalı, 1 aralık, 2 açık); düzensizdir ki çene takırdıyormuş gibi durmasın
+const TALK = [2, 1, 2, 0, 1, 2, 0, 0, 1, 2, 1, 0];
+
+const PHONE = [
+  ' ####### ',
+  '#=======#',
+  '#=sssss=#',
+  '#=sssss=#',
+  '#=sssss=#',
+  '#=sssss=#',
+  '#=sssss=#',
+  '#=sssss=#',
+  '#=ksksk=#',
+  '#=skksk=#',
+  '#=======#',
+  '#===o===#',
+  ' ####### ',
+];
+const PHONE_COLORS = { '#': '#15161a', '=': '#3b3f4a', s: '#e9f4fb', k: '#9fb0bd', o: '#7d8594' };
+
+const PHONE_SWAP = 0.4; // geçişin bu oranına kadar eldeki eşya döner, sonrasında telefon
+
+let handCanvas = null;
+function pixelCanvas(rows, colors) {
+  handCanvas ??= document.createElement('canvas');
+  handCanvas.width = rows[0].length;
+  handCanvas.height = rows.length;
+  const ctx = handCanvas.getContext('2d');
+  rows.forEach((row, j) => [...row].forEach((c, i) => {
+    if (!colors[c]) return;
+    ctx.fillStyle = colors[c];
+    ctx.fillRect(i, j, 1, 1);
+  }));
+  return ctx;
+}
+
+/** Özel mesaj yazılan telefon. Elin arkasından dönerek çıkar, alt köşesinden tutulur. turn: 0 elin arkasında, 1 dik. */
+function drawPhone(output, anim, x, y, turn) {
+  const ctx = pixelCanvas(PHONE, PHONE_COLORS);
+  ctx.fillStyle = '#b9c7d2'; // gelen balon
+  ctx.fillRect(2, 2, 3, 1);
+  ctx.fillStyle = '#4fc763'; // yazılan balon
+  const typed = anim.taps % 10;
+  if (typed) ctx.fillRect(2, 4, Math.min(5, typed), 1);
+  if (typed > 5) ctx.fillRect(2, 6, typed - 5, 1);
+  const r = 1 - (1 - turn) ** 3;
+  output.save();
+  output.translate(x, y);
+  output.rotate((1 - r) * Math.PI); // gövdenin önünden değil, dış yandan yukarı döner
+  output.scale(0.35 + 0.65 * r, 0.35 + 0.65 * r);
+  output.drawImage(handCanvas, 0, -12);
+  output.restore();
+}
+
+/** Basan başparmak: elden ekrana uzanır. */
+function drawThumb(output, x, y, tone) {
+  output.fillStyle = edgeOf(tone);
+  output.fillRect(x + 1, y - 3, 3, 4);
+  output.fillStyle = palette(tone)[1];
+  output.fillRect(x + 1, y - 2, 2, 2);
+}
+
 const EYE = [[1, 0, 4, 1], [0, 1, 6, 3], [1, 4, 4, 1]]; // göz yuvarlağının satırları
 
 /** Kapalı göz: kapak bütün gözü örter, altında ince bir kıvrım kalır. */
@@ -344,10 +406,12 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   }
   const item=sprites.handItems[eq.hand];
   const grip=getWeaponGrip(eq.hand);
-  const tool=item && grip && !target;
-  const pose=tool && anim.getSwingPose();
-  const handX=tool && 9+pose.extendX;
-  const handY=tool && shoulderY+7+pose.offsetY;
+  const phone=anim.swingActive ? 0 : anim.phone; // 0 yok, 1 elde; arada eldeki eşya dönüp yerini telefona bırakır
+  const tool=item && grip && !target && phone<PHONE_SWAP;
+  const held=tool || phone>0;
+  const pose=held && anim.getSwingPose();
+  const handX=held && 9+pose.extendX;
+  const handY=held && shoulderY+7+pose.offsetY;
 
   function part(row) {
     ctx.drawImage(parts,frame*42,row*44,42,44,-18,-42,42,44);
@@ -357,10 +421,10 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   const dy=target ? (target.y-bottom)/scale : 0;
   const padding=Math.ceil(13/scale)+4;
   const extent=value=>Number.isFinite(value) ? Math.min(2100,Math.ceil(value)+padding) : 0;
-  const left=tool ? 64 : Math.max(24,extent(-dx));
-  const top=tool ? 72 : Math.max(48,extent(-dy));
-  const width=left+(tool ? 72 : Math.max(24,extent(dx)));
-  const height=top+(tool ? 64 : Math.max(8,extent(dy)));
+  const left=held ? 64 : Math.max(24,extent(-dx));
+  const top=held ? 72 : Math.max(48,extent(-dy));
+  const width=left+(held ? 72 : Math.max(24,extent(dx)));
+  const height=top+(held ? 64 : Math.max(8,extent(dy)));
   if (composite.width<width) composite.width=Math.ceil(width/64)*64;
   if (composite.height<height) composite.height=Math.ceil(height/64)*64;
   const ctx=poseContext;
@@ -370,7 +434,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   ctx.imageSmoothingEnabled=false;
   const hit=target && strike(ctx,anim,dx,dy-shoulderY,tone,shoulderY,scale);
   const skin=palette(tone);
-  if (tool) {
+  if (held) {
     ctx.save();
     ctx.lineCap='round';
     for (const width of [6,4]) {
@@ -386,7 +450,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   part(LEGS);
   part(FEET);
   part(BODY);
-  if (!hit && !tool) part(REAR);
+  if (!hit && !held) part(REAR);
   else {
     // Cover the far shoulder socket when its raised or swinging arm is replaced.
     ctx.fillStyle=skin[0];
@@ -411,7 +475,7 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
         ctx.fillStyle=color;
         ctx.fillRect(6,shoulderY+row,1,1);
       });
-    } else if (tool) {
+    } else if (held) {
       ctx.fillStyle=skin[0];
       ctx.fillRect(6,shoulderY+1,1,3);
     }
@@ -426,6 +490,15 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
     ctx.fillRect(0,mouthY+2,4,1);
     ctx.fillStyle='#fff';
     ctx.fillRect(0,mouthY+1,4,1);
+  } else if (anim.talking) {
+    const open=TALK[Math.floor(anim.time*11)%TALK.length];
+    if (open) {
+      const mouthY=shoulderY-5;
+      ctx.fillStyle=skin[0];
+      ctx.fillRect(-1,mouthY,5,2);
+      ctx.fillStyle=edgeOf(tone);
+      ctx.fillRect(1,mouthY,3,open);
+    }
   } else if (anim.state==='jump' || anim.state==='fall') {
     // Havada şaşırır: 3×2 piksellik küçük açık ağız. Burunla arasında bir satır ten kalır, yoksa ikisi tek leke gibi durur.
     const mouthY=shoulderY-5;
@@ -447,10 +520,20 @@ export function drawHero(output,ch,cx,bottom,dir,scale,sprites,now) {
   output.drawImage(composite,0,0,width,height,-left,-top,width,height);
   if (tool) {
     // Rotate at screen resolution; the low-resolution composite would mangle the pixels.
+    const gone=phone/PHONE_SWAP;
+    output.save();
     output.translate(handX,handY);
-    output.rotate(grip.restAngle+pose.weaponAngle);
-    output.scale(grip.scale,grip.scale);
+    output.rotate(grip.restAngle+pose.weaponAngle+gone*Math.PI);
+    output.scale(grip.scale*(1-gone*0.7),grip.scale*(1-gone*0.7));
     output.drawImage(item,-grip.gripX,-grip.gripY);
+    output.restore();
+  }
+  if (phone>0) {
+    const pressed=phone===1 && anim.time-anim.tapTime<0.07;
+    if (phone>=PHONE_SWAP) drawPhone(output,anim,handX,handY+(pressed ? 1 : 0),(phone-PHONE_SWAP)/(1-PHONE_SWAP));
+    // Kol ve el kazmadakinin aynısıdır; telefonun önünde kalsın diye o parça yeniden basılır
+    output.drawImage(composite,left,top+shoulderY+1,14,12,0,shoulderY+1,14,12);
+    if (pressed) drawThumb(output,handX,handY,tone);
   }
   output.restore();
 }

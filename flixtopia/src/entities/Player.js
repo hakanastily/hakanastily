@@ -1,4 +1,5 @@
 import { MOD_ONLY, bodyInTile } from '../world/World.js';
+import { isLinkDoor } from '../systems/Doors.js';
 import {
   TILE_SIZE,
   PHYSICS,
@@ -64,6 +65,9 @@ export class SpeechBubbles {
     this.messages.push({ text: text.slice(0, 120), remaining: seconds });
   }
 
+  /** Balon durdukça ağız oynar (Hero.js). */
+  get talking() { return this.messages.length > 0; }
+
   update(dt) {
     for (let i = this.messages.length - 1; i >= 0; i--) {
       if ((this.messages[i].remaining -= dt) <= 0) this.messages.splice(i, 1);
@@ -100,6 +104,7 @@ export class Player {
     this.emoteTimer = 0;
     this.speech = new SpeechBubbles();
     this.isSpeaking = false;
+    this.typed = 0; // basılan tuş sayısı (0-255), öteki oyunculara harf ve tık olarak gider
 
     this.punchCooldown = 0;
     this._punchCounter = 0;
@@ -368,7 +373,7 @@ export class Player {
 
   /**
    * PASİF KIRMA GÜCÜ: Takılı TÜM eşyalar arasındaki EN YÜKSEK punchPower geçerlidir!
-   * Örnek: Kazma (2x) + Focused Eyes (görsel lazer) takılıysa -> hem lazer efekti çıkar HEM 2x hızlı kırar!
+   * Kazma bunu kullanmaz, kazma efekti verir (hasDigEffect).
    */
   getPunchPower() {
     if (!this.inventory) return 1;
@@ -384,6 +389,14 @@ export class Player {
     }
     if (this.buffs) bonus += this.buffs.getBonus('punchPowerBonus');
     return power + bonus;
+  }
+
+  /** Takılı eşyalardan biri kazma efekti veriyor mu (`digEffect: true`). Birden çok eşyada etki katlanmaz. */
+  hasDigEffect() {
+    return Boolean(this.inventory) && EQUIP_SLOTS.some((slot) => {
+      const id = this.inventory.equipped[slot];
+      return id && getItem(id).digEffect;
+    });
   }
 
   /**
@@ -456,18 +469,17 @@ export class Player {
     return grip ? grip.style : 'bare_fist';
   }
 
-  /** Vurma ve koyma menzili, kare olarak. */
+  /** Vurma ve koyma menzili, kare olarak. 2,85 ile karakterin çevresinde 5×5 kare eder. */
   getReach(world = null) {
     return INTERACT_RANGE_TILES + this.getExtraRange() + (this.isNightBoostActive(world) ? 1 : 0);
   }
 
   canReachTile(tx, ty, mod, world = null) {
     if (mod && mod.infiniteRange) return true;
+    // Piksel konumundan değil, durulan kareden ölçülür; yoksa karakter kayınca iki yan eşit kalmaz
     const center = this.getCenter();
-    const tileCx = (tx + 0.5) * TILE_SIZE;
-    const tileCy = (ty + 0.5) * TILE_SIZE;
-    const dx = (tileCx - center.x) / TILE_SIZE;
-    const dy = (tileCy - center.y) / TILE_SIZE;
+    const dx = tx - Math.floor(center.x / TILE_SIZE);
+    const dy = ty - Math.floor(center.y / TILE_SIZE);
     return Math.hypot(dx, dy) <= this.getReach(world);
   }
 
@@ -495,6 +507,7 @@ export class Player {
       if (this.emoteTimer <= 0) this.emote = null;
     }
     this.speech.update(dt);
+    this.anim.talking = this.speech.talking;
 
     this.anim.update(dt, {
       vx: this.vx,
@@ -607,8 +620,9 @@ export class Player {
 
   _handleWorldInteraction(world, input, camera, viewW, viewH, particles, effects, atlas, mod, audio, nowSec, callbacks) {
     if (!input.mouse.inside || input.isInputLocked()) return;
-    // leftJustPressed: iki oyun adımı arasında basılıp bırakılan hızlı tıklama kaybolmasın
-    if (!input.mouse.leftDown && !input.mouse.leftJustPressed && !input.mouse.rightDown) return;
+    // Sağ ve sol tık aynı işi yapar. pressed: bu adımda basıldı; hızlı tıklama iki adım arasında kaybolmasın
+    const pressed = Boolean(input.mouse.leftJustPressed || input.mouse.rightJustPressed);
+    if (!input.mouse.leftDown && !input.mouse.rightDown && !pressed) return;
 
     const worldPos = camera.screenToWorld(input.mouse.screenX, input.mouse.screenY, viewW, viewH);
     const tx = Math.floor(worldPos.x / TILE_SIZE);
@@ -616,13 +630,13 @@ export class Player {
     const center = this.getCenter();
     const selectedId = this.selectedItemId;
 
-    if (selectedId === ITEM_ID.WRENCH && input.mouse.leftJustPressed) {
+    if (selectedId === ITEM_ID.WRENCH && pressed) {
       if (callbacks.onWrenchSelf && callbacks.onWrenchSelf(worldPos.x, worldPos.y)) return;
       if (callbacks.onWrenchPlayer && callbacks.onWrenchPlayer(worldPos.x, worldPos.y)) return;
     }
 
     const selDefPre = getItem(selectedId);
-    if (selDefPre.usable && selDefPre.useKind && selDefPre.useKind !== 'bio_spray' && selDefPre.useKind !== 'fossil_kit' && input.mouse.leftJustPressed) {
+    if (selDefPre.usable && selDefPre.useKind && selDefPre.useKind !== 'bio_spray' && selDefPre.useKind !== 'fossil_kit' && pressed) {
       if (callbacks.onUseItem) callbacks.onUseItem(selectedId);
       return;
     }
@@ -634,33 +648,51 @@ export class Player {
     this.aimX = worldPos.x;
     this.aimY = worldPos.y;
 
-    const forcePunch = input.mouse.rightDown;
     const item = getItem(selectedId);
+
+    // İçinde durulan bağlı kapı tıklamayla doğrudan geçirir, başkasının kilitli yerinde de. Kırmak için yan kareden vurulur.
+    if (selectedId === ITEM_ID.FIST) {
+      if (pressed) this._doorClick = false;
+      if (this._doorClick) return; // basılı kalan fare varılan yerdeki kapıya vurmasın
+      const own = tx === Math.floor(center.x / TILE_SIZE) && ty === Math.floor(center.y / TILE_SIZE);
+      if (own && pressed && isLinkDoor(getItem(world.getFG(tx, ty))) && callbacks.onDoor?.(world.getIndex(tx, ty))) {
+        this._doorClick = true;
+        return;
+      }
+      // Başkasının otomatına yumrukla tıklamak da satın alma penceresini açar
+      if (pressed && world.getFG(tx, ty) === ITEM_ID.OTOMAT && callbacks.onVend?.(tx, ty)) {
+        this._doorClick = true;
+        return;
+      }
+    }
 
     const placingId = selectedId === ITEM_ID.MAGPLANT_REMOTE
       ? world.magplants.get(this.inventory.linkedMagplant?.tileIndex)?.itemId : selectedId;
     // Dolu kareye hiçbir eşya yeniden denenmez: kol oynamaz, basılı tutunca ileti tekrarlanmaz.
     // Altı boş kareye tohum denemesinde kol hareketi kalır.
-    const placing = !forcePunch && placingId && (isSeedId(placingId) || [LAYER.FG, LAYER.BG].includes(getItem(placingId).layer));
+    const placing = placingId && (isSeedId(placingId) || [LAYER.FG, LAYER.BG].includes(getItem(placingId).layer));
     // Bir basışta aynı kareye tek ekim yapılır; birleşen ağaca ikinci tohum kendiliğinden gitmez
-    if (input.mouse.leftJustPressed) this._plantedIdx = -1;
+    if (pressed) this._plantedIdx = -1;
     if (placing && isSeedId(placingId) && this._plantedIdx === world.getIndex(tx, ty)) return;
     const placeError = placing ? world.placeError(tx, ty, placingId) : null;
     if (placeError && placeError !== 'no_support') {
-      if (placeError === 'no_recipe' && input.mouse.leftJustPressed) {
+      if (placeError === 'no_recipe' && pressed) {
         callbacks.onNotice?.('Bu iki tohum birbiriyle aşılanamıyor (tarif yok).', 'error');
       }
       return;
     }
 
+    let useOnly = false; // başkasının yerindeki zar gibi oyuncak çalışır ama kırılmaz
     // Ortak dünyada başkasının kilitli yeri değişmez, yumruk yalnız vurur (Wrench kendi penceresinde ayrılır)
     if (callbacks.canEdit && selectedId !== ITEM_ID.WRENCH) {
-      const punching = forcePunch || selectedId === ITEM_ID.FIST;
-      const toy = punching && !input.mouse.rightDown && /^(dice|roulette|note_block|boombox|magical_bell)$/.test(getItem(world.getFG(tx, ty)).machineType || '');
+      const punching = selectedId === ITEM_ID.FIST;
+      const toy = punching && /^(dice|roulette|note_block|boombox|magical_bell)$/.test(getItem(world.getFG(tx, ty)).machineType || '');
       // Yumruk basılı tutulurken neden aynı ileti tekrar tekrar yazılmaz
-      if (!toy && !callbacks.canEdit(tx, ty, punching ? null : item, punching && !input.mouse.leftJustPressed)) {
+      const editable = callbacks.canEdit(tx, ty, punching ? null : item, toy || (punching && !pressed));
+      useOnly = toy && !editable;
+      if (!toy && !editable) {
         if (punching) this._punchLocked(tx, ty, targetCx, targetCy, world, particles, audio, callbacks);
-        else if (selectedId === ITEM_ID.HAMMER && input.mouse.leftJustPressed) {
+        else if (selectedId === ITEM_ID.HAMMER && pressed) {
           this._swingHammer(tx, ty, targetCx, targetCy, callbacks);
         }
         else if (!this.placeCooldown && (item.layer === LAYER.FG || item.layer === LAYER.BG || selectedId === ITEM_ID.MAGPLANT_REMOTE)) {
@@ -671,19 +703,19 @@ export class Player {
     }
 
     // 1. Bio-Growth Spray (#317) -> Büyümekte olan ağaca tıkla: kalan süreyi %50 kısalt!
-    if (selectedId === ITEM_ID.CHEM_BIO_SPRAY && input.mouse.leftJustPressed) {
+    if (selectedId === ITEM_ID.CHEM_BIO_SPRAY && pressed) {
       if (callbacks.onBioSprayTree) callbacks.onBioSprayTree(tx, ty);
       return;
     }
 
     // 2. Excavator Fossil Kit (#344) -> Rock / Dark Stone / Basalt bloğuna tıkla: Polished Dragon Fossil çıkar!
-    if (selectedId === ITEM_ID.TOOL_FOSSIL_KIT && input.mouse.leftJustPressed) {
+    if (selectedId === ITEM_ID.TOOL_FOSSIL_KIT && pressed) {
       if (callbacks.onFossilKitRock) callbacks.onFossilKitRock(tx, ty);
       return;
     }
 
     // 3. Tüketilebilir Buff, Yemek, Nano-Thingy, Bilet & Gacha Kutusu -> Seçiliyken tıkla ve kullan!
-    if (item.usable && item.useKind && item.useKind !== 'bio_spray' && item.useKind !== 'fossil_kit' && input.mouse.leftJustPressed) {
+    if (item.usable && item.useKind && item.useKind !== 'bio_spray' && item.useKind !== 'fossil_kit' && pressed) {
       if (callbacks.onUseItem) callbacks.onUseItem(selectedId);
       return;
     }
@@ -695,14 +727,14 @@ export class Player {
       handId === ITEM_ID.HAND_GOLDEN_ROD ||
       selectedId === ITEM_ID.HAND_BAMBOO_ROD ||
       selectedId === ITEM_ID.HAND_GOLDEN_ROD;
-    if (holdingRod && !forcePunch && input.mouse.leftJustPressed && world.getFG(tx, ty) === ITEM_ID.WATER) {
+    if (holdingRod && pressed && world.getFG(tx, ty) === ITEM_ID.WATER) {
       const isGoldenRod = handId === ITEM_ID.HAND_GOLDEN_ROD || selectedId === ITEM_ID.HAND_GOLDEN_ROD;
       if (callbacks.onFishWater) callbacks.onFishWater(isGoldenRod, tx, ty);
       return;
     }
 
-    if (forcePunch || selectedId === ITEM_ID.FIST) {
-      this._tryPunch(tx, ty, targetCx, targetCy, world, camera, particles, effects, atlas, mod, audio, nowSec, callbacks, forcePunch);
+    if (selectedId === ITEM_ID.FIST) {
+      this._tryPunch(tx, ty, targetCx, targetCy, world, camera, particles, effects, atlas, mod, audio, nowSec, callbacks, useOnly);
       return;
     }
 
@@ -714,7 +746,7 @@ export class Player {
     }
 
     if (selectedId === ITEM_ID.HAMMER) {
-      if (!input.mouse.leftJustPressed) return; // basılı tutunca aynı blok gidip gelmesin
+      if (!pressed) return; // basılı tutunca aynı blok gidip gelmesin
       this._swingHammer(tx, ty, targetCx, targetCy, callbacks);
       if (callbacks.onHammerTile) callbacks.onHammerTile(tx, ty);
       return;
@@ -726,7 +758,7 @@ export class Player {
     }
 
     if (isSeedId(selectedId)) {
-      if (placeError && input.mouse.leftJustPressed) {
+      if (placeError && pressed) {
         callbacks.onNotice?.('Tohum ekmek için altında zemin veya platform olmalı.', 'error');
       }
       this._tryPlantOrSplice(tx, ty, targetCx, targetCy, selectedId, world, particles, mod, audio, callbacks);
@@ -909,7 +941,7 @@ export class Player {
     if (audio) audio.playPunch(true);
   }
 
-  _tryPunch(tx, ty, targetCx, targetCy, world, camera, particles, effects, atlas, mod, audio, nowSec, callbacks, forceBreak = false) {
+  _tryPunch(tx, ty, targetCx, targetCy, world, camera, particles, effects, atlas, mod, audio, nowSec, callbacks, useOnly = false) {
     if (this.punchCooldown > 0) return;
 
 
@@ -918,7 +950,7 @@ export class Player {
     const clickedDef = getItem(clickedFg);
     const clickedIdx = world.getIndex(tx, ty);
     // ATM Machine hazır Gem varsa yumruklayınca doğrudan hasat et!
-    if (clickedDef.machineType === 'biolab' && !forceBreak && world.getBioLabReadyChems(clickedIdx) > 0) {
+    if (clickedDef.machineType === 'biolab' && world.getBioLabReadyChems(clickedIdx) > 0) {
       if (this.punchCooldown > 0) return;
       this.punchCooldown = 0.28;
       this.anim.triggerSwing({ style: this._getCurrentSwingStyle(), aimAngle: this._computeAimAngle(targetCx, targetCy), duration: 0.20 });
@@ -942,34 +974,16 @@ export class Player {
       return;
     }
 
-    // Weather Machine yumruklandığında ilgili gökyüzünü/atmosferi hemen aktif et ve kaydet!
-    if (clickedDef.weatherType && !forceBreak && callbacks.onWeatherPunch) {
-      callbacks.onWeatherPunch(clickedDef, tx, ty);
-    }
-
-    if (
-      !forceBreak && (
-        clickedDef.machineType === 'dice' ||
-        clickedDef.machineType === 'roulette' ||
-        clickedDef.machineType === 'note_block' ||
-        clickedDef.machineType === 'boombox' ||
-        clickedDef.machineType === 'logic_switch' ||
-        clickedDef.machineType === 'magical_bell' ||
-        clickedDef.machineType === 'portcullis' ||
-        clickedDef.machineType === 'television'
-      )
-    ) {
-      if (this.punchCooldown > 0) return;
-      this.punchCooldown = 0.28;
-      this.anim.triggerSwing({
-        style: this._getCurrentSwingStyle(),
-        aimAngle: this._computeAimAngle(targetCx, targetCy),
-        duration: 0.20,
-      });
+    // Açılıp kapanan eşya: ilk vuruş onu çalıştırır, hasar vermez. Vurmaya devam edilirse kırılır, biraz beklenirse yeniden çalışır.
+    const usable = clickedDef.weatherType || /^(dice|roulette|note_block|boombox|logic_switch|magical_bell|portcullis|television)$/.test(clickedDef.machineType || '');
+    if (usable && (useOnly || world.punchUses(clickedIdx, nowSec))) {
+      this.punchCooldown = PUNCH_COOLDOWN * 2; // kısa tıklama ikinci vuruşa geçip çatlatmasın
+      const swing = { style: this._getCurrentSwingStyle(), aimAngle: this._computeAimAngle(targetCx, targetCy) };
+      this.anim.triggerSwing({ ...swing, duration: PUNCH_COOLDOWN * 0.96 });
       this._stretchFist(tx, ty);
-      if (callbacks.onInteractivePunch) {
-        callbacks.onInteractivePunch(clickedDef.machineType, tx, ty, clickedIdx);
-      }
+      callbacks.onNetworkPunch?.({ tx, ty, targetX: targetCx, targetY: targetCy, aimAngle: swing.aimAngle, swingStyle: swing.style });
+      if (clickedDef.weatherType) callbacks.onWeatherPunch?.(clickedDef, tx, ty);
+      else callbacks.onInteractivePunch?.(clickedDef.machineType, tx, ty, clickedIdx);
       return;
     }
 
@@ -977,7 +991,7 @@ export class Player {
     const aimAngle = this._computeAimAngle(targetCx, targetCy);
     const swingStyle = this._getCurrentSwingStyle();
 
-    // 1. PASİF MEKANİKLER (TÜM TAKILI EŞYALARDAN İSTİFLENİR — ör. Kazma 2x hız + Focus lazeri!)
+    // 1. PASİF MEKANİKLER (TÜM TAKILI EŞYALARDAN İSTİFLENİR — ör. kazma efekti + Focus lazeri!)
     const punchPower = this.getPunchPower();
     const isMultiBreak = this.hasMultiBreak();
 
@@ -1092,6 +1106,7 @@ export class Player {
     }
 
     let puff = false;
+    let broke = 0; // tıklanan karede kırılan eşya
     let anyHit = false;
     let anyBroken = false;
     let anyHarvested = false;
@@ -1111,7 +1126,8 @@ export class Player {
         (targetFgDef.name && /wood|log|pine|jungle|bamboo|oak|birch|sakura|fence|table|chair|bookshelf|crate|barrel/i.test(targetFgDef.name));
       const effectivePower = punchPower + (isWoodTarget ? this.getWoodBonus() : 0) + stormBonusPower;
       // Kırılan kilit envantere döner; yer yoksa hiç hasar almaz
-      if (targetFgDef.isLock && callbacks.canTakeLock && !callbacks.canTakeLock(targetFgDef, tcx, tcy)) {
+      const kept = targetFgDef.id === ITEM_ID.OTOMAT && callbacks.vendKept?.(t.tx, t.ty); // dolu otomat hasar almaz
+      if (kept || targetFgDef.isLock && callbacks.canTakeLock && !callbacks.canTakeLock(targetFgDef, tcx, tcy)) {
         anyHit = true;
         anyUnbreakable = true;
         particles.spawnPunchSparks(tcx, tcy, true);
@@ -1121,6 +1137,7 @@ export class Player {
         oneHit: Boolean(mod && mod.oneHitBreak),
         isMod: this.isMod,
         punchPower: effectivePower,
+        dig: this.hasDigEffect(),
         gemMult,
         nowMs: Date.now(),
       });
@@ -1139,7 +1156,8 @@ export class Player {
 
       if (!result.unbreakable && t.tx === tx && t.ty === ty) {
         puff = true;
-        particles.spawnPunchPuffs(tcx, tcy);
+        if (result.broken || result.brokenTree) broke = result.item.id;
+        else particles.spawnPunchPuffs(tcx, tcy);
       }
 
       // Multi-break karelerinin her birinde aktif görsele uygun halka/kıvılcım
@@ -1167,7 +1185,7 @@ export class Player {
 
       if (result.brokenTree) {
         anyBroken = true;
-        particles.spawnBlockDebris(tcx, tcy, atlas.getBlockPalette(result.item.id), 8);
+        particles.spawnBlockDebris(tcx, tcy, atlas.getBlockPalette(result.item.id), 12);
         if (callbacks.onNetworkTileBreak) callbacks.onNetworkTileBreak(t.tx, t.ty, 'tree');
         continue;
       }
@@ -1181,16 +1199,12 @@ export class Player {
       const palette = atlas ? atlas.getBlockPalette(result.item.id) : result.item.color;
       if (result.broken) {
         anyBroken = true;
-        particles.spawnBlockDebris(tcx, tcy, palette, 9);
+        particles.spawnBlockDebris(tcx, tcy, palette, 12);
         if (callbacks.onBlockBroken) callbacks.onBlockBroken(result.item, tcx, tcy);
         if (callbacks.onNetworkTileBreak) callbacks.onNetworkTileBreak(t.tx, t.ty, result.layer);
       } else {
         damaged.push([world.getIndex(t.tx, t.ty), result.ratio]);
         particles.spawnBlockDebris(tcx, tcy, palette, 6);
-        particles.spawnPunchSparks(tcx, tcy, false);
-        if (effects && !activeVisual && swingStyle === 'bare_fist') {
-          effects.addEnergyRing(tcx, tcy, 'rgba(255, 255, 255, 0.85)', 18);
-        }
       }
     }
 
@@ -1205,6 +1219,7 @@ export class Player {
         swingStyle,
         visualEffect: activeVisual,
         puff,
+        broke,
       });
     }
 
@@ -1389,12 +1404,6 @@ export class Player {
         }
       } else {
         world.setFG(tx, ty, item.id);
-        if (item.weatherType) {
-          world.weather = item.weatherType;
-          if (callbacks.onNotice) {
-            callbacks.onNotice(`Hava durumu değiştirildi: ${item.weatherType.toUpperCase()}`, 'success');
-          }
-        }
         if (audio) audio.playPlace();
       }
     } else if (item.layer === LAYER.BG) {

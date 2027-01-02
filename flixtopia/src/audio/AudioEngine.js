@@ -236,6 +236,24 @@ export class AudioEngine {
     this._chime(741, 0.068, 0.25, 0.24);
   }
 
+  /** Telefon klavyesi: kısa, kuru tık. volume: uzaktaki oyuncunun telefonu daha kısık duyulur. */
+  playPhoneTap(volume = 1) {
+    if (!this._ready('phone', 0.03)) return;
+    const pitch = 0.94 + Math.random() * 0.12;
+    this._tone(1480 * pitch, 900 * pitch, 0.028, 0.3 * volume, 0, 'sine', 0.001);
+    this._dust(3400, 1900, 0.016, 0.55 * volume, 0, 0.001);
+  }
+
+  playPhoneSend() {
+    this._dust(700, 2900, 0.15, 0.34, 0, 0.05);
+    this._tone(520, 1050, 0.13, 0.14);
+  }
+
+  playPhoneMessage() {
+    this._chime(988, 0, 0.24, 0.2);
+    this._chime(1319, 0.1, 0.24, 0.34);
+  }
+
   playConvertLock() {
     // Klasik WL -> DL -> BGL parıltı tınısı
     this._chime(622, 0, 0.3);

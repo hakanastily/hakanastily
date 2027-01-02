@@ -17,6 +17,7 @@ const pct = (n) => `%${Math.round(n * 100)}`;
 /** Eşya ya da geçici güç alanı → ekrandaki açıklaması. Yeni bir özellik eklenirse buraya da yazılır. */
 const EFFECTS = {
   punchPower: (v) => v > 1 && `Blokları ${v} kat hızlı kırar`,
+  digEffect: () => 'Kazma efekti: sert blokları daha az vuruşta kırar',
   punchPowerBonus: (v) => `Kırma gücü +${v}`,
   doubleJump: () => 'Havada ikinci kez zıplatır',
   slowFall: () => 'Yavaş düşürür',
@@ -94,7 +95,7 @@ export class ProfileWindow {
       ['Growtoken', num(prog.growtokens)],
       ['Kırılan blok', num(prog.stats.blocksBroken)],
       ['Hasat', num(prog.stats.treesHarvested)],
-      ['Kırma gücü', `${player.getPunchPower()}x`],
+      ['Kazma efekti', player.hasDigEffect() ? 'Var' : 'Yok'],
     ].map(([label, value]) => {
       const box = make('div');
       box.append(make('small', '', label), make('b', '', value));

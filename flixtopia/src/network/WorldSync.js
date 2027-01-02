@@ -1,14 +1,14 @@
 import { WorldDrop } from '../entities/WorldDrop.js';
 import { MAX_STACK, TILE_SIZE } from '../core/Constants.js';
 import { WorldGenerator } from '../world/WorldGenerator.js';
-import { cleanName, lockAt, lockPlaceError, mayBuild, worldRules } from '../systems/Locks.js';
+import { cleanName, lockAt, lockPlaceError, mayBuild, mayManage, worldRules } from '../systems/Locks.js';
 
 // Dünyadaki kare başına bilgi tutan haritalar (sunucudaki META listesiyle aynı)
 const META = [
   'locks', 'signs', 'doors', 'vendingMachines', 'magplants', 'gaias', 'uts', 'displayBoxes',
   'donationBoxes', 'mannequins', 'jammers', 'atms', 'tackleBoxes', 'gravityWells', 'teleporters',
   'storageChests', 'securityCameras', 'bulletinBoards', 'noteBlocks', 'switches',
-  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids',
+  'openPortcullises', 'tvChannels', 'neonSignColors', 'bioLabs', 'aquariums', 'hammered', 'grassed', 'snowed', 'openLids', 'lockedGates',
 ];
 
 const treeKey = (t) => (t ? `${t.blockId}|${t.plantedAtMs}|${t.growTimeSec}|${t.fruitCount}` : '');
@@ -180,7 +180,8 @@ export class WorldSync {
         }
       }
       // Açık penceredeki kutu başkası tarafından değiştiyse eski hâliyle işlem yapılmasın
-      if (kind !== 'b' && kind !== 't' && kind !== 'w' && kind !== 'r' && this.game.ui.wrenchIdx === i) this.game.ui.closeWrench();
+      if (kind === 'vendingMachines') this.game.ui.vendWindow?.changed(i);
+      else if (kind !== 'b' && kind !== 't' && kind !== 'w' && kind !== 'r' && this.game.ui.wrenchIdx === i) this.game.ui.closeWrench();
     }
     this.game.updateWorldOwnerBadge();
     this.game.updateJammerBadge();
@@ -239,6 +240,18 @@ export class WorldSync {
   setRules(rules) {
     this.world.rules = rules;
     this.game.net.send({ type: 'cells', cells: [['r', 0, rules]] });
+  }
+
+  /** Bu karedeki eşyayı anahtarla ayarlayabilir miyim? Değilse nedenini döner. */
+  manageReason(tx, ty) {
+    const g = this.game;
+    if (!this.ready || !g.net.connected) return 'Bağlantı bekleniyor…';
+    if (g.isMod) return null;
+    const w = this.world;
+    if (!worldRules(w.name, w.rules).build) return 'Bu dünyada blokları yalnız modlar değiştirebilir.';
+    const idx = w.getIndex(tx, ty);
+    if (mayManage(w.locks, idx, g.auth.currentUser.username)) return null;
+    return `Bunu yalnız ${lockAt(w.locks, idx).owner} ve kilide eklediği oyuncular ayarlayabilir.`;
   }
 
   /** Bu kareyi değiştirebilir miyim? Değilse nedenini döner. */

@@ -1,21 +1,24 @@
 import {
+  GATE_CLOSE_SEC,
   WORLD_WIDTH,
   WORLD_HEIGHT,
   PHYSICS, TILE_SIZE,
   ITEM_ID,
   TILE_HEAL_DELAY,
+  USE_AGAIN_SEC,
   LAYER,
   WEATHER,
+  DEFAULT_WEATHER,
   REMOVED_BLOCKS,
   MAX_MACHINE_STOCK,
   isSeedId,
   getSeedId,
   getBlockIdFromSeed,
 } from '../core/Constants.js';
-import { getItem, isWearable } from '../data/ItemDatabase.js';
+import { digHits, getItem, isWearable } from '../data/ItemDatabase.js';
 import { findSpliceResult } from '../data/SplicingRecipes.js';
-import { cleanName, lockArea, lockAt, lockPlaceError, mayBuild, perksOf, worldLockOf } from '../systems/Locks.js';
-import { WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities/WorldDrop.js';
+import { cleanName, lockArea, lockAt, lockPlaceError, mayBuild, mayManage, perksOf, worldLockOf } from '../systems/Locks.js';
+import { BREAK_PICKUP_SEC, WorldDrop, splitGemsIntoDrops, mergeNearbyItemDrops } from '../entities/WorldDrop.js';
 
 /** Toprak, içine gömülü kaya ve lavla kontursuz birleşir. */
 /** Yalnız moderatörün kırıp koyabildiği bloklar. Sunucu da denetler (server.js applyCell). */
@@ -54,7 +57,7 @@ export class World {
 
     this.spawnX = Math.floor(this.width / 2);
     this.spawnY = 23;
-    this._weather = WEATHER.SUNNY;
+    this._weather = DEFAULT_WEATHER;
 
     this.damages = new Map();
     this.tileShakes = new Map(); // idx -> { timer, maxTimer, flashTimer }
@@ -64,7 +67,7 @@ export class World {
     this.doors = new Map();
 
     // Faz 2 Makine & Sosyal Blok Verileri
-    // tileIndex -> { itemId, stock, mode: 'per_wl'|'wl_each', price, earnedWLs }
+    // Otomat: tileIndex -> { itemId, stock, price, earned } (systems/Vend.js)
     this.vendingMachines = new Map();
     // tileIndex -> { itemId, stock }
     this.magplants = new Map();
@@ -98,6 +101,9 @@ export class World {
     this.grassed = new Set(); // kendiliğinden çimlenmeyen yerde çekiçle çim koyulan topraklar
     this.snowed = new Set(); // kendiliğinden karlanmayan yerde çekiçle kar koyulan topraklar
     this.openLids = new Set(); // kapağı açık sandıklar
+    this.lockedGates = new Set(); // kilitli geçit kapıları
+    this.swungGates = new Map(); // kanadı açık geçitler: kare -> kapanmasına kalan saniye; kaydedilmez
+    this.walker = null; // bu ekranın oyuncusu: { name, isMod, inside: [kare] }; sunucuda yoktur
     this.tvChannels = new Map();
     this.neonSignColors = new Map();
     this.bioLabs = new Map();          // idx -> { lastCollectMs }
@@ -129,6 +135,28 @@ export class World {
       this._weather = val;
       this.lightDirty = true;
     }
+  }
+
+  /**
+   * Hava makinesine vuruldu: o havayı açar, zaten açıksa ana havaya (DEFAULT_WEATHER) döner. Kilitte seçilmiş hava varsa önce o kalkar,
+   * çünkü gökyüzünde kilidinki görünür; onu yalnız kilidi yönetebilen kaldırır. Döner: değişti mi, 'lock' ya da false.
+   */
+  switchWeather(type, ownsLock) {
+    const lock = worldLockOf(this.locks);
+    const next = this.sky === type ? DEFAULT_WEATHER : type;
+    if (next === this.sky) return false;
+    if (lock?.sky && this.sky === lock.sky) {
+      if (!ownsLock(lock)) return 'lock';
+      lock.sky = '';
+    }
+    this.weather = next;
+    this.lightDirty = true;
+    return true;
+  }
+
+  /** Çalışan makine kırıldı: aynı havanın başka makinesi yoksa dünya ana havaya döner. */
+  weatherMachineGone(type) {
+    if (this._weather === type && !this.fg.some((id) => id && getItem(id).weatherType === type)) this.weather = DEFAULT_WEATHER;
   }
 
   /** (tx, ty) karesi verilen blokla kenarsız birleşiyor mu? Dünya dışı dolu sayılır. */
@@ -226,6 +254,7 @@ export class World {
     this.grassed.delete(idx);
     this.snowed.delete(idx);
     this.openLids.delete(idx);
+    this.lockedGates.delete(idx);
     this.tvChannels.delete(idx);
     this.neonSignColors.delete(idx);
     this.bioLabs.delete(idx);
@@ -240,9 +269,7 @@ export class World {
     if (prev !== itemId) {
       this._clearTileMetadata(idx);
       const def = getItem(itemId);
-      if (def.machineType === 'vending') {
-        this.vendingMachines.set(idx, { itemId: 0, stock: 0, mode: 'per_wl', price: 20, earnedWLs: 0 });
-      } else if (def.machineType === 'magplant') {
+      if (def.machineType === 'magplant') {
         this.magplants.set(idx, { itemId: 0, stock: 0 });
       } else if (def.machineType === 'gaia') {
         this.gaias.set(idx, { items: {}, total: 0 });
@@ -451,8 +478,53 @@ export class World {
     const idx = this.getIndex(tx, ty);
     const fgId = this.fg[idx];
     if (fgId === ITEM_ID.PORTCULLIS && this.openPortcullises.has(idx)) return false;
+    if (fgId === ITEM_ID.GATE) return this.gateShut(idx);
     const def = getItem(fgId);
     return def.solid && !def.dropBox; // sahibi içine girip eşyasını alır
+  }
+
+  /** Kilitli geçitten bu oyuncu geçer mi? Kapsayan kilitte izni olan ve moderatör geçer; hiç kilit yoksa herkes geçer. */
+  gateAllows(idx) {
+    const who = this.walker;
+    if (!who) return true;
+    return who.isMod || mayManage(this.locks, idx, who.name);
+  }
+
+  /** Geçit bu oyuncuya duvar mı? İçindeyken kilitlenirse sıkışmaz, çıkana kadar geçer. */
+  gateShut(idx) {
+    return this.lockedGates.has(idx) && !this.gateAllows(idx) && !this.walker.inside.includes(idx);
+  }
+
+  /** Gövdenin değdiği kareler. */
+  tilesOf(body) {
+    const inside = [];
+    for (let ty = Math.floor(body.y / TILE_SIZE); ty * TILE_SIZE < body.y + body.h; ty++) {
+      for (let tx = Math.floor(body.x / TILE_SIZE); tx * TILE_SIZE < body.x + body.w; tx++) {
+        if (this.inBounds(tx, ty)) inside.push(this.getIndex(tx, ty));
+      }
+    }
+    return inside;
+  }
+
+  /** Her adımdan önce çağrılır: gövdenin o an bulunduğu kareler geçit kuralında sayılır. */
+  setWalker(body, name, isMod) {
+    this.walker = { name, isMod, inside: this.tilesOf(body) };
+  }
+
+  /** Her adımda çağrılır: içinde oyuncu olan geçidin kanadı açılır, çıkınca kendiliğinden kapanır. */
+  swingGates(dt, bodies) {
+    for (const [idx, left] of this.swungGates) {
+      if (left > dt) this.swungGates.set(idx, left - dt);
+      else this.swungGates.delete(idx);
+    }
+    for (const body of bodies) {
+      for (const idx of this.tilesOf(body)) if (this.fg[idx] === ITEM_ID.GATE) this.swungGates.set(idx, GATE_CLOSE_SEC);
+    }
+  }
+
+  toggleGate(idx) {
+    if (!this.lockedGates.delete(idx)) this.lockedGates.add(idx);
+    return this.lockedGates.has(idx);
   }
 
   // ---- Eşya bırakma ve kaplar (sandık, cam). İstemci ve sunucu aynı kuralı kullanır.
@@ -691,7 +763,7 @@ export class World {
       count,
       x: wx,
       y: wy,
-      pickupDelay: dir !== 0 ? 0.85 : 0.25,
+      pickupDelay: dir !== 0 ? 0.85 : BREAK_PICKUP_SEC,
     });
     if (this.dropSync) this.dropSync.spawn(drop, dir);
     else this.drops.push(drop);
@@ -707,8 +779,15 @@ export class World {
     }
   }
 
+  /** Açılıp kapanan eşyaya vuruldu. Döner: çalışsın mı; son vuruştan beri USE_AGAIN_SEC geçmediyse false, vuruş hasar verir. */
+  punchUses(idx, nowSec) {
+    const last = this._lastUse;
+    this._lastUse = { idx, at: nowSec };
+    return !last || last.idx !== idx || nowSec - last.at >= USE_AGAIN_SEC;
+  }
+
   punchTile(tx, ty, nowSec, options = {}) {
-    const { oneHit = false, isMod = false, punchPower = 1, gemMult = 1, nowMs = Date.now() } = options;
+    const { oneHit = false, isMod = false, punchPower = 1, dig = false, gemMult = 1, nowMs = Date.now() } = options;
     if (!this.inBounds(tx, ty)) return { hit: false };
 
     const idx = this.getIndex(tx, ty);
@@ -754,11 +833,19 @@ export class World {
       return { hit: true, broken: false, unbreakable: true, item, layer: targetLayer };
     }
 
+    if (item.dropBox === 'lid' && !oneHit && this.punchUses(idx, nowSec)) {
+      if (!this.openLids.delete(idx)) this.openLids.add(idx);
+      this.tileShakes.set(idx, { timer: 0.09, maxTimer: 0.09, flashTimer: 0.08 });
+      return { hit: true, broken: false, unbreakable: false, item, layer: targetLayer, ratio: this.getTileDamageRatio(tx, ty) };
+    }
+
     const entry = this.damages.get(idx) || { damage: 0, lastHitTime: nowSec };
-    entry.damage += oneHit ? Math.max(1, breakHardness(item)) : Math.max(1, punchPower);
+    const hard = breakHardness(item);
+    const perHit = dig ? hard / digHits(hard) : 1;
+    entry.damage += oneHit ? Math.max(1, hard) : Math.max(1, punchPower) * perHit;
     entry.lastHitTime = nowSec;
 
-    if (entry.damage >= breakHardness(item) || oneHit) {
+    if (entry.damage >= hard - 1e-6 || oneHit) { // kesirli hasar toplamı 7,999… kalabilir
       const wx = (tx + 0.5) * TILE_SIZE;
       const wy = (ty + 0.5) * TILE_SIZE;
 
@@ -788,7 +875,6 @@ export class World {
       return { hit: true, broken: true, unbreakable: false, item, layer: targetLayer };
     }
 
-    if (item.dropBox === 'lid' && !this.openLids.delete(idx)) this.openLids.add(idx); // her vuruş kapağı açar ya da kapatır
     this.damages.set(idx, entry);
     this.tileShakes.set(idx, { timer: 0.09, maxTimer: 0.09, flashTimer: 0.08 });
     return {
@@ -797,7 +883,7 @@ export class World {
       unbreakable: false,
       item,
       layer: targetLayer,
-      ratio: entry.damage / breakHardness(item),
+      ratio: entry.damage / hard,
     };
   }
 
@@ -1014,7 +1100,7 @@ export class World {
 
   serialize() {
     return {
-      v: 3,
+      v: 4,
       name: this.name,
       spawnX: this.spawnX,
       spawnY: this.spawnY,
@@ -1049,6 +1135,7 @@ export class World {
       grassed: Array.from(this.grassed),
       snowed: Array.from(this.snowed),
       openLids: Array.from(this.openLids),
+      lockedGates: Array.from(this.lockedGates),
       tvChannels: Array.from(this.tvChannels.entries()),
       neonSignColors: Array.from(this.neonSignColors.entries()),
       bioLabs: Array.from(this.bioLabs.entries()),
@@ -1062,7 +1149,8 @@ export class World {
     const w = new World(data.name || 'START');
     w.spawnX = data.spawnX ?? 50;
     w.spawnY = data.spawnY ?? 23;
-    w.weather = data.weather || WEATHER.SUNNY;
+    // Eski kayıtta güneşli seçim değil başlangıç havasıydı
+    w.weather = !data.weather || (!(data.v >= 4) && data.weather === WEATHER.SUNNY) ? DEFAULT_WEATHER : data.weather;
     if (Array.isArray(data.fg) && data.fg.length === w.fg.length) w.fg.set(data.fg);
     if (Array.isArray(data.bg) && data.bg.length === w.bg.length) w.bg.set(data.bg);
     if (Array.isArray(data.placedDirt)) w.placedDirt = new Set(data.placedDirt);
@@ -1071,7 +1159,7 @@ export class World {
     if (Array.isArray(data.locks)) w.locks = new Map(data.locks);
     if (Array.isArray(data.signs)) w.signs = new Map(data.signs);
     if (Array.isArray(data.doors)) w.doors = new Map(data.doors);
-    if (Array.isArray(data.vendingMachines)) w.vendingMachines = new Map(data.vendingMachines);
+    if (Array.isArray(data.vendingMachines)) w.vendingMachines = new Map(data.vendingMachines.filter(([i]) => w.fg[i] === ITEM_ID.OTOMAT));
     if (Array.isArray(data.magplants)) w.magplants = new Map(data.magplants);
     if (Array.isArray(data.gaias)) w.gaias = new Map(data.gaias);
     if (Array.isArray(data.uts)) w.uts = new Map(data.uts);
@@ -1088,6 +1176,7 @@ export class World {
     if (Array.isArray(data.bulletinBoards)) w.bulletinBoards = new Map(data.bulletinBoards);
     if (Array.isArray(data.noteBlocks)) w.noteBlocks = new Map(data.noteBlocks);
     if (Array.isArray(data.switches)) w.switches = new Map(data.switches);
+    if (Array.isArray(data.lockedGates)) w.lockedGates = new Set(data.lockedGates);
     if (Array.isArray(data.openPortcullises)) w.openPortcullises = new Set(data.openPortcullises);
     if (Array.isArray(data.hammered)) w.hammered = new Set(data.hammered);
     if (Array.isArray(data.grassed)) w.grassed = new Set(data.grassed);
@@ -1111,9 +1200,7 @@ export class World {
     // Eski v2 dünyasında zaten koyulmuş Vending/Display Box varsa varsayılan metadata ata
     for (let idx = 0; idx < w.fg.length; idx++) {
       const id = w.fg[idx];
-      if (id === ITEM_ID.VENDING_MACHINE && !w.vendingMachines.has(idx)) {
-        w.vendingMachines.set(idx, { itemId: 0, stock: 0, mode: 'per_wl', price: 20, earnedWLs: 0 });
-      } else if (id === ITEM_ID.DISPLAY_BOX && !w.displayBoxes.has(idx)) {
+      if (id === ITEM_ID.DISPLAY_BOX && !w.displayBoxes.has(idx)) {
         w.displayBoxes.set(idx, { itemId: 0 });
       }
     }
